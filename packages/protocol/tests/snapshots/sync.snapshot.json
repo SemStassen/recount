@@ -1145,7 +1145,8 @@
                       "command"
                     ],
                     "additionalProperties": true
-                  }
+                  },
+                  "maxItems": 100
                 }
               },
               "required": [
@@ -1286,19 +1287,11 @@
                         "type": "string",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                         "format": "uuid"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "enum": [
-                          "conflict",
-                          "internal"
-                        ]
                       }
                     },
                     "required": [
                       "_tag",
-                      "commandId",
-                      "reason"
+                      "commandId"
                     ],
                     "additionalProperties": true
                   }
@@ -1308,7 +1301,10 @@
             "error": {
               "anyOf": [
                 {
-                  "not": {}
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -1679,6 +1675,42 @@
             "additionalProperties": {}
           }
         ]
+      },
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "auth/WorkspaceAccessDeniedError"
+            ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "workspaceId"
+        ],
+        "additionalProperties": true
+      },
+      "workspace/WorkspaceBusyErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "workspace/WorkspaceBusyError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
       },
       "effect/HttpApiError/BadRequestEncoded": {
         "type": "object",
@@ -2914,7 +2946,8 @@
                       "command"
                     ],
                     "additionalProperties": true
-                  }
+                  },
+                  "maxItems": 100
                 }
               },
               "required": [
@@ -3055,19 +3088,11 @@
                         "type": "string",
                         "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                         "format": "uuid"
-                      },
-                      "reason": {
-                        "type": "string",
-                        "enum": [
-                          "conflict",
-                          "internal"
-                        ]
                       }
                     },
                     "required": [
                       "_tag",
-                      "commandId",
-                      "reason"
+                      "commandId"
                     ],
                     "additionalProperties": true
                   }
@@ -3077,7 +3102,10 @@
             "error": {
               "anyOf": [
                 {
-                  "not": {}
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -3448,6 +3476,42 @@
         "required": [
           "_tag",
           "tag"
+        ],
+        "additionalProperties": true
+      },
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "auth/WorkspaceAccessDeniedError"
+            ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "workspaceId"
+        ],
+        "additionalProperties": true
+      },
+      "workspace/WorkspaceBusyErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "workspace/WorkspaceBusyError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
         ],
         "additionalProperties": true
       },

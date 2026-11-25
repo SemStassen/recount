@@ -12,7 +12,7 @@ import {
 import { WorkspaceMember } from "@recount/domain/workspace-member";
 import { SelfWorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
 import { WorkspaceLookupRepository } from "@recount/domain/workspace/operations";
-import type { Slug, WorkspaceId } from "@recount/kernel";
+import type { Slug, WorkspaceBusyError, WorkspaceId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
@@ -30,6 +30,7 @@ interface WorkspaceInvitationRecipientOperationsShape {
     | WorkspaceInvitationNotFoundError
     | WorkspaceInvitationNotPendingError
     | WorkspaceInvitationExpiredError
+    | WorkspaceBusyError
   >;
 }
 

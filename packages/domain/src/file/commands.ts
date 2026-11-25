@@ -6,7 +6,6 @@ import {
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
-import { FileAlreadyExistsError } from "./file-errors.ts";
 import { File } from "./file.ts";
 
 export const CreateFileCommand = WorkspaceCommand(
@@ -19,7 +18,7 @@ export const CreateFileCommand = WorkspaceCommand(
     ),
     contentType: File.fields.contentType,
   },
-  { access: anyWorkspaceMember, rejects: [FileAlreadyExistsError] }
+  { access: anyWorkspaceMember, rejects: [] }
 );
 
 export type CreateFileCommand = typeof CreateFileCommand.Type;

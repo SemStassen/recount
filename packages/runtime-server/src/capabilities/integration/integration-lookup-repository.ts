@@ -28,9 +28,9 @@ interface IntegrationLookupRepositoryShape {
   readonly getCredentials: (
     integrationId: IntegrationId
   ) => Effect.Effect<LinearCredentials, IntegrationNotFoundError>;
-  readonly getProvider: (
+  readonly getExists: (
     integrationId: IntegrationId
-  ) => Effect.Effect<"linear", IntegrationNotFoundError>;
+  ) => Effect.Effect<void, IntegrationNotFoundError>;
 }
 
 export class IntegrationLookupRepository extends Context.Service<
@@ -125,7 +125,7 @@ export class IntegrationLookupRepository extends Context.Service<
             return { provider: storedCredentials.provider, secrets } as const;
           }
         ),
-        getProvider: Effect.fn("IntegrationLookupRepository.getProvider")(
+        getExists: Effect.fn("IntegrationLookupRepository.getExists")(
           function* (integrationId) {
             const maybeIntegration = yield* findProviderByIntegrationId(
               integrationId
@@ -135,7 +135,7 @@ export class IntegrationLookupRepository extends Context.Service<
               return yield* new IntegrationNotFoundError({ integrationId });
             }
 
-            return maybeIntegration.value.provider;
+            return yield* Effect.void;
           }
         ),
       });

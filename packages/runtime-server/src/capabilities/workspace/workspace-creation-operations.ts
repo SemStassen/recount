@@ -1,9 +1,8 @@
 import type { CreateWorkspaceCommand } from "@recount/domain/workspace";
 import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
-import { WorkspaceMember } from "@recount/domain/workspace-member";
-import { SelfWorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
 import { Transaction, UserActor } from "@recount/kernel";
-import { Context, Effect, Layer, Option } from "effect";
+import type { WorkspaceBusyError } from "@recount/kernel";
+import { Context, Effect, Layer } from "effect";
 
 import { SessionOperations } from "#capabilities/identity";
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
@@ -21,7 +20,7 @@ const reservedWorkspaceSlugs = new Set([
 interface WorkspaceCreationOperationsShape {
   readonly create: (
     command: CreateWorkspaceCommand
-  ) => Effect.Effect<Workspace, WorkspaceSlugTakenError>;
+  ) => Effect.Effect<Workspace, WorkspaceSlugTakenError | WorkspaceBusyError>;
 }
 
 export class WorkspaceCreationOperations extends Context.Service<
@@ -35,9 +34,6 @@ export class WorkspaceCreationOperations extends Context.Service<
       const userActor = yield* UserActor;
 
       const workspaceCreationRepository = yield* WorkspaceCreationRepository;
-
-      const selfWorkspaceMemberLookupRepository =
-        yield* SelfWorkspaceMemberLookupRepository;
 
       const workspaceMemberCreationOperations =
         yield* WorkspaceMemberCreationOperations;
@@ -63,42 +59,6 @@ export class WorkspaceCreationOperations extends Context.Service<
 
           return yield* transaction.withTransaction(workspace.id)(
             Effect.gen(function* () {
-              const maybeExisting = yield* workspaceCreationRepository.findById(
-                workspace.id
-              );
-
-              if (Option.isSome(maybeExisting)) {
-                const existing = maybeExisting.value;
-
-                const maybeSelfMember =
-                  yield* selfWorkspaceMemberLookupRepository.findByWorkspace(
-                    existing.id
-                  );
-
-                const isSameCreatorRetry =
-                  existing.slug === workspace.slug &&
-                  Option.exists(
-                    maybeSelfMember,
-                    (member) =>
-                      WorkspaceMember.isAnyOf(["active"])(member) &&
-                      member.role === "owner"
-                  );
-
-                if (isSameCreatorRetry) {
-                  yield* sessionOperations.setLastActiveWorkspace({
-                    workspaceId: existing.id,
-                  });
-
-                  return existing;
-                }
-
-                return yield* Effect.die(
-                  new Error(
-                    `Workspace id ${workspace.id} already belongs to another Workspace.`
-                  )
-                );
-              }
-
               const createdWorkspace =
                 yield* workspaceCreationRepository.insert(workspace);
 

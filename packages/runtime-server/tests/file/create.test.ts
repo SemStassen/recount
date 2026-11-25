@@ -1,10 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Database, filesTable } from "@recount/db";
-import {
-  CreateFileCommand,
-  FileAlreadyExistsError,
-} from "@recount/domain/file";
+import { Database, filesTable, workspaceMembersTable } from "@recount/db";
+import { CreateFileCommand } from "@recount/domain/file";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
+import { Transaction, WorkspaceAccessDeniedError } from "@recount/kernel";
+import { eq } from "drizzle-orm";
 import { Effect, Exit } from "effect";
 
 import { FileStorage } from "#file-storage";
@@ -62,72 +61,34 @@ describe("creating a File", () => {
   );
 
   it.effect(
-    "mints a fresh upload URL on a same-Workspace retry and refuses mismatched or cross-Workspace fileId reuse",
+    "refuses a member whose access was revoked before acquiring the Workspace lock",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
+        const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
-        const otherWorkspace = yield* seedWorkspace();
 
         const member = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
 
-        const otherMember = yield* seedUserWithWorkspaceMembership({
-          workspace: otherWorkspace,
-          role: "member",
-        });
-
-        const command = CreateFileCommand.make({
-          contentType: "image/png",
-        });
-
-        const first = yield* FileOperations.pipe(
-          Effect.flatMap((fileOperations) => fileOperations.create(command)),
+        const fileOperations = yield* FileOperations.pipe(
           asWorkspaceMember(member)
         );
 
-        const retry = yield* FileOperations.pipe(
-          Effect.flatMap((fileOperations) => fileOperations.create(command)),
-          asWorkspaceMember(member)
-        );
+        yield* database.drizzle
+          .update(workspaceMembersTable)
+          .set({ status: "inactive", role: null })
+          .where(eq(workspaceMembersTable.id, member.activeWorkspaceMember.id))
+          .execute()
+          .pipe(transaction.withTransaction(workspace.id));
 
-        expect(retry.signedUploadUrl).toBe(first.signedUploadUrl);
+        const error = yield* fileOperations
+          .create(CreateFileCommand.make({ contentType: "image/png" }))
+          .pipe(Effect.flip);
 
-        const rows = yield* database.drizzle
-          .select()
-          .from(filesTable)
-          .execute();
-
-        expect(rows).toHaveLength(1);
-
-        const differentContentType = yield* FileOperations.pipe(
-          Effect.flatMap((fileOperations) =>
-            fileOperations.create(
-              CreateFileCommand.make({
-                fileId: command.fileId,
-                contentType: "image/webp",
-              })
-            )
-          ),
-          asWorkspaceMember(member),
-          Effect.flip
-        );
-
-        expect(differentContentType).toStrictEqual(
-          new FileAlreadyExistsError({ fileId: command.fileId })
-        );
-
-        const crossWorkspace = yield* FileOperations.pipe(
-          Effect.flatMap((fileOperations) => fileOperations.create(command)),
-          asWorkspaceMember(otherMember),
-          Effect.flip
-        );
-
-        expect(crossWorkspace).toStrictEqual(
-          new FileAlreadyExistsError({ fileId: command.fileId })
-        );
+        expect(error).toBeInstanceOf(WorkspaceAccessDeniedError);
       }).pipe(
         Effect.provideService(FileStorage, fileStorage),
         Effect.provide(pgliteRuntimeTestLayer)

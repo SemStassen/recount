@@ -3,6 +3,7 @@ import {
   clientsTable,
   commandLogTable,
   Database,
+  makeTransactionPgLayer,
   workspaceMembersTable,
 } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
@@ -17,16 +18,16 @@ import { SyncCommandEnvelope } from "@recount/domain/sync";
 import { CreateTimeEntryCommand } from "@recount/domain/time-entry";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import {
-  AuthorizationError,
   ClientId,
   FileId,
   generateUuid,
   Transaction,
+  WorkspaceAccessDeniedError,
+  WorkspaceBusyError,
 } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/sync";
 import { eq } from "drizzle-orm";
-import { DateTime, Effect, Fiber, Latch, Predicate } from "effect";
-import { HttpApiError } from "effect/http-api";
+import { DateTime, Effect, Fiber, Latch, Layer, Predicate } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -129,11 +130,9 @@ describe("sync/push", () => {
           }),
           CommandOutcome.cases.Failed.make({
             commandId: conflictingEnvelope.commandId,
-            reason: "conflict",
           }),
           CommandOutcome.cases.Failed.make({
             commandId: defectEnvelope.commandId,
-            reason: "internal",
           }),
         ]);
 
@@ -147,7 +146,7 @@ describe("sync/push", () => {
   );
 
   it.live(
-    "returns Forbidden when a member is suspended after middleware resolves but before acquiring the Workspace lock",
+    "returns WorkspaceAccessDeniedError when a member is suspended after middleware resolves but before acquiring the Workspace lock",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -205,7 +204,7 @@ describe("sync/push", () => {
         yield* Fiber.join(lockHolder);
 
         const pushError = yield* Fiber.join(inFlightPush).pipe(Effect.flip);
-        expect(pushError).toBeInstanceOf(HttpApiError.Forbidden);
+        expect(pushError).toBeInstanceOf(WorkspaceAccessDeniedError);
 
         const logged = yield* database.drizzle
           .select()
@@ -217,7 +216,7 @@ describe("sync/push", () => {
   );
 
   it.live(
-    "enforces a member's demoted role on both Command access and TimeEntry ownership after middleware already resolved admin",
+    "returns WorkspaceAccessDeniedError when a member's role changes after middleware resolves but before acquiring the Workspace lock",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -289,18 +288,62 @@ describe("sync/push", () => {
         yield* releaseLock.open;
         yield* Fiber.join(lockHolder);
 
-        const outcomes = yield* Fiber.join(inFlightPush);
-
-        expect(outcomes).toStrictEqual([
-          CommandOutcome.cases.Rejected.make({
-            commandId: createProjectEnvelope.commandId,
-            error: new AuthorizationError({ permission: "manageProjects" }),
-          }),
-          CommandOutcome.cases.Rejected.make({
-            commandId: foreignTimeEntryEnvelope.commandId,
-            error: new AuthorizationError({ permission: "manageTimeEntries" }),
-          }),
-        ]);
+        const pushError = yield* Fiber.join(inFlightPush).pipe(Effect.flip);
+        expect(pushError).toBeInstanceOf(WorkspaceAccessDeniedError);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
+  );
+
+  it.live(
+    "returns WorkspaceBusyError when another transaction holds the Workspace lock past lock_timeout",
+    () =>
+      Effect.gen(function* () {
+        const transaction = yield* Transaction;
+        const workspace = yield* seedWorkspace();
+
+        const owner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const client = yield* appRpcClientAs(owner.user);
+        const lockHeld = yield* Latch.make();
+        const releaseLock = yield* Latch.make();
+
+        const lockHolder = yield* Effect.forkScoped(
+          transaction.withTransaction(workspace.id)(
+            Effect.gen(function* () {
+              yield* lockHeld.open;
+              yield* releaseLock.await;
+            })
+          )
+        );
+
+        yield* lockHeld.await;
+
+        const pushError = yield* client["sync/push"](
+          {
+            commands: [
+              SyncCommandEnvelope.make({
+                command: CreateClientCommand.make({
+                  name: ClientName.make("Contended"),
+                }),
+              }),
+            ],
+          },
+          inWorkspace(workspace.id)
+        ).pipe(Effect.flip);
+
+        expect(pushError).toBeInstanceOf(WorkspaceBusyError);
+
+        yield* releaseLock.open;
+        yield* Fiber.join(lockHolder);
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          makeTransactionPgLayer({ lockTimeout: "50ms" }).pipe(
+            Layer.provideMerge(postgresRuntimeTestLayer)
+          )
+        )
+      )
   );
 });

@@ -198,13 +198,7 @@ export const lintConfig = {
       rules: {
         "recount/effect-requires-concurrency": "error",
         "recount/effect-die-requires-error": "error",
-        "recount/no-raw-command-dispatch": "error",
       },
-    },
-    {
-      // Tests and their harness dispatch single Commands the way a push does.
-      files: ["**/tests/**"],
-      rules: { "recount/no-raw-command-dispatch": "off" },
     },
     {
       files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],

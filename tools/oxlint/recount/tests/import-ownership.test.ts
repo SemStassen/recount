@@ -134,11 +134,7 @@ describe("import ownership", () => {
     ["packages/domain/src/project/project-operations.ts", "#client/operations"],
     ["packages/protocol/src/rpc/sync.ts", "@recount/domain/sync"],
     ["packages/protocol/src/rpc/sync.ts", "@recount/sync/contract"],
-    ["packages/app-ui/src/sync/command-outbox.ts", "@recount/sync/client"],
-    [
-      "packages/runtime-server/src/sync/command-dispatcher.ts",
-      "@recount/sync/server",
-    ],
+    ["packages/app-ui/src/sync/command-outbox.ts", "@recount/sync/contract"],
     ["packages/protocol/src/rpc/project.ts", "@recount/domain/project"],
     ["packages/protocol/src/rpc/middleware.ts", "effect/http-api"],
     [

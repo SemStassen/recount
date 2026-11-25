@@ -1,16 +1,14 @@
-import {
-  CreateFileCommand,
-  FileAlreadyExistsError,
-} from "@recount/domain/file";
-import {
-  makeCommandOperation,
-  Transaction,
-  WorkspaceActor,
+import { CreateFileCommand } from "@recount/domain/file";
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
+import type {
+  CommandOperation,
+  WorkspaceAccessDeniedError,
+  WorkspaceBusyError,
 } from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer } from "effect";
 
 import { FileStorage } from "#file-storage";
+import { WorkspaceTransaction } from "#sync";
 
 import { FileRepository } from "./file-repository.ts";
 import { fileKey } from "./file.ts";
@@ -18,7 +16,8 @@ import { fileKey } from "./file.ts";
 interface FileOperationsShape {
   readonly create: CommandOperation<
     typeof CreateFileCommand,
-    { readonly signedUploadUrl: string }
+    { readonly signedUploadUrl: string },
+    WorkspaceAccessDeniedError | WorkspaceBusyError
   >;
 }
 
@@ -32,11 +31,7 @@ export class FileOperations extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
       const fileRepository = yield* FileRepository;
       const fileStorage = yield* FileStorage;
-      const transaction = yield* Transaction;
-
-      const withTransaction = transaction.withTransaction(
-        workspaceActor.workspaceId
-      );
+      const workspaceTransaction = yield* WorkspaceTransaction;
 
       return FileOperations.of({
         create: makeCommandOperation(
@@ -46,33 +41,9 @@ export class FileOperations extends Context.Service<
             fileId,
             contentType,
           }) {
-            yield* withTransaction(
-              Effect.gen(function* () {
-                const inserted = yield* fileRepository.insertIfAbsent({
-                  id: fileId,
-                  contentType,
-                });
-
-                if (!inserted) {
-                  const maybeOwner =
-                    yield* fileRepository.findOwnerById(fileId);
-
-                  if (Option.isNone(maybeOwner)) {
-                    return yield* new FileAlreadyExistsError({ fileId });
-                  }
-
-                  const owner = maybeOwner.value;
-
-                  if (
-                    owner.workspaceId !== workspaceActor.workspaceId ||
-                    owner.contentType !== contentType
-                  ) {
-                    return yield* new FileAlreadyExistsError({ fileId });
-                  }
-                }
-
-                return yield* Effect.void;
-              })
+            yield* workspaceTransaction.run(
+              CreateFileCommand,
+              fileRepository.insert({ id: fileId, contentType })
             );
 
             const signedUploadUrl = yield* fileStorage.createSignedUploadUrl({

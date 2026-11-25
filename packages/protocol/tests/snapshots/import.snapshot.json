@@ -16,11 +16,6 @@
                     "import/ApplyImport"
                   ]
                 },
-                "importId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
                 "credentials": {
                   "$ref": "#/$defs/ImportSourceCredentials"
                 },
@@ -38,7 +33,6 @@
               },
               "required": [
                 "_tag",
-                "importId",
                 "credentials",
                 "externalProjectIds",
                 "clients"
@@ -80,6 +74,12 @@
                   "$ref": "#/$defs/project~1ClientNotAssignableErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -113,11 +113,6 @@
                     "import/ApplyIntegrationImport"
                   ]
                 },
-                "importId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
                 "integrationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -126,7 +121,6 @@
               },
               "required": [
                 "_tag",
-                "importId",
                 "integrationId"
               ],
               "additionalProperties": true
@@ -164,6 +158,12 @@
                 },
                 {
                   "$ref": "#/$defs/connector~1ProviderUnavailableErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -573,6 +573,42 @@
         "required": [
           "_tag",
           "clientId"
+        ],
+        "additionalProperties": true
+      },
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "auth/WorkspaceAccessDeniedError"
+            ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "workspaceId"
+        ],
+        "additionalProperties": true
+      },
+      "workspace/WorkspaceBusyErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "workspace/WorkspaceBusyError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
         ],
         "additionalProperties": true
       },
@@ -841,11 +877,6 @@
                     "import/ApplyImport"
                   ]
                 },
-                "importId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
                 "credentials": {
                   "$ref": "#/$defs/ImportSourceCredentials"
                 },
@@ -863,7 +894,6 @@
               },
               "required": [
                 "_tag",
-                "importId",
                 "credentials",
                 "externalProjectIds",
                 "clients"
@@ -905,6 +935,12 @@
                   "$ref": "#/$defs/project~1ClientNotAssignableErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -938,11 +974,6 @@
                     "import/ApplyIntegrationImport"
                   ]
                 },
-                "importId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
                 "integrationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -951,7 +982,6 @@
               },
               "required": [
                 "_tag",
-                "importId",
                 "integrationId"
               ],
               "additionalProperties": true
@@ -989,6 +1019,12 @@
                 },
                 {
                   "$ref": "#/$defs/connector~1ProviderUnavailableErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -1408,6 +1444,42 @@
         "required": [
           "_tag",
           "clientId"
+        ],
+        "additionalProperties": true
+      },
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "auth/WorkspaceAccessDeniedError"
+            ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "workspaceId"
+        ],
+        "additionalProperties": true
+      },
+      "workspace/WorkspaceBusyErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "workspace/WorkspaceBusyError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
         ],
         "additionalProperties": true
       },

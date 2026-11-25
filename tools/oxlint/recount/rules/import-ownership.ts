@@ -321,7 +321,6 @@ export const workspaceImports = new Map<string, ReadonlyArray<string>>(
     deployment: ["db", "notifications-shared"],
     "runtime-server": [
       "kernel",
-      "sync",
       "domain",
       "db",
       "notifications-shared",

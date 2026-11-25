@@ -8,11 +8,7 @@ import {
 } from "@recount/kernel";
 import { Schema } from "effect";
 
-import {
-  deterministicCommandId,
-  makeCommandOutcome,
-  UnknownRejection,
-} from "../src/contract/index.ts";
+import { makeCommandOutcome, UnknownRejection } from "../src/contract/index.ts";
 
 class ItemNotFoundError extends Schema.TaggedError<ItemNotFoundError>()(
   "item/ItemNotFoundError",
@@ -83,34 +79,13 @@ describe(makeCommandOutcome, () => {
     ).toThrow(Schema.SchemaError);
   });
 
-  it("decodes Failed outcomes for conflict and internal reasons", () => {
+  it("decodes Failed outcomes", () => {
     const commandId = CommandId.make(generateUuid());
 
     expect(
       Schema.decodeSync(OutcomeWire)(
-        `{"_tag":"Failed","commandId":"${commandId}","reason":"conflict"}`
+        `{"_tag":"Failed","commandId":"${commandId}"}`
       )
-    ).toStrictEqual(
-      Outcome.cases.Failed.make({ commandId, reason: "conflict" })
-    );
-
-    expect(
-      Schema.decodeSync(OutcomeWire)(
-        `{"_tag":"Failed","commandId":"${commandId}","reason":"internal"}`
-      )
-    ).toStrictEqual(
-      Outcome.cases.Failed.make({ commandId, reason: "internal" })
-    );
-  });
-});
-
-describe(deterministicCommandId, () => {
-  it("produces the same valid CommandId for a given namespace and step key", () => {
-    const namespace = generateUuid();
-    const first = deterministicCommandId(namespace, "client:create:1");
-    const second = deterministicCommandId(namespace, "client:create:1");
-
-    expect(first).toBe(second);
-    expect(Schema.is(CommandId)(first)).toBe(true);
+    ).toStrictEqual(Outcome.cases.Failed.make({ commandId }));
   });
 });

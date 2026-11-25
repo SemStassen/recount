@@ -84,8 +84,9 @@ import {
 } from "#capabilities/workspace/adapters";
 import {
   CommandDispatcher,
-  commandLogPgLayer,
-  workspaceActorVerifierPgLayer,
+  CommandLog,
+  NestedCommandDispatcher,
+  WorkspaceTransaction,
 } from "#sync";
 
 import { userExecutionLayer } from "./user-execution-layer.ts";
@@ -112,13 +113,16 @@ const repositoriesLayer = Layer.mergeAll(
   workspaceMemberLookupRepositoryPgLayer
 );
 
-// Only the dispatcher reaches the Operations of synced data, so every change to it is in the
+// Only the dispatchers reach the Operations of synced data, so every change to it is in the
 // Command Log.
-const syncLayer = CommandDispatcher.layer.pipe(
+const syncLayer = Layer.mergeAll(
+  CommandDispatcher.layer,
+  NestedCommandDispatcher.layer
+).pipe(
   Layer.provide(
     Layer.mergeAll(
-      commandLogPgLayer,
-      workspaceActorVerifierPgLayer,
+      CommandLog.layer,
+      WorkspaceTransaction.layer,
       SyncCommandOperations.layer.pipe(
         Layer.provide(
           Layer.mergeAll(
@@ -147,7 +151,7 @@ const serverOnlyOperationsLayer = Layer.mergeAll(
   FileOperations.layer
 ).pipe(
   Layer.provide(repositoriesLayer),
-  Layer.provide(workspaceActorVerifierPgLayer)
+  Layer.provide(WorkspaceTransaction.layer)
 );
 
 const connectorLayer = Connectors.layer.pipe(
@@ -163,7 +167,7 @@ const connectorLayer = Connectors.layer.pipe(
 const integrationsLayer = Layer.mergeAll(
   IntegrationOperations.layer.pipe(
     Layer.provide(IntegrationRepository.layer),
-    Layer.provide(workspaceActorVerifierPgLayer)
+    Layer.provide(WorkspaceTransaction.layer)
   ),
   IntegrationQueries.layer
 ).pipe(Layer.provide(connectorLayer));

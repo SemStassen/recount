@@ -10,6 +10,7 @@ const sharedMessages = {
   signedOut: "Your session has ended. Sign in again to continue.",
   forbidden: "You don't have access to this.",
   unavailable: "Recount is having trouble right now. Try again in a moment.",
+  workspaceBusy: "This Workspace is busy right now. Try again in a moment.",
   providerUnavailable:
     "The provider is having trouble right now. Try again in a moment.",
   outdatedClient:
@@ -35,7 +36,9 @@ const failureTag = (cause: Cause.Cause<unknown>): string | undefined => {
 const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["Unauthorized", sharedMessages.signedOut],
   ["Forbidden", sharedMessages.forbidden],
+  ["auth/WorkspaceAccessDeniedError", sharedMessages.forbidden],
   ["authorization/AuthorizationError", sharedMessages.forbidden],
+  ["workspace/WorkspaceBusyError", sharedMessages.workspaceBusy],
   ["InternalServerError", sharedMessages.unavailable],
   ["TimeoutError", sharedMessages.offline],
   ["BetterAuthTransportError", sharedMessages.offline],

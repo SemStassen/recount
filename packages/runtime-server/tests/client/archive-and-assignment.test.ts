@@ -24,9 +24,9 @@ import {
   Transaction,
 } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { Cause, DateTime, Effect, Exit } from "effect";
+import { Cause, DateTime, Effect, Exit, Result } from "effect";
 
-import { CommandDispatcher } from "#sync";
+import { NestedCommandDispatcher } from "#sync";
 
 import { seedClient } from "../../seed/client.ts";
 import { seedProject } from "../../seed/project.ts";
@@ -78,7 +78,7 @@ describe("client archival and project assignment", () => {
         projectWithoutClient,
       } = yield* setup;
 
-      const commandDispatcher = yield* CommandDispatcher.pipe(
+      const nestedCommandDispatcher = yield* NestedCommandDispatcher.pipe(
         asWorkspaceMember(ownerWorkspaceMember)
       );
 
@@ -90,7 +90,7 @@ describe("client archival and project assignment", () => {
         asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const error = yield* commandDispatcher
+      const error = yield* nestedCommandDispatcher
         .withTransaction(
           ApplyImportCommand,
           Effect.fnUntraced(function* (dispatch) {
@@ -126,12 +126,12 @@ describe("client archival and project assignment", () => {
   );
 
   it.effect(
-    "rolls back every earlier Command when one Command of the work is rejected",
+    "rolls back every earlier Command and dies when a nested Command is rejected",
     () =>
       Effect.gen(function* () {
         const { ownerWorkspaceMember, workspaceClient } = yield* setup;
 
-        const commandDispatcher = yield* CommandDispatcher.pipe(
+        const nestedCommandDispatcher = yield* NestedCommandDispatcher.pipe(
           asWorkspaceMember(ownerWorkspaceMember)
         );
 
@@ -139,7 +139,9 @@ describe("client archival and project assignment", () => {
           asWorkspaceMember(ownerWorkspaceMember)
         );
 
-        const error = yield* commandDispatcher
+        const missingClientId = ClientId.make(generateUuid());
+
+        const exit = yield* nestedCommandDispatcher
           .withTransaction(
             ApplyImportCommand,
             Effect.fnUntraced(function* (dispatch) {
@@ -153,15 +155,24 @@ describe("client archival and project assignment", () => {
               const projectWithMissingClient =
                 yield* CreateProjectCommand.makeEffect({
                   name: ProjectName.make("Rejected"),
-                  clientId: ClientId.make(generateUuid()),
+                  clientId: missingClientId,
                 });
 
               yield* dispatch(projectWithMissingClient);
             })
           )
-          .pipe(Effect.flip);
+          .pipe(Effect.exit);
 
-        expect(error).toBeInstanceOf(ClientNotFoundError);
+        expect(Exit.isFailure(exit)).toBe(true);
+
+        if (Exit.isFailure(exit)) {
+          expect(Cause.findDefect(exit.cause)).toStrictEqual(
+            Result.succeed(
+              new ClientNotFoundError({ clientId: missingClientId })
+            )
+          );
+        }
+
         expect(
           (yield* clientQueries.list).map((client) => client.id)
         ).toStrictEqual([workspaceClient.id]);

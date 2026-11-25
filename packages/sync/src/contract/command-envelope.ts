@@ -1,10 +1,5 @@
-import { CommandId, deriveUuid, generateUuid } from "@recount/kernel";
+import { CommandId, generateUuid } from "@recount/kernel";
 import { Effect, Schema } from "effect";
-
-export const deterministicCommandId = (
-  namespaceUuid: string,
-  step: string
-): CommandId => CommandId.make(deriveUuid(namespaceUuid, step));
 
 /**
  * Wraps a Sync Command with delivery identity. Whoever delivers the Command makes the envelope

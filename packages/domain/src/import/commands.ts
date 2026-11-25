@@ -1,11 +1,8 @@
 import {
-  generateUuid,
-  ImportId,
   IntegrationId,
   workspaceMembersWith,
   WorkspaceCommand,
 } from "@recount/kernel";
-import { Effect, Schema } from "effect";
 
 import { ClientNotFoundError } from "#client";
 import {
@@ -19,17 +16,10 @@ import { ClientNotAssignableError } from "#project";
 import { ImportClientChoiceMissingError } from "./import-errors.ts";
 import { ImportSelection } from "./import-selection.ts";
 
-const GeneratedImportId = ImportId.pipe(
-  Schema.withConstructorDefault(
-    Effect.sync(() => ImportId.make(generateUuid()))
-  )
-);
-
 // Each Import also needs the permissions of the Commands it dispatches.
 export const ApplyIntegrationImportCommand = WorkspaceCommand(
   "import/ApplyIntegrationImport",
   {
-    importId: GeneratedImportId,
     integrationId: IntegrationId,
   },
   {
@@ -48,7 +38,6 @@ export type ApplyIntegrationImportCommand =
 export const ApplyImportCommand = WorkspaceCommand(
   "import/ApplyImport",
   {
-    importId: GeneratedImportId,
     credentials: ImportSourceCredentials,
     ...ImportSelection.fields,
   },

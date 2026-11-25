@@ -20,6 +20,7 @@ import {
   EmailAddress,
   generateUuid,
   Transaction,
+  WorkspaceAccessDeniedError,
   WorkspaceInvitationId,
 } from "@recount/kernel";
 import type { WorkspaceMemberId } from "@recount/kernel";
@@ -286,7 +287,12 @@ describe("suspending a Workspace Member", () => {
       );
 
       yield* leave(member);
-      yield* leave(member);
+
+      const repeatedLeave = yield* leave(member).pipe(Effect.flip);
+
+      expect(repeatedLeave).toStrictEqual(
+        new WorkspaceAccessDeniedError({ workspaceId: workspace.id })
+      );
 
       expect(
         (yield* storedWorkspaceMember(member.activeWorkspaceMember.id))?.status
@@ -329,7 +335,9 @@ describe("suspending a Workspace Member", () => {
           member.activeWorkspaceMember.id
         ).pipe(Effect.flip);
 
-        expect(afterSuspension).toStrictEqual(new AuthorizationError());
+        expect(afterSuspension).toStrictEqual(
+          new WorkspaceAccessDeniedError({ workspaceId: workspace.id })
+        );
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 

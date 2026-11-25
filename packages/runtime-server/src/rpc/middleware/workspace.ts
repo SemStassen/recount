@@ -1,9 +1,4 @@
-import {
-  UserActor,
-  WorkspaceAccessDeniedError,
-  WorkspaceActor,
-  WorkspaceId,
-} from "@recount/kernel";
+import { UserActor, WorkspaceActor, WorkspaceId } from "@recount/kernel";
 import { WorkspaceRpcMiddleware } from "@recount/protocol/rpc/middleware";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect, Layer, Schema } from "effect";
@@ -34,16 +29,10 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
           })
           .pipe(Effect.mapError(() => new HttpApiError.Forbidden()));
 
-        return yield* effect.pipe(
-          Effect.provideService(
-            WorkspaceActor,
-            WorkspaceActor.of(resolvedWorkspaceActor)
-          ),
-          Effect.catchDefect((defect) =>
-            Schema.is(WorkspaceAccessDeniedError)(defect)
-              ? Effect.fail(new HttpApiError.Forbidden())
-              : Effect.die(defect)
-          )
+        return yield* Effect.provideService(
+          effect,
+          WorkspaceActor,
+          WorkspaceActor.of(resolvedWorkspaceActor)
         );
       })
     );
