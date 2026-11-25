@@ -43,6 +43,7 @@ export function UserSetupPage() {
   const resumeNavigation = useResumeNavigation();
 
   const form = useAppForm({
+    outsideWorkspace: true,
     schema: UpdateUserForm,
     defaultValues: {
       fullName: "",

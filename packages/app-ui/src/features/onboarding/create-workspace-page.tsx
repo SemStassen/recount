@@ -58,6 +58,7 @@ export function CreateWorkspacePage() {
   const { auth } = createWorkspaceRoute.useRouteContext();
 
   const form = useAppForm({
+    outsideWorkspace: true,
     schema: CreateWorkspaceForm,
     defaultValues: {
       name: "",
