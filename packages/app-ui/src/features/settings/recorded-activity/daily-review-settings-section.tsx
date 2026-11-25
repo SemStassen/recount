@@ -6,6 +6,7 @@ import { $color, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime, Duration, Effect } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { useTransition } from "react";
 
 import { TimeCombobox } from "#components/time-combobox.tsx";
 import {
@@ -51,18 +52,21 @@ export function DailyReviewSettingsSection({
   const settingsResult = useAtomValue(settingsQuery);
   const refreshSettings = useAtomRefresh(settingsQuery);
   const runEffect = useRunEffect();
+  const [isSaving, startTransition] = useTransition();
 
   const save = (next: DailyReviewSettings) => {
-    void runEffect(
-      Effect.gen(function* () {
-        const exit = yield* Effect.exit(operations.setSettings(next));
+    startTransition(async () => {
+      await runEffect(
+        Effect.gen(function* () {
+          const exit = yield* Effect.exit(operations.setSettings(next));
 
-        refreshSettings();
-        yield* showExitToast(exit, {
-          failure: "Couldn't save your daily review settings",
-        });
-      })
-    );
+          refreshSettings();
+          yield* showExitToast(exit, {
+            failure: "Couldn't save your daily review settings",
+          });
+        })
+      );
+    });
   };
 
   return (
@@ -93,6 +97,7 @@ export function DailyReviewSettingsSection({
                     <Switch
                       aria-label="Background suggestions"
                       checked={settings.backgroundGeneration}
+                      disabled={isSaving}
                       onCheckedChange={(backgroundGeneration) => {
                         save({ ...settings, backgroundGeneration });
                       }}
@@ -109,6 +114,7 @@ export function DailyReviewSettingsSection({
                     <Switch
                       aria-label="Review reminder"
                       checked={reminder.enabled}
+                      disabled={isSaving}
                       onCheckedChange={(enabled) => {
                         save({
                           ...settings,
@@ -143,6 +149,7 @@ export function DailyReviewSettingsSection({
                         itemsForQuery={(query) =>
                           clockTimesOnDay(query, clockDay)
                         }
+                        disabled={isSaving}
                         trigger={{
                           "aria-label": "Reminder time",
                           render: ({ children, ...props }) => (
