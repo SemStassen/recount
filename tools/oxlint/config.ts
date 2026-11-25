@@ -29,11 +29,21 @@ const restrictedImportPatterns = [
   },
 ];
 
+const backendRestrictedImportPaths = [
+  {
+    name: "vitest",
+    message: "Import test APIs from @effect/vitest.",
+  },
+  {
+    name: "vite-plus/test",
+    message: "Import test APIs from @effect/vitest.",
+  },
+];
+
 const scopedRecountRules = new Set([
   "effect-die-requires-error",
   "effect-requires-concurrency",
   "no-manual-effect-runtime-in-tests",
-  "no-raw-command-dispatch",
 ]);
 
 const recountRules = Object.fromEntries(
@@ -94,16 +104,7 @@ export const lintConfig = {
     "eslint/no-restricted-imports": [
       "error",
       {
-        paths: [
-          {
-            name: "vitest",
-            message: "Import test APIs from @effect/vitest.",
-          },
-          {
-            name: "vite-plus/test",
-            message: "Import test APIs from @effect/vitest.",
-          },
-        ],
+        paths: backendRestrictedImportPaths,
         patterns: restrictedImportPatterns,
       },
     ],
@@ -280,6 +281,43 @@ export const lintConfig = {
       files: ["**/*.ts", "**/*.tsx"],
       // The JS rule flags valid schema value/type pairs; TypeScript checks redeclarations.
       rules: { "eslint/no-redeclare": "off" },
+    },
+    {
+      // Workspace writes go through WorkspaceTransaction so membership and role are verified under the lock.
+      files: ["packages/domain/src/**", "packages/runtime-server/src/**"],
+      rules: {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            paths: [
+              ...backendRestrictedImportPaths,
+              {
+                name: "@recount/kernel",
+                importNames: ["Transaction"],
+                message:
+                  "Open Workspace transactions through WorkspaceTransaction so membership and role are verified under the lock.",
+              },
+            ],
+            patterns: restrictedImportPatterns,
+          },
+        ],
+      },
+    },
+    {
+      files: [
+        "packages/runtime-server/src/execution/workspace-transaction.ts",
+        "packages/runtime-server/src/capabilities/workspace/workspace-creation-operations.ts",
+        "packages/runtime-server/src/capabilities/workspace-invitation/workspace-invitation-recipient-operations.ts",
+      ],
+      rules: {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            paths: backendRestrictedImportPaths,
+            patterns: restrictedImportPatterns,
+          },
+        ],
+      },
     },
     ...scopeOverrides("packages/app-ui", ultraciteOxlintTanstack.overrides),
     {

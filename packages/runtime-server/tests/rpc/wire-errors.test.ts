@@ -2,13 +2,27 @@ import { describe, expect, it } from "@effect/vitest";
 import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import { SupportMessage } from "@recount/domain/support";
 import { AuthorizationError, TooManyRequestsError } from "@recount/kernel";
-import { Effect, Layer, Logger, Redacted, Schema } from "effect";
+import { AppRpcs } from "@recount/protocol/rpc";
+import { SessionRpcMiddleware } from "@recount/protocol/rpc/middleware";
+import { Cause, Effect, Exit, Layer, Logger, Redacted, Schema } from "effect";
+import { FetchHttpClient, HttpRouter } from "effect/http";
 import { HttpApiError } from "effect/http-api";
+import {
+  Rpc,
+  RpcClient,
+  RpcGroup,
+  RpcSerialization,
+  RpcServer,
+} from "effect/rpc";
+import type { RpcGroup as RpcGroupNamespace } from "effect/rpc";
 
+import { WorkspaceActorResolver } from "#auth";
 import { LinearApiClient } from "#capabilities/connector/adapters";
+import { FileUrls } from "#capabilities/file";
 import { Encryption } from "#encryption";
 import { FileStorage } from "#file-storage";
 import { RateLimits } from "#rate-limits";
+import { appRpcHandlersLayer } from "#rpc";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -76,7 +90,7 @@ describe("errors on the wire", () => {
   );
 
   it.effect(
-    "returns ProviderCredentialsRejectedError on import/apply-integration when the stored Linear key is revoked",
+    "returns ProviderCredentialsRejectedError on import/ApplyIntegrationImport when the stored Linear key is revoked",
     () => {
       let isRevoked = false;
 
@@ -254,6 +268,114 @@ describe("errors on the wire", () => {
             { mergeWithExisting: false }
           ),
         ])
+      );
+    }
+  );
+
+  it.effect(
+    "rejects a malformed RPC payload before authentication as an unlogged defect, not retryable InternalServerError",
+    () => {
+      let didRunSessionMiddleware = false;
+      const errorMessages: Array<unknown> = [];
+
+      class MalformedSyncPushRpcs extends RpcGroup.make(
+        Rpc.make("sync/push", {
+          payload: Schema.Struct({ commands: Schema.String }),
+          success: Schema.Void,
+          error: HttpApiError.InternalServerError,
+        })
+      ) {}
+
+      const testServerLayer = RpcServer.layerHttp<
+        RpcGroupNamespace.Rpcs<typeof AppRpcs>
+      >({
+        group: AppRpcs,
+        path: "/rpc",
+        protocol: "http",
+      }).pipe(
+        Layer.provide(RpcSerialization.layerNdjson),
+        Layer.provide(
+          Layer.merge(
+            appRpcHandlersLayer,
+            Layer.succeed(
+              SessionRpcMiddleware,
+              SessionRpcMiddleware.of(() =>
+                Effect.sync(() => {
+                  didRunSessionMiddleware = true;
+                }).pipe(
+                  Effect.andThen(Effect.die(new Error("Unreachable auth")))
+                )
+              )
+            )
+          ).pipe(
+            Layer.provide(
+              Layer.mergeAll(
+                WorkspaceActorResolver.layer,
+                FileUrls.layer({ baseUrl: "https://uploads.test" })
+              )
+            )
+          )
+        ),
+        Layer.provide([
+          serverErrorReporterLayer,
+          pgliteRuntimeTestLayer,
+          Logger.layer(
+            [
+              Logger.make(({ logLevel, message }) => {
+                if (logLevel === "Error") {
+                  errorMessages.push(message);
+                }
+              }),
+            ],
+            { mergeWithExisting: false }
+          ),
+        ])
+      );
+
+      return Effect.acquireUseRelease(
+        Effect.sync(() =>
+          HttpRouter.toWebHandler(testServerLayer, { disableLogger: true })
+        ),
+        ({ handler }) =>
+          Effect.gen(function* () {
+            const client = yield* RpcClient.make(MalformedSyncPushRpcs, {
+              flatten: true,
+            }).pipe(
+              Effect.provide(
+                RpcClient.layerProtocolHttp({
+                  url: "http://localhost/rpc",
+                }).pipe(
+                  Layer.provide(
+                    FetchHttpClient.layer.pipe(
+                      Layer.provide(
+                        Layer.succeed(
+                          FetchHttpClient.Fetch,
+                          async (input, init) =>
+                            await handler(new Request(input, init))
+                        )
+                      )
+                    )
+                  ),
+                  Layer.provide(RpcSerialization.layerNdjson)
+                )
+              )
+            );
+
+            const exit = yield* client("sync/push", {
+              commands: "not-an-array",
+            }).pipe(Effect.exit);
+
+            expect(didRunSessionMiddleware).toBe(false);
+            expect(errorMessages).toStrictEqual([]);
+            expect(Exit.hasDies(exit)).toBe(true);
+            expect(Exit.isFailure(exit) && Cause.pretty(exit.cause)).toContain(
+              "Expected array"
+            );
+          }).pipe(Effect.scoped),
+        ({ dispose }) =>
+          Effect.promise(async () => {
+            await dispose();
+          })
       );
     }
   );

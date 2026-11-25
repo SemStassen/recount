@@ -4,7 +4,7 @@ import type { CreateProjectCommand } from "@recount/domain/project";
 import type { CommandSchema } from "@recount/kernel";
 import { workspaceMembersWith } from "@recount/kernel";
 
-import type { DispatchWithin } from "../../src/sync/command-dispatcher.ts";
+import type { DispatchWithin } from "#sync";
 
 describe("Dispatch within permissions", () => {
   it("accepts only the Sync Commands that the permissions cover", () => {

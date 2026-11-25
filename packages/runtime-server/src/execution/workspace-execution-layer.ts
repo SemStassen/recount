@@ -85,12 +85,8 @@ import {
   workspaceLookupRepositoryPgLayer,
   workspaceRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
-import {
-  CommandDispatcher,
-  CommandLog,
-  NestedCommandDispatcher,
-  WorkspaceTransaction,
-} from "#sync";
+import { CommandDispatcher, CommandLog, NestedCommandDispatcher } from "#sync";
+import { WorkspaceTransaction } from "#workspace-transaction";
 
 import { userExecutionLayer } from "./user-execution-layer.ts";
 
@@ -114,8 +110,7 @@ const repositoriesLayer = Layer.mergeAll(
   workspaceMemberLookupRepositoryPgLayer
 );
 
-// Only the dispatchers reach the Operations of synced data, so every change to it is in the
-// Command Log.
+// Only the dispatchers reach SyncCommandOperations, so every Sync Command is in the Command Log.
 const syncLayer = Layer.mergeAll(
   CommandDispatcher.layer,
   NestedCommandDispatcher.layer

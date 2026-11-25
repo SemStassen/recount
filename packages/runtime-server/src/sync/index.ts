@@ -1,12 +1,7 @@
-export {
-  CommandDispatcher,
-  NestedCommandDispatcher,
-} from "./command-dispatcher.ts";
+export { CommandDispatcher } from "./command-dispatcher.ts";
 
-export type { DispatchWithin } from "./command-dispatcher.ts";
+export { CommandLog } from "./command-log.ts";
 
-export { CommandLog } from "./command-log.pg.ts";
+export { NestedCommandDispatcher } from "./nested-command-dispatcher.ts";
 
-export { WorkspaceTransaction } from "./workspace-transaction.ts";
-
-export type { WorkspaceTransactionError } from "./workspace-transaction.ts";
+export type { DispatchWithin } from "./nested-command-dispatcher.ts";

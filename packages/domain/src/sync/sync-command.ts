@@ -39,6 +39,12 @@ export type SyncCommandRejectionByTag = {
 export type SyncCommandRejection<Command extends SyncCommand> =
   SyncCommandRejectionByTag[Command["_tag"]];
 
+export const isDeclaredSyncCommandRejection = <Command extends SyncCommand>(
+  command: Command,
+  error: SyncCommandRejection<SyncCommand>
+): error is SyncCommandRejection<Command> =>
+  Schema.is(SyncCommand.cases[command._tag].error)(error);
+
 /** Wraps a Sync Command with its `commandId` for delivery; the Command Log stores `command` with `commandId` as a column. */
 export const SyncCommandEnvelope = Schema.Struct({
   commandId: CommandId.pipe(

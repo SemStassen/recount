@@ -87,43 +87,73 @@ describe("sync/push", () => {
   );
 
   it.effect(
-    "returns CommandOutcome.Conflict on a reused CommandId with a different payload and fails the push with InternalServerError on an unexpected defect",
+    "returns CommandOutcome.Conflict when a CommandId is reused for a different tag or by another member, and Duplicate when member and tag match",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
         const workspace = yield* seedWorkspace();
 
-        const { user } = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "owner",
-        });
+        const [owner, admin] = yield* Effect.all([
+          seedUserWithWorkspaceMembership({
+            workspace,
+            role: "owner",
+          }),
+          seedUserWithWorkspaceMembership({
+            workspace,
+            role: "admin",
+          }),
+        ]);
 
-        const client = yield* appRpcClientAs(user);
+        const ownerClient = yield* appRpcClientAs(owner.user);
+        const adminClient = yield* appRpcClientAs(admin.user);
 
         const firstEnvelope = SyncCommandEnvelope.make({
           command: CreateClientCommand.make({ name: ClientName.make("Acme") }),
         });
 
-        const conflictingEnvelope = SyncCommandEnvelope.make({
+        const differentTagSameId = SyncCommandEnvelope.make({
           commandId: firstEnvelope.commandId,
-          command: CreateClientCommand.make({
-            name: ClientName.make("Different Name"),
+          command: DeleteClientCommand.make({
+            clientId: ClientId.make(generateUuid()),
           }),
         });
 
-        const outcomes = yield* client["sync/push"](
+        const sameTagReplay = SyncCommandEnvelope.make({
+          commandId: firstEnvelope.commandId,
+          command: CreateClientCommand.make({
+            name: ClientName.make("Acme Evolved"),
+          }),
+        });
+
+        const ownerOutcomes = yield* ownerClient["sync/push"](
           {
-            commands: [firstEnvelope, conflictingEnvelope],
+            commands: [firstEnvelope, differentTagSameId, sameTagReplay],
           },
           inWorkspace(workspace.id)
         );
 
-        expect(outcomes).toStrictEqual([
+        expect(ownerOutcomes).toStrictEqual([
           CommandOutcome.cases.Applied.make({
             commandId: firstEnvelope.commandId,
           }),
           CommandOutcome.cases.Conflict.make({
-            commandId: conflictingEnvelope.commandId,
+            commandId: firstEnvelope.commandId,
+          }),
+          CommandOutcome.cases.Duplicate.make({
+            commandId: firstEnvelope.commandId,
+          }),
+        ]);
+
+        const otherMemberOutcomes = yield* adminClient["sync/push"](
+          {
+            commands: [firstEnvelope],
+          },
+          inWorkspace(workspace.id)
+        );
+
+        expect(otherMemberOutcomes).toStrictEqual([
+          CommandOutcome.cases.Conflict.make({
+            commandId: firstEnvelope.commandId,
           }),
         ]);
 
@@ -133,6 +163,21 @@ describe("sync/push", () => {
           .execute();
 
         expect(storedClients.map((row) => row.name)).toStrictEqual(["Acme"]);
+      }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "fails the push with InternalServerError on an unexpected defect so the outbox retries",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const { user } = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const client = yield* appRpcClientAs(user);
 
         const defectEnvelope = SyncCommandEnvelope.make({
           command: UpdateWorkspaceCommand.make({
@@ -298,6 +343,13 @@ describe("sync/push", () => {
 
         const pushError = yield* Fiber.join(inFlightPush).pipe(Effect.flip);
         expect(pushError).toBeInstanceOf(WorkspaceAccessDeniedError);
+
+        const logged = yield* database.drizzle
+          .select()
+          .from(commandLogTable)
+          .execute();
+
+        expect(logged).toStrictEqual([]);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 
@@ -356,7 +408,7 @@ describe("sync/push", () => {
   );
 
   it.live(
-    "returns WorkspaceBusyError when a row lock inside the transaction times out past lock_timeout",
+    "returns WorkspaceBusyError and rolls back the Command Log row when a row lock inside the transaction times out",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -407,6 +459,13 @@ describe("sync/push", () => {
 
         yield* releaseRowLock.open;
         yield* Fiber.join(rowLockHolder);
+
+        const logged = yield* database.drizzle
+          .select()
+          .from(commandLogTable)
+          .execute();
+
+        expect(logged).toStrictEqual([]);
       }).pipe(
         Effect.scoped,
         Effect.provide(

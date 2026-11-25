@@ -12,17 +12,13 @@ import {
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
 import { WorkspaceLookupRepository } from "@recount/domain/workspace/operations";
-import {
-  makeCommandOperation,
-  WorkspaceAccessDeniedError,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Array, Context, Effect, Layer, Option } from "effect";
 
-import { WorkspaceTransaction } from "#sync";
-import type { WorkspaceTransactionError } from "#sync";
+import { WorkspaceTransaction } from "#workspace-transaction";
+import type { WorkspaceTransactionError } from "#workspace-transaction";
 
 interface WorkspaceMemberManagementOperationsShape {
   readonly changeRole: CommandOperation<
@@ -64,16 +60,20 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
       const findActor = (
         activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>
       ) =>
-        Array.findFirst(
-          activeWorkspaceMembers,
-          ({ id }) => id === workspaceActor.workspaceMemberId
-        ).pipe(
-          Effect.fromOption(
-            () =>
-              new WorkspaceAccessDeniedError({
-                workspaceId: workspaceActor.workspaceId,
-              })
-          )
+        Option.match(
+          Array.findFirst(
+            activeWorkspaceMembers,
+            ({ id }) => id === workspaceActor.workspaceMemberId
+          ),
+          {
+            onNone: () =>
+              Effect.die(
+                new Error(
+                  "Verified active WorkspaceActor missing from listActive."
+                )
+              ),
+            onSome: Effect.succeed,
+          }
         );
 
       return WorkspaceMemberManagementOperations.of({
@@ -82,7 +82,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           workspaceActor,
           Effect.fn("WorkspaceMemberManagementOperations.changeRole")(
             function* ({ workspaceMemberId, role }) {
-              yield* workspaceTransaction.run(
+              yield* workspaceTransaction.withTransaction(
                 Effect.gen(function* () {
                   const activeWorkspaceMembers =
                     yield* workspaceMemberRepository.listActive;
@@ -120,7 +120,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           LeaveWorkspaceCommand,
           workspaceActor,
           Effect.fn("WorkspaceMemberManagementOperations.leave")(function* () {
-            yield* workspaceTransaction.run(
+            yield* workspaceTransaction.withTransaction(
               Effect.gen(function* () {
                 const activeWorkspaceMembers =
                   yield* workspaceMemberRepository.listActive;
@@ -145,7 +145,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           Effect.fn("WorkspaceMemberManagementOperations.suspend")(function* ({
             workspaceMemberId,
           }) {
-            const suspendedEmail = yield* workspaceTransaction.run(
+            const suspendedEmail = yield* workspaceTransaction.withTransaction(
               Effect.gen(function* () {
                 const activeWorkspaceMembers =
                   yield* workspaceMemberRepository.listActive;

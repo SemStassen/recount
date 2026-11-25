@@ -7,8 +7,8 @@ import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { Connectors } from "#capabilities/connector";
-import { WorkspaceTransaction } from "#sync";
-import type { WorkspaceTransactionError } from "#sync";
+import { WorkspaceTransaction } from "#workspace-transaction";
+import type { WorkspaceTransactionError } from "#workspace-transaction";
 
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
@@ -54,7 +54,7 @@ export class IntegrationOperations extends Context.Service<
               })
             );
 
-            return yield* workspaceTransaction.run(
+            return yield* workspaceTransaction.withTransaction(
               Effect.gen(function* () {
                 const integration =
                   yield* integrationRepository.insertIntegration(
@@ -82,7 +82,7 @@ export class IntegrationOperations extends Context.Service<
           Effect.fn("IntegrationOperations.disconnect")(function* ({
             integrationId,
           }) {
-            yield* workspaceTransaction.run(
+            yield* workspaceTransaction.withTransaction(
               Effect.gen(function* () {
                 const integration =
                   yield* integrationRepository.getById(integrationId);

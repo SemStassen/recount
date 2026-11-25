@@ -5,7 +5,7 @@ import {
 import { Schema } from "effect";
 import { Rpc } from "effect/rpc";
 
-export const commandRpc = <
+export const actionRpc = <
   const Tag extends string,
   Payload extends Schema.Top,
   ErrorSchema extends Schema.Top,
@@ -39,7 +39,7 @@ export const workspaceActionRpc = <
     ]),
   });
 
-export const transactionalUserCommandRpc = <
+export const transactionalUserActionRpc = <
   const Tag extends string,
   Payload extends Schema.Top,
   ErrorSchema extends Schema.Top,

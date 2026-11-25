@@ -24,8 +24,8 @@ import type { CommandOperation } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
-import { WorkspaceTransaction } from "#sync";
-import type { WorkspaceTransactionError } from "#sync";
+import { WorkspaceTransaction } from "#workspace-transaction";
+import type { WorkspaceTransactionError } from "#workspace-transaction";
 
 import { WorkspaceInvitationRepository } from "./workspace-invitation-repository.ts";
 
@@ -96,7 +96,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
           workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.send")(
             function* (command) {
-              const invitation = yield* workspaceTransaction.run(
+              const invitation = yield* workspaceTransaction.withTransaction(
                 Effect.gen(function* () {
                   const matchingWorkspaceMembers =
                     yield* workspaceMemberLookupRepository.listByEmail(
@@ -160,7 +160,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
           workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.resend")(
             function* ({ workspaceInvitationId }) {
-              const invitation = yield* workspaceTransaction.run(
+              const invitation = yield* workspaceTransaction.withTransaction(
                 Effect.gen(function* () {
                   const storedInvitation =
                     yield* workspaceInvitationRepository.getById(
@@ -203,7 +203,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                 markWorkspaceInvitationRevoked(pendingInvitation)
               );
             },
-            workspaceTransaction.run
+            workspaceTransaction.withTransaction
           )
         ),
       });

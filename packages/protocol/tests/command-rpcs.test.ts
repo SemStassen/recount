@@ -1,21 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import * as activity from "@recount/domain/activity";
-import * as billing from "@recount/domain/billing";
-import * as budget from "@recount/domain/budget";
-import * as client from "@recount/domain/client";
-import * as connector from "@recount/domain/connector";
-import * as file from "@recount/domain/file";
-import * as identity from "@recount/domain/identity";
-import * as importDomain from "@recount/domain/import";
-import * as integration from "@recount/domain/integration";
-import * as project from "@recount/domain/project";
-import * as spend from "@recount/domain/spend";
-import * as support from "@recount/domain/support";
 import { SyncCommand, UnknownRejection } from "@recount/domain/sync";
-import * as timeEntry from "@recount/domain/time-entry";
-import * as workspace from "@recount/domain/workspace";
-import * as workspaceInvitation from "@recount/domain/workspace-invitation";
-import * as workspaceMember from "@recount/domain/workspace-member";
 import {
   CommandId,
   generateUuid,
@@ -26,6 +10,8 @@ import { Predicate, Schema } from "effect";
 
 import { AppRpcs } from "#rpc/index.ts";
 import { CommandOutcome } from "#rpc/sync.ts";
+
+import { domainEntryPoints } from "./harness/domain-entry-points.ts";
 
 // A Command carries its `tag` and `error`, so an RPC whose payload has both submits a Command.
 const commandRpcs = [...AppRpcs.requests.values()].flatMap((rpc) => {
@@ -42,26 +28,7 @@ const commandRpcs = [...AppRpcs.requests.values()].flatMap((rpc) => {
   return [{ rpc, command: { tag: command.tag, error: command.error } }];
 });
 
-const domainModules: ReadonlyArray<object> = [
-  activity,
-  billing,
-  budget,
-  client,
-  connector,
-  file,
-  identity,
-  importDomain,
-  integration,
-  project,
-  spend,
-  support,
-  timeEntry,
-  workspace,
-  workspaceInvitation,
-  workspaceMember,
-];
-
-const domainCommandTags = domainModules.flatMap((module) =>
+const domainCommandTags = Object.values(domainEntryPoints).flatMap((module) =>
   Object.values(module).flatMap((exported) => {
     if (
       Predicate.isObject(exported) &&
@@ -85,10 +52,6 @@ const errorMembers = (schema: Schema.Top): ReadonlyArray<Schema.Top> => {
 };
 
 describe("Command RPCs", () => {
-  it("exist", () => {
-    expect(commandRpcs.length).toBeGreaterThan(0);
-  });
-
   it("assigns every domain Command to either SyncCommand or an AppRpcs Action", () => {
     const syncTags = new Set<string>(Object.keys(SyncCommand.cases));
     const rpcTags = new Set<string>(commandRpcs.map(({ rpc }) => rpc._tag));

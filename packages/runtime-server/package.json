@@ -40,7 +40,8 @@
     "#rate-limits": "./src/rate-limits/rate-limits.ts",
     "#rpc": "./src/rpc/app-rpc-handlers.ts",
     "#rpc/session": "./src/rpc/middleware/session.ts",
-    "#sync": "./src/sync/index.ts"
+    "#sync": "./src/sync/index.ts",
+    "#workspace-transaction": "./src/execution/workspace-transaction.ts"
   },
   "exports": {
     "./http": "./src/http/server-http-layer.ts",
