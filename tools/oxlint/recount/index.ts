@@ -15,6 +15,7 @@ import { fileNameMatchesExportRule } from "./rules/file-name-matches-export.ts";
 import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
+import { noActionSpreadRule } from "./rules/no-action-spread.ts";
 import { noAtomInComponentRule } from "./rules/no-atom-in-component.ts";
 import { noBoundSchemaCodecRule } from "./rules/no-bound-schema-codec.ts";
 import { noCompoundTernaryRule } from "./rules/no-compound-ternary.ts";
@@ -49,6 +50,7 @@ export default eslintCompatPlugin({
   rules: {
     "action-id-matches-binding": actionIdMatchesBindingRule,
     "atom-lifetime": atomLifetimeRule,
+    "no-action-spread": noActionSpreadRule,
     "no-atom-in-component": noAtomInComponentRule,
     "no-exit-match-toast": noExitMatchToastRule,
     "no-pending-state": noPendingStateRule,

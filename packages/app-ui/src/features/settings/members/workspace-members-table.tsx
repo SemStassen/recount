@@ -164,10 +164,9 @@ export function WorkspaceMembersTable({
         return (
           <ActionMenu
             label={`Member actions for ${workspaceMember.username}`}
-            actions={workspaceMember.emails.map((email) => ({
-              ...bindAction(inviteMemberAction, { workspaceMember, email }),
-              label: { short: `Invite ${email}`, full: `Invite ${email}` },
-            }))}
+            actions={workspaceMember.emails.map((email) =>
+              bindAction(inviteMemberAction, { workspaceMember, email })
+            )}
             subject={undefined}
           />
         );

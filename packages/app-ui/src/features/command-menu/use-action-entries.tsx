@@ -58,8 +58,8 @@ function toActionGroup(
       return [
         {
           id: `${id}:${action.id}`,
-          label: action.label.full,
-          searchText: `${action.label.full} ${label}`,
+          label: action.label(undefined).full,
+          searchText: `${action.label(undefined).full} ${label}`,
           icon: <action.icon />,
           hotkey: action.hotkey,
           runKey: action.runKey(undefined),
