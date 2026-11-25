@@ -3,11 +3,11 @@ import { AcceptWorkspaceInvitationCommand } from "@recount/domain/workspace-invi
 import { Schema } from "effect";
 import { RpcGroup } from "effect/rpc";
 
-import { transactionalUserCommandRpc } from "./command-rpc.ts";
+import { transactionalUserActionRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware } from "./middleware.ts";
 
 export class WorkspaceInvitationRecipientRpcs extends RpcGroup.make(
-  transactionalUserCommandRpc(
+  transactionalUserActionRpc(
     AcceptWorkspaceInvitationCommand,
     Schema.Struct({
       workspaceId: Workspace.fields.id,

@@ -4,8 +4,8 @@ import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { FileStorage } from "#file-storage";
-import { WorkspaceTransaction } from "#sync";
-import type { WorkspaceTransactionError } from "#sync";
+import { WorkspaceTransaction } from "#workspace-transaction";
+import type { WorkspaceTransactionError } from "#workspace-transaction";
 
 import { FileRepository } from "./file-repository.ts";
 import { fileKey } from "./file.ts";
@@ -38,7 +38,7 @@ export class FileOperations extends Context.Service<
             fileId,
             contentType,
           }) {
-            yield* workspaceTransaction.run(
+            yield* workspaceTransaction.withTransaction(
               fileRepository.insert({ id: fileId, contentType })
             );
 

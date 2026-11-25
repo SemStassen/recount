@@ -46,9 +46,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
                 },
                 {
@@ -240,9 +237,6 @@
             },
             "error": {
               "anyOf": [
-                {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
@@ -619,9 +613,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
                 },
                 {
@@ -813,9 +804,6 @@
             },
             "error": {
               "anyOf": [
-                {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },

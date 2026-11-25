@@ -13,4 +13,4 @@ Every Operation takes one Command, including server-only Operations. A Workspace
 
 Brands do not exist at runtime. Pass derived strings through their branded schema constructor before using them as entity input.
 
-[ADR-0012](0012-one-write-path-through-the-command-log.md) owns Sync Command generation and delivery. [ADR-0005](0005-request-scoped-workspace-execution.md) keeps trusted authority outside Commands.
+[ADR-0012](0012-two-write-lanes-and-the-command-log.md) owns Sync Command generation and delivery. [ADR-0005](0005-request-scoped-workspace-execution.md) keeps trusted authority outside Commands.

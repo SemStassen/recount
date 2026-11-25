@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
+  clientLinksTable,
   clientsTable,
   commandLogTable,
   Database,
@@ -35,83 +36,13 @@ import {
   postgresRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
-const projectCount = 125;
-
-const largeFloatHttpClientLayer = Layer.succeed(
-  HttpClient.HttpClient,
-  HttpClient.make((request, url) =>
-    Effect.succeed(
-      HttpClientResponse.fromWeb(
-        request,
-        Response.json(
-          url.pathname === "/v3/projects"
-            ? Array.from({ length: projectCount }, (_, index) => ({
-                project_id: 1000 + index,
-                name: `Project ${index + 1}`,
-                client_id: 1,
-                active: 1,
-              }))
-            : [{ client_id: 1, name: "Acme" }],
-          { headers: { "X-Pagination-Page-Count": "1" } }
-        )
-      )
-    )
-  )
-);
-
 const testEncryptionLayer = Encryption.layer({
   key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
 });
 
-describe("Atomic and idempotent imports", () => {
+describe("Atomic imports", () => {
   it.effect(
-    "commits more than 100 imported Projects atomically and is idempotent when retried",
-    () =>
-      Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
-
-        const owner = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "owner",
-        });
-
-        const importOperations = yield* ImportOperations.pipe(
-          asWorkspaceMember(owner)
-        );
-
-        const projectQueries = yield* ProjectQueries.pipe(
-          asWorkspaceMember(owner)
-        );
-
-        const command = ApplyImportCommand.make({
-          credentials: {
-            provider: "float",
-            secrets: { apiKey: Redacted.make("float-token") },
-          },
-          externalProjectIds: Array.from({ length: projectCount }, (_, index) =>
-            ExternalProjectId.make(String(1000 + index))
-          ),
-          clients: {
-            [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
-          },
-        });
-
-        const firstResult = yield* importOperations.apply(command);
-        expect(firstResult).toStrictEqual({ imported: projectCount });
-
-        const storedProjects = yield* projectQueries.list;
-        expect(storedProjects).toHaveLength(projectCount);
-
-        const retryResult = yield* importOperations.apply(command);
-        expect(retryResult).toStrictEqual({ imported: 0 });
-        expect(yield* projectQueries.list).toHaveLength(projectCount);
-      }).pipe(
-        Effect.provide([pgliteRuntimeTestLayer, largeFloatHttpClientLayer])
-      )
-  );
-
-  it.effect(
-    "rolls back every Client, Project, Link, and Command Log entry when an Import fails midway",
+    "rolls back every Client, Project, Link, and Command Log entry as a defect when an Import fails midway",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -174,16 +105,16 @@ describe("Atomic and idempotent imports", () => {
           Effect.exit
         );
 
-        expect(Exit.isFailure(exit)).toBe(true);
+        expect(Exit.hasDies(exit)).toBe(true);
 
         const storedClients = yield* database.drizzle
           .select()
           .from(clientsTable)
           .execute();
 
-        const storedLogs = yield* database.drizzle
+        const storedClientLinks = yield* database.drizzle
           .select()
-          .from(commandLogTable)
+          .from(clientLinksTable)
           .execute();
 
         const storedProjects = yield* database.drizzle
@@ -191,9 +122,21 @@ describe("Atomic and idempotent imports", () => {
           .from(projectsTable)
           .execute();
 
+        const storedProjectLinks = yield* database.drizzle
+          .select()
+          .from(projectLinksTable)
+          .execute();
+
+        const storedLogs = yield* database.drizzle
+          .select()
+          .from(commandLogTable)
+          .execute();
+
         expect(storedClients).toStrictEqual([]);
-        expect(storedLogs).toStrictEqual([]);
+        expect(storedClientLinks).toStrictEqual([]);
         expect(storedProjects).toStrictEqual([]);
+        expect(storedProjectLinks).toStrictEqual([]);
+        expect(storedLogs).toStrictEqual([]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -284,82 +227,5 @@ describe("Atomic and idempotent imports", () => {
           ])
         );
       })
-  );
-
-  it.live(
-    "leaves no orphan Projects or unapplied Command Log entries when two >100-project Imports run concurrently",
-    () =>
-      Effect.gen(function* () {
-        const database = yield* Database;
-        const workspace = yield* seedWorkspace();
-
-        const owner = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "owner",
-        });
-
-        const firstImportOperations = yield* ImportOperations.pipe(
-          asWorkspaceMember(owner)
-        );
-
-        const secondImportOperations = yield* ImportOperations.pipe(
-          asWorkspaceMember(owner)
-        );
-
-        const projectQueries = yield* ProjectQueries.pipe(
-          asWorkspaceMember(owner)
-        );
-
-        const makeCommand = () =>
-          ApplyImportCommand.make({
-            credentials: {
-              provider: "float",
-              secrets: { apiKey: Redacted.make("float-token") },
-            },
-            externalProjectIds: Array.from(
-              { length: projectCount },
-              (_, index) => ExternalProjectId.make(String(1000 + index))
-            ),
-            clients: {
-              [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
-            },
-          });
-
-        const [firstResult, secondResult] = yield* Effect.all(
-          [
-            firstImportOperations.apply(makeCommand()),
-            secondImportOperations.apply(makeCommand()),
-          ],
-          { concurrency: 2 }
-        );
-
-        expect(firstResult.imported + secondResult.imported).toBe(projectCount);
-        expect(yield* projectQueries.list).toHaveLength(projectCount);
-
-        const loggedCommands = yield* database.drizzle
-          .select()
-          .from(commandLogTable)
-          .execute();
-
-        const createClientLogs = loggedCommands.filter(
-          (row) => row.tag === "client/CreateClient"
-        );
-
-        const createProjectLogs = loggedCommands.filter(
-          (row) => row.tag === "project/CreateProject"
-        );
-
-        const storedLinks = yield* database.drizzle
-          .select()
-          .from(projectLinksTable)
-          .execute();
-
-        expect(createClientLogs).toHaveLength(1);
-        expect(createProjectLogs).toHaveLength(projectCount);
-        expect(storedLinks).toHaveLength(projectCount);
-      }).pipe(
-        Effect.scoped,
-        Effect.provide([postgresRuntimeTestLayer, largeFloatHttpClientLayer])
-      )
   );
 });

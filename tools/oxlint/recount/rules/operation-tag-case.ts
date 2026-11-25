@@ -11,7 +11,7 @@ export const operationTagCaseRule = defineRule({
     schema: [],
     messages: {
       operationTag:
-        "Write this tag as `<capability>/<operation>` in kebab-case, such as `import/apply-integration`.",
+        "Write literal RPC tags and IPC channels as `<capability>/<operation>` in kebab-case, such as `time-entry/list-range`.",
     },
   },
   createOnce(context) {

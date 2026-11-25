@@ -23,12 +23,11 @@ interface WorkspaceTransactionShape {
    * Opens a locked Workspace transaction, verifies the caller's membership and role still match
    * the resolved `WorkspaceActor`, and runs `work`.
    */
-  readonly run: <A, E, R>(
+  readonly withTransaction: <A, E, R>(
     work: Effect.Effect<A, E, R>
   ) => Effect.Effect<A, E | WorkspaceTransactionError, R>;
 }
 
-/** The one way to open a Workspace transaction on both Sync and Action lanes. */
 export class WorkspaceTransaction extends Context.Service<
   WorkspaceTransaction,
   WorkspaceTransactionShape
@@ -61,25 +60,30 @@ export class WorkspaceTransaction extends Context.Service<
             .execute(),
       });
 
-      const verifyActorMatches = Effect.gen(function* () {
-        const maybeRow = yield* findActiveRole(undefined).pipe(Effect.orDie);
-
-        if (
-          Option.isNone(maybeRow) ||
-          maybeRow.value.role !== workspaceActor.role
-        ) {
-          return yield* new WorkspaceAccessDeniedError({
-            workspaceId: workspaceActor.workspaceId,
-          });
-        }
-
-        return yield* Effect.void;
-      });
-
       const withLock = transaction.withTransaction(workspaceActor.workspaceId);
 
       return WorkspaceTransaction.of({
-        run: (work) => withLock(verifyActorMatches.pipe(Effect.andThen(work))),
+        withTransaction: Effect.fn("WorkspaceTransaction.withTransaction")(
+          function* <A, E, R>(
+            work: Effect.Effect<A, E, R>
+          ): Effect.fn.Return<A, E | WorkspaceAccessDeniedError, R> {
+            const maybeRow = yield* findActiveRole(undefined).pipe(
+              Effect.orDie
+            );
+
+            if (
+              Option.isNone(maybeRow) ||
+              maybeRow.value.role !== workspaceActor.role
+            ) {
+              return yield* new WorkspaceAccessDeniedError({
+                workspaceId: workspaceActor.workspaceId,
+              });
+            }
+
+            return yield* work;
+          },
+          withLock
+        ),
       });
     })
   );

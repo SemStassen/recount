@@ -1,5 +1,5 @@
 import type { CommandOperation } from "@recount/kernel";
-import { Context, Effect, Layer, Result, Schema } from "effect";
+import { Context, Effect, Layer, Result } from "effect";
 
 import {
   ActivityOperations,
@@ -35,7 +35,7 @@ import {
   workspaceSyncCommandHandlers,
 } from "#workspace/operations";
 
-import { SyncCommand } from "./sync-command.ts";
+import { isDeclaredSyncCommandRejection, SyncCommand } from "./sync-command.ts";
 import type { SyncCommandRejection } from "./sync-command.ts";
 
 /**
@@ -48,12 +48,6 @@ type CommandHandlers = {
     unknown
   >;
 };
-
-const isDeclaredSyncCommandRejection = <Command extends SyncCommand>(
-  command: Command,
-  error: SyncCommandRejection<SyncCommand>
-): error is SyncCommandRejection<Command> =>
-  Schema.is(SyncCommand.cases[command._tag].error)(error);
 
 interface SyncCommandOperationsShape {
   readonly apply: <Command extends SyncCommand>(

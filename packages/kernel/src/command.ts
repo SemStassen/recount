@@ -37,9 +37,8 @@ export const WorkspaceCommand = <
   fields: Fields,
   { access, rejects }: { readonly access: Access; readonly rejects: Rejects }
 ) => {
-  // Spreading the two lists would widen them to `Schema.Top`, so the union of both is named.
   const rejections: ReadonlyArray<Access["rejects"][number] | Rejects[number]> =
-    [...access.rejects, ...rejects];
+    [...new Set([...access.rejects, ...rejects])];
 
   return Object.assign(Schema.TaggedStruct(tag, fields), {
     [WorkspaceCommandTypeId]: true as const,

@@ -33,7 +33,8 @@ import {
 } from "#capabilities/connector";
 import { IntegrationLookupRepository } from "#capabilities/integration";
 import { NestedCommandDispatcher } from "#sync";
-import type { DispatchWithin, WorkspaceTransactionError } from "#sync";
+import type { DispatchWithin } from "#sync";
+import type { WorkspaceTransactionError } from "#workspace-transaction";
 
 import { linkExternalRecords } from "./import-links.ts";
 import type { LinkedExternalProject } from "./import-links.ts";
@@ -75,16 +76,15 @@ export class ImportOperations extends Context.Service<
       ) {
         const { provider, externalScopeId } = externalRecords;
 
-        const [clientLinks, projectLinks] = yield* Effect.all(
-          [
-            linkLookupRepository.listClientLinks({ provider, externalScopeId }),
-            linkLookupRepository.listProjectLinks({
-              provider,
-              externalScopeId,
-            }),
-          ],
-          { concurrency: "unbounded" }
-        );
+        const clientLinks = yield* linkLookupRepository.listClientLinks({
+          provider,
+          externalScopeId,
+        });
+
+        const projectLinks = yield* linkLookupRepository.listProjectLinks({
+          provider,
+          externalScopeId,
+        });
 
         const uniqueClientIds = [
           ...new Set(clientLinks.map(({ clientId }) => clientId)),

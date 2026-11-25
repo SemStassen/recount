@@ -11,7 +11,7 @@ const InWorkspaceTransaction = Context.Reference<boolean>(
   { defaultValue: () => false }
 );
 
-// 5s bounds lock contention below the client's 10s push timeout so busy writes retry cleanly;
+// 5s per Command bounds single-Command lock contention below the client's 10s push timeout;
 // 30s bounds runaway statements inside a locked Workspace transaction.
 const defaultLockTimeout = "5s";
 const statementTimeout = "30s";

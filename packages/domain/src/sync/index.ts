@@ -1,5 +1,6 @@
 export {
   CommandConflictError,
+  isDeclaredSyncCommandRejection,
   SyncCommand,
   SyncCommandEnvelope,
   UnknownRejection,

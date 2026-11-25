@@ -84,8 +84,7 @@ describe("reading Linear", () => {
     })
   );
 
-  // Live clock: the retry waits for its backoff.
-  it.live("retries a rate-limited request", () =>
+  it.effect("retries a rate-limited request", () =>
     Effect.gen(function* () {
       let attempts = 0;
 
@@ -107,7 +106,11 @@ describe("reading Linear", () => {
         };
       });
 
-      const organization = yield* (yield* linearApi).getOrganization;
+      const fiber = yield* Effect.forkChild((yield* linearApi).getOrganization);
+      yield* Effect.yieldNow;
+      yield* TestClock.adjust("5 seconds");
+
+      const organization = yield* Fiber.join(fiber);
 
       expect(organization).toStrictEqual({ id: "org-1" });
       expect(requests).toHaveLength(2);

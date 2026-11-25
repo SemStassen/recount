@@ -95,6 +95,41 @@ describe("creating a File", () => {
       )
   );
 
+  it.effect(
+    "refuses a member whose role was promoted before acquiring the Workspace lock",
+    () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const transaction = yield* Transaction;
+        const workspace = yield* seedWorkspace();
+
+        const member = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const fileOperations = yield* FileOperations.pipe(
+          asWorkspaceMember(member)
+        );
+
+        yield* database.drizzle
+          .update(workspaceMembersTable)
+          .set({ role: "admin" })
+          .where(eq(workspaceMembersTable.id, member.activeWorkspaceMember.id))
+          .execute()
+          .pipe(transaction.withTransaction(workspace.id));
+
+        const error = yield* fileOperations
+          .create(CreateFileCommand.make({ contentType: "image/png" }))
+          .pipe(Effect.flip);
+
+        expect(error).toBeInstanceOf(WorkspaceAccessDeniedError);
+      }).pipe(
+        Effect.provideService(FileStorage, fileStorage),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
+  );
+
   it.effect("cannot be used as another Workspace's logo", () =>
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();

@@ -1,30 +1,31 @@
 import { commandLogTable, Database } from "@recount/db";
-import { CommandId, WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
-import { and, eq, sql } from "drizzle-orm";
+import { SyncCommand } from "@recount/domain/sync";
+import type { SyncCommandEnvelope } from "@recount/domain/sync";
+import { CommandId, WorkspaceActor } from "@recount/kernel";
+import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-type CommandLogAppendResult = "inserted" | "duplicate" | "conflict";
+type CommandLogStatus = "Inserted" | "Duplicate" | "Conflict";
 
-interface CommandLogEntry {
-  readonly commandId: CommandId;
-  readonly workspaceMemberId: WorkspaceMemberId;
-  readonly tag: string;
-  readonly command: Schema.Json;
-}
+const SyncCommandJson = Schema.toCodecJson(SyncCommand);
 
-interface CommandLogShape {
-  readonly append: (
-    entry: CommandLogEntry
-  ) => Effect.Effect<CommandLogAppendResult>;
-}
-
-const EntrySchema = Schema.Struct({
+const InsertEntryRequest = Schema.Struct({
   commandId: CommandId,
-  workspaceMemberId: WorkspaceMemberId,
   tag: Schema.String,
   command: Schema.Json,
 });
+
+const ReplayMatchRequest = Schema.Struct({
+  commandId: CommandId,
+  tag: Schema.String,
+});
+
+interface CommandLogShape {
+  readonly append: (
+    envelope: SyncCommandEnvelope
+  ) => Effect.Effect<CommandLogStatus>;
+}
 
 export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
   "@recount/runtime-server/CommandLog"
@@ -36,14 +37,14 @@ export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
       const workspaceActor = yield* WorkspaceActor;
 
       const insertEntry = SqlSchema.findOneOption({
-        Request: EntrySchema,
+        Request: InsertEntryRequest,
         Result: Schema.Struct({ seq: Schema.Int }),
-        execute: ({ commandId, workspaceMemberId, tag, command }) =>
+        execute: ({ commandId, tag, command }) =>
           database.drizzle
             .insert(commandLogTable)
             .values({
               workspaceId: workspaceActor.workspaceId,
-              workspaceMemberId,
+              workspaceMemberId: workspaceActor.workspaceMemberId,
               commandId,
               tag,
               command,
@@ -56,9 +57,9 @@ export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
       });
 
       const findMatchingReplay = SqlSchema.findOneOption({
-        Request: EntrySchema,
+        Request: ReplayMatchRequest,
         Result: Schema.Struct({ seq: Schema.Int }),
-        execute: ({ commandId, workspaceMemberId, tag, command }) =>
+        execute: ({ commandId, tag }) =>
           database.drizzle
             .select({ seq: commandLogTable.seq })
             .from(commandLogTable)
@@ -66,9 +67,11 @@ export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
               and(
                 eq(commandLogTable.workspaceId, workspaceActor.workspaceId),
                 eq(commandLogTable.commandId, commandId),
-                eq(commandLogTable.workspaceMemberId, workspaceMemberId),
-                eq(commandLogTable.tag, tag),
-                sql`${commandLogTable.command} = ${JSON.stringify(command)}::jsonb`
+                eq(
+                  commandLogTable.workspaceMemberId,
+                  workspaceActor.workspaceMemberId
+                ),
+                eq(commandLogTable.tag, tag)
               )
             )
             .limit(1)
@@ -76,16 +79,28 @@ export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
       });
 
       return CommandLog.of({
-        append: Effect.fn("CommandLog.append")(function* (entry) {
-          const inserted = yield* insertEntry(entry);
+        append: Effect.fn("CommandLog.append")(function* ({
+          commandId,
+          command,
+        }) {
+          const encodedCommand =
+            yield* Schema.encodeEffect(SyncCommandJson)(command);
+
+          const tag = command._tag;
+
+          const inserted = yield* insertEntry({
+            commandId,
+            tag,
+            command: encodedCommand,
+          });
 
           if (Option.isSome(inserted)) {
-            return "inserted";
+            return "Inserted";
           }
 
-          const matched = yield* findMatchingReplay(entry);
+          const matched = yield* findMatchingReplay({ commandId, tag });
 
-          return Option.isSome(matched) ? "duplicate" : "conflict";
+          return Option.isSome(matched) ? "Duplicate" : "Conflict";
         }, Effect.orDie),
       });
     })
