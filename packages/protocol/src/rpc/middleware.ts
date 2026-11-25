@@ -1,3 +1,4 @@
+import { WorkspaceAccessDeniedError } from "@recount/kernel";
 import type { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -22,5 +23,5 @@ export class WorkspaceRpcMiddleware extends RpcMiddleware.Service<
     requires: UserActor;
   }
 >()("@recount/protocol/WorkspaceRpcMiddleware", {
-  error: Schema.Union([HttpApiError.BadRequest, HttpApiError.Forbidden]),
+  error: Schema.Union([HttpApiError.BadRequest, WorkspaceAccessDeniedError]),
 }) {}

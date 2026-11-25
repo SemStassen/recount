@@ -1,4 +1,9 @@
-export { SyncCommand, SyncCommandEnvelope } from "./sync-command.ts";
+export {
+  CommandConflictError,
+  SyncCommand,
+  SyncCommandEnvelope,
+  UnknownRejection,
+} from "./sync-command.ts";
 
 export type {
   SyncCommandRejection,

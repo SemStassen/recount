@@ -136,7 +136,6 @@
         "@recount/domain": "workspace:*",
         "@recount/kernel": "workspace:*",
         "@recount/protocol": "workspace:*",
-        "@recount/sync": "workspace:*",
         "@recount/ui": "workspace:*",
         "@stylexjs/stylex": "catalog:react",
         "@t3-oss/env-core": "catalog:",
@@ -219,7 +218,6 @@
       "name": "@recount/domain",
       "dependencies": {
         "@recount/kernel": "workspace:*",
-        "@recount/sync": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -253,7 +251,6 @@
       "dependencies": {
         "@recount/domain": "workspace:*",
         "@recount/kernel": "workspace:*",
-        "@recount/sync": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -272,17 +269,6 @@
         "@recount/protocol": "workspace:*",
         "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
-        "effect": "catalog:effect",
-      },
-      "devDependencies": {
-        "@effect/vitest": "catalog:effect",
-        "@tools/tsconfig": "workspace:*",
-      },
-    },
-    "packages/sync": {
-      "name": "@recount/sync",
-      "dependencies": {
-        "@recount/kernel": "workspace:*",
         "effect": "catalog:effect",
       },
       "devDependencies": {
@@ -1113,8 +1099,6 @@
     "@recount/runtime-server": ["@recount/runtime-server@workspace:packages/runtime-server"],
 
     "@recount/stacks": ["@recount/stacks@workspace:stacks"],
-
-    "@recount/sync": ["@recount/sync@workspace:packages/sync"],
 
     "@recount/ui": ["@recount/ui@workspace:packages/ui"],
 

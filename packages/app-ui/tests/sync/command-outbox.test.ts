@@ -3,6 +3,7 @@ import {
   DeleteActivityCommand,
 } from "@recount/domain/activity";
 import { ProjectNotFoundError } from "@recount/domain/project";
+import { CommandConflictError, UnknownRejection } from "@recount/domain/sync";
 import type { SyncCommandEnvelope } from "@recount/domain/sync";
 import {
   ActivityId,
@@ -14,7 +15,6 @@ import {
 import type { CommandId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/sync";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
-import { CommandFailedError, UnknownRejection } from "@recount/sync/contract";
 import { Effect, Exit, Fiber, Latch, Layer, Option } from "effect";
 import { Headers } from "effect/http";
 import { HttpApiError } from "effect/http-api";
@@ -215,7 +215,7 @@ describe(CommandOutbox, () => {
 
     expect(Exit.findErrorOption(exit)).toStrictEqual(Option.some(rejection));
     expect(appRpcClient.calls).toHaveLength(1);
-    expect(refreshes).toBe(0);
+    expect(refreshes).toBe(1);
   });
 
   it("sends the Commands of one push in one request and fails with a rejection", async () => {
@@ -402,7 +402,7 @@ describe(CommandOutbox, () => {
     );
   });
 
-  it("does not retry a non-transport RpcClientError, UnknownRejection, or CommandFailedError", async () => {
+  it("does not retry a non-transport RpcClientError, UnknownRejection, or CommandConflictError", async () => {
     const nonTransportError = new RpcClientError.RpcClientError({
       reason: new RpcClientError.RpcClientDefect({
         message: "Response decode failure",
@@ -412,12 +412,16 @@ describe(CommandOutbox, () => {
 
     const decodeFailureClient = fakePush(() => Effect.fail(nonTransportError));
 
-    const decodeExit = await Effect.runPromiseExit(
-      push(command()).pipe(Effect.provide(outboxLayer(decodeFailureClient)))
-    );
+    const { exit: decodeExit, refreshes: decodeRefreshes } =
+      await Effect.runPromise(
+        countRefreshes(push(command())).pipe(
+          Effect.provide(outboxLayer(decodeFailureClient))
+        )
+      );
 
     expect(decodeFailureClient.calls).toHaveLength(1);
     expect(Exit.isFailure(decodeExit)).toBe(true);
+    expect(decodeRefreshes).toBe(1);
 
     const unknownRejection = new UnknownRejection({
       tag: "activity/FutureActivityError",
@@ -449,24 +453,24 @@ describe(CommandOutbox, () => {
       })
     ).toContain("newer version");
 
-    const failedClient = fakePush(({ commands }) =>
+    const conflictClient = fakePush(({ commands }) =>
       Effect.succeed(
         commands.map(({ commandId }) =>
-          CommandOutcome.cases.Failed.make({ commandId })
+          CommandOutcome.cases.Conflict.make({ commandId })
         )
       )
     );
 
-    const failedExit = await Effect.runPromiseExit(
-      push(command()).pipe(Effect.provide(outboxLayer(failedClient)))
+    const conflictExit = await Effect.runPromiseExit(
+      push(command()).pipe(Effect.provide(outboxLayer(conflictClient)))
     );
 
-    expect(failedClient.calls).toHaveLength(1);
-    expect(Option.getOrThrow(Exit.findErrorOption(failedExit))).toBeInstanceOf(
-      CommandFailedError
-    );
+    expect(conflictClient.calls).toHaveLength(1);
     expect(
-      Exit.match(failedExit, {
+      Option.getOrThrow(Exit.findErrorOption(conflictExit))
+    ).toBeInstanceOf(CommandConflictError);
+    expect(
+      Exit.match(conflictExit, {
         onSuccess: () => "",
         onFailure: failureMessage,
       })
@@ -500,7 +504,7 @@ describe(CommandOutbox, () => {
     expect(sentCommandIds[0]).toBe(sentCommandIds[1]);
   });
 
-  it("reports an earlier Rejected outcome instead of a later Failed outcome in the same batch", async () => {
+  it("reports an earlier Rejected outcome instead of a later Conflict outcome in the same batch", async () => {
     const firstActivityId = ActivityId.make(generateUuid());
     const secondActivityId = ActivityId.make(generateUuid());
 
@@ -514,7 +518,7 @@ describe(CommandOutbox, () => {
                   activityId: firstActivityId,
                 }),
               })
-            : CommandOutcome.cases.Failed.make({ commandId })
+            : CommandOutcome.cases.Conflict.make({ commandId })
         )
       )
     );

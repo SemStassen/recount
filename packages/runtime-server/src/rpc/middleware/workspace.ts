@@ -22,12 +22,10 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
           headers[workspaceIdHeader]
         ).pipe(Effect.mapError(() => new HttpApiError.BadRequest()));
 
-        const resolvedWorkspaceActor = yield* workspaceActorResolver
-          .resolve({
-            userId: userActor.userId,
-            workspaceId,
-          })
-          .pipe(Effect.mapError(() => new HttpApiError.Forbidden()));
+        const resolvedWorkspaceActor = yield* workspaceActorResolver.resolve({
+          userId: userActor.userId,
+          workspaceId,
+        });
 
         return yield* Effect.provideService(
           effect,

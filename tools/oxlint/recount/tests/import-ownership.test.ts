@@ -130,11 +130,8 @@ describe("import ownership", () => {
     ["packages/deployment/src/planetscale-database.ts", "@recount/db"],
     ["packages/deployment/src/database.ts", "./local-database.ts"],
     ["packages/domain/src/sync/sync-command.ts", "#project"],
-    ["packages/domain/src/sync/sync-command.ts", "@recount/sync/contract"],
     ["packages/domain/src/project/project-operations.ts", "#client/operations"],
     ["packages/protocol/src/rpc/sync.ts", "@recount/domain/sync"],
-    ["packages/protocol/src/rpc/sync.ts", "@recount/sync/contract"],
-    ["packages/app-ui/src/sync/command-outbox.ts", "@recount/sync/contract"],
     ["packages/protocol/src/rpc/project.ts", "@recount/domain/project"],
     ["packages/protocol/src/rpc/middleware.ts", "effect/http-api"],
     [
@@ -242,11 +239,8 @@ describe("import ownership", () => {
       "packages/protocol/src/rpc/project.ts",
       "@recount/domain/project/operations",
     ],
-    ["packages/protocol/src/rpc/sync.ts", "@recount/sync/server"],
     ["packages/app-ui/src/main.tsx", "@recount/domain/project/operations"],
     ["packages/app-ui/src/main.tsx", "@recount/domain/project/ports"],
-    ["packages/app-ui/src/main.tsx", "@recount/sync/server"],
-    ["packages/domain/src/sync/sync-command.ts", "@recount/sync/server"],
     [
       "packages/protocol/src/rpc/project.ts",
       "@recount/domain/fixtures/project",

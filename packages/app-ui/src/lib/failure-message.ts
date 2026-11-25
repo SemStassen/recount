@@ -35,7 +35,6 @@ const failureTag = (cause: Cause.Cause<unknown>): string | undefined => {
 
 const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["Unauthorized", sharedMessages.signedOut],
-  ["Forbidden", sharedMessages.forbidden],
   ["auth/WorkspaceAccessDeniedError", sharedMessages.forbidden],
   ["authorization/AuthorizationError", sharedMessages.forbidden],
   ["workspace/WorkspaceBusyError", sharedMessages.workspaceBusy],
@@ -45,7 +44,7 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["rate-limits/TooManyRequestsError", sharedMessages.tooManyRequests],
   ["connector/ProviderUnavailableError", sharedMessages.providerUnavailable],
   ["sync/UnknownRejection", sharedMessages.outdatedClient],
-  ["sync/CommandFailedError", sharedMessages.unavailable],
+  ["sync/CommandConflictError", sharedMessages.unavailable],
 ]);
 
 // A failure that only gets the generic text was not expected, so it is also reported.

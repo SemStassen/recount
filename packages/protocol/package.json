@@ -17,7 +17,6 @@
   "dependencies": {
     "@recount/domain": "workspace:*",
     "@recount/kernel": "workspace:*",
-    "@recount/sync": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {

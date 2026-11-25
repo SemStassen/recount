@@ -1,4 +1,4 @@
-import { ProjectLink } from "@recount/domain/connector";
+import { IntegrationProvider } from "@recount/domain/connector";
 import { Project, ProjectNotFoundError } from "@recount/domain/project";
 import { ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
@@ -10,7 +10,7 @@ export const ProjectView = Schema.Struct({
   ...Project.fields,
   externalProject: Schema.NullOr(
     Schema.Struct({
-      provider: ProjectLink.fields.provider,
+      provider: IntegrationProvider,
     })
   ),
 }).annotate({ identifier: "ProjectView" });

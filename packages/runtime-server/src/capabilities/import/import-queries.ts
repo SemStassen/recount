@@ -11,11 +11,7 @@ import type {
   ProviderUnavailableError,
   UnscopedImportCredentials,
 } from "@recount/domain/connector";
-import {
-  ClientLink,
-  ProjectLink,
-  ProviderExternalScope,
-} from "@recount/domain/connector";
+import { ProviderExternalScope } from "@recount/domain/connector";
 import type { ImportPreview } from "@recount/domain/import";
 import { requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
@@ -24,7 +20,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { ClientRow } from "#capabilities/client/adapters";
-import { Connectors } from "#capabilities/connector";
+import { ClientLink, Connectors, ProjectLink } from "#capabilities/connector";
 
 import { linkExternalRecords } from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";

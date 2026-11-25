@@ -1,14 +1,11 @@
 import { CreateFileCommand } from "@recount/domain/file";
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type {
-  CommandOperation,
-  WorkspaceAccessDeniedError,
-  WorkspaceBusyError,
-} from "@recount/kernel";
+import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { FileStorage } from "#file-storage";
 import { WorkspaceTransaction } from "#sync";
+import type { WorkspaceTransactionError } from "#sync";
 
 import { FileRepository } from "./file-repository.ts";
 import { fileKey } from "./file.ts";
@@ -17,7 +14,7 @@ interface FileOperationsShape {
   readonly create: CommandOperation<
     typeof CreateFileCommand,
     { readonly signedUploadUrl: string },
-    WorkspaceAccessDeniedError | WorkspaceBusyError
+    WorkspaceTransactionError
   >;
 }
 
@@ -42,7 +39,6 @@ export class FileOperations extends Context.Service<
             contentType,
           }) {
             yield* workspaceTransaction.run(
-              CreateFileCommand,
               fileRepository.insert({ id: fileId, contentType })
             );
 

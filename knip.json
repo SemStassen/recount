@@ -57,9 +57,6 @@
     "packages/domain": {
       "project": ["src/**/*.ts!", "fixtures/**/*.ts", "tests/**/*.ts"]
     },
-    "packages/sync": {
-      "project": ["src/**/*.ts!", "tests/**/*.ts"]
-    },
     "packages/runtime-server": {
       "project": ["src/**/*.ts!", "seed/**/*.ts!", "*.ts", "tests/**/*.ts"]
     },

@@ -1,10 +1,17 @@
-import { SyncCommand, SyncCommandEnvelope } from "@recount/domain/sync";
+import {
+  CommandConflictError,
+  SyncCommand,
+  SyncCommandEnvelope,
+  UnknownRejection,
+} from "@recount/domain/sync";
 import type { SyncCommandRejection } from "@recount/domain/sync";
-import { WorkspaceBusyError } from "@recount/kernel";
+import {
+  WorkspaceAccessDeniedError,
+  WorkspaceBusyError,
+} from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import type { AppRpcs } from "@recount/protocol/rpc";
 import { CommandOutcome } from "@recount/protocol/rpc/sync";
-import { CommandFailedError, UnknownRejection } from "@recount/sync/contract";
 import {
   Array,
   Cause,
@@ -34,7 +41,7 @@ type SyncPushTransportFailure =
 export type PushCommandFailure<Command extends SyncCommand> =
   | SyncCommandRejection<Command>
   | UnknownRejection
-  | CommandFailedError
+  | CommandConflictError
   | SyncPushTransportFailure
   | Cause.TimeoutError;
 
@@ -116,16 +123,15 @@ export class CommandOutbox extends Context.Service<
           );
         }
 
-        const anyApplied = outcomes.some(
-          CommandOutcome.isAnyOf(["Applied", "Duplicate"])
-        );
+        let didInvalidate = false;
 
-        if (anyApplied) {
+        if (outcomes.some(CommandOutcome.isAnyOf(["Applied", "Duplicate"]))) {
+          didInvalidate = true;
           yield* invalidateWorkspace(workspaceId);
         }
 
         const firstFailureIndex = outcomes.findIndex(
-          CommandOutcome.isAnyOf(["Rejected", "Failed"])
+          CommandOutcome.isAnyOf(["Rejected", "Conflict"])
         );
 
         const firstFailure =
@@ -135,8 +141,12 @@ export class CommandOutbox extends Context.Service<
           return yield* Effect.void;
         }
 
-        if (Schema.is(CommandOutcome.cases.Failed)(firstFailure)) {
-          return yield* new CommandFailedError({
+        if (!didInvalidate) {
+          yield* invalidateWorkspace(workspaceId);
+        }
+
+        if (Schema.is(CommandOutcome.cases.Conflict)(firstFailure)) {
+          return yield* new CommandConflictError({
             commandId: firstFailure.commandId,
           });
         }
@@ -197,11 +207,21 @@ export class CommandOutbox extends Context.Service<
               isRetryableOutcome(error) &&
               !atomRegistry.get(isDesktopOutdatedAtom),
           }),
-          Effect.tapError((error) =>
-            isRetryableOutcome(error)
-              ? invalidateWorkspace(workspaceId)
-              : Effect.void
-          )
+          Effect.tapError((error) => {
+            if (isRetryableOutcome(error)) {
+              return invalidateWorkspace(workspaceId);
+            }
+
+            if (Schema.is(RpcClientError.RpcClientError)(error)) {
+              return invalidateWorkspace(workspaceId);
+            }
+
+            if (Schema.is(WorkspaceAccessDeniedError)(error)) {
+              return invalidateWorkspace(workspaceId);
+            }
+
+            return Effect.void;
+          })
         );
 
       return CommandOutbox.of({

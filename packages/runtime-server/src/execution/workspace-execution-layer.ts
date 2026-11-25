@@ -2,7 +2,6 @@ import { ActivityOperations } from "@recount/domain/activity/operations";
 import { BillingOperations } from "@recount/domain/billing/operations";
 import { BudgetOperations } from "@recount/domain/budget/operations";
 import { ClientOperations } from "@recount/domain/client/operations";
-import { LinkOperations } from "@recount/domain/connector/operations";
 import { ProjectOperations } from "@recount/domain/project/operations";
 import { SpendOperations } from "@recount/domain/spend/operations";
 import { SyncCommandOperations } from "@recount/domain/sync/operations";
@@ -28,9 +27,13 @@ import {
   clientLookupRepositoryPgLayer,
   clientRepositoryPgLayer,
 } from "#capabilities/client/adapters";
-import { Connectors, LinkLookupRepository } from "#capabilities/connector";
 import {
-  clientLinkRepositoryPgLayer,
+  Connectors,
+  LinkLookupRepository,
+  LinkOperations,
+} from "#capabilities/connector";
+import {
+  ClientLinkRepository,
   EarlyApiClient,
   EarlyConnector,
   FloatApiClient,
@@ -38,7 +41,7 @@ import {
   HarvestApiClient,
   HarvestConnector,
   LinearConnector,
-  projectLinkRepositoryPgLayer,
+  ProjectLinkRepository,
   TogglApiClient,
   TogglConnector,
 } from "#capabilities/connector/adapters";
@@ -99,8 +102,6 @@ const repositoriesLayer = Layer.mergeAll(
   projectBudgetRepositoryPgLayer,
   clientRepositoryPgLayer,
   clientLookupRepositoryPgLayer,
-  clientLinkRepositoryPgLayer,
-  projectLinkRepositoryPgLayer,
   FileRepository.layer,
   projectRepositoryPgLayer,
   projectLookupRepositoryPgLayer,
@@ -130,7 +131,6 @@ const syncLayer = Layer.mergeAll(
             BillingOperations.layer,
             BudgetOperations.layer,
             ClientOperations.layer,
-            LinkOperations.layer,
             ProjectOperations.layer,
             SpendOperations.layer,
             TimeEntryOperations.layer,
@@ -177,7 +177,15 @@ const importsLayer = Layer.mergeAll(
     Layer.provide(
       Layer.mergeAll(
         IntegrationLookupRepository.layer,
-        LinkLookupRepository.layer
+        LinkLookupRepository.layer,
+        LinkOperations.layer.pipe(
+          Layer.provide(
+            Layer.mergeAll(
+              ClientLinkRepository.layer,
+              ProjectLinkRepository.layer
+            )
+          )
+        )
       )
     )
   ),

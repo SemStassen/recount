@@ -1,5 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
-import { commandLogTable, Database } from "@recount/db";
+import {
+  clientsTable,
+  commandLogTable,
+  Database,
+  projectLinksTable,
+  projectsTable,
+} from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import {
   ApplyImportCommand,
@@ -12,7 +18,7 @@ import {
   IntegrationNotFoundError,
 } from "@recount/domain/integration";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import { Effect, Fiber, Latch, Layer, Redacted } from "effect";
+import { Effect, Exit, Fiber, Latch, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { LinearApiClient } from "#capabilities/connector/adapters";
@@ -102,6 +108,93 @@ describe("Atomic and idempotent imports", () => {
       }).pipe(
         Effect.provide([pgliteRuntimeTestLayer, largeFloatHttpClientLayer])
       )
+  );
+
+  it.effect(
+    "rolls back every Client, Project, Link, and Command Log entry when an Import fails midway",
+    () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const workspace = yield* seedWorkspace();
+
+        const owner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const duplicateMidwayFloatLayer = Layer.succeed(
+          HttpClient.HttpClient,
+          HttpClient.make((request, url) =>
+            Effect.succeed(
+              HttpClientResponse.fromWeb(
+                request,
+                Response.json(
+                  url.pathname === "/v3/projects"
+                    ? [
+                        {
+                          project_id: 1001,
+                          name: "First Project",
+                          client_id: 1,
+                          active: 1,
+                        },
+                        {
+                          project_id: 1001,
+                          name: "Duplicate External Id",
+                          client_id: 1,
+                          active: 1,
+                        },
+                      ]
+                    : [{ client_id: 1, name: "Acme" }],
+                  { headers: { "X-Pagination-Page-Count": "1" } }
+                )
+              )
+            )
+          )
+        );
+
+        const exit = yield* ImportOperations.pipe(
+          asWorkspaceMember(owner),
+          Effect.flatMap((importOperations) =>
+            importOperations.apply(
+              ApplyImportCommand.make({
+                credentials: {
+                  provider: "float",
+                  secrets: { apiKey: Redacted.make("float-token") },
+                },
+                externalProjectIds: [ExternalProjectId.make("1001")],
+                clients: {
+                  [ExternalClientId.make("1")]: ClientImport.cases.Create.make(
+                    {}
+                  ),
+                },
+              })
+            )
+          ),
+          Effect.provide(duplicateMidwayFloatLayer),
+          Effect.exit
+        );
+
+        expect(Exit.isFailure(exit)).toBe(true);
+
+        const storedClients = yield* database.drizzle
+          .select()
+          .from(clientsTable)
+          .execute();
+
+        const storedLogs = yield* database.drizzle
+          .select()
+          .from(commandLogTable)
+          .execute();
+
+        const storedProjects = yield* database.drizzle
+          .select()
+          .from(projectsTable)
+          .execute();
+
+        expect(storedClients).toStrictEqual([]);
+        expect(storedLogs).toStrictEqual([]);
+        expect(storedProjects).toStrictEqual([]);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.live(
@@ -248,16 +341,22 @@ describe("Atomic and idempotent imports", () => {
           .from(commandLogTable)
           .execute();
 
+        const createClientLogs = loggedCommands.filter(
+          (row) => row.tag === "client/CreateClient"
+        );
+
         const createProjectLogs = loggedCommands.filter(
           (row) => row.tag === "project/CreateProject"
         );
 
-        const linkProjectLogs = loggedCommands.filter(
-          (row) => row.tag === "connector/LinkProject"
-        );
+        const storedLinks = yield* database.drizzle
+          .select()
+          .from(projectLinksTable)
+          .execute();
 
+        expect(createClientLogs).toHaveLength(1);
         expect(createProjectLogs).toHaveLength(projectCount);
-        expect(linkProjectLogs).toHaveLength(projectCount);
+        expect(storedLinks).toHaveLength(projectCount);
       }).pipe(
         Effect.scoped,
         Effect.provide([postgresRuntimeTestLayer, largeFloatHttpClientLayer])

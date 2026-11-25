@@ -18,6 +18,6 @@ export { HarvestApiClient } from "./harvest/harvest-api-client.ts";
 
 export { HarvestConnector } from "./harvest/harvest-connector.ts";
 
-export { clientLinkRepositoryPgLayer } from "./client-link-repository.pg.ts";
+export { ClientLinkRepository } from "./client/client-link-repository.ts";
 
-export { projectLinkRepositoryPgLayer } from "./project-link-repository.pg.ts";
+export { ProjectLinkRepository } from "./project/project-link-repository.ts";

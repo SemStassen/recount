@@ -26,7 +26,7 @@ import {
   WorkspaceBusyError,
 } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/sync";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { DateTime, Effect, Fiber, Latch, Layer, Predicate } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -87,7 +87,7 @@ describe("sync/push", () => {
   );
 
   it.effect(
-    "isolates CommandId conflicts and unexpected defects into CommandOutcome.Failed without losing earlier Applied Commands",
+    "returns CommandOutcome.Conflict on a reused CommandId with a different payload and fails the push with InternalServerError on an unexpected defect",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -111,15 +111,9 @@ describe("sync/push", () => {
           }),
         });
 
-        const defectEnvelope = SyncCommandEnvelope.make({
-          command: UpdateWorkspaceCommand.make({
-            patch: { logoFileId: FileId.make(generateUuid()) },
-          }),
-        });
-
         const outcomes = yield* client["sync/push"](
           {
-            commands: [firstEnvelope, conflictingEnvelope, defectEnvelope],
+            commands: [firstEnvelope, conflictingEnvelope],
           },
           inWorkspace(workspace.id)
         );
@@ -128,11 +122,8 @@ describe("sync/push", () => {
           CommandOutcome.cases.Applied.make({
             commandId: firstEnvelope.commandId,
           }),
-          CommandOutcome.cases.Failed.make({
+          CommandOutcome.cases.Conflict.make({
             commandId: conflictingEnvelope.commandId,
-          }),
-          CommandOutcome.cases.Failed.make({
-            commandId: defectEnvelope.commandId,
           }),
         ]);
 
@@ -142,6 +133,23 @@ describe("sync/push", () => {
           .execute();
 
         expect(storedClients.map((row) => row.name)).toStrictEqual(["Acme"]);
+
+        const defectEnvelope = SyncCommandEnvelope.make({
+          command: UpdateWorkspaceCommand.make({
+            patch: { logoFileId: FileId.make(generateUuid()) },
+          }),
+        });
+
+        const defectError = yield* client["sync/push"](
+          {
+            commands: [defectEnvelope],
+          },
+          inWorkspace(workspace.id)
+        ).pipe(Effect.flip);
+
+        expect(Predicate.isTagged(defectError, "InternalServerError")).toBe(
+          true
+        );
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -337,6 +345,68 @@ describe("sync/push", () => {
 
         yield* releaseLock.open;
         yield* Fiber.join(lockHolder);
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          makeTransactionPgLayer({ lockTimeout: "50ms" }).pipe(
+            Layer.provideMerge(postgresRuntimeTestLayer)
+          )
+        )
+      )
+  );
+
+  it.live(
+    "returns WorkspaceBusyError when a row lock inside the transaction times out past lock_timeout",
+    () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const workspace = yield* seedWorkspace();
+
+        const owner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const client = yield* appRpcClientAs(owner.user);
+        const rowLocked = yield* Latch.make();
+        const releaseRowLock = yield* Latch.make();
+
+        const rowLockHolder = yield* Effect.forkScoped(
+          database.drizzle
+            .transaction(() =>
+              Effect.gen(function* () {
+                yield* database.drizzle
+                  .execute(
+                    sql`select 1 from workspaces where id = ${workspace.id} for update`
+                  )
+                  .pipe(Effect.orDie);
+
+                yield* rowLocked.open;
+                yield* releaseRowLock.await;
+              })
+            )
+            .pipe(Effect.orDie)
+        );
+
+        yield* rowLocked.await;
+
+        const pushError = yield* client["sync/push"](
+          {
+            commands: [
+              SyncCommandEnvelope.make({
+                command: UpdateWorkspaceCommand.make({
+                  patch: { logoFileId: null },
+                }),
+              }),
+            ],
+          },
+          inWorkspace(workspace.id)
+        ).pipe(Effect.flip);
+
+        expect(pushError).toBeInstanceOf(WorkspaceBusyError);
+
+        yield* releaseRowLock.open;
+        yield* Fiber.join(rowLockHolder);
       }).pipe(
         Effect.scoped,
         Effect.provide(

@@ -4,7 +4,7 @@ import { Context, Effect, Layer } from "effect";
 import { SqlError } from "effect/sql";
 
 import { Database } from "./database.ts";
-import { isLockTimeoutError } from "./errors.ts";
+import { hasLockTimeout } from "./errors.ts";
 
 const InWorkspaceTransaction = Context.Reference<boolean>(
   "@recount/db/InWorkspaceTransaction",
@@ -14,14 +14,12 @@ const InWorkspaceTransaction = Context.Reference<boolean>(
 // 5s bounds lock contention below the client's 10s push timeout so busy writes retry cleanly;
 // 30s bounds runaway statements inside a locked Workspace transaction.
 const defaultLockTimeout = "5s";
-const defaultStatementTimeout = "30s";
+const statementTimeout = "30s";
 
 export const makeTransactionPgLayer = ({
   lockTimeout = defaultLockTimeout,
-  statementTimeout = defaultStatementTimeout,
 }: {
   readonly lockTimeout?: string;
-  readonly statementTimeout?: string;
 } = {}) =>
   Layer.effect(
     Transaction,
@@ -54,13 +52,7 @@ export const makeTransactionPgLayer = ({
                     .execute(
                       sql`select pg_advisory_xact_lock(hashtextextended(${`workspace-write-order:${workspaceId}`}, 0))`
                     )
-                    .pipe(
-                      Effect.catch((error) =>
-                        isLockTimeoutError(error)
-                          ? Effect.fail(new WorkspaceBusyError())
-                          : Effect.die(error)
-                      )
-                    );
+                    .pipe(Effect.orDie);
 
                   return yield* Effect.provideService(
                     effect,
@@ -69,7 +61,12 @@ export const makeTransactionPgLayer = ({
                   );
                 })
               )
-              .pipe(Effect.catchIf(SqlError.isSqlError, Effect.die));
+              .pipe(
+                Effect.catchIf(SqlError.isSqlError, Effect.die),
+                Effect.catchCauseIf(hasLockTimeout, () =>
+                  Effect.fail(new WorkspaceBusyError())
+                )
+              );
           }),
       });
     })

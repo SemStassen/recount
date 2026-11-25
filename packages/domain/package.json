@@ -14,7 +14,6 @@
     "#client": "./src/client/index.ts",
     "#client/operations": "./src/client/operations.ts",
     "#connector": "./src/connector/index.ts",
-    "#connector/operations": "./src/connector/operations.ts",
     "#integration": "./src/integration/index.ts",
     "#project": "./src/project/index.ts",
     "#project/operations": "./src/project/operations.ts",
@@ -41,8 +40,6 @@
     "./client/operations": "./src/client/operations.ts",
     "./client/ports": "./src/client/ports.ts",
     "./connector": "./src/connector/index.ts",
-    "./connector/operations": "./src/connector/operations.ts",
-    "./connector/ports": "./src/connector/ports.ts",
     "./file": "./src/file/index.ts",
     "./identity": "./src/identity/index.ts",
     "./identity/operations": "./src/identity/operations.ts",
@@ -75,7 +72,6 @@
   },
   "dependencies": {
     "@recount/kernel": "workspace:*",
-    "@recount/sync": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {

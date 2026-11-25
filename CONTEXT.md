@@ -84,7 +84,9 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Correction**: A change to a Time Entry made by an authorized Workspace Member other than its owner. It runs the same Command as the owner's change, and the Command Log records who made it. _Avoid_: Manager Update
 
-**Sync Command**: A Command that a client pushes to change the data of a Workspace. The server applies it once and records it in the Command Log. Server-only Commands, such as invitations and Workspace creation, are not Sync Commands. _Avoid_: Workspace Command, Mutation
+**Sync Command**: A Command that a client can apply to its own rows offline and pushes through `sync/push` to change the data of a Workspace. The server applies it once and records it in the Command Log. _Avoid_: Mutation
+
+**Action**: A Command that only the server can run — such as external provider calls, secrets, mail delivery, signed upload URLs, Workspace membership and invitation authority, or User-scoped writes outside a Workspace. Each Action has its own RPC and returns its typed result or domain error directly without entering the Command Log.
 
 **Command Log**: The ordered record of every Sync Command that the server applied in a Workspace, with the Workspace Member who sent it. Each Command appears once, with its tag and its Command ID. It records intent, not the state before a change, so it is neither the source of truth for current data nor enough for undo. _Avoid_: Event log, Sync feed
 

@@ -33,7 +33,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -72,7 +72,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -163,18 +163,24 @@
         ],
         "additionalProperties": true
       },
-      "effect/HttpApiError/ForbiddenEncoded": {
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "Forbidden"
+              "auth/WorkspaceAccessDeniedError"
             ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "workspaceId"
         ],
         "additionalProperties": true
       },
@@ -244,7 +250,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -283,7 +289,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -376,18 +382,24 @@
         ],
         "additionalProperties": true
       },
-      "effect/HttpApiError/ForbiddenEncoded": {
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "Forbidden"
+              "auth/WorkspaceAccessDeniedError"
             ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "workspaceId"
         ],
         "additionalProperties": true
       },

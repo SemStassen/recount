@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { WorkspaceAccessDeniedError } from "@recount/kernel";
 import { Effect } from "effect";
 import { HttpApiError } from "effect/http-api";
 
@@ -24,7 +25,9 @@ describe("Workspace access", () => {
         inWorkspace(otherWorkspace.id)
       ).pipe(Effect.flip);
 
-      expect(error).toBeInstanceOf(HttpApiError.Forbidden);
+      expect(error).toStrictEqual(
+        new WorkspaceAccessDeniedError({ workspaceId: otherWorkspace.id })
+      );
     }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 
