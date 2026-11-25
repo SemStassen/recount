@@ -14,7 +14,7 @@ import { Exit, Schema, Effect } from "effect";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { workspaceRoute } from "#lib/workspace-route.ts";
-import { showExitToast } from "#runtime/action-services.ts";
+import { navigateTo, showExitToast } from "#runtime/action-services.ts";
 import { pushCommands } from "#sync/command-outbox.ts";
 
 export const createClientDialogHandle = createDialogHandle();
@@ -24,7 +24,7 @@ const CreateClientForm = Schema.Struct({
 });
 
 export function CreateClientDialog() {
-  const navigate = workspaceRoute.useNavigate();
+  const { workspaceSlug } = workspaceRoute.useParams();
 
   const form = useAppForm({
     formId: "create-client",
@@ -42,11 +42,9 @@ export function CreateClientDialog() {
 
       if (Exit.isSuccess(exit)) {
         createClientDialogHandle.close();
-        void navigate({
+        yield* navigateTo({
           to: "/$workspaceSlug/clients/$clientId",
-          params: {
-            clientId: command.input.id,
-          },
+          params: { workspaceSlug, clientId: command.input.id },
         });
       }
     }),

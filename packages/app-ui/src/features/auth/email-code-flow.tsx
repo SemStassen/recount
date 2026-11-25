@@ -19,7 +19,7 @@ import { useState } from "react";
 import { useAppForm } from "#components/app-form.tsx";
 import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
-import { showExitToast, Toasts } from "#runtime/action-services.ts";
+import { navigateTo, showExitToast } from "#runtime/action-services.ts";
 import {
   BetterAuthClientError,
   BetterAuthClient,
@@ -216,7 +216,7 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
       );
 
       if (Exit.isSuccess(exit)) {
-        yield* Effect.promise(resumeNavigation);
+        yield* navigateTo(resumeNavigation);
 
         return;
       }
@@ -227,14 +227,13 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
         ? error.code
         : undefined;
 
-      const toasts = yield* Toasts;
-
-      yield* toasts.add({
-        type: "error",
-        title: "Couldn't verify the code",
-        description: Schema.is(EmailOtpErrorCode)(code)
-          ? codeFailureMessages[code]
-          : sharedFailureMessage(exit.cause),
+      yield* showExitToast(exit, {
+        failure: "Couldn't verify the code",
+        errorMessages: {
+          BetterAuthClientError: Schema.is(EmailOtpErrorCode)(code)
+            ? codeFailureMessages[code]
+            : sharedFailureMessage(exit.cause),
+        },
       });
     }),
   });

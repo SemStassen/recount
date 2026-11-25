@@ -6,11 +6,7 @@ import { Effect, Exit } from "effect";
 import { applyIntegrationImportMutation } from "#atoms/import.ts";
 import { disconnectIntegrationMutation } from "#atoms/integration.ts";
 import { defineAction } from "#lib/action.ts";
-import {
-  askConfirmation,
-  showExitToast,
-  Toasts,
-} from "#runtime/action-services.ts";
+import { askConfirmation, showExitToast } from "#runtime/action-services.ts";
 import { track } from "#runtime/runtime.ts";
 
 export const providerLabels = {
@@ -30,40 +26,34 @@ export const importIntegrationAction = defineAction<IntegrationSummary>({
     );
 
     yield* showExitToast(exit, {
+      success: ({ imported, skipped }) => {
+        const title = plural(imported, {
+          one: "Imported 1 project",
+          other: `Imported ${imported} projects`,
+        });
+
+        if (skipped === 0) {
+          return { type: "success", title };
+        }
+
+        return {
+          type: "success",
+          title,
+          description: plural(skipped, {
+            one: "1 was already imported.",
+            other: `${skipped} were already imported.`,
+          }),
+        };
+      },
       failure: "Couldn't import projects",
       errorMessages: {
         "rpc/IntegrationNotFoundError": "This integration no longer exists.",
       },
     });
 
-    if (Exit.isFailure(exit)) {
-      return;
+    if (Exit.isSuccess(exit)) {
+      track({ name: "projects_imported", count: exit.value.imported });
     }
-
-    const { imported, skipped } = exit.value;
-    const toasts = yield* Toasts;
-
-    track({ name: "projects_imported", count: imported });
-
-    const title = plural(imported, {
-      one: "Imported 1 project",
-      other: `Imported ${imported} projects`,
-    });
-
-    if (skipped === 0) {
-      yield* toasts.add({ type: "success", title });
-
-      return;
-    }
-
-    yield* toasts.add({
-      type: "success",
-      title,
-      description: plural(skipped, {
-        one: "1 was already imported.",
-        other: `${skipped} were already imported.`,
-      }),
-    });
   }),
 });
 

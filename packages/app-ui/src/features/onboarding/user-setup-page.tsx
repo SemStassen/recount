@@ -5,7 +5,7 @@ import { Effect, Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
 import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
-import { showExitToast } from "#runtime/action-services.ts";
+import { navigateTo, showExitToast } from "#runtime/action-services.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 
 const UpdateUserForm = Schema.Struct({
@@ -65,7 +65,7 @@ export function UserSetupPage() {
       yield* showExitToast(exit, { failure: "Couldn't save your name" });
 
       if (Exit.isSuccess(exit)) {
-        yield* Effect.promise(resumeNavigation);
+        yield* navigateTo(resumeNavigation);
       }
     }),
   });

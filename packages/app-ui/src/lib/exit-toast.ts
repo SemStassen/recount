@@ -1,4 +1,4 @@
-import { Exit } from "effect";
+import { Exit, Predicate } from "effect";
 
 import { failureMessage } from "./failure-message.ts";
 import type {
@@ -12,9 +12,9 @@ export interface ToastContent {
   readonly description?: string;
 }
 
-export interface ExitToastOptions<E, M> {
-  /** Shown when the operation succeeds. Leave it out when the result is visible, such as a closed dialog. */
-  readonly success?: string;
+export interface ExitToastOptions<A, E, M> {
+  /** Shown when the operation succeeds, as a title or made from the result. Leave it out when the result is visible, such as a closed dialog. */
+  readonly success?: string | ((value: A) => ToastContent);
   readonly failure: string;
   /** Text for the operation's own errors. Other errors get the shared text. */
   readonly errorMessages?: FailureMessages<E, M>;
@@ -22,11 +22,16 @@ export interface ExitToastOptions<E, M> {
 
 export const exitToast = <A, E, const M extends PartialFailureMessages<E>>(
   exit: Exit.Exit<A, E>,
-  { success, failure, errorMessages }: ExitToastOptions<E, M>
+  { success, failure, errorMessages }: ExitToastOptions<A, E, M>
 ): ToastContent | undefined =>
   Exit.match(exit, {
-    onSuccess: () =>
-      success === undefined ? undefined : { type: "success", title: success },
+    onSuccess: (value) => {
+      if (Predicate.isString(success)) {
+        return { type: "success", title: success };
+      }
+
+      return success?.(value);
+    },
     onFailure: (cause) => ({
       type: "error",
       title: failure,

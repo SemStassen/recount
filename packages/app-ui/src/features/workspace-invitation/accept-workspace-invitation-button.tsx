@@ -3,27 +3,29 @@ import { Effect, Exit, Schema } from "effect";
 
 import { acceptWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import { useAppForm } from "#components/app-form.tsx";
-import { showExitToast } from "#runtime/action-services.ts";
+import { navigateTo, showExitToast } from "#runtime/action-services.ts";
 
 const AcceptWorkspaceInvitationForm = Schema.Struct({});
 
 interface AcceptWorkspaceInvitationButtonProps {
   invitationId: WorkspaceInvitationId;
-  onAccepted: (workspaceSlug: string) => void;
-  onBeforeAccept: () => boolean;
+  hasFullName: boolean;
+  returnTo: string;
 }
 
 export function AcceptWorkspaceInvitationButton({
   invitationId,
-  onAccepted,
-  onBeforeAccept,
+  hasFullName,
+  returnTo,
 }: AcceptWorkspaceInvitationButtonProps) {
   const form = useAppForm({
     outsideWorkspace: true,
     schema: AcceptWorkspaceInvitationForm,
     defaultValues: {},
     onSubmit: Effect.fnUntraced(function* () {
-      if (!onBeforeAccept()) {
+      if (!hasFullName) {
+        yield* navigateTo({ to: "/user", search: { redirect: returnTo } });
+
         return;
       }
 
@@ -48,7 +50,10 @@ export function AcceptWorkspaceInvitationButton({
       });
 
       if (Exit.isSuccess(exit)) {
-        onAccepted(exit.value.workspaceSlug);
+        yield* navigateTo({
+          to: "/$workspaceSlug",
+          params: { workspaceSlug: exit.value.workspaceSlug },
+        });
       }
     }),
   });

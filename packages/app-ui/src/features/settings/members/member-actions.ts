@@ -23,7 +23,6 @@ import {
   askConfirmation,
   navigateTo,
   showExitToast,
-  Toasts,
 } from "#runtime/action-services.ts";
 import { track } from "#runtime/runtime.ts";
 
@@ -167,23 +166,19 @@ export const inviteMemberAction = defineAction<InactiveMemberEmail>({
     const exit = yield* Effect.exit(sendWorkspaceInvitationMutation({ email }));
 
     yield* showExitToast(exit, {
+      success: () => ({
+        type: "success",
+        title: "Invitation sent",
+        description: `An invitation for ${email} has been created. They'll join as ${workspaceMember.username}.`,
+      }),
       failure: "Couldn't invite member",
       errorMessages: {
         "rpc/WorkspaceInvitationAlreadyMemberError": `${workspaceMember.username} has already joined the workspace.`,
       },
     });
 
-    if (Exit.isFailure(exit)) {
-      return;
+    if (Exit.isSuccess(exit)) {
+      track({ name: "member_invited" });
     }
-
-    const toasts = yield* Toasts;
-
-    track({ name: "member_invited" });
-    yield* toasts.add({
-      type: "success",
-      title: "Invitation sent",
-      description: `An invitation for ${email} has been created. They'll join as ${workspaceMember.username}.`,
-    });
   }),
 });

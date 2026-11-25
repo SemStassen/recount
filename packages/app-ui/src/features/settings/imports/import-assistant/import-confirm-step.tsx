@@ -10,7 +10,7 @@ import { Effect, Exit, Schema } from "effect";
 import { applyImportMutation } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { workspaceRoute } from "#lib/workspace-route.ts";
-import { showExitToast, Toasts } from "#runtime/action-services.ts";
+import { navigateTo, showExitToast } from "#runtime/action-services.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
 
@@ -27,7 +27,7 @@ export function ImportConfirmStep({
   selection,
   onBack,
 }: ImportConfirmStepProps) {
-  const navigate = workspaceRoute.useNavigate();
+  const { workspaceSlug } = workspaceRoute.useParams();
   const formId = "import-confirm";
 
   const form = useAppForm({
@@ -40,28 +40,25 @@ export function ImportConfirmStep({
       );
 
       yield* showExitToast(exit, {
+        success: ({ imported }) => ({
+          type: "success",
+          title: plural(imported, {
+            one: "Imported 1 project",
+            other: `Imported ${imported} projects`,
+          }),
+        }),
         failure: "Couldn't import",
         errorMessages: {
           BadRequest: "Go back and check the credentials, then try again.",
         },
       });
 
-      if (Exit.isFailure(exit)) {
-        return;
+      if (Exit.isSuccess(exit)) {
+        yield* navigateTo({
+          to: "/$workspaceSlug/projects",
+          params: { workspaceSlug },
+        });
       }
-
-      const toasts = yield* Toasts;
-
-      yield* toasts.add({
-        type: "success",
-        title: plural(exit.value.imported, {
-          one: "Imported 1 project",
-          other: `Imported ${exit.value.imported} projects`,
-        }),
-      });
-      yield* Effect.promise(async () => {
-        await navigate({ to: "/$workspaceSlug/projects" });
-      });
     }),
   });
 
