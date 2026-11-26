@@ -1,13 +1,13 @@
 import { SendSupportMessageCommand } from "@recount/domain/support";
+import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
 import {
   makeCommandOperation,
   TooManyRequestsError,
-  UserActor,
   WorkspaceActor,
 } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
 import { RateLimits } from "#rate-limits";
 
@@ -23,29 +23,41 @@ export class SupportOperations extends Context.Service<
     SupportOperations,
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
-      const userActor = yield* UserActor;
+
+      const workspaceMemberLookupRepository =
+        yield* WorkspaceMemberLookupRepository;
 
       const mailer = yield* Mailer;
       const rateLimits = yield* RateLimits;
+
+      const getActingUser = workspaceMemberLookupRepository
+        .findUser(workspaceActor.workspaceMemberId)
+        .pipe(
+          Effect.flatMap(
+            Option.match({
+              onNone: () =>
+                Effect.die(
+                  new Error("Verified active WorkspaceActor has no User.")
+                ),
+              onSome: Effect.succeed,
+            })
+          )
+        );
 
       return SupportOperations.of({
         sendMessage: makeCommandOperation(
           SendSupportMessageCommand,
           workspaceActor,
           Effect.fn("SupportOperations.sendMessage")(function* ({ message }) {
-            if (
-              !(yield* rateLimits.allows("supportMessage", userActor.userId))
-            ) {
+            const user = yield* getActingUser;
+
+            if (!(yield* rateLimits.allows("supportMessage", user.id))) {
               return yield* new TooManyRequestsError();
             }
 
             return yield* mailer.sendSupportMessage({
               message,
-              sender: {
-                id: userActor.userId,
-                fullName: userActor.fullName,
-                email: userActor.email,
-              },
+              sender: user,
               workspaceId: workspaceActor.workspaceId,
             });
           })
