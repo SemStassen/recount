@@ -70,14 +70,18 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
 
       const mailer = yield* Mailer;
 
-      const sendInvitationEmail = Effect.fnUntraced(
-        function* (invitation: WorkspaceInvitation) {
-          const workspace = yield* workspaceLookupRepository
-            .getById(workspaceActor.workspaceId)
-            .pipe(
-              Effect.catchTag("workspace/WorkspaceNotFoundError", Effect.die)
-            );
+      const getWorkspaceInTransaction = workspaceLookupRepository
+        .getById(workspaceActor.workspaceId)
+        .pipe(Effect.catchTag("workspace/WorkspaceNotFoundError", Effect.die));
 
+      const sendInvitationEmail = Effect.fnUntraced(
+        function* (
+          invitation: WorkspaceInvitation,
+          workspace: {
+            readonly id: typeof workspaceActor.workspaceId;
+            readonly name: string;
+          }
+        ) {
           yield* mailer.sendWorkspaceInvitation({
             email: invitation.email,
             workspace,
@@ -96,60 +100,71 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
           workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.send")(
             function* (command) {
-              const invitation = yield* workspaceTransaction.withTransaction(
-                Effect.gen(function* () {
-                  const matchingWorkspaceMembers =
-                    yield* workspaceMemberLookupRepository.listByEmail(
-                      command.email
+              const { invitation, workspace } =
+                yield* workspaceTransaction.withTransaction(
+                  Effect.gen(function* () {
+                    const matchingWorkspaceMembers =
+                      yield* workspaceMemberLookupRepository.listByEmail(
+                        command.email
+                      );
+
+                    const workspaceMember = findWorkspaceMemberForEmail(
+                      matchingWorkspaceMembers
                     );
 
-                  const workspaceMember = findWorkspaceMemberForEmail(
-                    matchingWorkspaceMembers
-                  );
+                    if (
+                      Option.exists(
+                        workspaceMember,
+                        WorkspaceMember.isAnyOf(["active"])
+                      )
+                    ) {
+                      return yield* new WorkspaceInvitationAlreadyMemberError();
+                    }
 
-                  if (
-                    Option.exists(
-                      workspaceMember,
-                      WorkspaceMember.isAnyOf(["active"])
-                    )
-                  ) {
-                    return yield* new WorkspaceInvitationAlreadyMemberError();
-                  }
+                    const pendingInvitations =
+                      yield* workspaceInvitationRepository.listPending({
+                        email: command.email,
+                      });
 
-                  const pendingInvitations =
-                    yield* workspaceInvitationRepository.listPending({
-                      email: command.email,
-                    });
+                    yield* Effect.forEach(
+                      pendingInvitations,
+                      (pendingInvitation) =>
+                        workspaceInvitationRepository.update(
+                          markWorkspaceInvitationRevoked(pendingInvitation)
+                        ),
+                      { concurrency: 1, discard: true }
+                    );
 
-                  yield* Effect.forEach(
-                    pendingInvitations,
-                    (pendingInvitation) =>
-                      workspaceInvitationRepository.update(
-                        markWorkspaceInvitationRevoked(pendingInvitation)
-                      ),
-                    { concurrency: 1, discard: true }
-                  );
+                    const now = yield* DateTime.now;
 
-                  const now = yield* DateTime.now;
+                    const createdInvitation =
+                      yield* workspaceInvitationRepository.insert(
+                        PendingWorkspaceInvitation.make({
+                          id: command.workspaceInvitationId,
+                          workspaceId: workspaceActor.workspaceId,
+                          email: command.email,
+                          inactiveWorkspaceMemberId: workspaceMember.pipe(
+                            Option.filter(
+                              WorkspaceMember.isAnyOf(["inactive"])
+                            ),
+                            Option.map(({ id }) => id),
+                            Option.getOrNull
+                          ),
+                          status: "pending",
+                          expiresAt: workspaceInvitationExpiresAt(now),
+                        })
+                      );
 
-                  return yield* workspaceInvitationRepository.insert(
-                    PendingWorkspaceInvitation.make({
-                      id: command.workspaceInvitationId,
-                      workspaceId: workspaceActor.workspaceId,
-                      email: command.email,
-                      inactiveWorkspaceMemberId: workspaceMember.pipe(
-                        Option.filter(WorkspaceMember.isAnyOf(["inactive"])),
-                        Option.map(({ id }) => id),
-                        Option.getOrNull
-                      ),
-                      status: "pending",
-                      expiresAt: workspaceInvitationExpiresAt(now),
-                    })
-                  );
-                })
-              );
+                    const currentWorkspace = yield* getWorkspaceInTransaction;
 
-              yield* sendInvitationEmail(invitation);
+                    return {
+                      invitation: createdInvitation,
+                      workspace: currentWorkspace,
+                    };
+                  })
+                );
+
+              yield* sendInvitationEmail(invitation, workspace);
 
               return invitation;
             }
@@ -160,28 +175,39 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
           workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.resend")(
             function* ({ workspaceInvitationId }) {
-              const invitation = yield* workspaceTransaction.withTransaction(
-                Effect.gen(function* () {
-                  const storedInvitation =
-                    yield* workspaceInvitationRepository.getById(
-                      workspaceInvitationId
-                    );
+              const { invitation, workspace } =
+                yield* workspaceTransaction.withTransaction(
+                  Effect.gen(function* () {
+                    const storedInvitation =
+                      yield* workspaceInvitationRepository.getById(
+                        workspaceInvitationId
+                      );
 
-                  const pendingInvitation =
-                    yield* requirePendingWorkspaceInvitation(storedInvitation);
+                    const pendingInvitation =
+                      yield* requirePendingWorkspaceInvitation(
+                        storedInvitation
+                      );
 
-                  const now = yield* DateTime.now;
+                    const now = yield* DateTime.now;
 
-                  return yield* workspaceInvitationRepository.update(
-                    PendingWorkspaceInvitation.make({
-                      ...pendingInvitation,
-                      expiresAt: workspaceInvitationExpiresAt(now),
-                    })
-                  );
-                })
-              );
+                    const updatedInvitation =
+                      yield* workspaceInvitationRepository.update(
+                        PendingWorkspaceInvitation.make({
+                          ...pendingInvitation,
+                          expiresAt: workspaceInvitationExpiresAt(now),
+                        })
+                      );
 
-              yield* sendInvitationEmail(invitation);
+                    const currentWorkspace = yield* getWorkspaceInTransaction;
+
+                    return {
+                      invitation: updatedInvitation,
+                      workspace: currentWorkspace,
+                    };
+                  })
+                );
+
+              yield* sendInvitationEmail(invitation, workspace);
 
               return invitation;
             }

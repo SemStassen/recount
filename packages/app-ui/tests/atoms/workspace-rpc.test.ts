@@ -105,7 +105,7 @@ describe("workspace RPC context", () => {
     });
 
     const mutation = workspaceMutation(
-      AppRpcClient.mutation("integration/DisconnectIntegration"),
+      () => AppRpcClient.mutation("integration/DisconnectIntegration"),
       {
         reactivityKeys: workspaceReactivityKeys("integrations"),
       }

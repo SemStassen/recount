@@ -37,8 +37,10 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
 
       const create = Effect.fn("WorkspaceMemberCreationOperations.create")(
         function* (command: CreateWorkspaceMemberCommand) {
+          const firstToken = command.fullName.trim().split(/\s+/u)[0] ?? "";
+
           const username = WorkspaceMemberUsername.make(
-            command.fullName.trim().split(/\s+/u)[0] ?? command.fullName
+            firstToken.length > 0 ? firstToken : "Member"
           );
 
           return yield* workspaceMemberCreationRepository.insert({

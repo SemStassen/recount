@@ -6,7 +6,7 @@ import { ApplyImportCommand } from "@recount/domain/import";
 import { SyncCommandEnvelope } from "@recount/domain/sync";
 import { Effect, Fiber, Latch } from "effect";
 
-import { NestedCommandDispatcher } from "#sync";
+import { CommandCoordinator } from "#sync";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -37,9 +37,9 @@ describe("Command Log order", () => {
       // The first Command is logged but not committed, so the second one must wait for it.
       const first = yield* Effect.forkScoped(
         Effect.gen(function* () {
-          const nestedCommandDispatcher = yield* NestedCommandDispatcher;
+          const commandCoordinator = yield* CommandCoordinator;
 
-          return yield* nestedCommandDispatcher.withTransaction(
+          return yield* commandCoordinator.withTransaction(
             ApplyImportCommand,
             Effect.fnUntraced(function* (dispatch) {
               yield* dispatch(createClient("Acme"));

@@ -1,5 +1,5 @@
 import { useToastManager } from "@recount/ui/toast";
-import { Exit } from "effect";
+import { Cause, Exit } from "effect";
 
 import { failureMessage } from "#lib/failure-message.ts";
 import type {
@@ -29,6 +29,10 @@ export function useExitToast() {
         }
       },
       onFailure: (cause) => {
+        if (Cause.hasInterruptsOnly(cause)) {
+          return;
+        }
+
         toastManager.add({
           type: "error",
           title: failure,

@@ -1,41 +1,34 @@
 import { describe, expect, it } from "@effect/vitest";
-import { SyncCommand, UnknownRejection } from "@recount/domain/sync";
+import { SyncCommand } from "@recount/domain/sync";
 import {
   CommandId,
   generateUuid,
+  isUserCommand,
+  isWorkspaceCommand,
   WorkspaceAccessDeniedError,
   WorkspaceBusyError,
 } from "@recount/kernel";
-import { Predicate, Schema } from "effect";
+import { Schema } from "effect";
 
 import { AppRpcs } from "#rpc/index.ts";
-import { CommandOutcome } from "#rpc/sync.ts";
+import { WorkspaceRpcMiddleware } from "#rpc/middleware.ts";
+import { CommandOutcome, UnknownRejection } from "#rpc/sync.ts";
 
 import { domainEntryPoints } from "./harness/domain-entry-points.ts";
 
-// A Command carries its `tag` and `error`, so an RPC whose payload has both submits a Command.
 const commandRpcs = [...AppRpcs.requests.values()].flatMap((rpc) => {
   const command = rpc.payloadSchema;
 
-  if (
-    !("tag" in command) ||
-    !("error" in command) ||
-    !Schema.isSchema(command.error)
-  ) {
+  if (!isWorkspaceCommand(command) && !isUserCommand(command)) {
     return [];
   }
 
-  return [{ rpc, command: { tag: command.tag, error: command.error } }];
+  return [{ rpc, command }];
 });
 
 const domainCommandTags = Object.values(domainEntryPoints).flatMap((module) =>
   Object.values(module).flatMap((exported) => {
-    if (
-      Predicate.isObject(exported) &&
-      Predicate.hasProperty(exported, "tag") &&
-      Predicate.isString(exported.tag) &&
-      Predicate.hasProperty(exported, "error")
-    ) {
+    if (isWorkspaceCommand(exported) || isUserCommand(exported)) {
       return [exported.tag];
     }
 
@@ -52,7 +45,9 @@ const errorMembers = (schema: Schema.Top): ReadonlyArray<Schema.Top> => {
 };
 
 describe("Command RPCs", () => {
-  it("assigns every domain Command to either SyncCommand or an AppRpcs Action", () => {
+  it("assigns every domain Command once to either SyncCommand or an AppRpcs Action", () => {
+    expect(new Set(domainCommandTags).size).toBe(domainCommandTags.length);
+
     const syncTags = new Set<string>(Object.keys(SyncCommand.cases));
     const rpcTags = new Set<string>(commandRpcs.map(({ rpc }) => rpc._tag));
 
@@ -69,14 +64,23 @@ describe("Command RPCs", () => {
   });
 
   it.each(commandRpcs.map(({ rpc, command }) => [rpc._tag, rpc, command]))(
-    "%s is named by its Command and declares its errors",
+    "%s is named by its Command, matches its middleware, and declares its errors",
     (_tag, rpc, command) => {
       expect(rpc._tag).toBe(command.tag);
 
-      const allowedExtras = new Set<Schema.Top>([
-        WorkspaceAccessDeniedError,
-        WorkspaceBusyError,
-      ]);
+      const isWorkspace = isWorkspaceCommand(command);
+
+      expect(
+        [...rpc.middlewares].some(
+          (middleware) => middleware.key === WorkspaceRpcMiddleware.key
+        )
+      ).toBe(isWorkspace);
+
+      const allowedExtras = new Set<Schema.Top>(
+        isWorkspace
+          ? [WorkspaceAccessDeniedError, WorkspaceBusyError]
+          : [WorkspaceBusyError]
+      );
 
       const declared = new Set(errorMembers(rpc.errorSchema));
       const expected = errorMembers(command.error);

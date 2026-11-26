@@ -82,62 +82,49 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           workspaceActor,
           Effect.fn("WorkspaceMemberManagementOperations.changeRole")(
             function* ({ workspaceMemberId, role }) {
-              yield* workspaceTransaction.withTransaction(
-                Effect.gen(function* () {
-                  const activeWorkspaceMembers =
-                    yield* workspaceMemberRepository.listActive;
+              const activeWorkspaceMembers =
+                yield* workspaceMemberRepository.listActive;
 
-                  const actor = yield* findActor(activeWorkspaceMembers);
+              const actor = yield* findActor(activeWorkspaceMembers);
 
-                  const workspaceMember = yield* Array.findFirst(
-                    activeWorkspaceMembers,
-                    ({ id }) => id === workspaceMemberId
-                  ).pipe(
-                    Effect.fromOption,
-                    Effect.mapError(
-                      () =>
-                        new WorkspaceMemberNotFoundError({ workspaceMemberId })
-                    )
-                  );
-
-                  const changedWorkspaceMember =
-                    yield* changeWorkspaceMemberRole({
-                      actor,
-                      workspaceMember,
-                      role,
-                      activeWorkspaceMembers,
-                    });
-
-                  yield* workspaceMemberRepository.update(
-                    changedWorkspaceMember
-                  );
-                })
+              const workspaceMember = yield* Array.findFirst(
+                activeWorkspaceMembers,
+                ({ id }) => id === workspaceMemberId
+              ).pipe(
+                Effect.fromOption,
+                Effect.mapError(
+                  () => new WorkspaceMemberNotFoundError({ workspaceMemberId })
+                )
               );
-            }
+
+              const changedWorkspaceMember = yield* changeWorkspaceMemberRole({
+                actor,
+                workspaceMember,
+                role,
+                activeWorkspaceMembers,
+              });
+
+              yield* workspaceMemberRepository.update(changedWorkspaceMember);
+            },
+            workspaceTransaction.withTransaction
           )
         ),
         leave: makeCommandOperation(
           LeaveWorkspaceCommand,
           workspaceActor,
           Effect.fn("WorkspaceMemberManagementOperations.leave")(function* () {
-            yield* workspaceTransaction.withTransaction(
-              Effect.gen(function* () {
-                const activeWorkspaceMembers =
-                  yield* workspaceMemberRepository.listActive;
+            const activeWorkspaceMembers =
+              yield* workspaceMemberRepository.listActive;
 
-                const actor = yield* findActor(activeWorkspaceMembers);
+            const actor = yield* findActor(activeWorkspaceMembers);
 
-                const inactiveWorkspaceMember = yield* leaveWorkspace({
-                  workspaceMember: actor,
-                  activeWorkspaceMembers,
-                });
+            const inactiveWorkspaceMember = yield* leaveWorkspace({
+              workspaceMember: actor,
+              activeWorkspaceMembers,
+            });
 
-                yield* workspaceMemberRepository.update(
-                  inactiveWorkspaceMember
-                );
-              })
-            );
-          })
+            yield* workspaceMemberRepository.update(inactiveWorkspaceMember);
+          }, workspaceTransaction.withTransaction)
         ),
         suspend: makeCommandOperation(
           SuspendWorkspaceMemberCommand,
@@ -145,50 +132,59 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           Effect.fn("WorkspaceMemberManagementOperations.suspend")(function* ({
             workspaceMemberId,
           }) {
-            const suspendedEmail = yield* workspaceTransaction.withTransaction(
-              Effect.gen(function* () {
-                const activeWorkspaceMembers =
-                  yield* workspaceMemberRepository.listActive;
+            const suspensionNotice =
+              yield* workspaceTransaction.withTransaction(
+                Effect.gen(function* () {
+                  const workspaceMember =
+                    yield* workspaceMemberRepository.getById(workspaceMemberId);
 
-                const actor = yield* findActor(activeWorkspaceMembers);
+                  if (!WorkspaceMember.isAnyOf(["active"])(workspaceMember)) {
+                    return Option.none();
+                  }
 
-                const workspaceMember =
-                  yield* workspaceMemberRepository.getById(workspaceMemberId);
+                  const inactiveWorkspaceMember = yield* suspendWorkspaceMember(
+                    {
+                      id: workspaceActor.workspaceMemberId,
+                      role: workspaceActor.role,
+                    },
+                    workspaceMember
+                  );
 
-                if (!WorkspaceMember.isAnyOf(["active"])(workspaceMember)) {
-                  return Option.none();
-                }
+                  yield* workspaceMemberRepository.update(
+                    inactiveWorkspaceMember
+                  );
 
-                const inactiveWorkspaceMember = yield* suspendWorkspaceMember(
-                  actor,
-                  workspaceMember
-                );
+                  const maybeEmail =
+                    yield* workspaceMemberLookupRepository.findUserEmail(
+                      workspaceMemberId
+                    );
 
-                yield* workspaceMemberRepository.update(
-                  inactiveWorkspaceMember
-                );
+                  if (Option.isNone(maybeEmail)) {
+                    return Option.none();
+                  }
 
-                return yield* workspaceMemberLookupRepository.findUserEmail(
-                  workspaceMemberId
-                );
-              })
-            );
+                  const workspace = yield* workspaceLookupRepository
+                    .getById(workspaceActor.workspaceId)
+                    .pipe(
+                      Effect.catchTag(
+                        "workspace/WorkspaceNotFoundError",
+                        Effect.die
+                      )
+                    );
 
-            if (Option.isNone(suspendedEmail)) {
+                  return Option.some({
+                    email: maybeEmail.value,
+                    workspace,
+                  });
+                })
+              );
+
+            if (Option.isNone(suspensionNotice)) {
               return;
             }
 
-            const workspace = yield* workspaceLookupRepository
-              .getById(workspaceActor.workspaceId)
-              .pipe(
-                Effect.catchTag("workspace/WorkspaceNotFoundError", Effect.die)
-              );
-
             yield* mailer
-              .sendWorkspaceMemberSuspended({
-                email: suspendedEmail.value,
-                workspace,
-              })
+              .sendWorkspaceMemberSuspended(suspensionNotice.value)
               .pipe(
                 Effect.catchCause((cause) =>
                   Effect.logError(

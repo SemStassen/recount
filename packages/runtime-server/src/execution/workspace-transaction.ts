@@ -19,10 +19,6 @@ const ActiveMemberRoleRow = Schema.Struct({
 });
 
 interface WorkspaceTransactionShape {
-  /**
-   * Opens a locked Workspace transaction, verifies the caller's membership and role still match
-   * the resolved `WorkspaceActor`, and runs `work`.
-   */
   readonly withTransaction: <A, E, R>(
     work: Effect.Effect<A, E, R>
   ) => Effect.Effect<A, E | WorkspaceTransactionError, R>;

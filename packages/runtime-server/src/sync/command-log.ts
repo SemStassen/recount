@@ -100,7 +100,20 @@ export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
 
           const matched = yield* findMatchingReplay({ commandId, tag });
 
-          return Option.isSome(matched) ? "Duplicate" : "Conflict";
+          if (Option.isSome(matched)) {
+            return "Duplicate";
+          }
+
+          yield* Effect.logWarning(
+            "Sync Command id conflicted with a previously logged Command"
+          ).pipe(
+            Effect.annotateLogs({
+              commandId,
+              commandTag: tag,
+            })
+          );
+
+          return "Conflict";
         }, Effect.orDie),
       });
     })

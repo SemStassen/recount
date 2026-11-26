@@ -26,7 +26,7 @@ import {
 import { eq } from "drizzle-orm";
 import { Cause, DateTime, Effect, Exit, Result } from "effect";
 
-import { NestedCommandDispatcher } from "#sync";
+import { CommandCoordinator } from "#sync";
 
 import { seedClient } from "../../seed/client.ts";
 import { seedProject } from "../../seed/project.ts";
@@ -78,7 +78,7 @@ describe("client archival and project assignment", () => {
         projectWithoutClient,
       } = yield* setup;
 
-      const nestedCommandDispatcher = yield* NestedCommandDispatcher.pipe(
+      const commandCoordinator = yield* CommandCoordinator.pipe(
         asWorkspaceMember(ownerWorkspaceMember)
       );
 
@@ -90,7 +90,7 @@ describe("client archival and project assignment", () => {
         asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const error = yield* nestedCommandDispatcher
+      const error = yield* commandCoordinator
         .withTransaction(
           ApplyImportCommand,
           Effect.fnUntraced(function* (dispatch) {
@@ -131,7 +131,7 @@ describe("client archival and project assignment", () => {
       Effect.gen(function* () {
         const { ownerWorkspaceMember, workspaceClient } = yield* setup;
 
-        const nestedCommandDispatcher = yield* NestedCommandDispatcher.pipe(
+        const commandCoordinator = yield* CommandCoordinator.pipe(
           asWorkspaceMember(ownerWorkspaceMember)
         );
 
@@ -141,7 +141,7 @@ describe("client archival and project assignment", () => {
 
         const missingClientId = ClientId.make(generateUuid());
 
-        const exit = yield* nestedCommandDispatcher
+        const exit = yield* commandCoordinator
           .withTransaction(
             ApplyImportCommand,
             Effect.fnUntraced(function* (dispatch) {

@@ -6,7 +6,7 @@ export const operationTagCaseRule = defineRule({
     type: "problem",
     docs: {
       description:
-        "Write RPC tags and desktop IPC channels as `<capability>/<operation>` in kebab-case, such as `time-entry/list`.",
+        "Write literal query RPC tags and desktop IPC channels as `<capability>/<operation>` in kebab-case, such as `time-entry/list`.",
     },
     schema: [],
     messages: {

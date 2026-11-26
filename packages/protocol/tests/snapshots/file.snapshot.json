@@ -51,9 +51,6 @@
             "error": {
               "anyOf": [
                 {
-                  "not": {}
-                },
-                {
                   "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
                 },
                 {
@@ -222,9 +219,6 @@
             },
             "error": {
               "anyOf": [
-                {
-                  "not": {}
-                },
                 {
                   "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
                 },

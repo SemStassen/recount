@@ -33,7 +33,6 @@ export const makeLogAndApply = Effect.gen(function* () {
 });
 
 interface CommandDispatcherShape {
-  /** Applies a pushed Sync Command and appends it to the Command Log in one locked transaction. */
   readonly dispatch: <Command extends SyncCommand>(
     envelope: SyncCommandEnvelope & { readonly command: Command }
   ) => Effect.Effect<

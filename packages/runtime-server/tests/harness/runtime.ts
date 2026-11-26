@@ -20,7 +20,11 @@ import { CommandDispatcher } from "#sync";
 
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { userExecutionLayer } from "../../src/execution/user-execution-layer.ts";
-import { workspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
+import {
+  statelessCapabilitiesLayer,
+  workspaceExecutionLayer,
+  workspaceUserExecutionLayer,
+} from "../../src/execution/workspace-execution-layer.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 
 /** A Mailer for tests that do not expect mail. A test that expects mail spreads it and replaces that method. */
@@ -104,7 +108,13 @@ export const postgresRuntimeTestLayer = Layer.mergeAll(
  * `yield* ClientQueries.pipe(asWorkspaceMember(member))` live until the test ends.
  */
 export const asWorkspaceMember = ({ user, actor }: SeededWorkspaceMember) => {
-  const actorLayer = Layer.fresh(workspaceExecutionLayer).pipe(
+  const actorLayer = Layer.fresh(
+    Layer.mergeAll(
+      workspaceExecutionLayer,
+      workspaceUserExecutionLayer,
+      userExecutionLayer
+    ).pipe(Layer.provide(statelessCapabilitiesLayer))
+  ).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         Layer.succeed(WorkspaceActor, actor),

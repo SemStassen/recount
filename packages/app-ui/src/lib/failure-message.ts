@@ -1,9 +1,26 @@
+import { ProviderUnavailableError } from "@recount/domain/connector";
+import {
+  AuthorizationError,
+  TooManyRequestsError,
+  WorkspaceAccessDeniedError,
+  WorkspaceBusyError,
+} from "@recount/kernel";
+import { outdatedDesktopStatus } from "@recount/protocol/rpc/desktop-version";
+import { UnknownRejection } from "@recount/protocol/rpc/sync";
 import { Cause, Option, Predicate, Schema } from "effect";
+import { HttpApiError } from "effect/http-api";
 import { RpcClientError } from "effect/rpc";
 
 import { reportUnexpectedFailure } from "#runtime/runtime.ts";
+import { CommandConflictError } from "#sync/command-conflict-error.ts";
 
-import { isTransportFailure } from "./is-transport-failure.ts";
+import { isTransportFailure, rpcClientStatus } from "./is-transport-failure.ts";
+
+const errorTag = <Tag extends string>(schema: {
+  readonly fields: {
+    readonly _tag: { readonly schema: { readonly literal: Tag } };
+  };
+}): Tag => schema.fields._tag.schema.literal;
 
 const sharedMessages = {
   offline: "Can't reach Recount. Check your connection and try again.",
@@ -33,22 +50,27 @@ const failureTag = (cause: Cause.Cause<unknown>): string | undefined => {
   return undefined;
 };
 
+const commandConflictTag = errorTag(CommandConflictError);
+
 const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
-  ["Unauthorized", sharedMessages.signedOut],
-  ["auth/WorkspaceAccessDeniedError", sharedMessages.forbidden],
-  ["authorization/AuthorizationError", sharedMessages.forbidden],
-  ["workspace/WorkspaceBusyError", sharedMessages.workspaceBusy],
-  ["InternalServerError", sharedMessages.unavailable],
-  ["TimeoutError", sharedMessages.offline],
+  [errorTag(HttpApiError.Unauthorized), sharedMessages.signedOut],
+  [errorTag(WorkspaceAccessDeniedError), sharedMessages.forbidden],
+  [errorTag(AuthorizationError), sharedMessages.forbidden],
+  [errorTag(WorkspaceBusyError), sharedMessages.workspaceBusy],
+  [errorTag(HttpApiError.InternalServerError), sharedMessages.unavailable],
+  [new Cause.TimeoutError()._tag, sharedMessages.offline],
   ["BetterAuthTransportError", sharedMessages.offline],
-  ["rate-limits/TooManyRequestsError", sharedMessages.tooManyRequests],
-  ["connector/ProviderUnavailableError", sharedMessages.providerUnavailable],
-  ["sync/UnknownRejection", sharedMessages.outdatedClient],
-  ["sync/CommandConflictError", sharedMessages.unavailable],
+  [errorTag(TooManyRequestsError), sharedMessages.tooManyRequests],
+  [errorTag(ProviderUnavailableError), sharedMessages.providerUnavailable],
+  [errorTag(UnknownRejection), sharedMessages.outdatedClient],
 ]);
 
 // A failure that only gets the generic text was not expected, so it is also reported.
 export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
+  if (Cause.hasInterruptsOnly(cause)) {
+    return sharedMessages.unexpected;
+  }
+
   const error = Cause.findErrorOption(cause);
 
   if (
@@ -59,6 +81,10 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
       return sharedMessages.offline;
     }
 
+    if (rpcClientStatus(error.value) === outdatedDesktopStatus) {
+      return sharedMessages.outdatedClient;
+    }
+
     // Any other client failure means the request or response was not what the contract says.
     reportUnexpectedFailure(cause);
 
@@ -66,6 +92,12 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
   }
 
   const tag = failureTag(cause);
+
+  if (tag === commandConflictTag) {
+    reportUnexpectedFailure(cause);
+
+    return sharedMessages.unavailable;
+  }
 
   const sharedMessage =
     tag === undefined ? undefined : sharedMessagesByTag.get(tag);

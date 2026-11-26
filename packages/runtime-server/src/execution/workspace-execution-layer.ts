@@ -85,10 +85,8 @@ import {
   workspaceLookupRepositoryPgLayer,
   workspaceRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
-import { CommandDispatcher, CommandLog, NestedCommandDispatcher } from "#sync";
+import { CommandCoordinator, CommandDispatcher, CommandLog } from "#sync";
 import { WorkspaceTransaction } from "#workspace-transaction";
-
-import { userExecutionLayer } from "./user-execution-layer.ts";
 
 const repositoriesLayer = Layer.mergeAll(
   activityRepositoryPgLayer,
@@ -110,10 +108,10 @@ const repositoriesLayer = Layer.mergeAll(
   workspaceMemberLookupRepositoryPgLayer
 );
 
-// Only the dispatchers reach SyncCommandOperations, so every Sync Command is in the Command Log.
+// Only CommandDispatcher and CommandCoordinator reach SyncCommandOperations, so every Sync Command is in the Command Log.
 const syncLayer = Layer.mergeAll(
   CommandDispatcher.layer,
-  NestedCommandDispatcher.layer
+  CommandCoordinator.layer
 ).pipe(
   Layer.provide(
     Layer.mergeAll(
@@ -140,9 +138,7 @@ const syncLayer = Layer.mergeAll(
 );
 
 const serverOnlyOperationsLayer = Layer.mergeAll(
-  WorkspaceInvitationManagementOperations.layer,
   WorkspaceMemberManagementOperations.layer,
-  SupportOperations.layer,
   FileOperations.layer
 ).pipe(
   Layer.provide(repositoriesLayer),
@@ -159,13 +155,19 @@ const connectorLayer = Connectors.layer.pipe(
   )
 );
 
+/** Stateless provider and import services built once at server startup instead of per request. */
+export const statelessCapabilitiesLayer = Layer.mergeAll(
+  connectorLayer,
+  ImportReader.layer.pipe(Layer.provide(connectorLayer))
+);
+
 const integrationsLayer = Layer.mergeAll(
   IntegrationOperations.layer.pipe(
     Layer.provide(IntegrationRepository.layer),
     Layer.provide(WorkspaceTransaction.layer)
   ),
   IntegrationQueries.layer
-).pipe(Layer.provide(connectorLayer));
+);
 
 const importsLayer = Layer.mergeAll(
   ImportOperations.layer.pipe(
@@ -185,16 +187,11 @@ const importsLayer = Layer.mergeAll(
     )
   ),
   ImportQueries.layer
-).pipe(
-  Layer.provide(ImportReader.layer),
-  Layer.provide(syncLayer),
-  Layer.provide(clientLookupRepositoryPgLayer),
-  Layer.provide(connectorLayer)
-);
+).pipe(Layer.provide(syncLayer), Layer.provide(clientLookupRepositoryPgLayer));
 
 /**
- * Request-scoped capability graph. Repositories capture the trusted
- * WorkspaceActor from the environment. Global infrastructure stays outside it.
+ * Request-scoped Workspace capability graph. Depends only on `WorkspaceActor` (never `UserActor`),
+ * so human sessions, API keys, MCP, and webhooks can all execute Workspace capabilities.
  */
 export const workspaceExecutionLayer = Layer.mergeAll(
   importsLayer,
@@ -210,6 +207,14 @@ export const workspaceExecutionLayer = Layer.mergeAll(
   WorkspaceInvitationManagementQueries.layer
 ).pipe(
   Layer.provideMerge(BillingQueries.layer),
-  Layer.provideMerge(serverOnlyOperationsLayer),
-  Layer.provideMerge(userExecutionLayer)
+  Layer.provideMerge(serverOnlyOperationsLayer)
+);
+
+/** Workspace workflows that also require a signed-in human `UserActor` (invitations and support mail). */
+export const workspaceUserExecutionLayer = Layer.mergeAll(
+  WorkspaceInvitationManagementOperations.layer,
+  SupportOperations.layer
+).pipe(
+  Layer.provide(repositoriesLayer),
+  Layer.provide(WorkspaceTransaction.layer)
 );

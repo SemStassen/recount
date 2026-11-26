@@ -1,7 +1,7 @@
+export { CommandCoordinator } from "./command-coordinator.ts";
+
+export type { DispatchWithin } from "./command-coordinator.ts";
+
 export { CommandDispatcher } from "./command-dispatcher.ts";
 
 export { CommandLog } from "./command-log.ts";
-
-export { NestedCommandDispatcher } from "./nested-command-dispatcher.ts";
-
-export type { DispatchWithin } from "./nested-command-dispatcher.ts";
