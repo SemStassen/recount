@@ -20,6 +20,7 @@ import {
   WorkspaceId,
   generateUuid,
 } from "@recount/kernel";
+import { outdatedDesktopStatus } from "@recount/protocol/rpc/desktop-version";
 import {
   makeAppliedOutcome,
   NotAppliedOutcome,
@@ -28,7 +29,7 @@ import {
 } from "@recount/protocol/rpc/sync";
 import type { CommandOutcome } from "@recount/protocol/rpc/sync";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
-import { Effect, Exit, Fiber, Latch, Layer, Option } from "effect";
+import { Effect, Exit, Fiber, Latch, Layer, Option, Schema } from "effect";
 import { Headers } from "effect/http";
 import { HttpApiError } from "effect/http-api";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
@@ -43,8 +44,9 @@ import { CommandRpcClient } from "../../src/command/command-rpc-client.ts";
 import { failureMessage } from "../../src/lib/failure-message.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
 import {
+  answerEveryRequest,
+  exitWhileTimePasses,
   fakeCommandRpcClient,
-  refuseOutdatedDesktop,
 } from "../harness/app-rpc-client.ts";
 import type { SyncPushHandler } from "../harness/app-rpc-client.ts";
 
@@ -113,6 +115,24 @@ const outboxLayer = (
       )
     )
   );
+
+const httpOutboxLayer = (server: ReturnType<typeof answerEveryRequest>) =>
+  CommandClient.layer.pipe(
+    Layer.provide(CommandOutbox.layer),
+    Layer.provide(CommandRpcClient.layer.pipe(Layer.provide(server.layer))),
+    Layer.provideMerge(Layer.mergeAll(Reactivity.layer, AtomRegistry.layer))
+  );
+
+const decodePushedCommandIds = (body: string) =>
+  Schema.decodeSync(
+    Schema.fromJsonString(
+      Schema.Struct({
+        payload: Schema.Struct({
+          commands: Schema.Array(Schema.Struct({ commandId: CommandId })),
+        }),
+      })
+    )
+  )(body).payload.commands.map(({ commandId }) => commandId);
 
 describe(CommandOutbox, () => {
   it("sends a Command only after the Command before it has an outcome", async () => {
@@ -401,32 +421,51 @@ describe(CommandOutbox, () => {
   });
 
   it("does not send a Command again after the server refuses an outdated build", async () => {
-    const server = refuseOutdatedDesktop();
+    const server = answerEveryRequest(outdatedDesktopStatus);
 
-    const isDesktopOutdated = await Effect.runPromise(
+    const { exit, isDesktopOutdated } = await Effect.runPromise(
       Effect.gen(function* () {
-        yield* Effect.exit(push(command()));
+        const pushExit = yield* Effect.exit(push(command()));
 
         const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-        return atomRegistry.get(isDesktopOutdatedAtom);
-      }).pipe(
-        Effect.provide(
-          CommandClient.layer.pipe(
-            Layer.provide(CommandOutbox.layer),
-            Layer.provide(
-              CommandRpcClient.layer.pipe(Layer.provide(server.layer))
-            ),
-            Layer.provideMerge(
-              Layer.mergeAll(Reactivity.layer, AtomRegistry.layer)
-            )
-          )
-        )
-      )
+        return {
+          exit: pushExit,
+          isDesktopOutdated: atomRegistry.get(isDesktopOutdatedAtom),
+        };
+      }).pipe(Effect.provide(httpOutboxLayer(server)))
     );
 
     expect(server.requests).toHaveLength(1);
     expect(isDesktopOutdated).toBe(true);
+    expect(
+      Exit.match(exit, { onSuccess: () => "", onFailure: failureMessage })
+    ).toContain("newer version");
+  });
+
+  it("sends the same Command again after a gateway answers 502", async () => {
+    const server = answerEveryRequest(
+      502,
+      "<html><body><h1>Bad Gateway</h1></body></html>"
+    );
+
+    const deleteActivity = command();
+
+    const exit = await Effect.runPromise(
+      exitWhileTimePasses(push(deleteActivity)).pipe(
+        Effect.provide(Layer.merge(httpOutboxLayer(server), TestClock.layer()))
+      )
+    );
+
+    const pushedCommandIds = await Promise.all(
+      server.requests.map(async (request) =>
+        decodePushedCommandIds(await request.text())
+      )
+    );
+
+    expect(Exit.isFailure(exit)).toBe(true);
+    expect(pushedCommandIds).toHaveLength(4);
+    expect(new Set(pushedCommandIds.flat()).size).toBe(1);
   });
 
   it("lets another Workspace push while a push in the first Workspace is waiting", async () => {

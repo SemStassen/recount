@@ -3,11 +3,11 @@ import type {
   ActionCommands,
   CommandEnvelopeOf,
 } from "@recount/domain/command";
-import { outdatedDesktopStatus } from "@recount/protocol/rpc/desktop-version";
-import { Effect, Layer } from "effect";
+import { Effect, Fiber, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { Headers } from "effect/http";
 import type { Rpc, RpcClientError } from "effect/rpc";
+import { TestClock } from "effect/testing";
 
 import { CommandRpcClient } from "../../src/command/command-rpc-client.ts";
 import type {
@@ -166,15 +166,15 @@ export function fakeCommandRpcClient({
   };
 }
 
-/** Answers every HTTP request the way the server refuses an outdated desktop build. */
-export function refuseOutdatedDesktop() {
+/** Answers every HTTP request with `status` and `body`, and records each request. */
+export function answerEveryRequest(status: number, body: string | null = null) {
   const requests: Array<Request> = [];
 
   // oxlint-disable-next-line eslint/require-await -- `fetch` returns a Promise, and the fake answers without waiting.
   const fetch: typeof globalThis.fetch = async (input, init) => {
     requests.push(new Request(input, init));
 
-    return new Response(null, { status: outdatedDesktopStatus });
+    return new Response(body, { status });
   };
 
   return {
@@ -182,3 +182,18 @@ export function refuseOutdatedDesktop() {
     layer: Layer.succeed(FetchHttpClient.Fetch, fetch),
   };
 }
+
+/** Runs `effect` and moves the test clock on until it ends, so its retries go without waiting. */
+export const exitWhileTimePasses = Effect.fnUntraced(function* <A, E, R>(
+  effect: Effect.Effect<A, E, R>
+) {
+  const fiber = yield* Effect.forkChild(Effect.exit(effect));
+
+  while (fiber.pollUnsafe() === undefined) {
+    // A fake fetch answers in a Promise, which the test clock does not wait for.
+    yield* TestClock.withLive(Effect.sleep("1 millis"));
+    yield* TestClock.adjust("10 seconds");
+  }
+
+  return yield* Fiber.join(fiber);
+});

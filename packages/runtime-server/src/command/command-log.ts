@@ -13,21 +13,19 @@ import {
 } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import {
-  Array,
   Context,
   Effect,
   Layer,
   Option,
   Predicate,
-  Record,
   Redacted,
   Schema,
 } from "effect";
 import { SqlSchema } from "effect/sql";
 
-const CommandJson = Schema.toCodecJson(CatalogueCommand);
+import { redactSecrets } from "./redact-secrets.ts";
 
-const redactedSecret = "<redacted>";
+const CommandJson = Schema.toCodecJson(CatalogueCommand);
 
 /**
  * The plaintext of every `Redacted` value in a decoded Command, wherever it sits. A decoded value
@@ -55,36 +53,9 @@ const secretsOf = (command: CatalogueCommand): ReadonlyArray<unknown> => {
   return secrets;
 };
 
-const redactSecrets = (
-  secrets: ReadonlyArray<string>,
-  encoded: Schema.Json
-): Schema.Json => {
-  if (Predicate.isString(encoded)) {
-    if (secrets.includes(encoded)) {
-      return redactedSecret;
-    }
-
-    return encoded;
-  }
-
-  if (
-    encoded === null ||
-    Predicate.isNumber(encoded) ||
-    Predicate.isBoolean(encoded)
-  ) {
-    return encoded;
-  }
-
-  if (Array.isArray<Schema.Json>(encoded)) {
-    return encoded.map((item) => redactSecrets(secrets, item));
-  }
-
-  return Record.map(encoded, (item) => redactSecrets(secrets, item));
-};
-
 /**
- * Replaces every encoded value that is a secret of the Command, and dies when a secret is left in
- * what the log would store, such as one that the Command's encoding folds into a longer string.
+ * Replaces every encoded value that is a secret of the Command, and dies when a secret is left in a
+ * string value that the log would store.
  */
 const redactedCommand = (
   command: CatalogueCommand,
@@ -98,20 +69,13 @@ const redactedCommand = (
     );
   }
 
-  const redacted = redactSecrets(secrets, encoded);
-  const stored = JSON.stringify(redacted);
-
-  if (
-    secrets.some((secret) =>
-      stored.includes(JSON.stringify(secret).slice(1, -1))
-    )
-  ) {
-    return Effect.die(
-      new Error(`A secret of ${command._tag} would enter the Command Log`)
-    );
-  }
-
-  return Effect.succeed(redacted);
+  return Option.match(redactSecrets(secrets, encoded), {
+    onNone: () =>
+      Effect.die(
+        new Error(`A secret of ${command._tag} would enter the Command Log`)
+      ),
+    onSome: Effect.succeed,
+  });
 };
 
 const resultJson = (command: CatalogueCommand) =>
