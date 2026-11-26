@@ -23,17 +23,14 @@ import type { WorkspaceTransactionError } from "#workspace-transaction";
 interface WorkspaceMemberManagementOperationsShape {
   readonly changeRole: CommandOperation<
     typeof ChangeWorkspaceMemberRoleCommand,
-    void,
     WorkspaceTransactionError
   >;
   readonly leave: CommandOperation<
     typeof LeaveWorkspaceCommand,
-    void,
     WorkspaceTransactionError
   >;
   readonly suspend: CommandOperation<
     typeof SuspendWorkspaceMemberCommand,
-    void,
     WorkspaceTransactionError
   >;
 }

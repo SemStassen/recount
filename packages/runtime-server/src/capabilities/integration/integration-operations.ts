@@ -16,12 +16,10 @@ import { Integration } from "./integration.ts";
 interface IntegrationOperationsShape {
   readonly connect: CommandOperation<
     typeof ConnectIntegrationCommand,
-    Integration,
     WorkspaceTransactionError
   >;
   readonly disconnect: CommandOperation<
     typeof DisconnectIntegrationCommand,
-    void,
     WorkspaceTransactionError
   >;
 }

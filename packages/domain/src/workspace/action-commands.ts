@@ -16,7 +16,7 @@ export const CreateWorkspaceCommand = UserCommand(
     slug: Workspace.fields.slug,
     timeZone: Workspace.fields.timeZone,
   },
-  { rejects: [WorkspaceSlugTakenError] }
+  { rejects: [WorkspaceSlugTakenError], success: Workspace }
 );
 
 export type CreateWorkspaceCommand = typeof CreateWorkspaceCommand.Type;

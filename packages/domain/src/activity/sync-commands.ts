@@ -26,6 +26,7 @@ export const CreateActivityCommand = WorkspaceCommand(
     lane: "sync",
     access: workspaceMembersWith("manageActivities"),
     rejects: [],
+    success: Activity,
   }
 );
 
@@ -41,6 +42,7 @@ export const UpdateActivityCommand = WorkspaceCommand(
     lane: "sync",
     access: workspaceMembersWith("manageActivities"),
     rejects: [ActivityNotFoundError],
+    success: Activity,
   }
 );
 
@@ -55,6 +57,7 @@ export const DeleteActivityCommand = WorkspaceCommand(
     lane: "sync",
     access: workspaceMembersWith("manageActivities"),
     rejects: [ActivityInUseError, ActivityNotFoundError],
+    success: Schema.Void,
   }
 );
 
@@ -72,6 +75,7 @@ export const ArchiveActivityCommand = WorkspaceCommand(
     lane: "sync",
     access: workspaceMembersWith("manageActivities"),
     rejects: [ActivityNotFoundError],
+    success: Activity,
   }
 );
 
@@ -84,6 +88,7 @@ export const UnarchiveActivityCommand = WorkspaceCommand(
     lane: "sync",
     access: workspaceMembersWith("manageActivities"),
     rejects: [ActivityNotFoundError],
+    success: Activity,
   }
 );
 

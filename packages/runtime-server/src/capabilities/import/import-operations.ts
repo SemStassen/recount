@@ -44,12 +44,10 @@ import type { ExternalRecords } from "./import-reader.ts";
 interface ImportOperationsShape {
   readonly applyIntegration: CommandOperation<
     typeof ApplyIntegrationImportCommand,
-    { imported: number; skipped: number },
     WorkspaceTransactionError
   >;
   readonly apply: CommandOperation<
     typeof ApplyImportCommand,
-    { imported: number },
     WorkspaceTransactionError
   >;
 }

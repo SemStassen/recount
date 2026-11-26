@@ -7,7 +7,7 @@ import { WorkspaceRepository } from "./workspace-repository.ts";
 import { Workspace } from "./workspace.ts";
 
 interface WorkspaceOperationsShape {
-  readonly update: CommandOperation<typeof UpdateWorkspaceCommand, Workspace>;
+  readonly update: CommandOperation<typeof UpdateWorkspaceCommand>;
 }
 
 export class WorkspaceOperations extends Context.Service<

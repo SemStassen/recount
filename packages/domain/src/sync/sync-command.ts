@@ -47,6 +47,9 @@ export type SyncCommand = typeof SyncCommand.Type;
 export type SyncCommandRejection<Command extends SyncCommand> =
   CommandRejection<SyncCommands[Command["_tag"]]>;
 
+export type SyncCommandResult<Command extends SyncCommand> =
+  SyncCommands[Command["_tag"]]["success"]["Type"];
+
 const isRejectionByTag = new Map(
   syncCommandMembers.map(
     (command) => [command.tag, Schema.is(command.error)] as const

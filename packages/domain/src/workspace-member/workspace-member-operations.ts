@@ -8,8 +8,7 @@ import { ActiveWorkspaceMember } from "./workspace-member.ts";
 
 interface WorkspaceMemberOperationsShape {
   readonly updateSelf: CommandOperation<
-    typeof UpdateSelfWorkspaceMemberCommand,
-    ActiveWorkspaceMember
+    typeof UpdateSelfWorkspaceMemberCommand
   >;
 }
 

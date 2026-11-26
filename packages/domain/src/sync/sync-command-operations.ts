@@ -38,6 +38,7 @@ import {
 import type {
   SyncCommand,
   SyncCommandRejection,
+  SyncCommandResult,
   SyncCommands,
   SyncCommandTag,
 } from "./sync-command.ts";
@@ -47,16 +48,13 @@ import type {
  * access and fails only with the rejections its Command declares.
  */
 type CommandHandlers = {
-  readonly [Tag in SyncCommandTag]: CommandOperation<
-    SyncCommands[Tag],
-    unknown
-  >;
+  readonly [Tag in SyncCommandTag]: CommandOperation<SyncCommands[Tag]>;
 };
 
 interface SyncCommandOperationsShape {
   readonly apply: <Command extends SyncCommand>(
     command: Command
-  ) => Effect.Effect<unknown, SyncCommandRejection<Command>>;
+  ) => Effect.Effect<SyncCommandResult<Command>, SyncCommandRejection<Command>>;
 }
 
 export class SyncCommandOperations extends Context.Service<

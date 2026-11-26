@@ -15,13 +15,9 @@ import {
 } from "./sync-commands.ts";
 
 interface BillingOperationsShape {
-  readonly setHourlyRate: CommandOperation<
-    typeof SetHourlyRateCommand,
-    HourlyRate | null
-  >;
+  readonly setHourlyRate: CommandOperation<typeof SetHourlyRateCommand>;
   readonly updateSettings: CommandOperation<
-    typeof UpdateBillingSettingsCommand,
-    BillingSettings
+    typeof UpdateBillingSettingsCommand
   >;
 }
 

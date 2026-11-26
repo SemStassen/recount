@@ -52,9 +52,9 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
     payload: Schema.Void,
     success: Schema.Array(WorkspaceMemberView),
   }),
-  workspaceActionRpc(ChangeWorkspaceMemberRoleCommand, Schema.Void),
-  workspaceActionRpc(LeaveWorkspaceCommand, Schema.Void),
-  workspaceActionRpc(SuspendWorkspaceMemberCommand, Schema.Void)
+  workspaceActionRpc(ChangeWorkspaceMemberRoleCommand),
+  workspaceActionRpc(LeaveWorkspaceCommand),
+  workspaceActionRpc(SuspendWorkspaceMemberCommand)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

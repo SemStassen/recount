@@ -9,7 +9,7 @@ import {
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
-import { WorkspaceNotFoundError } from "#workspace";
+import { Workspace, WorkspaceNotFoundError } from "#workspace";
 
 import {
   WorkspaceInvitationAlreadyMemberError,
@@ -17,6 +17,7 @@ import {
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
 } from "./workspace-invitation-errors.ts";
+import { WorkspaceInvitation } from "./workspace-invitation.ts";
 
 export const SendWorkspaceInvitationCommand = WorkspaceCommand(
   "workspace-invitation/SendWorkspaceInvitation",
@@ -32,6 +33,7 @@ export const SendWorkspaceInvitationCommand = WorkspaceCommand(
     lane: "action",
     access: workspaceMembersWith("manageWorkspaceMembers"),
     rejects: [WorkspaceInvitationAlreadyMemberError],
+    success: WorkspaceInvitation,
   }
 );
 
@@ -48,6 +50,7 @@ export const ResendWorkspaceInvitationCommand = WorkspaceCommand(
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,
     ],
+    success: WorkspaceInvitation,
   }
 );
 
@@ -64,11 +67,17 @@ export const RevokeWorkspaceInvitationCommand = WorkspaceCommand(
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,
     ],
+    success: WorkspaceInvitation,
   }
 );
 
 export type RevokeWorkspaceInvitationCommand =
   typeof RevokeWorkspaceInvitationCommand.Type;
+
+const JoinedWorkspace = Schema.Struct({
+  workspaceId: Workspace.fields.id,
+  workspaceSlug: Workspace.fields.slug,
+});
 
 export const AcceptWorkspaceInvitationCommand = UserCommand(
   "workspace-invitation/AcceptWorkspaceInvitation",
@@ -81,6 +90,7 @@ export const AcceptWorkspaceInvitationCommand = UserCommand(
       WorkspaceInvitationNotPendingError,
       WorkspaceInvitationExpiredError,
     ],
+    success: JoinedWorkspace,
   }
 );
 

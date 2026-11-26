@@ -21,11 +21,11 @@ import {
 } from "./sync-commands.ts";
 
 interface ProjectOperationsShape {
-  readonly create: CommandOperation<typeof CreateProjectCommand, Project>;
-  readonly update: CommandOperation<typeof UpdateProjectCommand, Project>;
-  readonly archive: CommandOperation<typeof ArchiveProjectCommand, Project>;
-  readonly unarchive: CommandOperation<typeof UnarchiveProjectCommand, Project>;
-  readonly delete: CommandOperation<typeof DeleteProjectCommand, void>;
+  readonly create: CommandOperation<typeof CreateProjectCommand>;
+  readonly update: CommandOperation<typeof UpdateProjectCommand>;
+  readonly archive: CommandOperation<typeof ArchiveProjectCommand>;
+  readonly unarchive: CommandOperation<typeof UnarchiveProjectCommand>;
+  readonly delete: CommandOperation<typeof DeleteProjectCommand>;
 }
 
 export class ProjectOperations extends Context.Service<

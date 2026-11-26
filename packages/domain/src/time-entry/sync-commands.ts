@@ -51,6 +51,7 @@ export const CreateTimeEntryCommand = WorkspaceCommand(
       ProjectNotFoundError,
       ProjectNotAssignableError,
     ],
+    success: TimeEntry,
   }
 );
 
@@ -72,6 +73,7 @@ export const UpdateTimeEntryCommand = WorkspaceCommand(
       ProjectNotFoundError,
       ProjectNotAssignableError,
     ],
+    success: TimeEntry,
   }
 );
 
@@ -86,6 +88,7 @@ export const DeleteTimeEntryCommand = WorkspaceCommand(
     lane: "sync",
     access: anyWorkspaceMember,
     rejects: [TimeEntryNotFoundError],
+    success: Schema.Void,
   }
 );
 

@@ -1,6 +1,6 @@
 import { WorkspaceCommand, workspaceMembersWith } from "@recount/kernel";
 
-import { WorkspacePatch } from "./workspace.ts";
+import { Workspace, WorkspacePatch } from "./workspace.ts";
 
 export const UpdateWorkspaceCommand = WorkspaceCommand(
   "workspace/UpdateWorkspace",
@@ -11,6 +11,7 @@ export const UpdateWorkspaceCommand = WorkspaceCommand(
     lane: "sync",
     access: workspaceMembersWith("manageWorkspace"),
     rejects: [],
+    success: Workspace,
   }
 );
 

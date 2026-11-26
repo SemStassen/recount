@@ -13,5 +13,5 @@ export class UserPreferencesRpcs extends RpcGroup.make(
     payload: Schema.Void,
     success: UserPreferences,
   }),
-  actionRpc(UpdateUserPreferencesCommand, UserPreferences)
+  actionRpc(UpdateUserPreferencesCommand)
 ).middleware(SessionRpcMiddleware) {}

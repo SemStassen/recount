@@ -33,17 +33,14 @@ import { WorkspaceInvitationRepository } from "./workspace-invitation-repository
 interface WorkspaceInvitationManagementOperationsShape {
   readonly send: CommandOperation<
     typeof SendWorkspaceInvitationCommand,
-    WorkspaceInvitation,
     WorkspaceTransactionError
   >;
   readonly resend: CommandOperation<
     typeof ResendWorkspaceInvitationCommand,
-    WorkspaceInvitation,
     WorkspaceTransactionError
   >;
   readonly revoke: CommandOperation<
     typeof RevokeWorkspaceInvitationCommand,
-    WorkspaceInvitation,
     WorkspaceTransactionError
   >;
 }

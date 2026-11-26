@@ -13,7 +13,6 @@ import { fileKey } from "./file.ts";
 interface FileOperationsShape {
   readonly create: CommandOperation<
     typeof CreateFileCommand,
-    { readonly signedUploadUrl: string },
     WorkspaceTransactionError
   >;
 }

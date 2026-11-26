@@ -3,6 +3,7 @@ import {
   workspaceMembersWith,
   WorkspaceCommand,
 } from "@recount/kernel";
+import { Schema } from "effect";
 
 import { ClientNotFoundError } from "#client";
 import {
@@ -15,6 +16,15 @@ import { ClientNotAssignableError } from "#project";
 
 import { ImportClientChoiceMissingError } from "./import-errors.ts";
 import { ImportSelection } from "./import-selection.ts";
+
+const ImportResult = Schema.Struct({
+  imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+});
+
+const IntegrationImportResult = Schema.Struct({
+  imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  skipped: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+});
 
 // Each Import also needs the permissions of the Commands it dispatches.
 export const ApplyIntegrationImportCommand = WorkspaceCommand(
@@ -30,6 +40,7 @@ export const ApplyIntegrationImportCommand = WorkspaceCommand(
       ProviderCredentialsRejectedError,
       ProviderUnavailableError,
     ],
+    success: IntegrationImportResult,
   }
 );
 
@@ -56,6 +67,7 @@ export const ApplyImportCommand = WorkspaceCommand(
       ClientNotFoundError,
       ClientNotAssignableError,
     ],
+    success: ImportResult,
   }
 );
 

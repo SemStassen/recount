@@ -1,11 +1,11 @@
 import { UserCommand } from "@recount/kernel";
 
-import { UserPreferencesPatch } from "./user-preferences.ts";
+import { UserPreferences, UserPreferencesPatch } from "./user-preferences.ts";
 
 export const UpdateUserPreferencesCommand = UserCommand(
   "identity/UpdateUserPreferences",
   { patch: UserPreferencesPatch },
-  { rejects: [] }
+  { rejects: [], success: UserPreferences }
 );
 
 export type UpdateUserPreferencesCommand =
