@@ -5,8 +5,6 @@ import {
   generateUuid,
   isUserCommand,
   isWorkspaceCommand,
-  WorkspaceAccessDeniedError,
-  WorkspaceBusyError,
 } from "@recount/kernel";
 import { Schema } from "effect";
 
@@ -79,24 +77,9 @@ describe("Command RPCs", () => {
         )
       ).toBe(isWorkspace);
 
-      const allowedExtras = new Set<Schema.Top>(
-        isWorkspace
-          ? [WorkspaceAccessDeniedError, WorkspaceBusyError]
-          : [WorkspaceBusyError]
+      expect(new Set(errorMembers(rpc.errorSchema))).toStrictEqual(
+        new Set(errorMembers(command.error))
       );
-
-      const declared = new Set(errorMembers(rpc.errorSchema));
-      const expected = errorMembers(command.error);
-
-      for (const member of expected) {
-        expect(declared.has(member)).toBe(true);
-      }
-
-      for (const member of declared) {
-        expect(expected.includes(member) || allowedExtras.has(member)).toBe(
-          true
-        );
-      }
     }
   );
 

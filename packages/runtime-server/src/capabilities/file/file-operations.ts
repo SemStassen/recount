@@ -5,14 +5,13 @@ import { Context, Effect, Layer } from "effect";
 
 import { FileStorage } from "#file-storage";
 import { WorkspaceTransaction } from "#workspace-transaction";
-import type { WorkspaceTransactionError } from "#workspace-transaction";
 
 import { FileRepository } from "./file-repository.ts";
 import { fileKey } from "./file.ts";
 
 export class FileOperations extends Context.Service<
   FileOperations,
-  CommandOperations<typeof actionCommands, WorkspaceTransactionError>
+  CommandOperations<typeof actionCommands>
 >()("@recount/runtime-server/file/FileOperations") {
   static readonly layer = Layer.effect(
     FileOperations,

@@ -8,7 +8,7 @@ import { AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { workspaceActionRpc } from "./command-rpc.ts";
+import { actionRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export const WorkspaceInvitationView = Schema.Struct({
@@ -24,9 +24,9 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
     success: Schema.Array(WorkspaceInvitationView),
     error: AuthorizationError,
   }),
-  workspaceActionRpc(SendWorkspaceInvitationCommand),
-  workspaceActionRpc(ResendWorkspaceInvitationCommand),
-  workspaceActionRpc(RevokeWorkspaceInvitationCommand)
+  actionRpc(SendWorkspaceInvitationCommand),
+  actionRpc(ResendWorkspaceInvitationCommand),
+  actionRpc(RevokeWorkspaceInvitationCommand)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

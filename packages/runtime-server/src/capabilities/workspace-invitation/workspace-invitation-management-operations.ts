@@ -25,13 +25,12 @@ import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { makeGetActingUser } from "#capabilities/workspace-member";
 import { WorkspaceTransaction } from "#workspace-transaction";
-import type { WorkspaceTransactionError } from "#workspace-transaction";
 
 import { WorkspaceInvitationRepository } from "./workspace-invitation-repository.ts";
 
 export class WorkspaceInvitationManagementOperations extends Context.Service<
   WorkspaceInvitationManagementOperations,
-  CommandOperations<typeof actionCommands, WorkspaceTransactionError>
+  CommandOperations<typeof actionCommands>
 >()(
   "@recount/runtime-server/workspace-invitation/WorkspaceInvitationManagementOperations"
 ) {
