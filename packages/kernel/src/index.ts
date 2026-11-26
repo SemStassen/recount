@@ -10,7 +10,7 @@ export {
   CommandConflictError,
   isUserCommand,
   isWorkspaceCommand,
-  makeSyncOperation,
+  makeWorkspaceSyncOperation,
   makeUserOperation,
   WorkspaceCommand,
   UserCommand,
@@ -18,8 +18,8 @@ export {
 
 export type {
   CommandsByTag,
-  SyncOperation,
-  SyncOperations,
+  WorkspaceSyncOperation,
+  WorkspaceSyncOperations,
   CommandRejection,
   WorkspaceCommandSchema,
   UserOperation,

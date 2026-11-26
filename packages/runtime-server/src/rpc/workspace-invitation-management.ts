@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import { WorkspaceInvitationManagementQueries } from "#capabilities/workspace-invitation";
 import { withWorkspaceExecution } from "#execution";
 
-import { actionRpcHandler } from "./action-rpc-handler.ts";
+import { workspaceActionRpcHandler } from "./workspace-action-rpc-handler.ts";
 
 export const workspaceInvitationManagementRpcHandlersLayer =
   WorkspaceInvitationManagementRpcs.toLayer({
@@ -16,7 +16,7 @@ export const workspaceInvitationManagementRpcHandlersLayer =
 
       return yield* workspaceInvitationManagementQueries.listPending;
     }, withWorkspaceExecution),
-    "workspace-invitation/SendWorkspaceInvitation": actionRpcHandler,
-    "workspace-invitation/ResendWorkspaceInvitation": actionRpcHandler,
-    "workspace-invitation/RevokeWorkspaceInvitation": actionRpcHandler,
+    "workspace-invitation/SendWorkspaceInvitation": workspaceActionRpcHandler,
+    "workspace-invitation/ResendWorkspaceInvitation": workspaceActionRpcHandler,
+    "workspace-invitation/RevokeWorkspaceInvitation": workspaceActionRpcHandler,
   });

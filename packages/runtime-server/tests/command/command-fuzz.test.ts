@@ -25,7 +25,7 @@ import {
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { LinearApiClient } from "#capabilities/connector/adapters";
-import { CommandDispatcher } from "#command";
+import { WorkspaceCommandDispatcher } from "#command";
 import { Encryption } from "#encryption";
 import { FileStorage } from "#file-storage";
 
@@ -195,7 +195,9 @@ const seedActor = Effect.fnUntraced(function* (
 
   return {
     member,
-    dispatcher: yield* CommandDispatcher.pipe(asWorkspaceMember(member)),
+    dispatcher: yield* WorkspaceCommandDispatcher.pipe(
+      asWorkspaceMember(member)
+    ),
   };
 });
 

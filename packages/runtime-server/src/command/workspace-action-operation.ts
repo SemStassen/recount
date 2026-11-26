@@ -27,7 +27,7 @@ type PermittedSyncCommand<Permission extends WorkspacePermission> = {
 }[keyof SyncCommands];
 
 /** What the dispatcher gives an Action's `apply`, inside its Workspace transaction. */
-interface ActionContext<Command extends WorkspaceCommandSchema> {
+interface WorkspaceActionContext<Command extends WorkspaceCommandSchema> {
   readonly dispatch: DispatchWithin<Command["access"]["permissions"][number]>;
   /**
    * Runs `effect` at most once, after the transaction committed, and never on a replay: a crash
@@ -38,31 +38,33 @@ interface ActionContext<Command extends WorkspaceCommandSchema> {
 }
 
 /** The `apply` phase of an Action whose `prepare` phase already ran. */
-type PreparedAction<Command extends WorkspaceCommandSchema> = (
-  context: ActionContext<Command>
+type PreparedWorkspaceAction<Command extends WorkspaceCommandSchema> = (
+  context: WorkspaceActionContext<Command>
 ) => Effect.Effect<Command["success"]["Type"], CommandRejection<Command>>;
 
-const ActionOperationTypeId: unique symbol = Symbol.for(
-  "@recount/runtime-server/ActionOperation"
+const WorkspaceActionOperationTypeId: unique symbol = Symbol.for(
+  "@recount/runtime-server/WorkspaceActionOperation"
 );
 
 /**
- * The Operation that runs one Action. Only `makeActionOperation` builds one, so it always checks
- * the Command's access before `prepare`. Calling it authorizes and prepares; only the dispatcher
- * runs the `apply` it returns, inside the Workspace transaction.
+ * The Operation that runs one Action. Only `makeWorkspaceActionOperation` builds one, so it always
+ * checks the Command's access before `prepare`. Calling it authorizes and prepares; only the
+ * dispatcher runs the `apply` it returns, inside the Workspace transaction.
  */
-export interface ActionOperation<Command extends WorkspaceCommandSchema> {
+export interface WorkspaceActionOperation<
+  Command extends WorkspaceCommandSchema,
+> {
   (
     command: Command["Type"]
-  ): Effect.Effect<PreparedAction<Command>, CommandRejection<Command>>;
-  readonly [ActionOperationTypeId]: Command;
+  ): Effect.Effect<PreparedWorkspaceAction<Command>, CommandRejection<Command>>;
+  readonly [WorkspaceActionOperationTypeId]: Command;
 }
 
 /** What `apply` gets when the Action has a `prepare` phase. */
-type PreparedActionContext<
+type PreparedWorkspaceActionContext<
   Command extends WorkspaceCommandSchema,
   Prepared,
-> = ActionContext<Command> & { readonly prepared: Prepared };
+> = WorkspaceActionContext<Command> & { readonly prepared: Prepared };
 
 interface PreparingPhases<
   Command extends WorkspaceCommandSchema,
@@ -80,7 +82,7 @@ interface PreparingPhases<
   /** Runs inside the transaction. Its result is the Command's `success`, which the log stores. */
   readonly apply: (
     command: Command["Type"],
-    context: PreparedActionContext<Command, Prepared>
+    context: PreparedWorkspaceActionContext<Command, Prepared>
   ) => Effect.Effect<Command["success"]["Type"], Rejection>;
 }
 
@@ -88,7 +90,7 @@ interface ApplyingPhase<Command extends WorkspaceCommandSchema, Rejection> {
   readonly prepare?: never;
   readonly apply: (
     command: Command["Type"],
-    context: ActionContext<Command>
+    context: WorkspaceActionContext<Command>
   ) => Effect.Effect<Command["success"]["Type"], Rejection>;
 }
 
@@ -101,9 +103,9 @@ type ActionCommandSchema<
 
 /**
  * `AccessRejects` and `Rejects` are inferred next to `Command`, so the two sources of a rejection
- * keep their exact types inside the phases, as in `makeSyncOperation`.
+ * keep their exact types inside the phases, as in `makeWorkspaceSyncOperation`.
  */
-export function makeActionOperation<
+export function makeWorkspaceActionOperation<
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
   Command extends ActionCommandSchema<AccessRejects, Rejects>,
@@ -116,8 +118,8 @@ export function makeActionOperation<
     Prepared,
     AccessRejects[number]["Type"] | Rejects[number]["Type"]
   >
-): ActionOperation<Command>;
-export function makeActionOperation<
+): WorkspaceActionOperation<Command>;
+export function makeWorkspaceActionOperation<
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
   Command extends ActionCommandSchema<AccessRejects, Rejects>,
@@ -128,8 +130,8 @@ export function makeActionOperation<
     Command,
     AccessRejects[number]["Type"] | Rejects[number]["Type"]
   >
-): ActionOperation<Command>;
-export function makeActionOperation<
+): WorkspaceActionOperation<Command>;
+export function makeWorkspaceActionOperation<
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
   Command extends ActionCommandSchema<AccessRejects, Rejects>,
@@ -147,7 +149,7 @@ export function makeActionOperation<
         Command,
         AccessRejects[number]["Type"] | Rejects[number]["Type"]
       >
-): ActionOperation<Command> {
+): WorkspaceActionOperation<Command> {
   return Object.assign(
     (input: Command["Type"]) =>
       Effect.gen(function* () {
@@ -156,7 +158,7 @@ export function makeActionOperation<
         if (phases.prepare === undefined) {
           const { apply } = phases;
 
-          return (context: ActionContext<Command>) =>
+          return (context: WorkspaceActionContext<Command>) =>
             apply(input, context).pipe(Effect.withSpan(`${command.tag}.apply`));
         }
 
@@ -166,20 +168,20 @@ export function makeActionOperation<
           .prepare(input)
           .pipe(Effect.withSpan(`${command.tag}.prepare`));
 
-        return (context: ActionContext<Command>) =>
+        return (context: WorkspaceActionContext<Command>) =>
           apply(input, { ...context, prepared }).pipe(
             Effect.withSpan(`${command.tag}.apply`)
           );
       }),
-    { [ActionOperationTypeId]: command }
+    { [WorkspaceActionOperationTypeId]: command }
   );
 }
 
 /** The Operations of one module of Actions, each under its Command's tag. */
-export type ActionOperations<
+export type WorkspaceActionOperations<
   Commands extends Record<string, WorkspaceCommandSchema>,
 > = {
-  readonly [Name in keyof Commands as Commands[Name]["tag"]]: ActionOperation<
-    Commands[Name]
-  >;
+  readonly [
+    Name in keyof Commands as Commands[Name]["tag"]
+  ]: WorkspaceActionOperation<Commands[Name]>;
 };

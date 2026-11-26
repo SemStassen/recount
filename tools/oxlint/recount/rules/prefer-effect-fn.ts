@@ -19,8 +19,8 @@ function returnedExpression(node: FunctionNode) {
   return null;
 }
 
-/** A phase of `makeActionOperation(command, actor, { prepare, apply })`, which names its span by the Command's tag. */
-function isActionOperationPhase(property: ESTree.Node) {
+/** A phase of `makeWorkspaceActionOperation(command, actor, { prepare, apply })`, which names its span by the Command's tag. */
+function isWorkspaceActionOperationPhase(property: ESTree.Node) {
   const phases = property.parent;
   const call = phases?.parent;
 
@@ -28,7 +28,7 @@ function isActionOperationPhase(property: ESTree.Node) {
     phases?.type === "ObjectExpression" &&
     call?.type === "CallExpression" &&
     call.callee.type === "Identifier" &&
-    call.callee.name === "makeActionOperation" &&
+    call.callee.name === "makeWorkspaceActionOperation" &&
     call.arguments.includes(phases)
   );
 }
@@ -42,7 +42,7 @@ function isNamedFunction(node: FunctionNode) {
     node.parent.type === "MethodDefinition" ||
     (node.parent.type === "Property" &&
       node.parent.value === node &&
-      !isActionOperationPhase(node.parent))
+      !isWorkspaceActionOperationPhase(node.parent))
   );
 }
 

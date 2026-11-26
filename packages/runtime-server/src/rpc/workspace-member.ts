@@ -7,7 +7,7 @@ import { FileUrls } from "#capabilities/file";
 import { WorkspaceMemberQueries } from "#capabilities/workspace-member";
 import { withWorkspaceExecution } from "#execution";
 
-import { actionRpcHandler } from "./action-rpc-handler.ts";
+import { workspaceActionRpcHandler } from "./workspace-action-rpc-handler.ts";
 
 const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
   Variant extends WorkspaceMember,
@@ -47,7 +47,7 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
       concurrency: 1,
     });
   }, withWorkspaceExecution),
-  "workspace-member/ChangeWorkspaceMemberRole": actionRpcHandler,
-  "workspace-member/LeaveWorkspace": actionRpcHandler,
-  "workspace-member/SuspendWorkspaceMember": actionRpcHandler,
+  "workspace-member/ChangeWorkspaceMemberRole": workspaceActionRpcHandler,
+  "workspace-member/LeaveWorkspace": workspaceActionRpcHandler,
+  "workspace-member/SuspendWorkspaceMember": workspaceActionRpcHandler,
 });

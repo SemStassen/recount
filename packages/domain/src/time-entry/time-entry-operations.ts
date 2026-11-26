@@ -1,5 +1,9 @@
-import { makeSyncOperation, WorkspaceActor } from "@recount/kernel";
-import type { ActivityId, SyncOperations, ProjectId } from "@recount/kernel";
+import { makeWorkspaceSyncOperation, WorkspaceActor } from "@recount/kernel";
+import type {
+  ActivityId,
+  WorkspaceSyncOperations,
+  ProjectId,
+} from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ActivityLookupRepository } from "#activity/operations";
@@ -20,7 +24,7 @@ import {
 
 export class TimeEntryOperations extends Context.Service<
   TimeEntryOperations,
-  SyncOperations<typeof syncCommands>
+  WorkspaceSyncOperations<typeof syncCommands>
 >()("@recount/domain/time-entry/TimeEntryOperations") {
   static readonly layer = Layer.effect(
     TimeEntryOperations,
@@ -63,7 +67,7 @@ export class TimeEntryOperations extends Context.Service<
       });
 
       return TimeEntryOperations.of({
-        "time-entry/CreateTimeEntry": makeSyncOperation(
+        "time-entry/CreateTimeEntry": makeWorkspaceSyncOperation(
           syncCommands.CreateTimeEntryCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ timeEntryId, ...fields }) {
@@ -84,7 +88,7 @@ export class TimeEntryOperations extends Context.Service<
             return yield* timeEntryRepository.insert(timeEntry);
           })
         ),
-        "time-entry/UpdateTimeEntry": makeSyncOperation(
+        "time-entry/UpdateTimeEntry": makeWorkspaceSyncOperation(
           syncCommands.UpdateTimeEntryCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ timeEntryId, patch }) {
@@ -110,7 +114,7 @@ export class TimeEntryOperations extends Context.Service<
             return yield* timeEntryRepository.update(updated);
           })
         ),
-        "time-entry/DeleteTimeEntry": makeSyncOperation(
+        "time-entry/DeleteTimeEntry": makeWorkspaceSyncOperation(
           syncCommands.DeleteTimeEntryCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ timeEntryId }) {

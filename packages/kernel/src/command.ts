@@ -178,27 +178,29 @@ export const UserCommand = <
     error: Schema.Union(rejects),
   });
 
-const SyncOperationTypeId: unique symbol = Symbol.for(
-  "@recount/kernel/SyncOperation"
+const WorkspaceSyncOperationTypeId: unique symbol = Symbol.for(
+  "@recount/kernel/WorkspaceSyncOperation"
 );
 
 /**
  * The Operation that runs one Sync Command inside the dispatcher's transaction. Only
- * `makeSyncOperation` builds one, so an Operation typed with it always checks the Command's
- * access, whoever calls it, and traces a span named by the Command's tag.
+ * `makeWorkspaceSyncOperation` builds one, so an Operation typed with it always checks the
+ * Command's access, whoever calls it, and traces a span named by the Command's tag.
  */
-export interface SyncOperation<Command extends WorkspaceCommandSchema> {
+export interface WorkspaceSyncOperation<
+  Command extends WorkspaceCommandSchema,
+> {
   (
     command: Command["Type"]
   ): Effect.Effect<Command["success"]["Type"], CommandRejection<Command>>;
-  readonly [SyncOperationTypeId]: Command;
+  readonly [WorkspaceSyncOperationTypeId]: Command;
 }
 
 /**
  * `AccessRejects` and `Rejects` are inferred next to `Command`, so the two sources of a rejection
  * keep their exact types inside the body; indexing `Command` alone would widen them to `unknown`.
  */
-export const makeSyncOperation = <
+export const makeWorkspaceSyncOperation = <
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
   Command extends WorkspaceCommandSchema<AccessRejects, Rejects>,
@@ -211,7 +213,7 @@ export const makeSyncOperation = <
     Command["success"]["Type"],
     AccessRejects[number]["Type"] | Rejects[number]["Type"]
   >
-): SyncOperation<Command> =>
+): WorkspaceSyncOperation<Command> =>
   Object.assign(
     (
       input: Command["Type"]
@@ -224,16 +226,16 @@ export const makeSyncOperation = <
 
         return yield* run(input);
       }).pipe(Effect.withSpan(command.tag)),
-    { [SyncOperationTypeId]: command }
+    { [WorkspaceSyncOperationTypeId]: command }
   );
 
 /** The Operations of one module of Sync Commands, each under its Command's tag. */
-export type SyncOperations<
+export type WorkspaceSyncOperations<
   Commands extends Record<string, WorkspaceCommandSchema>,
 > = {
-  readonly [Name in keyof Commands as Commands[Name]["tag"]]: SyncOperation<
-    Commands[Name]
-  >;
+  readonly [
+    Name in keyof Commands as Commands[Name]["tag"]
+  ]: WorkspaceSyncOperation<Commands[Name]>;
 };
 
 const UserOperationTypeId: unique symbol = Symbol.for(
@@ -252,7 +254,7 @@ export interface UserOperation<Command extends UserCommandSchema> {
   readonly [UserOperationTypeId]: Command;
 }
 
-/** `Rejects` is inferred next to `Command`, as in `makeSyncOperation`. */
+/** `Rejects` is inferred next to `Command`, as in `makeWorkspaceSyncOperation`. */
 export const makeUserOperation = <
   Rejects extends ReadonlyArray<Schema.Top>,
   Command extends UserCommandSchema<Rejects>,

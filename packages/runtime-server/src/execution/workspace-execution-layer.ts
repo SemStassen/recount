@@ -85,7 +85,7 @@ import {
   workspaceLookupRepositoryPgLayer,
   workspaceRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
-import { CommandDispatcher, CommandLog } from "#command";
+import { WorkspaceCommandDispatcher, CommandLog } from "#command";
 import { WorkspaceTransaction } from "#workspace-transaction";
 
 const repositoriesLayer = Layer.mergeAll(
@@ -163,8 +163,8 @@ const actionOperationsLayer = Layer.mergeAll(
   )
 );
 
-// Only CommandDispatcher reaches the Sync and Action Operations, so every Workspace Command runs through it and enters the Command Log.
-const commandLayer = CommandDispatcher.layer.pipe(
+// Only WorkspaceCommandDispatcher reaches the Sync and Action Operations, so every Workspace Command runs through it and enters the Command Log.
+const commandLayer = WorkspaceCommandDispatcher.layer.pipe(
   Layer.provide(
     Layer.mergeAll(
       CommandLog.layer,
