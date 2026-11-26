@@ -6,13 +6,14 @@ import { FetchHttpClient } from "effect/http";
 import type { Headers } from "effect/http";
 import type { Rpc, RpcClientError } from "effect/rpc";
 
-import type { AppRpc } from "../../src/atoms/rpc.ts";
 import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
+import type { AppRpc } from "../../src/runtime/app-rpc-client.ts";
 import { ActionCommandClient } from "../../src/sync/action-command-client.ts";
 import type {
   ActionFailure,
   ActionSuccess,
 } from "../../src/sync/action-command-client.ts";
+import { SyncPushClient } from "../../src/sync/sync-push-client.ts";
 
 type AppRpcTag = Rpc.Tag<AppRpc>;
 
@@ -22,7 +23,7 @@ interface AppRpcCallOptions {
 
 type AppRpcOf<Tag extends AppRpcTag> = Rpc.ExtractTag<AppRpc, Tag>;
 
-export type AppRpcHandler<Tag extends AppRpcTag> = (
+type AppRpcHandler<Tag extends AppRpcTag> = (
   payload: Rpc.Payload<AppRpcOf<Tag>>,
   options: AppRpcCallOptions
 ) => Effect.Effect<
@@ -135,6 +136,29 @@ export function fakeActionCommandClient(handlers: ActionHandlers) {
           options: { readonly headers: Headers.Input }
         ) =>
           sendTagged<Command["_tag"]>(envelope.command._tag, envelope, options),
+      })
+    ),
+  };
+}
+
+export type SyncPushHandler = SyncPushClient["Service"]["push"];
+
+/** Answers `sync/push` with `handler` and records every push. */
+export function fakeSyncPushClient(handler: SyncPushHandler) {
+  const calls: Array<Parameters<SyncPushHandler>[0]> = [];
+
+  return {
+    calls,
+    layer: Layer.succeed(
+      SyncPushClient,
+      SyncPushClient.of({
+        push: (payload, options) =>
+          // Like the RPC client, each run of the returned Effect is one call.
+          Effect.suspend(() => {
+            calls.push(payload);
+
+            return handler(payload, options);
+          }),
       })
     ),
   };

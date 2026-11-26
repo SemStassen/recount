@@ -1,16 +1,14 @@
 import { WorkspaceBusyError } from "@recount/kernel";
-import type { AppRpcs } from "@recount/protocol/rpc";
 import { Duration, Effect, Schema } from "effect";
 import type { Headers } from "effect/http";
 import { Atom, Reactivity } from "effect/reactivity";
-import type { Rpc, RpcGroup } from "effect/rpc";
+import type { Rpc } from "effect/rpc";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
+import type { AppRpc } from "#runtime/app-rpc-client.ts";
 import { retryUnlessDesktopOutdated } from "#sync/retry-unless-desktop-outdated.ts";
 
 import { withRevalidation } from "./with-revalidation.ts";
-
-export type AppRpc = RpcGroup.Rpcs<typeof AppRpcs>;
 
 export type RpcPayload<Tag extends Rpc.Tag<AppRpc>> = Rpc.PayloadConstructor<
   Rpc.ExtractTag<AppRpc, Tag>

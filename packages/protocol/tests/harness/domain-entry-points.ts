@@ -14,6 +14,7 @@ import * as spend from "@recount/domain/spend";
 import * as support from "@recount/domain/support";
 import * as syncDomain from "@recount/domain/sync";
 import * as timeEntry from "@recount/domain/time-entry";
+import * as user from "@recount/domain/user";
 import * as workspace from "@recount/domain/workspace";
 import * as workspaceInvitation from "@recount/domain/workspace-invitation";
 import * as workspaceMember from "@recount/domain/workspace-member";
@@ -35,6 +36,7 @@ export const domainEntryPoints = {
   "@recount/domain/support": support,
   "@recount/domain/sync": syncDomain,
   "@recount/domain/time-entry": timeEntry,
+  "@recount/domain/user": user,
   "@recount/domain/workspace": workspace,
   "@recount/domain/workspace-invitation": workspaceInvitation,
   "@recount/domain/workspace-member": workspaceMember,

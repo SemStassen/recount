@@ -1,9 +1,14 @@
+import type { ActionCommand } from "@recount/domain/action";
 import { desktopVersionHeader } from "@recount/protocol/rpc/desktop-version";
+import { UserPreferencesRpcs } from "@recount/protocol/rpc/user-preferences";
 import { Effect, Layer } from "effect";
 import { AtomRegistry } from "effect/reactivity";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { RpcClient } from "effect/rpc";
+import type { Rpc } from "effect/rpc";
+import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 
-import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
+import { protocolHttpLayer } from "../../src/runtime/app-rpc-client.ts";
+import type { AppRpc } from "../../src/runtime/app-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
 import { refuseOutdatedDesktop } from "../harness/app-rpc-client.ts";
 
@@ -16,25 +21,24 @@ vi.mock(import("../../src/env.ts"), () => ({
   },
 }));
 
-describe(AppRpcClient, () => {
+describe("the RPC protocol over HTTP", () => {
   it("sends the desktop version and marks the app outdated when the server refuses the build", async () => {
     const server = refuseOutdatedDesktop();
 
     const isDesktopOutdated = await Effect.runPromise(
       Effect.gen(function* () {
-        const appRpcClient = yield* AppRpcClient;
+        const client = yield* RpcClient.make(UserPreferencesRpcs);
         const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
         yield* Effect.exit(
-          appRpcClient("identity/UpdateUserPreferences", {
-            patch: {},
-          })
+          client["identity/UpdateUserPreferences"]({ patch: {} })
         );
 
         return atomRegistry.get(isDesktopOutdatedAtom);
       }).pipe(
+        Effect.scoped,
         Effect.provide(
-          AppRpcClient.layer.pipe(
+          protocolHttpLayer.pipe(
             Layer.provide(server.layer),
             Layer.provideMerge(AtomRegistry.layer)
           )
@@ -48,5 +52,14 @@ describe(AppRpcClient, () => {
       )
     ).toStrictEqual(["0.1.0"]);
     expect(isDesktopOutdated).toBe(true);
+  });
+});
+
+describe("the RPCs that atoms call", () => {
+  it("leave out every RPC that carries a Workspace Command, which only sync/ sends", () => {
+    expectTypeOf<
+      Extract<Rpc.Tag<AppRpc>, ActionCommand["_tag"] | "sync/push">
+    >().toBeNever();
+    expectTypeOf<"client/list">().toExtend<Rpc.Tag<AppRpc>>();
   });
 });

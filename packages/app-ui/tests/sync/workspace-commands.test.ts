@@ -21,7 +21,7 @@ import { CommandOutbox } from "../../src/sync/command-outbox.ts";
 import { WorkspaceCommands } from "../../src/sync/workspace-commands.ts";
 import {
   fakeActionCommandClient,
-  fakeAppRpcClient,
+  fakeSyncPushClient,
 } from "../harness/app-rpc-client.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
@@ -61,14 +61,16 @@ const busyOnce = () => failOnce(new WorkspaceBusyError());
 
 const entryLayer = (
   actionCommandClient: ReturnType<typeof fakeActionCommandClient>,
-  appRpcClient = fakeAppRpcClient({})
+  syncPushClient = fakeSyncPushClient(() =>
+    Effect.die(new Error("Unexpected sync push"))
+  )
 ) =>
   WorkspaceCommands.layer.pipe(
     Layer.provide(CommandOutbox.layer),
     Layer.provideMerge(
       Layer.mergeAll(
         actionCommandClient.layer,
-        appRpcClient.layer,
+        syncPushClient.layer,
         Reactivity.layer,
         AtomRegistry.layer,
         TestClock.layer()
@@ -179,14 +181,13 @@ describe(WorkspaceCommands, () => {
   it("sends a Sync Command through the outbox, not as an Action", async () => {
     const actionCommandClient = fakeActionCommandClient({});
 
-    const appRpcClient = fakeAppRpcClient({
-      "sync/push": ({ commands }) =>
-        Effect.succeed(
-          commands.map(({ commandId }) =>
-            CommandOutcome.cases.Applied.make({ commandId })
-          )
-        ),
-    });
+    const syncPushClient = fakeSyncPushClient(({ commands }) =>
+      Effect.succeed(
+        commands.map(({ commandId }) =>
+          CommandOutcome.cases.Applied.make({ commandId })
+        )
+      )
+    );
 
     const deleteActivity = DeleteActivityCommand.make({
       activityId: ActivityId.make(generateUuid()),
@@ -197,12 +198,10 @@ describe(WorkspaceCommands, () => {
         const workspaceCommands = yield* WorkspaceCommands;
 
         yield* workspaceCommands.mutate(workspaceId, deleteActivity);
-      }).pipe(Effect.provide(entryLayer(actionCommandClient, appRpcClient)))
+      }).pipe(Effect.provide(entryLayer(actionCommandClient, syncPushClient)))
     );
 
-    expect(appRpcClient.calls.map(({ tag }) => tag)).toStrictEqual([
-      "sync/push",
-    ]);
+    expect(syncPushClient.calls).toHaveLength(1);
     expect(actionCommandClient.calls).toHaveLength(0);
   });
 });

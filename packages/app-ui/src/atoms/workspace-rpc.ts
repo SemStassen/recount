@@ -2,8 +2,10 @@ import type { WorkspaceId } from "@recount/kernel";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import type { Rpc } from "effect/rpc";
 
+import type { AppRpc } from "#runtime/app-rpc-client.ts";
+
 import { rpcQuery } from "./rpc.ts";
-import type { AppRpc, RpcPayload } from "./rpc.ts";
+import type { RpcPayload } from "./rpc.ts";
 
 type WorkspaceReactivityKeys = (
   workspaceId: WorkspaceId

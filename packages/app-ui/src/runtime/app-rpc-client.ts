@@ -1,3 +1,4 @@
+import { ActionCommand } from "@recount/domain/action";
 import { AppRpcs } from "@recount/protocol/rpc";
 import {
   desktopVersionHeader,
@@ -7,6 +8,7 @@ import { Effect, identity, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { AtomRegistry, AtomRpc } from "effect/reactivity";
 import { RpcClient, RpcSerialization } from "effect/rpc";
+import type { RpcGroup } from "effect/rpc";
 
 import { env } from "#env.ts";
 
@@ -57,19 +59,24 @@ export const protocolHttpLayer = RpcClient.layerProtocolHttp({
   Layer.provide(RpcSerialization.layerNdjson)
 );
 
+// A Workspace Command goes only through WorkspaceCommands in sync/, which makes its envelope once
+// and retries it, so this client has no RPC that carries one.
+const atomRpcs = AppRpcs.omit(
+  "sync/push",
+  ...ActionCommand.members.map((command) => command.tag)
+);
+
+/** The RPCs that atoms call. */
+export type AppRpc = RpcGroup.Rpcs<typeof atomRpcs>;
+
 export class AppRpcClient extends AtomRpc.Service<AppRpcClient>()(
   "@recount/app-ui/AppRpcClient",
   {
-    group: AppRpcs,
+    group: atomRpcs,
     protocol: (get) =>
       protocolHttpLayer.pipe(
         Layer.provide(Layer.succeed(AtomRegistry.AtomRegistry, get.registry))
       ),
     runtime: appAtomRuntime,
   }
-) {
-  static readonly layer = Layer.effect(
-    AppRpcClient,
-    RpcClient.make(AppRpcs, { flatten: true })
-  ).pipe(Layer.provide(protocolHttpLayer));
-}
+) {}

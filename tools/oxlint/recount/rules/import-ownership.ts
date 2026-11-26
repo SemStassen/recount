@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { Predicate } from "effect";
@@ -75,6 +75,25 @@ export function importedFile(filename: string, specifier: string): string {
   return specifier;
 }
 
+const testFile = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u;
+
+// Each Command registry in domain, by its folder, and the Command module of every capability it gathers.
+const commandRegistryModules = new Map([
+  ["sync", "sync-commands"],
+  ["action", "action-commands"],
+  ["user", "user-commands"],
+]);
+
+function commandModuleOfRegistry(source: Owner): string | undefined {
+  const registry = capability(source);
+
+  if (source.name !== "domain" || registry === undefined) {
+    return undefined;
+  }
+
+  return commandRegistryModules.get(registry);
+}
+
 function crossesPrivateCapability(
   source: Owner,
   target: Owner | undefined,
@@ -94,13 +113,9 @@ function crossesPrivateCapability(
   const isDomainOperationsCaller =
     source.name === "domain" &&
     (/\/(?:operations|.*-operations)\.ts$/u.test(source.file) ||
-      /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(source.file));
+      testFile.test(source.file));
 
-  const isSyncCommandRegistry =
-    source.name === "domain" && sourceCapability === "sync";
-
-  const isActionCommandRegistry =
-    source.name === "domain" && sourceCapability === "action";
+  const registeredCommandModule = commandModuleOfRegistry(source);
 
   const publicImport = specifier.startsWith("@recount/")
     ? /^@recount\/(?:domain|runtime-server)\/[^/]+(?:\/(?:operations|ports|adapters))?$/u.test(
@@ -109,10 +124,8 @@ function crossesPrivateCapability(
     : /(?:^|\/)(?:index|ports|adapters)(?:\.ts)?$/u.test(target.file) ||
       (isDomainOperationsCaller &&
         /(?:^|\/)operations(?:\.ts)?$/u.test(target.file)) ||
-      (isSyncCommandRegistry &&
-        /(?:^|\/)sync-commands(?:\.ts)?$/u.test(target.file)) ||
-      (isActionCommandRegistry &&
-        /(?:^|\/)action-commands(?:\.ts)?$/u.test(target.file)) ||
+      (registeredCommandModule !== undefined &&
+        path.basename(target.file, ".ts") === registeredCommandModule) ||
       /^#capabilities\/[^/]+(?:\/adapters)?$/u.test(specifier);
 
   return (
@@ -318,6 +331,124 @@ function serverEdgeHttpViolation(
   return undefined;
 }
 
+/** The entry that runs Commands: the dispatchers, the execution layers that build them, the Sync Command registry, and tests. */
+function isCommandEntry(source: Owner): boolean {
+  return (
+    testFile.test(source.file) ||
+    (source.name === "runtime-server" &&
+      /^src\/(?:command|execution)\//u.test(source.file)) ||
+    (source.name === "domain" && capability(source) === "sync")
+  );
+}
+
+// Only these open a transaction with the kernel `Transaction`: `WorkspaceTransaction`, and the
+// User Operations that lock a Workspace they find or create themselves.
+const transactionOpeners = new Set([
+  "src/execution/workspace-transaction.ts",
+  "src/capabilities/workspace/workspace-creation-operations.ts",
+  "src/capabilities/workspace-invitation/workspace-invitation-recipient-operations.ts",
+]);
+
+function transactionViolation(
+  source: Owner,
+  specifier: string,
+  importedNames: ReadonlyArray<string>
+): string | undefined {
+  if (
+    specifier !== "@recount/kernel" ||
+    !importedNames.includes("Transaction") ||
+    (source.name !== "domain" && source.name !== "runtime-server") ||
+    !source.file.startsWith("src/") ||
+    (source.name === "runtime-server" && transactionOpeners.has(source.file))
+  ) {
+    return undefined;
+  }
+
+  return "Send a Workspace write as a Command, so CommandDispatcher opens its WorkspaceTransaction, which checks membership and role under the lock.";
+}
+
+const runtimeServerCapabilities = new URL(
+  "../../../../packages/runtime-server/src/capabilities/",
+  import.meta.url
+);
+
+/** The runtime-server services typed `ActionOperations<…>` or `UserCommandOperations<…>`, read from their source. */
+export const commandOperationServices: ReadonlySet<string> = new Set(
+  readdirSync(runtimeServerCapabilities, { recursive: true, encoding: "utf-8" })
+    .filter((file) => file.endsWith("-operations.ts"))
+    .flatMap((file) =>
+      [
+        ...readFileSync(
+          new URL(file, runtimeServerCapabilities),
+          "utf-8"
+        ).matchAll(
+          /class (?<name>\w+Operations) extends Context\.Service<\s*\w+,\s*(?:ActionOperations|UserCommandOperations)</gu
+        ),
+      ].flatMap((match) => match.groups?.name ?? [])
+    )
+);
+
+/** Operations run only through their dispatcher, so each Command is authorized, locked and logged the same way. */
+function operationsViolation(
+  filename: string,
+  source: Owner,
+  specifier: string,
+  importedNames: ReadonlyArray<string>
+): string | undefined {
+  if (isCommandEntry(source)) {
+    return undefined;
+  }
+
+  const target = owner(importedFile(filename, specifier));
+
+  if (
+    target?.name === "domain" &&
+    /(?:^|\/)operations(?:\.ts)?$/u.test(target.file)
+  ) {
+    const domainOperations = importedNames.find((name) =>
+      name.endsWith("Operations")
+    );
+
+    if (domainOperations !== undefined) {
+      return `${domainOperations} runs Commands that a dispatcher looks up by tag. Only src/command/, the execution layers and the Sync Command registry reach it. Dispatch the Command instead.`;
+    }
+  }
+
+  const serverOperations = importedNames.find((name) =>
+    commandOperationServices.has(name)
+  );
+
+  if (
+    serverOperations === undefined ||
+    target?.name !== "runtime-server" ||
+    (capability(source) !== undefined &&
+      capability(source) === capability(target))
+  ) {
+    return undefined;
+  }
+
+  return `${serverOperations} runs Commands that a dispatcher looks up by tag. Only its capability, src/command/ and the execution layers reach it. Dispatch the Command instead.`;
+}
+
+/** The checks that need the imported names, not only the module. */
+export function importedNamesViolation(
+  filename: string,
+  specifier: string,
+  importedNames: ReadonlyArray<string>
+): string | undefined {
+  const source = owner(filename);
+
+  if (source === undefined) {
+    return undefined;
+  }
+
+  return (
+    serverEdgeHttpViolation(filename, specifier, importedNames) ??
+    transactionViolation(source, specifier, importedNames) ??
+    operationsViolation(filename, source, specifier, importedNames)
+  );
+}
+
 /** The packages each workspace in packages/ and apps/ imports. An edge that is not listed here does not exist. */
 export const workspaceImports = new Map<string, ReadonlyArray<string>>(
   Object.entries({
@@ -387,14 +518,9 @@ export function importOwnershipViolation(
     return `${source.name} does not import ${target.name}. The edges are listed in workspaceImports in tools/oxlint/recount/rules/import-ownership.ts.`;
   }
 
-  const isTestSource = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(
-    source.file
-  );
+  const isTestSource = testFile.test(source.file);
 
-  if (
-    !isTestSource &&
-    /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(targetPath)
-  ) {
+  if (!isTestSource && testFile.test(targetPath)) {
     return "Production modules cannot import test support.";
   }
 
@@ -427,7 +553,7 @@ export function importOwnershipViolation(
     }
   }
 
-  // The Sync and Action Command unions, and the catalogue of both, sit above the capabilities that they combine.
+  // The Sync, Action and User Command unions, and the catalogue of the Workspace ones, sit above the capabilities that they combine.
   if (
     source.name === "domain" &&
     target?.name === "domain" &&
@@ -446,6 +572,15 @@ export function importOwnershipViolation(
     capability(source) !== "command"
   ) {
     return "Capabilities do not import the Action Command union.";
+  }
+
+  if (
+    source.name === "domain" &&
+    target?.name === "domain" &&
+    capability(target) === "user" &&
+    capability(source) !== "user"
+  ) {
+    return "Capabilities do not import the User Command union.";
   }
 
   if (
@@ -477,6 +612,17 @@ export function importOwnershipViolation(
       ))
   ) {
     return "Browser UI depends on browser-safe contracts, not server operations, ports or host implementations.";
+  }
+
+  if (
+    path.basename(targetPath, ".ts") === "workspace-transaction" &&
+    target?.name === "runtime-server" &&
+    !(
+      source.name === "runtime-server" &&
+      /^src\/(?:command|execution)\//u.test(source.file)
+    )
+  ) {
+    return "Only CommandDispatcher opens a Workspace transaction. Send the write as a Command.";
   }
 
   const serverEdgeReason = serverEdgeViolation(source, target, specifier);
@@ -521,11 +667,11 @@ export const importOwnershipRule = defineRule({
     messages: { ownership: "{{reason}}" },
   },
   createOnce(context) {
-    function checkHttpNames(
+    function checkNames(
       source: ESTree.StringLiteral,
       names: ReadonlyArray<string>
     ): void {
-      const reason = serverEdgeHttpViolation(
+      const reason = importedNamesViolation(
         context.filename,
         source.value,
         names
@@ -555,7 +701,7 @@ export const importOwnershipRule = defineRule({
     return {
       ImportDeclaration: (node) => {
         check(node.source);
-        checkHttpNames(
+        checkNames(
           node.source,
           node.specifiers.map((specifier) => {
             if (
@@ -572,7 +718,7 @@ export const importOwnershipRule = defineRule({
       ExportNamedDeclaration: (node) => {
         if (node.source !== null) {
           check(node.source);
-          checkHttpNames(
+          checkNames(
             node.source,
             node.specifiers.map((specifier) => {
               if (specifier.local.type === "Identifier") {

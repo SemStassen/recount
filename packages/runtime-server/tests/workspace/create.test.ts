@@ -8,11 +8,9 @@ import { Slug } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
 
-import { WorkspaceCreationOperations } from "#capabilities/workspace";
-
 import { seedUser } from "../../seed/user.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { asUser, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import { dispatchAsUser, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 describe("creating a Workspace", () => {
   it.effect.each([
@@ -34,19 +32,13 @@ describe("creating a Workspace", () => {
           .from(workspacesTable)
           .execute();
 
-        const error = yield* WorkspaceCreationOperations.pipe(
-          Effect.flatMap((workspaceCreationOperations) =>
-            workspaceCreationOperations.create(
-              CreateWorkspaceCommand.make({
-                name: WorkspaceName.make("New workspace"),
-                slug,
-                timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
-              })
-            )
-          ),
-          asUser(creator),
-          Effect.flip
-        );
+        const error = yield* dispatchAsUser(creator)(
+          CreateWorkspaceCommand.make({
+            name: WorkspaceName.make("New workspace"),
+            slug,
+            timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
+          })
+        ).pipe(Effect.flip);
 
         expect(error._tag).toBe("workspace/WorkspaceSlugTakenError");
 

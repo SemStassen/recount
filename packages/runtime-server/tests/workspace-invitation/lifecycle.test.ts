@@ -5,6 +5,7 @@ import {
   workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
+import type { User } from "@recount/domain/identity";
 import {
   AcceptWorkspaceInvitationCommand,
   WorkspaceInvitationNotFoundError,
@@ -47,8 +48,8 @@ import { WorkspaceMemberCreationRepository } from "../../src/capabilities/worksp
 import { workspaceLookupRepositoryPgLayer } from "../../src/capabilities/workspace/adapters.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 import {
-  asUser,
   asWorkspaceMember,
+  dispatchAsUser,
   pgliteRuntimeTestLayer,
   dispatchAs,
   unexpectedMailer,
@@ -109,13 +110,9 @@ const resend = (by: SeededWorkspaceMember, id: WorkspaceInvitationId) =>
     ResendWorkspaceInvitationCommand.make({ workspaceInvitationId: id })
   );
 
-const accept = (id: WorkspaceInvitationId) =>
-  WorkspaceInvitationRecipientOperations.pipe(
-    Effect.flatMap((workspaceInvitationRecipientOperations) =>
-      workspaceInvitationRecipientOperations.accept(
-        AcceptWorkspaceInvitationCommand.make({ workspaceInvitationId: id })
-      )
-    )
+const accept = (user: User, id: WorkspaceInvitationId) =>
+  dispatchAsUser(user)(
+    AcceptWorkspaceInvitationCommand.make({ workspaceInvitationId: id })
   );
 
 const inspect = (id: WorkspaceInvitationId) =>
@@ -203,9 +200,7 @@ describe("workspace invitation lifecycle", () => {
         expect(pending).toHaveLength(1);
         expect(pending[0]?.id).toBe(invitation.id);
 
-        const acceptanceRequest = accept(invitation.id).pipe(
-          asUser(seeded.invitedUser)
-        );
+        const acceptanceRequest = accept(seeded.invitedUser, invitation.id);
 
         yield* acceptanceRequest;
         yield* acceptanceRequest;
@@ -242,7 +237,7 @@ describe("workspace invitation lifecycle", () => {
           inactiveWorkspaceMember.id
         );
 
-        yield* accept(invitation.id).pipe(asUser(seeded.invitedUser));
+        yield* accept(seeded.invitedUser, invitation.id);
 
         const memberships = yield* membershipsFor(seeded.invitedUser.id);
 
@@ -289,7 +284,7 @@ describe("workspace invitation lifecycle", () => {
           username: "Inactive Person",
         });
 
-        yield* accept(invitation.id).pipe(asUser(seeded.invitedUser));
+        yield* accept(seeded.invitedUser, invitation.id);
 
         const memberships = yield* membershipsFor(seeded.invitedUser.id);
 
@@ -458,7 +453,7 @@ describe("workspace invitation lifecycle", () => {
         ).toBeCloseTo(7 * 24 * 60 * 60 * 1000, -3);
 
         const acceptInvitation = (id: WorkspaceInvitationId) =>
-          accept(id).pipe(asUser(seeded.invitedUser));
+          accept(seeded.invitedUser, id);
 
         expect(
           (yield* acceptInvitation(oldInvitation.id).pipe(Effect.flip))._tag
@@ -635,10 +630,7 @@ describe("workspace invitation lifecycle", () => {
         for (const user of [unverifiedInvitedUser, seeded.inviter.user]) {
           expect((yield* inspect(invitation.id)).id).toBe(invitation.id);
 
-          const error = yield* accept(invitation.id).pipe(
-            asUser(user),
-            Effect.flip
-          );
+          const error = yield* accept(user, invitation.id).pipe(Effect.flip);
 
           expect(error._tag).toBe("authorization/AuthorizationError");
         }
@@ -700,7 +692,7 @@ describe("workspace invitation lifecycle", () => {
             (yield* DateTime.now).epochMilliseconds
         ).toBeCloseTo(7 * 24 * 60 * 60 * 1000, -3);
 
-        yield* accept(invitation.id).pipe(asUser(seeded.invitedUser));
+        yield* accept(seeded.invitedUser, invitation.id);
 
         const resendError = yield* resend(seeded.inviter, invitation.id).pipe(
           Effect.flip
@@ -751,9 +743,7 @@ describe("workspace invitation lifecycle", () => {
         expect(visible).toHaveLength(1);
         expect(visible[0]?.expiresAt.epochMilliseconds).toBe(0);
 
-        const acceptanceRequest = accept(invitation.id).pipe(
-          asUser(seeded.invitedUser)
-        );
+        const acceptanceRequest = accept(seeded.invitedUser, invitation.id);
 
         expect((yield* acceptanceRequest.pipe(Effect.flip))._tag).toBe(
           "workspace-invitation/WorkspaceInvitationExpiredError"
@@ -786,7 +776,7 @@ describe("workspace invitation lifecycle", () => {
 
         const requestErrors = yield* Effect.all([
           inspect(id).pipe(Effect.flip),
-          accept(id).pipe(asUser(seeded.invitedUser), Effect.flip),
+          accept(seeded.invitedUser, id).pipe(Effect.flip),
           resend(seeded.inviter, id).pipe(Effect.flip),
           revoke(seeded.inviter, id).pipe(Effect.flip),
         ]);
@@ -844,7 +834,14 @@ describe("workspace invitation lifecycle", () => {
             Layer.provide(workspaceLookupRepositoryPgLayer)
           );
 
-        const exit = yield* accept(invitation.id).pipe(
+        const exit = yield* WorkspaceInvitationRecipientOperations.pipe(
+          Effect.flatMap((operations) =>
+            operations["workspace-invitation/AcceptWorkspaceInvitation"](
+              AcceptWorkspaceInvitationCommand.make({
+                workspaceInvitationId: invitation.id,
+              })
+            )
+          ),
           Effect.provide(failingOperations),
           Effect.provideService(UserActor, makeUserActor(seeded.invitedUser)),
           Effect.exit

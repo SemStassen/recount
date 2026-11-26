@@ -6,13 +6,14 @@ import type {
   CommandEnvelopeOf,
 } from "@recount/domain/command";
 import type { User } from "@recount/domain/identity";
+import type { UserCommand } from "@recount/domain/user";
 import { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
 
 import { LinearApiClient } from "#capabilities/connector/adapters";
-import { CommandDispatcher } from "#command";
+import { CommandDispatcher, UserCommandDispatcher } from "#command";
 import { Encryption } from "#encryption";
 import { FileStorage } from "#file-storage";
 import { RateLimits } from "#rate-limits";
@@ -155,3 +156,11 @@ export const asUser = (user: User) => {
       Effect.flatMap((context) => Effect.provide(effect, context))
     );
 };
+
+/** Runs a User Command as its RPC does, and returns its result. */
+export const dispatchAsUser = (user: User) =>
+  Effect.fnUntraced(function* <Command extends UserCommand>(command: Command) {
+    const userCommandDispatcher = yield* UserCommandDispatcher;
+
+    return yield* userCommandDispatcher.dispatch(command);
+  }, asUser(user));

@@ -4,7 +4,7 @@ status: accepted
 
 # Commands at every operation; decode at edges, make inside
 
-Every Operation takes one Command, including server-only Operations. A Workspace Command is a `WorkspaceCommand`; a Command that a User runs outside any Workspace, such as creating one, is a `UserCommand`, which has no access rule and never enters the Command Log. One calling convention lets future runtimes execute the same intent and supports one lint rule. Transport payloads and trusted values require different construction paths:
+Every Command Operation takes one Command, including server-only Operations. A step that runs only inside another Command's Operation, such as writing an external link, is not a Command, because no surface sends it. A Workspace Command is a `WorkspaceCommand`; a Command that a User runs outside any Workspace, such as creating one, is a `UserCommand`, which has no access rule and never enters the Command Log. One calling convention lets future runtimes execute the same intent, and the tag-keyed Operations types hold it. Transport payloads and trusted values require different construction paths:
 
 - Decode untrusted payloads and persisted rows with `decodeUnknown`.
 - Use `.make` for trusted canonical values. A construction failure is a defect.

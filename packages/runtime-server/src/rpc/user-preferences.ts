@@ -1,9 +1,10 @@
-import { UserPreferencesOperations } from "@recount/domain/identity/operations";
 import { UserPreferencesRpcs } from "@recount/protocol/rpc/user-preferences";
 import { Effect } from "effect";
 
 import { UserPreferencesQueries } from "#capabilities/identity";
 import { withUserExecution } from "#execution";
+
+import { userAction } from "./user-action.ts";
 
 export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
   "user-preferences/get": Effect.fn("Rpc.UserPreferences.get")(function* () {
@@ -11,12 +12,5 @@ export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
 
     return yield* userPreferencesQueries.get;
   }, withUserExecution),
-  "identity/UpdateUserPreferences": Effect.fn("Rpc.UserPreferences.update")(
-    function* (command) {
-      const userPreferencesOperations = yield* UserPreferencesOperations;
-
-      return yield* userPreferencesOperations.update(command);
-    },
-    withUserExecution
-  ),
+  "identity/UpdateUserPreferences": userAction,
 });

@@ -4,11 +4,10 @@ import { WorkspaceRpcs } from "@recount/protocol/rpc/workspace";
 import { Effect } from "effect";
 
 import { FileUrls } from "#capabilities/file";
-import {
-  WorkspaceCreationOperations,
-  WorkspaceQueries,
-} from "#capabilities/workspace";
+import { WorkspaceQueries } from "#capabilities/workspace";
 import { withUserExecution } from "#execution";
+
+import { userAction } from "./user-action.ts";
 
 const toWorkspaceResponse = Effect.fnUntraced(function* (workspace: Workspace) {
   const fileUrls = yield* FileUrls;
@@ -26,15 +25,8 @@ const toWorkspaceResponse = Effect.fnUntraced(function* (workspace: Workspace) {
 });
 
 export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
-  "workspace/CreateWorkspace": Effect.fn("Rpc.Workspace.create")(function* (
-    command
-  ) {
-    const workspaceCreationOperations = yield* WorkspaceCreationOperations;
-
-    const workspace = yield* workspaceCreationOperations.create(command);
-
-    return yield* toWorkspaceResponse(workspace);
-  }, withUserExecution),
+  "workspace/CreateWorkspace": (command) =>
+    userAction(command).pipe(Effect.flatMap(toWorkspaceResponse)),
   "workspace/list": Effect.fn("Rpc.Workspace.list")(function* () {
     const userActor = yield* UserActor;
     const workspaceQueries = yield* WorkspaceQueries;

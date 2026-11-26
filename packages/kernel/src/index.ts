@@ -11,6 +11,7 @@ export {
   isUserCommand,
   isWorkspaceCommand,
   makeCommandOperation,
+  makeUserCommandOperation,
   WorkspaceCommand,
   UserCommand,
 } from "./command.ts";
@@ -20,6 +21,8 @@ export type {
   CommandOperations,
   CommandRejection,
   CommandSchema,
+  UserCommandOperation,
+  UserCommandOperations,
   UserCommandSchema,
 } from "./command.ts";
 

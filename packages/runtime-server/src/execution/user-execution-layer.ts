@@ -24,6 +24,7 @@ import {
   WorkspaceCreationRepository,
   workspaceLookupRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
+import { UserCommandDispatcher } from "#command";
 
 const operationsLayer = Layer.mergeAll(
   UserPreferencesOperations.layer.pipe(
@@ -49,8 +50,13 @@ const operationsLayer = Layer.mergeAll(
   )
 );
 
+// Only UserCommandDispatcher reaches the User Command Operations, so every User Command runs through it.
+const commandLayer = UserCommandDispatcher.layer.pipe(
+  Layer.provide(operationsLayer)
+);
+
 export const userExecutionLayer = Layer.mergeAll(
   UserPreferencesQueries.layer,
   WorkspaceQueries.layer,
-  operationsLayer
+  commandLayer
 );
