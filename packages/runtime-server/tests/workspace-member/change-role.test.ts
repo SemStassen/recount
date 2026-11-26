@@ -6,10 +6,7 @@ import {
   ChangeWorkspaceMemberRoleCommand,
   LeaveWorkspaceCommand,
 } from "@recount/domain/workspace-member";
-import {
-  AuthorizationError,
-  WorkspaceAccessDeniedError,
-} from "@recount/kernel";
+import { AuthorizationError, WorkspaceBusyError } from "@recount/kernel";
 import type { WorkspaceMemberId, WorkspaceRole } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -112,9 +109,7 @@ describe("changing a Workspace Member's role", () => {
           "member"
         ).pipe(Effect.flip);
 
-        expect(afterDemotion).toStrictEqual(
-          new WorkspaceAccessDeniedError({ workspaceId: workspace.id })
-        );
+        expect(afterDemotion).toStrictEqual(new WorkspaceBusyError());
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 

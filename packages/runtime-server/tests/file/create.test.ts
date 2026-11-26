@@ -2,7 +2,11 @@ import { describe, expect, it } from "@effect/vitest";
 import { Database, filesTable, workspaceMembersTable } from "@recount/db";
 import { CreateFileCommand } from "@recount/domain/file";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
-import { Transaction, WorkspaceAccessDeniedError } from "@recount/kernel";
+import {
+  Transaction,
+  WorkspaceAccessDeniedError,
+  WorkspaceBusyError,
+} from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Effect, Exit } from "effect";
 
@@ -96,7 +100,7 @@ describe("creating a File", () => {
   );
 
   it.effect(
-    "refuses a member whose role was promoted before acquiring the Workspace lock",
+    "returns WorkspaceBusyError when a member's role was promoted before acquiring the Workspace lock",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -123,7 +127,7 @@ describe("creating a File", () => {
           .create(CreateFileCommand.make({ contentType: "image/png" }))
           .pipe(Effect.flip);
 
-        expect(error).toBeInstanceOf(WorkspaceAccessDeniedError);
+        expect(error).toBeInstanceOf(WorkspaceBusyError);
       }).pipe(
         Effect.provideService(FileStorage, fileStorage),
         Effect.provide(pgliteRuntimeTestLayer)

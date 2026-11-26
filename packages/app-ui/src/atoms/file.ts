@@ -5,9 +5,11 @@ import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { Atom } from "effect/reactivity";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
+import { isDesktopOutdatedAtom } from "#runtime/is-desktop-outdated-atom.ts";
 import { cropImage } from "#utils/crop-image.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
+import { retryOnWorkspaceBusy } from "./rpc.ts";
 import { workspaceHeaders } from "./workspace-rpc.ts";
 
 interface UploadAvatarInput extends ImageCrop {
@@ -16,7 +18,10 @@ interface UploadAvatarInput extends ImageCrop {
 
 export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
   AppRpcClient.runtime.fn(
-    Effect.fnUntraced(function* ({ image, area, rotation }: UploadAvatarInput) {
+    Effect.fnUntraced(function* (
+      { image, area, rotation }: UploadAvatarInput,
+      get: Atom.FnContext
+    ) {
       const appRpcClient = yield* AppRpcClient;
       const httpClient = yield* HttpClient.HttpClient;
 
@@ -31,10 +36,11 @@ export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
         contentType: avatar.contentType,
       });
 
-      const { signedUploadUrl } = yield* appRpcClient(
-        "file/CreateFile",
-        command,
-        { headers: workspaceHeaders(workspaceId) }
+      const { signedUploadUrl } = yield* retryOnWorkspaceBusy(
+        appRpcClient("file/CreateFile", command, {
+          headers: workspaceHeaders(workspaceId),
+        }),
+        () => get(isDesktopOutdatedAtom)
       );
 
       const arrayBuffer = yield* Effect.promise(

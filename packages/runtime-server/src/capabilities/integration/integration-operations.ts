@@ -38,42 +38,42 @@ export class IntegrationOperations extends Context.Service<
       const integrationRepository = yield* IntegrationRepository;
       const connectors = yield* Connectors;
 
+      const storeIntegration = Effect.fnUntraced(function* ({
+        integrationId,
+        credentials,
+      }: ConnectIntegrationCommand) {
+        const integration = yield* integrationRepository.insertIntegration(
+          Integration.make({
+            id: integrationId,
+            provider: credentials.provider,
+            createdByWorkspaceMemberId: workspaceActor.workspaceMemberId,
+          })
+        );
+
+        yield* integrationRepository.insertCredentials({
+          integrationId: integration.id,
+          credentials,
+        });
+
+        return integration;
+      }, workspaceTransaction.withTransaction);
+
       return IntegrationOperations.of({
         connect: makeCommandOperation(
           ConnectIntegrationCommand,
           workspaceActor,
-          Effect.fn("IntegrationOperations.connect")(function* ({
-            integrationId,
-            credentials,
-          }) {
+          Effect.fn("IntegrationOperations.connect")(function* (command) {
             yield* Effect.scoped(
               Effect.gen(function* () {
-                const connectorApi = yield* connectors.open(credentials);
+                const connectorApi = yield* connectors.open(
+                  command.credentials
+                );
 
                 yield* connectorApi.getExternalScopeId;
               })
             );
 
-            return yield* workspaceTransaction.withTransaction(
-              Effect.gen(function* () {
-                const integration =
-                  yield* integrationRepository.insertIntegration(
-                    Integration.make({
-                      id: integrationId,
-                      provider: credentials.provider,
-                      createdByWorkspaceMemberId:
-                        workspaceActor.workspaceMemberId,
-                    })
-                  );
-
-                yield* integrationRepository.insertCredentials({
-                  integrationId: integration.id,
-                  credentials,
-                });
-
-                return integration;
-              })
-            );
+            return yield* storeIntegration(command);
           })
         ),
         disconnect: makeCommandOperation(

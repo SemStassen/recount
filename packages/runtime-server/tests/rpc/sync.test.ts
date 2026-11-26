@@ -3,7 +3,6 @@ import {
   clientsTable,
   commandLogTable,
   Database,
-  makeTransactionPgLayer,
   workspaceMembersTable,
 } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
@@ -27,7 +26,7 @@ import {
 } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/sync";
 import { eq, sql } from "drizzle-orm";
-import { DateTime, Effect, Fiber, Latch, Layer, Predicate } from "effect";
+import { DateTime, Effect, Fiber, Latch, Predicate } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -269,7 +268,7 @@ describe("sync/push", () => {
   );
 
   it.live(
-    "returns WorkspaceAccessDeniedError when a member's role changes after middleware resolves but before acquiring the Workspace lock",
+    "returns WorkspaceBusyError when a member's role changes after middleware resolves but before acquiring the Workspace lock",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -342,7 +341,7 @@ describe("sync/push", () => {
         yield* Fiber.join(lockHolder);
 
         const pushError = yield* Fiber.join(inFlightPush).pipe(Effect.flip);
-        expect(pushError).toBeInstanceOf(WorkspaceAccessDeniedError);
+        expect(pushError).toBeInstanceOf(WorkspaceBusyError);
 
         const logged = yield* database.drizzle
           .select()
@@ -397,14 +396,7 @@ describe("sync/push", () => {
 
         yield* releaseLock.open;
         yield* Fiber.join(lockHolder);
-      }).pipe(
-        Effect.scoped,
-        Effect.provide(
-          makeTransactionPgLayer({ lockTimeout: "50ms" }).pipe(
-            Layer.provideMerge(postgresRuntimeTestLayer)
-          )
-        )
-      )
+      }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 
   it.live(
@@ -466,13 +458,6 @@ describe("sync/push", () => {
           .execute();
 
         expect(logged).toStrictEqual([]);
-      }).pipe(
-        Effect.scoped,
-        Effect.provide(
-          makeTransactionPgLayer({ lockTimeout: "50ms" }).pipe(
-            Layer.provideMerge(postgresRuntimeTestLayer)
-          )
-        )
-      )
+      }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 });

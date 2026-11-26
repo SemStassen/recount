@@ -3,9 +3,9 @@ import {
   Transaction,
   WorkspaceAccessDeniedError,
   WorkspaceActor,
+  WorkspaceBusyError,
   WorkspaceRole,
 } from "@recount/kernel";
-import type { WorkspaceBusyError } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -62,18 +62,19 @@ export class WorkspaceTransaction extends Context.Service<
         withTransaction: Effect.fn("WorkspaceTransaction.withTransaction")(
           function* <A, E, R>(
             work: Effect.Effect<A, E, R>
-          ): Effect.fn.Return<A, E | WorkspaceAccessDeniedError, R> {
+          ): Effect.fn.Return<A, E | WorkspaceTransactionError, R> {
             const maybeRow = yield* findActiveRole(undefined).pipe(
               Effect.orDie
             );
 
-            if (
-              Option.isNone(maybeRow) ||
-              maybeRow.value.role !== workspaceActor.role
-            ) {
+            if (Option.isNone(maybeRow)) {
               return yield* new WorkspaceAccessDeniedError({
                 workspaceId: workspaceActor.workspaceId,
               });
+            }
+
+            if (maybeRow.value.role !== workspaceActor.role) {
+              return yield* new WorkspaceBusyError();
             }
 
             return yield* work;

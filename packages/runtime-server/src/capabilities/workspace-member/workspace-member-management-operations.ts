@@ -76,6 +76,47 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           }
         );
 
+      const recordSuspension = Effect.fnUntraced(function* ({
+        workspaceMemberId,
+      }: SuspendWorkspaceMemberCommand) {
+        const workspaceMember =
+          yield* workspaceMemberRepository.getById(workspaceMemberId);
+
+        if (!WorkspaceMember.isAnyOf(["active"])(workspaceMember)) {
+          return Option.none();
+        }
+
+        const inactiveWorkspaceMember = yield* suspendWorkspaceMember(
+          {
+            id: workspaceActor.workspaceMemberId,
+            role: workspaceActor.role,
+          },
+          workspaceMember
+        );
+
+        yield* workspaceMemberRepository.update(inactiveWorkspaceMember);
+
+        const maybeEmail =
+          yield* workspaceMemberLookupRepository.findUserEmail(
+            workspaceMemberId
+          );
+
+        if (Option.isNone(maybeEmail)) {
+          return Option.none();
+        }
+
+        const workspace = yield* workspaceLookupRepository
+          .getById(workspaceActor.workspaceId)
+          .pipe(
+            Effect.catchTag("workspace/WorkspaceNotFoundError", Effect.die)
+          );
+
+        return Option.some({
+          email: maybeEmail.value,
+          workspace,
+        });
+      }, workspaceTransaction.withTransaction);
+
       return WorkspaceMemberManagementOperations.of({
         changeRole: makeCommandOperation(
           ChangeWorkspaceMemberRoleCommand,
@@ -129,71 +170,26 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
         suspend: makeCommandOperation(
           SuspendWorkspaceMemberCommand,
           workspaceActor,
-          Effect.fn("WorkspaceMemberManagementOperations.suspend")(function* ({
-            workspaceMemberId,
-          }) {
-            const suspensionNotice =
-              yield* workspaceTransaction.withTransaction(
-                Effect.gen(function* () {
-                  const workspaceMember =
-                    yield* workspaceMemberRepository.getById(workspaceMemberId);
+          Effect.fn("WorkspaceMemberManagementOperations.suspend")(
+            function* (command) {
+              const suspensionNotice = yield* recordSuspension(command);
 
-                  if (!WorkspaceMember.isAnyOf(["active"])(workspaceMember)) {
-                    return Option.none();
-                  }
+              if (Option.isNone(suspensionNotice)) {
+                return;
+              }
 
-                  const inactiveWorkspaceMember = yield* suspendWorkspaceMember(
-                    {
-                      id: workspaceActor.workspaceMemberId,
-                      role: workspaceActor.role,
-                    },
-                    workspaceMember
-                  );
-
-                  yield* workspaceMemberRepository.update(
-                    inactiveWorkspaceMember
-                  );
-
-                  const maybeEmail =
-                    yield* workspaceMemberLookupRepository.findUserEmail(
-                      workspaceMemberId
-                    );
-
-                  if (Option.isNone(maybeEmail)) {
-                    return Option.none();
-                  }
-
-                  const workspace = yield* workspaceLookupRepository
-                    .getById(workspaceActor.workspaceId)
-                    .pipe(
-                      Effect.catchTag(
-                        "workspace/WorkspaceNotFoundError",
-                        Effect.die
-                      )
-                    );
-
-                  return Option.some({
-                    email: maybeEmail.value,
-                    workspace,
-                  });
-                })
-              );
-
-            if (Option.isNone(suspensionNotice)) {
-              return;
-            }
-
-            yield* mailer
-              .sendWorkspaceMemberSuspended(suspensionNotice.value)
-              .pipe(
-                Effect.catchCause((cause) =>
-                  Effect.logError(
-                    "Workspace member suspension delivery failed",
-                    cause
+              yield* mailer
+                .sendWorkspaceMemberSuspended(suspensionNotice.value)
+                .pipe(
+                  Effect.catchCause((cause) =>
+                    Effect.logError(
+                      "Workspace member suspension delivery failed",
+                      cause
+                    )
                   )
-                )
-              );
-          })
+                );
+            }
+          )
         ),
       });
     })

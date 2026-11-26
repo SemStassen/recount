@@ -1,3 +1,5 @@
+import { Effect } from "effect";
+
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
 import {
@@ -5,6 +7,7 @@ import {
   workspacesReactivityKeys,
 } from "./reactivity-keys.ts";
 import { rpcMutation, rpcQuery } from "./rpc.ts";
+import type { RpcPayload } from "./rpc.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
 const invitationsReactivityKeys = workspaceReactivityKeys("invitations");
@@ -17,24 +20,72 @@ export const listPendingWorkspaceInvitationsQuery = workspaceQuery(
 );
 
 export const sendWorkspaceInvitationMutation = workspaceMutation(
-  () => AppRpcClient.mutation("workspace-invitation/SendWorkspaceInvitation"),
+  (
+    payload: RpcPayload<"workspace-invitation/SendWorkspaceInvitation">,
+    options
+  ) =>
+    Effect.gen(function* () {
+      const appRpcClient = yield* AppRpcClient;
+
+      return yield* appRpcClient(
+        "workspace-invitation/SendWorkspaceInvitation",
+        payload,
+        options
+      );
+    }),
   { reactivityKeys: invitationsReactivityKeys }
 );
 
 export const resendWorkspaceInvitationMutation = workspaceMutation(
-  () => AppRpcClient.mutation("workspace-invitation/ResendWorkspaceInvitation"),
+  (
+    payload: RpcPayload<"workspace-invitation/ResendWorkspaceInvitation">,
+    options
+  ) =>
+    Effect.gen(function* () {
+      const appRpcClient = yield* AppRpcClient;
+
+      return yield* appRpcClient(
+        "workspace-invitation/ResendWorkspaceInvitation",
+        payload,
+        options
+      );
+    }),
   { reactivityKeys: invitationsReactivityKeys }
 );
 
 export const revokeWorkspaceInvitationMutation = workspaceMutation(
-  () => AppRpcClient.mutation("workspace-invitation/RevokeWorkspaceInvitation"),
+  (
+    payload: RpcPayload<"workspace-invitation/RevokeWorkspaceInvitation">,
+    options
+  ) =>
+    Effect.gen(function* () {
+      const appRpcClient = yield* AppRpcClient;
+
+      return yield* appRpcClient(
+        "workspace-invitation/RevokeWorkspaceInvitation",
+        payload,
+        options
+      );
+    }),
   { reactivityKeys: invitationsReactivityKeys }
 );
 
 export const getWorkspaceInvitationQuery = rpcQuery("workspace-invitation/get");
 
 export const acceptWorkspaceInvitationMutation = rpcMutation(
-  AppRpcClient.mutation("workspace-invitation/AcceptWorkspaceInvitation"),
+  (
+    payload: RpcPayload<"workspace-invitation/AcceptWorkspaceInvitation">,
+    options
+  ) =>
+    Effect.gen(function* () {
+      const appRpcClient = yield* AppRpcClient;
+
+      return yield* appRpcClient(
+        "workspace-invitation/AcceptWorkspaceInvitation",
+        payload,
+        options
+      );
+    }),
   {
     reactivityKeys: workspacesReactivityKeys(),
   }
