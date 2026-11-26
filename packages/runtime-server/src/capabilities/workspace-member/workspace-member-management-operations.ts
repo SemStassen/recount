@@ -1,43 +1,29 @@
-import type { ActiveWorkspaceMember } from "@recount/domain/workspace-member";
-import {
-  ChangeWorkspaceMemberRoleCommand,
-  changeWorkspaceMemberRole,
-  LeaveWorkspaceCommand,
-  leaveWorkspace,
+import type {
+  ActiveWorkspaceMember,
   SuspendWorkspaceMemberCommand,
+} from "@recount/domain/workspace-member";
+import {
+  changeWorkspaceMemberRole,
+  leaveWorkspace,
   suspendWorkspaceMember,
   WorkspaceMember,
   WorkspaceMemberNotFoundError,
 } from "@recount/domain/workspace-member";
+import * as actionCommands from "@recount/domain/workspace-member/action-commands";
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
 import { WorkspaceLookupRepository } from "@recount/domain/workspace/operations";
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
+import type { CommandOperations } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Array, Context, Effect, Layer, Option } from "effect";
 
 import { WorkspaceTransaction } from "#workspace-transaction";
 import type { WorkspaceTransactionError } from "#workspace-transaction";
 
-interface WorkspaceMemberManagementOperationsShape {
-  readonly changeRole: CommandOperation<
-    typeof ChangeWorkspaceMemberRoleCommand,
-    WorkspaceTransactionError
-  >;
-  readonly leave: CommandOperation<
-    typeof LeaveWorkspaceCommand,
-    WorkspaceTransactionError
-  >;
-  readonly suspend: CommandOperation<
-    typeof SuspendWorkspaceMemberCommand,
-    WorkspaceTransactionError
-  >;
-}
-
 export class WorkspaceMemberManagementOperations extends Context.Service<
   WorkspaceMemberManagementOperations,
-  WorkspaceMemberManagementOperationsShape
+  CommandOperations<typeof actionCommands, WorkspaceTransactionError>
 >()(
   "@recount/runtime-server/workspace-member/WorkspaceMemberManagementOperations"
 ) {
@@ -113,42 +99,39 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
       }, workspaceTransaction.withTransaction);
 
       return WorkspaceMemberManagementOperations.of({
-        changeRole: makeCommandOperation(
-          ChangeWorkspaceMemberRoleCommand,
+        "workspace-member/ChangeWorkspaceMemberRole": makeCommandOperation(
+          actionCommands.ChangeWorkspaceMemberRoleCommand,
           workspaceActor,
-          Effect.fn("WorkspaceMemberManagementOperations.changeRole")(
-            function* ({ workspaceMemberId, role }) {
-              const activeWorkspaceMembers =
-                yield* workspaceMemberRepository.listActive;
+          Effect.fnUntraced(function* ({ workspaceMemberId, role }) {
+            const activeWorkspaceMembers =
+              yield* workspaceMemberRepository.listActive;
 
-              const actor = yield* findActor(activeWorkspaceMembers);
+            const actor = yield* findActor(activeWorkspaceMembers);
 
-              const workspaceMember = yield* Array.findFirst(
-                activeWorkspaceMembers,
-                ({ id }) => id === workspaceMemberId
-              ).pipe(
-                Effect.fromOption,
-                Effect.mapError(
-                  () => new WorkspaceMemberNotFoundError({ workspaceMemberId })
-                )
-              );
+            const workspaceMember = yield* Array.findFirst(
+              activeWorkspaceMembers,
+              ({ id }) => id === workspaceMemberId
+            ).pipe(
+              Effect.fromOption,
+              Effect.mapError(
+                () => new WorkspaceMemberNotFoundError({ workspaceMemberId })
+              )
+            );
 
-              const changedWorkspaceMember = yield* changeWorkspaceMemberRole({
-                actor,
-                workspaceMember,
-                role,
-                activeWorkspaceMembers,
-              });
+            const changedWorkspaceMember = yield* changeWorkspaceMemberRole({
+              actor,
+              workspaceMember,
+              role,
+              activeWorkspaceMembers,
+            });
 
-              yield* workspaceMemberRepository.update(changedWorkspaceMember);
-            },
-            workspaceTransaction.withTransaction
-          )
+            yield* workspaceMemberRepository.update(changedWorkspaceMember);
+          }, workspaceTransaction.withTransaction)
         ),
-        leave: makeCommandOperation(
-          LeaveWorkspaceCommand,
+        "workspace-member/LeaveWorkspace": makeCommandOperation(
+          actionCommands.LeaveWorkspaceCommand,
           workspaceActor,
-          Effect.fn("WorkspaceMemberManagementOperations.leave")(function* () {
+          Effect.fnUntraced(function* () {
             const activeWorkspaceMembers =
               yield* workspaceMemberRepository.listActive;
 
@@ -162,29 +145,27 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
             yield* workspaceMemberRepository.update(inactiveWorkspaceMember);
           }, workspaceTransaction.withTransaction)
         ),
-        suspend: makeCommandOperation(
-          SuspendWorkspaceMemberCommand,
+        "workspace-member/SuspendWorkspaceMember": makeCommandOperation(
+          actionCommands.SuspendWorkspaceMemberCommand,
           workspaceActor,
-          Effect.fn("WorkspaceMemberManagementOperations.suspend")(
-            function* (command) {
-              const suspensionNotice = yield* recordSuspension(command);
+          Effect.fnUntraced(function* (command) {
+            const suspensionNotice = yield* recordSuspension(command);
 
-              if (Option.isNone(suspensionNotice)) {
-                return;
-              }
-
-              yield* mailer
-                .sendWorkspaceMemberSuspended(suspensionNotice.value)
-                .pipe(
-                  Effect.catchCause((cause) =>
-                    Effect.logError(
-                      "Workspace member suspension delivery failed",
-                      cause
-                    )
-                  )
-                );
+            if (Option.isNone(suspensionNotice)) {
+              return;
             }
-          )
+
+            yield* mailer
+              .sendWorkspaceMemberSuspended(suspensionNotice.value)
+              .pipe(
+                Effect.catchCause((cause) =>
+                  Effect.logError(
+                    "Workspace member suspension delivery failed",
+                    cause
+                  )
+                )
+              );
+          })
         ),
       });
     })

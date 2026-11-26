@@ -1,23 +1,19 @@
-import { SendSupportMessageCommand } from "@recount/domain/support";
+import * as actionCommands from "@recount/domain/support/action-commands";
 import {
   makeCommandOperation,
   TooManyRequestsError,
   WorkspaceActor,
 } from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
+import type { CommandOperations } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, Effect, Layer } from "effect";
 
 import { makeGetActingUser } from "#capabilities/workspace-member";
 import { RateLimits } from "#rate-limits";
 
-interface SupportOperationsShape {
-  readonly sendMessage: CommandOperation<typeof SendSupportMessageCommand>;
-}
-
 export class SupportOperations extends Context.Service<
   SupportOperations,
-  SupportOperationsShape
+  CommandOperations<typeof actionCommands>
 >()("@recount/runtime-server/support/SupportOperations") {
   static readonly layer = Layer.effect(
     SupportOperations,
@@ -30,10 +26,10 @@ export class SupportOperations extends Context.Service<
       const getActingUser = yield* makeGetActingUser;
 
       return SupportOperations.of({
-        sendMessage: makeCommandOperation(
-          SendSupportMessageCommand,
+        "support/SendSupportMessage": makeCommandOperation(
+          actionCommands.SendSupportMessageCommand,
           workspaceActor,
-          Effect.fn("SupportOperations.sendMessage")(function* ({ message }) {
+          Effect.fnUntraced(function* ({ message }) {
             const user = yield* getActingUser();
 
             if (!(yield* rateLimits.allows("supportMessage", user.id))) {

@@ -12,6 +12,8 @@ import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
 
+import { ActionCommandOperations } from "#action";
+import type { ActionCommand } from "#action";
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { Encryption } from "#encryption";
 import { FileStorage } from "#file-storage";
@@ -140,6 +142,16 @@ export const dispatchAs =
   (member: SeededWorkspaceMember) =>
   <Command extends SyncCommand>(command: Command) =>
     deliverAs(member)({ commandId: CommandId.make(generateUuid()), command });
+
+/** Runs an Action Command as its Action RPC does. */
+export const runAs = (member: SeededWorkspaceMember) =>
+  Effect.fnUntraced(function* <Command extends ActionCommand>(
+    command: Command
+  ) {
+    const actionCommandOperations = yield* ActionCommandOperations;
+
+    return yield* actionCommandOperations.apply(command);
+  }, asWorkspaceMember(member));
 
 /** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asWorkspaceMember` does. */
 export const asUser = (user: User) => {

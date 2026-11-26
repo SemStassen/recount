@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#action": "./src/action/index.ts",
     "#auth": "./src/auth/index.ts",
     "#capabilities/activity": "./src/capabilities/activity/index.ts",
     "#capabilities/activity/adapters": "./src/capabilities/activity/adapters.ts",

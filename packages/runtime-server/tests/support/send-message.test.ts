@@ -36,7 +36,7 @@ describe("sending a support message", () => {
 
       yield* SupportOperations.pipe(
         Effect.flatMap((supportOperations) =>
-          supportOperations.sendMessage(
+          supportOperations["support/SendSupportMessage"](
             SendSupportMessageCommand.make({
               message: SupportMessage.make("The timer stopped."),
             })

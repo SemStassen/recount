@@ -10,6 +10,6 @@ export const supportRpcHandlersLayer = SupportRpcs.toLayer({
   ) {
     const supportOperations = yield* SupportOperations;
 
-    return yield* supportOperations.sendMessage(command);
+    return yield* supportOperations["support/SendSupportMessage"](command);
   }, withWorkspaceExecution),
 });

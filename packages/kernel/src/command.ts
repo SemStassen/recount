@@ -146,7 +146,8 @@ type ExecutionError = WorkspaceAccessDeniedError | WorkspaceBusyError;
 
 /**
  * The Operation that runs one Command. Only `makeCommandOperation` builds one, so an Operation
- * typed with it always checks the Command's access, whoever calls it.
+ * typed with it always checks the Command's access, whoever calls it, and traces a span named
+ * by the Command's tag.
  */
 export interface CommandOperation<
   Command extends CommandSchema,
@@ -191,6 +192,17 @@ export const makeCommandOperation = <
         yield* command.access.authorize(actor);
 
         return yield* run(input);
-      }),
+      }).pipe(Effect.withSpan(command.tag)),
     { [CommandOperationTypeId]: command }
   );
+
+/** The Operations of one module of Commands, each under its Command's tag. */
+export type CommandOperations<
+  Commands extends Record<string, CommandSchema>,
+  ExtraErrors extends ExecutionError = never,
+> = {
+  readonly [Name in keyof Commands as Commands[Name]["tag"]]: CommandOperation<
+    Commands[Name],
+    ExtraErrors
+  >;
+};

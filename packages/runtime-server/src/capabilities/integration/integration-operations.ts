@@ -1,9 +1,7 @@
-import {
-  ConnectIntegrationCommand,
-  DisconnectIntegrationCommand,
-} from "@recount/domain/integration";
+import type { ConnectIntegrationCommand } from "@recount/domain/integration";
+import * as actionCommands from "@recount/domain/integration/action-commands";
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
+import type { CommandOperations } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { Connectors } from "#capabilities/connector";
@@ -13,20 +11,9 @@ import type { WorkspaceTransactionError } from "#workspace-transaction";
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 
-interface IntegrationOperationsShape {
-  readonly connect: CommandOperation<
-    typeof ConnectIntegrationCommand,
-    WorkspaceTransactionError
-  >;
-  readonly disconnect: CommandOperation<
-    typeof DisconnectIntegrationCommand,
-    WorkspaceTransactionError
-  >;
-}
-
 export class IntegrationOperations extends Context.Service<
   IntegrationOperations,
-  IntegrationOperationsShape
+  CommandOperations<typeof actionCommands, WorkspaceTransactionError>
 >()("@recount/runtime-server/integration/IntegrationOperations") {
   static readonly layer = Layer.effect(
     IntegrationOperations,
@@ -57,10 +44,10 @@ export class IntegrationOperations extends Context.Service<
       }, workspaceTransaction.withTransaction);
 
       return IntegrationOperations.of({
-        connect: makeCommandOperation(
-          ConnectIntegrationCommand,
+        "integration/ConnectIntegration": makeCommandOperation(
+          actionCommands.ConnectIntegrationCommand,
           workspaceActor,
-          Effect.fn("IntegrationOperations.connect")(function* (command) {
+          Effect.fnUntraced(function* (command) {
             yield* Effect.scoped(
               Effect.gen(function* () {
                 const connectorApi = yield* connectors.open(
@@ -74,12 +61,10 @@ export class IntegrationOperations extends Context.Service<
             return yield* storeIntegration(command);
           })
         ),
-        disconnect: makeCommandOperation(
-          DisconnectIntegrationCommand,
+        "integration/DisconnectIntegration": makeCommandOperation(
+          actionCommands.DisconnectIntegrationCommand,
           workspaceActor,
-          Effect.fn("IntegrationOperations.disconnect")(function* ({
-            integrationId,
-          }) {
+          Effect.fnUntraced(function* ({ integrationId }) {
             const integration =
               yield* integrationRepository.getById(integrationId);
 

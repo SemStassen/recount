@@ -1,6 +1,6 @@
 import { Context, Effect, Layer } from "effect";
 
-import type { UpdateUserPreferencesCommand } from "./action-commands.ts";
+import type { UpdateUserPreferencesCommand } from "./user-commands.ts";
 import { UserPreferencesRepository } from "./user-preferences-repository.ts";
 import type { UserPreferences } from "./user-preferences.ts";
 

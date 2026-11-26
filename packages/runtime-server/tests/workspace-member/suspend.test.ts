@@ -34,18 +34,13 @@ import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { WorkspaceInvitationRecipientOperations } from "../../src/capabilities/workspace-invitation/index.ts";
+import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/index.ts";
 import {
-  WorkspaceInvitationManagementOperations,
-  WorkspaceInvitationRecipientOperations,
-} from "../../src/capabilities/workspace-invitation/index.ts";
-import {
-  WorkspaceMemberManagementOperations,
-  WorkspaceMemberQueries,
-} from "../../src/capabilities/workspace-member/index.ts";
-import {
-  asWorkspaceMember,
   asUser,
+  asWorkspaceMember,
   pgliteRuntimeTestLayer,
+  runAs,
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
@@ -56,13 +51,9 @@ const suspend = Effect.fnUntraced(function* (
 ) {
   const suspensionEmails = yield* Ref.make<ReadonlyArray<EmailAddress>>([]);
 
-  yield* WorkspaceMemberManagementOperations.pipe(
-    Effect.flatMap((operations) =>
-      operations.suspend(
-        SuspendWorkspaceMemberCommand.make({ workspaceMemberId })
-      )
-    ),
-    asWorkspaceMember(by),
+  yield* runAs(by)(
+    SuspendWorkspaceMemberCommand.make({ workspaceMemberId })
+  ).pipe(
     Effect.provideService(
       Mailer,
       Mailer.of({
@@ -77,12 +68,7 @@ const suspend = Effect.fnUntraced(function* (
 });
 
 const leave = (member: SeededWorkspaceMember) =>
-  WorkspaceMemberManagementOperations.pipe(
-    Effect.flatMap((operations) =>
-      operations.leave(LeaveWorkspaceCommand.make({}))
-    ),
-    asWorkspaceMember(member)
-  );
+  runAs(member)(LeaveWorkspaceCommand.make({}));
 
 const storedWorkspaceMember = Effect.fnUntraced(function* (
   workspaceMemberId: WorkspaceMemberId
@@ -236,17 +222,11 @@ describe("suspending a Workspace Member", () => {
         ).toMatchObject({ emails: [suspended.user.email] });
 
         // Only its own User claims a suspended Workspace Member, so its source email finds nobody.
-        const invitation = yield* WorkspaceInvitationManagementOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.send(
-              SendWorkspaceInvitationCommand.make({
-                workspaceInvitationId:
-                  WorkspaceInvitationId.make(generateUuid()),
-                email: sourceEmail,
-              })
-            )
-          ),
-          asWorkspaceMember(admin)
+        const invitation = yield* runAs(admin)(
+          SendWorkspaceInvitationCommand.make({
+            workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
+            email: sourceEmail,
+          })
         );
 
         expect(invitation.inactiveWorkspaceMemberId).toBeNull();
@@ -396,17 +376,11 @@ describe("suspending a Workspace Member", () => {
 
         yield* suspend(owner, formerAdmin.activeWorkspaceMember.id);
 
-        const invitation = yield* WorkspaceInvitationManagementOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.send(
-              SendWorkspaceInvitationCommand.make({
-                workspaceInvitationId:
-                  WorkspaceInvitationId.make(generateUuid()),
-                email: formerAdmin.user.email,
-              })
-            )
-          ),
-          asWorkspaceMember(owner)
+        const invitation = yield* runAs(owner)(
+          SendWorkspaceInvitationCommand.make({
+            workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
+            email: formerAdmin.user.email,
+          })
         );
 
         expect(invitation.inactiveWorkspaceMemberId).toBe(

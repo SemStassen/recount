@@ -33,7 +33,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 
 ## Effect execution
 
-- Use `Effect.fn` for service methods, Operations, RPC handlers, jobs and script entry points. Use `Effect.fnUntraced` for internal helpers, including seeds and harnesses. A helper that sends only one HTTP request or SQL query is untraced because the client already adds a span. Inline callbacks, such as `it.effect(() => Effect.gen(...))`, remain arrows.
+- Use `Effect.fn` for service methods, Operations, RPC handlers, jobs and script entry points. Use `Effect.fnUntraced` for internal helpers, including seeds and harnesses, and for the body of a Command Operation: `makeCommandOperation` names its span by the Command's tag, such as `project/CreateProject`. A helper that sends only one HTTP request or SQL query is untraced because the client already adds a span. Inline callbacks, such as `it.effect(() => Effect.gen(...))`, remain arrows.
 
 ## Failures and schemas
 

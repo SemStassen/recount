@@ -14,14 +14,14 @@ import { HttpClient } from "effect/http";
 import { Encryption } from "#encryption";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
-import { IntegrationOperations } from "../../src/capabilities/integration/integration-operations.ts";
 import { IntegrationQueries } from "../../src/capabilities/integration/integration-queries.ts";
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
+  runAs,
 } from "../harness/runtime.ts";
 
 // A Member is refused before any request reaches a provider.
@@ -39,15 +39,8 @@ const testEncryptionLayer = Encryption.layer({
 const integrationId = IntegrationId.make(generateUuid());
 
 const memberRefusal = Effect.fnUntraced(
-  function* <A, E extends { readonly _tag: string }>(
-    action: Effect.Effect<
-      A,
-      E,
-      | ImportOperations
-      | ImportQueries
-      | IntegrationOperations
-      | IntegrationQueries
-    >
+  function* <A, E extends { readonly _tag: string }, R>(
+    action: (member: SeededWorkspaceMember) => Effect.Effect<A, E, R>
   ) {
     const workspace = yield* seedWorkspace();
 
@@ -56,7 +49,7 @@ const memberRefusal = Effect.fnUntraced(
       role: "member",
     });
 
-    const error = yield* action.pipe(asWorkspaceMember(member), Effect.flip);
+    const error = yield* action(member).pipe(Effect.flip);
 
     return error._tag;
   },
@@ -70,21 +63,17 @@ const memberRefusal = Effect.fnUntraced(
 describe("Import and Integration permissions", () => {
   it.effect("a Member cannot apply an Import", () =>
     Effect.gen(function* () {
-      const refusal = yield* memberRefusal(
-        ImportOperations.pipe(
-          Effect.flatMap((importOperations) =>
-            importOperations.apply(
-              ApplyImportCommand.make({
-                credentials: {
-                  provider: "toggl",
-                  secrets: { apiKey: Redacted.make("toggl-token") },
-                  externalScopeId: ExternalScopeId.make("42"),
-                },
-                externalProjectIds: [],
-                clients: {},
-              })
-            )
-          )
+      const refusal = yield* memberRefusal((member) =>
+        runAs(member)(
+          ApplyImportCommand.make({
+            credentials: {
+              provider: "toggl",
+              secrets: { apiKey: Redacted.make("toggl-token") },
+              externalScopeId: ExternalScopeId.make("42"),
+            },
+            externalProjectIds: [],
+            clients: {},
+          })
         )
       );
 
@@ -94,15 +83,11 @@ describe("Import and Integration permissions", () => {
 
   it.effect("a Member cannot import all Projects", () =>
     Effect.gen(function* () {
-      const refusal = yield* memberRefusal(
-        ImportOperations.pipe(
-          Effect.flatMap((importOperations) =>
-            importOperations.applyIntegration(
-              ApplyIntegrationImportCommand.make({
-                integrationId,
-              })
-            )
-          )
+      const refusal = yield* memberRefusal((member) =>
+        runAs(member)(
+          ApplyIntegrationImportCommand.make({
+            integrationId,
+          })
         )
       );
 
@@ -112,18 +97,14 @@ describe("Import and Integration permissions", () => {
 
   it.effect("a Member cannot create an Integration", () =>
     Effect.gen(function* () {
-      const refusal = yield* memberRefusal(
-        IntegrationOperations.pipe(
-          Effect.flatMap((integrationOperations) =>
-            integrationOperations.connect(
-              ConnectIntegrationCommand.make({
-                credentials: {
-                  provider: "linear",
-                  secrets: { apiKey: Redacted.make("linear-token") },
-                },
-              })
-            )
-          )
+      const refusal = yield* memberRefusal((member) =>
+        runAs(member)(
+          ConnectIntegrationCommand.make({
+            credentials: {
+              provider: "linear",
+              secrets: { apiKey: Redacted.make("linear-token") },
+            },
+          })
         )
       );
 
@@ -133,15 +114,11 @@ describe("Import and Integration permissions", () => {
 
   it.effect("a Member cannot delete an Integration", () =>
     Effect.gen(function* () {
-      const refusal = yield* memberRefusal(
-        IntegrationOperations.pipe(
-          Effect.flatMap((integrationOperations) =>
-            integrationOperations.disconnect(
-              DisconnectIntegrationCommand.make({
-                integrationId,
-              })
-            )
-          )
+      const refusal = yield* memberRefusal((member) =>
+        runAs(member)(
+          DisconnectIntegrationCommand.make({
+            integrationId,
+          })
         )
       );
 
@@ -151,14 +128,15 @@ describe("Import and Integration permissions", () => {
 
   it.effect("a Member cannot list external scopes", () =>
     Effect.gen(function* () {
-      const refusal = yield* memberRefusal(
+      const refusal = yield* memberRefusal((member) =>
         ImportQueries.pipe(
           Effect.flatMap((importQueries) =>
             importQueries.listExternalScopes({
               provider: "toggl",
               secrets: { apiKey: Redacted.make("toggl-token") },
             })
-          )
+          ),
+          asWorkspaceMember(member)
         )
       );
 
@@ -168,7 +146,7 @@ describe("Import and Integration permissions", () => {
 
   it.effect("a Member cannot preview an Import", () =>
     Effect.gen(function* () {
-      const refusal = yield* memberRefusal(
+      const refusal = yield* memberRefusal((member) =>
         ImportQueries.pipe(
           Effect.flatMap((importQueries) =>
             importQueries.preview({
@@ -176,7 +154,8 @@ describe("Import and Integration permissions", () => {
               secrets: { apiKey: Redacted.make("toggl-token") },
               externalScopeId: ExternalScopeId.make("42"),
             })
-          )
+          ),
+          asWorkspaceMember(member)
         )
       );
 
@@ -186,9 +165,10 @@ describe("Import and Integration permissions", () => {
 
   it.effect("a Member cannot list Integrations", () =>
     Effect.gen(function* () {
-      const refusal = yield* memberRefusal(
+      const refusal = yield* memberRefusal((member) =>
         IntegrationQueries.pipe(
-          Effect.flatMap((integrationQueries) => integrationQueries.list)
+          Effect.flatMap((integrationQueries) => integrationQueries.list),
+          asWorkspaceMember(member)
         )
       );
 
