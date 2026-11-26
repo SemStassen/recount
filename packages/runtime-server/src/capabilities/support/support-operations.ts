@@ -1,5 +1,4 @@
 import { SendSupportMessageCommand } from "@recount/domain/support";
-import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
 import {
   makeCommandOperation,
   TooManyRequestsError,
@@ -7,8 +6,9 @@ import {
 } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer } from "effect";
 
+import { makeGetActingUser } from "#capabilities/workspace-member";
 import { RateLimits } from "#rate-limits";
 
 interface SupportOperationsShape {
@@ -24,32 +24,17 @@ export class SupportOperations extends Context.Service<
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
 
-      const workspaceMemberLookupRepository =
-        yield* WorkspaceMemberLookupRepository;
-
       const mailer = yield* Mailer;
       const rateLimits = yield* RateLimits;
 
-      const getActingUser = workspaceMemberLookupRepository
-        .findUser(workspaceActor.workspaceMemberId)
-        .pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () =>
-                Effect.die(
-                  new Error("Verified active WorkspaceActor has no User.")
-                ),
-              onSome: Effect.succeed,
-            })
-          )
-        );
+      const getActingUser = yield* makeGetActingUser;
 
       return SupportOperations.of({
         sendMessage: makeCommandOperation(
           SendSupportMessageCommand,
           workspaceActor,
           Effect.fn("SupportOperations.sendMessage")(function* ({ message }) {
-            const user = yield* getActingUser;
+            const user = yield* getActingUser();
 
             if (!(yield* rateLimits.allows("supportMessage", user.id))) {
               return yield* new TooManyRequestsError();
