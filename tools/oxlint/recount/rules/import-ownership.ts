@@ -259,6 +259,13 @@ function appUiFolderViolation(
   }
 
   if (
+    target.file === "src/runtime/atom-runtime-factory.ts" &&
+    !source.file.startsWith("src/runtime/")
+  ) {
+    return "Run an atom in appAtomRuntime from runtime/runtime.ts. Only runtime/ builds an atom runtime.";
+  }
+
+  if (
     target.file.startsWith("src/command/") &&
     !source.file.startsWith("src/command/") &&
     !appUiCommandDoors.has(target.file)

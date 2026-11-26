@@ -4,8 +4,8 @@ import { Effect } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { Atom } from "effect/reactivity";
 
-import { CommandClient, commandClientLayer } from "#command/command-client.ts";
-import { appAtomRuntime } from "#runtime/atom-runtime.ts";
+import { CommandClient } from "#command/command-client.ts";
+import { appAtomRuntime } from "#runtime/runtime.ts";
 import { cropImage } from "#utils/crop-image.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
@@ -13,10 +13,8 @@ interface UploadAvatarInput extends ImageCrop {
   readonly image: Blob;
 }
 
-const commandClientRuntime = appAtomRuntime(commandClientLayer);
-
 export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
-  commandClientRuntime.fn(
+  appAtomRuntime.fn(
     Effect.fnUntraced(function* ({ image, area, rotation }: UploadAvatarInput) {
       const commandClient = yield* CommandClient;
       const httpClient = yield* HttpClient.HttpClient;

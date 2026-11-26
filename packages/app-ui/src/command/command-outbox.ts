@@ -24,7 +24,7 @@ import {
 import type { Cause } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
-import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
+import { workspaceHeaders } from "#atoms/workspace-headers.ts";
 
 import { deliverUntilKnown, pushTimeout } from "./command-delivery.ts";
 import { CommandRpcClient } from "./command-rpc-client.ts";

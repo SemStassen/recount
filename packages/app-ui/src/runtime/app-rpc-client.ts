@@ -14,7 +14,7 @@ import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
 import { env } from "#env.ts";
 
-import { appAtomRuntime } from "./atom-runtime.ts";
+import { atomRuntimeFactory } from "./atom-runtime-factory.ts";
 import { isDesktopOutdatedAtom } from "./is-desktop-outdated-atom.ts";
 
 // The protocol takes its HTTP client from the context, so the desktop version and the refusal
@@ -75,17 +75,15 @@ const atomRpcs = AppRpcs.omit(
 /** The RPCs that atoms call. */
 export type AppRpc = RpcGroup.Rpcs<typeof atomRpcs>;
 
-const atomProtocolHttpLayer = (get: Atom.AtomContext) =>
-  protocolHttpLayer.pipe(
-    Layer.provide(Layer.succeed(AtomRegistry.AtomRegistry, get.registry))
-  );
-
 export class AppRpcClient extends AtomRpc.Service<AppRpcClient>()(
   "@recount/app-ui/AppRpcClient",
   {
     group: atomRpcs,
-    protocol: atomProtocolHttpLayer,
-    runtime: appAtomRuntime,
+    protocol: (get: Atom.AtomContext) =>
+      protocolHttpLayer.pipe(
+        Layer.provide(Layer.succeed(AtomRegistry.AtomRegistry, get.registry))
+      ),
+    runtime: atomRuntimeFactory,
   }
 ) {}
 
@@ -143,9 +141,5 @@ export class MutationRpcClient extends Context.Service<
         send: (tag, payload, options) => appRpcCalls[tag](payload, options),
       });
     })
-  );
-
-  static readonly runtime = appAtomRuntime((get) =>
-    MutationRpcClient.layer.pipe(Layer.provide(atomProtocolHttpLayer(get)))
-  );
+  ).pipe(Layer.provide(protocolHttpLayer));
 }

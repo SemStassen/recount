@@ -126,7 +126,7 @@ it.effect("capture starts only when the user enables it", () =>
 
 ## Frontend: one fake server
 
-- [`fakeMutationRpcClient`](../../packages/app-ui/tests/harness/app-rpc-client.ts) answers the RPCs a test names, typed by each RPC's payload, success and errors. It records every call, and an RPC without a handler dies. Provide its `layer` in place of `MutationRpcClient`, and assert on `calls`.
+- [`fakeMutationRpcClient`](../../packages/app-ui/tests/harness/app-rpc-client.ts) answers the RPCs a test names, typed by each RPC's payload, success and errors. It records every call, and an RPC without a handler dies. Give it to the atom in place of `MutationRpcClient`: the test registry sets `appAtomRuntime.layer` with `Atom.initialValue` to a layer of the fakes, plus a `Layer.mock` for each app service that the atom must not call ([rpc.test.ts](../../packages/app-ui/tests/atoms/rpc.test.ts)). Then assert on `calls`.
 - A test of the HTTP transport itself provides a fake `FetchHttpClient.Fetch`, such as `answerEveryRequest`, instead of stubbing the global `fetch`. To run its retries under the test clock, use `exitWhileTimePasses`, which also waits for each fake answer.
 - Do not use MSW. Effect's `HttpClient` and RPC client are already Layers, so a fake at the network would repeat the RPC wire format by hand.
 

@@ -10,7 +10,7 @@ import type { Cause } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
-import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
+import { workspaceHeaders } from "#atoms/workspace-headers.ts";
 
 import { actionTimeout, deliverUntilKnown } from "./command-delivery.ts";
 import { CommandOutbox } from "./command-outbox.ts";
@@ -112,7 +112,6 @@ export class CommandClient extends Context.Service<
   );
 }
 
-/** The app's one instance of the entry, shared by the app runtime and the atom runtimes. */
 export const commandClientLayer = CommandClient.layer.pipe(
   Layer.provide(CommandOutbox.layer),
   Layer.provide(CommandRpcClient.layer)
