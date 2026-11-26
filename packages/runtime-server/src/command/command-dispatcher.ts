@@ -1,5 +1,5 @@
 import type { ActionCommand, ActionCommands } from "@recount/domain/action";
-import { makeCommandEnvelope } from "@recount/domain/command";
+import { isSyncCommand, makeCommandEnvelope } from "@recount/domain/command";
 import type {
   CatalogueCommand,
   CommandEnvelope,
@@ -7,15 +7,14 @@ import type {
   CommandRejectionOf,
   CommandResult,
 } from "@recount/domain/command";
-import { SyncCommand } from "@recount/domain/sync";
+import type { SyncCommand } from "@recount/domain/sync";
 import { SyncCommandOperations } from "@recount/domain/sync/operations";
 import type { CommandConflictError } from "@recount/kernel";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
 import { FileOperations } from "#capabilities/file";
 import { ImportOperations } from "#capabilities/import";
 import { IntegrationOperations } from "#capabilities/integration";
-import { SupportOperations } from "#capabilities/support";
 import { WorkspaceInvitationManagementOperations } from "#capabilities/workspace-invitation";
 import { WorkspaceMemberManagementOperations } from "#capabilities/workspace-member";
 import { WorkspaceTransaction } from "#workspace-transaction";
@@ -61,7 +60,6 @@ export class CommandDispatcher extends Context.Service<
         ...(yield* FileOperations),
         ...(yield* ImportOperations),
         ...(yield* IntegrationOperations),
-        ...(yield* SupportOperations),
         ...(yield* WorkspaceInvitationManagementOperations),
         ...(yield* WorkspaceMemberManagementOperations),
       };
@@ -90,18 +88,15 @@ export class CommandDispatcher extends Context.Service<
         return { result, isReplay: false };
       });
 
-      function dispatchWithin<Command extends SyncCommand>(
-        command: Command
-      ): Effect.Effect<CommandResult<Command>>;
-      function dispatchWithin(command: SyncCommand): Effect.Effect<unknown> {
-        return logged(
-          makeCommandEnvelope(command),
-          syncCommandOperations.apply(command)
-        ).pipe(
-          Effect.map(({ result }) => result),
+      // A nested Command gets a new id, so no logged entry can hold it.
+      const dispatchNested = (command: SyncCommand) =>
+        syncCommandOperations.apply(command).pipe(
+          Effect.flatMap((result) =>
+            commandLog.append(makeCommandEnvelope(command), result)
+          ),
+          Effect.asVoid,
           Effect.orDie
         );
-      }
 
       const dispatchAction = Effect.fnUntraced(function* (
         envelope: CommandEnvelope,
@@ -121,7 +116,7 @@ export class CommandDispatcher extends Context.Service<
           logged(
             envelope,
             apply({
-              dispatch: dispatchWithin,
+              dispatch: dispatchNested,
               afterCommit: (effect) =>
                 Effect.sync(() => {
                   afterCommitEffects.push(effect);
@@ -142,11 +137,16 @@ export class CommandDispatcher extends Context.Service<
                 Effect.logError(
                   "Work after a committed Command failed",
                   cause
-                ).pipe(Effect.annotateLogs({ commandTag: command._tag }))
+                ).pipe(
+                  Effect.annotateLogs({
+                    commandTag: command._tag,
+                    commandId: envelope.commandId,
+                  })
+                )
               )
             ),
           { concurrency: 1, discard: true }
-        );
+        ).pipe(Effect.uninterruptible);
 
         return applied;
       });
@@ -156,7 +156,7 @@ export class CommandDispatcher extends Context.Service<
       ) {
         const { command } = envelope;
 
-        if (Schema.is(SyncCommand)(command)) {
+        if (isSyncCommand(command)) {
           return yield* workspaceTransaction.withTransaction(
             logged(envelope, syncCommandOperations.apply(command))
           );

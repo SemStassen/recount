@@ -1,4 +1,3 @@
-import type { CommandResult } from "@recount/domain/command";
 import type { SyncCommands } from "@recount/domain/sync";
 import type {
   CommandRejection,
@@ -17,7 +16,7 @@ export type DispatchWithin<Permission extends WorkspacePermission> = <
   Command extends PermittedSyncCommand<Permission>,
 >(
   command: Command
-) => Effect.Effect<CommandResult<Command>>;
+) => Effect.Effect<void>;
 
 type PermittedSyncCommand<Permission extends WorkspacePermission> = {
   [
@@ -31,8 +30,9 @@ type PermittedSyncCommand<Permission extends WorkspacePermission> = {
 interface ActionContext<Command extends CommandSchema> {
   readonly dispatch: DispatchWithin<Command["access"]["permissions"][number]>;
   /**
-   * Runs `effect` once the transaction committed, and never on a replay. Its failure is logged
-   * and does not fail the Command.
+   * Runs `effect` at most once, after the transaction committed, and never on a replay: a crash
+   * between the commit and `effect` loses it, and a retry then answers the stored result. Its
+   * failure is logged and does not fail the Command.
    */
   readonly afterCommit: (effect: Effect.Effect<void>) => Effect.Effect<void>;
 }
@@ -68,7 +68,11 @@ export type PreparedActionContext<
 > = ActionContext<Command> & { readonly prepared: Prepared };
 
 interface PreparingPhases<Command extends CommandSchema, Prepared, Rejection> {
-  /** Runs before and outside the Workspace transaction: slow reads and external calls. */
+  /**
+   * Runs before and outside the Workspace transaction, for slow reads. A Command changes Workspace
+   * data; `prepare` only reads, external reads included, and must be safe to run more than once,
+   * because two deliveries of one envelope can both run it before either applies.
+   */
   readonly prepare: (
     command: Command["Type"]
   ) => Effect.Effect<Prepared, Rejection>;
@@ -94,7 +98,7 @@ type ActionCommandSchema<
 
 /**
  * `AccessRejects` and `Rejects` are inferred next to `Command`, so the two sources of a rejection
- * keep their exact types inside the phases, as in `makeCommandOperation`.
+ * keep their exact types inside the phases, as in `makeSyncOperation`.
  */
 export function makeActionOperation<
   AccessRejects extends ReadonlyArray<Schema.Top>,
@@ -154,13 +158,16 @@ export function makeActionOperation<
         }
 
         const { apply } = phases;
-        const prepared = yield* phases.prepare(input);
+
+        const prepared = yield* phases
+          .prepare(input)
+          .pipe(Effect.withSpan(`${command.tag}.prepare`));
 
         return (context: ActionContext<Command>) =>
           apply(input, { ...context, prepared }).pipe(
             Effect.withSpan(`${command.tag}.apply`)
           );
-      }).pipe(Effect.withSpan(`${command.tag}.prepare`)),
+      }),
     { [ActionOperationTypeId]: command }
   );
 }

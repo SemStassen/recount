@@ -1,6 +1,6 @@
 import { CommandId, generateUuid } from "@recount/kernel";
 import type { CommandRejection } from "@recount/kernel";
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 
 import { ActionCommand } from "#action";
 import { SyncCommand } from "#sync";
@@ -9,9 +9,14 @@ import { SyncCommand } from "#sync";
 export const CatalogueCommand = Schema.Union([
   ...SyncCommand.members,
   ...ActionCommand.members,
-]);
+]).pipe(Schema.toTaggedUnion("_tag"));
 
 export type CatalogueCommand = typeof CatalogueCommand.Type;
+
+/** Tells a Sync Command by its tag alone, because the Command was already decoded. */
+export const isSyncCommand = CatalogueCommand.isAnyOf(
+  SyncCommand.members.map(({ tag }) => tag)
+);
 
 function indexByTag<Member extends { readonly tag: string }>(
   members: ReadonlyArray<Member>
@@ -41,11 +46,7 @@ export const commandEnvelopeOf = <Command extends Schema.Top>(
   command: Command
 ) =>
   Schema.Struct({
-    commandId: CommandId.pipe(
-      Schema.withConstructorDefault(
-        Effect.sync(() => CommandId.make(generateUuid()))
-      )
-    ),
+    commandId: CommandId,
     command,
   });
 
@@ -62,6 +63,6 @@ export type CommandEnvelopeOf<Command extends CatalogueCommand> = Omit<
 export const makeCommandEnvelope = <Command extends CatalogueCommand>(
   command: Command
 ): CommandEnvelopeOf<Command> => ({
-  ...CommandEnvelope.make({ command }),
+  commandId: CommandId.make(generateUuid()),
   command,
 });

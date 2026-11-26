@@ -4,40 +4,18 @@
     "schema": {
       "type": "object",
       "properties": {
-        "support/SendSupportMessage": {
+        "support/send-message": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "commandId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "command": {
-                  "type": "object",
-                  "properties": {
-                    "_tag": {
-                      "type": "string",
-                      "enum": [
-                        "support/SendSupportMessage"
-                      ]
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "_tag",
-                    "message"
-                  ],
-                  "additionalProperties": true
+                "message": {
+                  "type": "string"
                 }
               },
               "required": [
-                "commandId",
-                "command"
+                "message"
               ],
               "additionalProperties": true
             },
@@ -48,15 +26,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/rate-limits~1TooManyRequestsErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -82,7 +51,7 @@
         }
       },
       "required": [
-        "support/SendSupportMessage"
+        "support/send-message"
       ],
       "additionalProperties": true
     },
@@ -94,6 +63,21 @@
             "type": "string",
             "enum": [
               "rate-limits/TooManyRequestsError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/BadRequestEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "BadRequest"
             ]
           }
         },
@@ -120,57 +104,6 @@
         "required": [
           "_tag",
           "workspaceId"
-        ],
-        "additionalProperties": true
-      },
-      "workspace/WorkspaceBusyErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "workspace/WorkspaceBusyError"
-            ]
-          }
-        },
-        "required": [
-          "_tag"
-        ],
-        "additionalProperties": true
-      },
-      "command/CommandConflictErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "command/CommandConflictError"
-            ]
-          },
-          "commandId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "_tag",
-          "commandId"
-        ],
-        "additionalProperties": true
-      },
-      "effect/HttpApiError/BadRequestEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "BadRequest"
-            ]
-          }
-        },
-        "required": [
-          "_tag"
         ],
         "additionalProperties": true
       },
@@ -211,42 +144,20 @@
     "schema": {
       "type": "object",
       "properties": {
-        "support/SendSupportMessage": {
+        "support/send-message": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "commandId": {
+                "message": {
                   "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "command": {
-                  "type": "object",
-                  "properties": {
-                    "_tag": {
-                      "type": "string",
-                      "enum": [
-                        "support/SendSupportMessage"
-                      ]
-                    },
-                    "message": {
-                      "type": "string",
-                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-                      "minLength": 1
-                    }
-                  },
-                  "required": [
-                    "_tag",
-                    "message"
-                  ],
-                  "additionalProperties": true
+                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                  "minLength": 1
                 }
               },
               "required": [
-                "commandId",
-                "command"
+                "message"
               ],
               "additionalProperties": true
             },
@@ -257,15 +168,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/rate-limits~1TooManyRequestsErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -291,7 +193,7 @@
         }
       },
       "required": [
-        "support/SendSupportMessage"
+        "support/send-message"
       ],
       "additionalProperties": true
     },
@@ -303,6 +205,21 @@
             "type": "string",
             "enum": [
               "rate-limits/TooManyRequestsError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/BadRequestEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "BadRequest"
             ]
           }
         },
@@ -329,57 +246,6 @@
         "required": [
           "_tag",
           "workspaceId"
-        ],
-        "additionalProperties": true
-      },
-      "workspace/WorkspaceBusyErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "workspace/WorkspaceBusyError"
-            ]
-          }
-        },
-        "required": [
-          "_tag"
-        ],
-        "additionalProperties": true
-      },
-      "command/CommandConflictErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "command/CommandConflictError"
-            ]
-          },
-          "commandId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "_tag",
-          "commandId"
-        ],
-        "additionalProperties": true
-      },
-      "effect/HttpApiError/BadRequestEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "BadRequest"
-            ]
-          }
-        },
-        "required": [
-          "_tag"
         ],
         "additionalProperties": true
       },

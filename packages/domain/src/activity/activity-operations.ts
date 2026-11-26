@@ -1,5 +1,5 @@
-import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { CommandOperations } from "@recount/kernel";
+import { makeSyncOperation, WorkspaceActor } from "@recount/kernel";
+import type { SyncOperations } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ActivityRepository } from "./activity-repository.ts";
@@ -8,7 +8,7 @@ import * as syncCommands from "./sync-commands.ts";
 
 export class ActivityOperations extends Context.Service<
   ActivityOperations,
-  CommandOperations<typeof syncCommands>
+  SyncOperations<typeof syncCommands>
 >()("@recount/domain/activity/ActivityOperations") {
   static readonly layer = Layer.effect(
     ActivityOperations,
@@ -17,7 +17,7 @@ export class ActivityOperations extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       return ActivityOperations.of({
-        "activity/CreateActivity": makeCommandOperation(
+        "activity/CreateActivity": makeSyncOperation(
           syncCommands.CreateActivityCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ activityId, ...fields }) {
@@ -26,7 +26,7 @@ export class ActivityOperations extends Context.Service<
             );
           })
         ),
-        "activity/UpdateActivity": makeCommandOperation(
+        "activity/UpdateActivity": makeSyncOperation(
           syncCommands.UpdateActivityCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ activityId, patch }) {
@@ -37,7 +37,7 @@ export class ActivityOperations extends Context.Service<
             return yield* activityRepository.update(updated);
           })
         ),
-        "activity/ArchiveActivity": makeCommandOperation(
+        "activity/ArchiveActivity": makeSyncOperation(
           syncCommands.ArchiveActivityCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ activityId, archivedAt }) {
@@ -48,7 +48,7 @@ export class ActivityOperations extends Context.Service<
             return yield* activityRepository.update(archived);
           })
         ),
-        "activity/UnarchiveActivity": makeCommandOperation(
+        "activity/UnarchiveActivity": makeSyncOperation(
           syncCommands.UnarchiveActivityCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ activityId }) {
@@ -59,7 +59,7 @@ export class ActivityOperations extends Context.Service<
             return yield* activityRepository.update(unarchived);
           })
         ),
-        "activity/DeleteActivity": makeCommandOperation(
+        "activity/DeleteActivity": makeSyncOperation(
           syncCommands.DeleteActivityCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ activityId }) {

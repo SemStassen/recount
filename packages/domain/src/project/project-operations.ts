@@ -1,5 +1,5 @@
-import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { ClientId, CommandOperations } from "@recount/kernel";
+import { makeSyncOperation, WorkspaceActor } from "@recount/kernel";
+import type { ClientId, SyncOperations } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ClientLookupRepository } from "#client/operations";
@@ -16,7 +16,7 @@ import * as syncCommands from "./sync-commands.ts";
 
 export class ProjectOperations extends Context.Service<
   ProjectOperations,
-  CommandOperations<typeof syncCommands>
+  SyncOperations<typeof syncCommands>
 >()("@recount/domain/project/ProjectOperations") {
   static readonly layer = Layer.effect(
     ProjectOperations,
@@ -38,7 +38,7 @@ export class ProjectOperations extends Context.Service<
       });
 
       return ProjectOperations.of({
-        "project/CreateProject": makeCommandOperation(
+        "project/CreateProject": makeSyncOperation(
           syncCommands.CreateProjectCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ projectId, ...fields }) {
@@ -51,7 +51,7 @@ export class ProjectOperations extends Context.Service<
             return yield* projectRepository.insert(project);
           })
         ),
-        "project/UpdateProject": makeCommandOperation(
+        "project/UpdateProject": makeSyncOperation(
           syncCommands.UpdateProjectCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ projectId, patch }) {
@@ -70,7 +70,7 @@ export class ProjectOperations extends Context.Service<
             return yield* projectRepository.update(updated);
           })
         ),
-        "project/ArchiveProject": makeCommandOperation(
+        "project/ArchiveProject": makeSyncOperation(
           syncCommands.ArchiveProjectCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ projectId, archivedAt }) {
@@ -81,7 +81,7 @@ export class ProjectOperations extends Context.Service<
             return yield* projectRepository.update(archived);
           })
         ),
-        "project/UnarchiveProject": makeCommandOperation(
+        "project/UnarchiveProject": makeSyncOperation(
           syncCommands.UnarchiveProjectCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ projectId }) {
@@ -92,7 +92,7 @@ export class ProjectOperations extends Context.Service<
             return yield* projectRepository.update(unarchived);
           })
         ),
-        "project/DeleteProject": makeCommandOperation(
+        "project/DeleteProject": makeSyncOperation(
           syncCommands.DeleteProjectCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ projectId }) {

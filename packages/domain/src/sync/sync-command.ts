@@ -1,11 +1,10 @@
-import type { CommandSchema } from "@recount/kernel";
+import type { CommandRejection, CommandSchema } from "@recount/kernel";
 import { Array, Order, Schema } from "effect";
 
 import * as activity from "#activity/sync-commands";
 import * as billing from "#billing/sync-commands";
 import * as budget from "#budget/sync-commands";
 import * as client from "#client/sync-commands";
-import type { CommandRejectionOf } from "#command";
 import * as project from "#project/sync-commands";
 import * as spend from "#spend/sync-commands";
 import * as timeEntry from "#time-entry/sync-commands";
@@ -44,6 +43,12 @@ export const SyncCommand = Schema.Union(syncCommandMembers);
 
 export type SyncCommand = typeof SyncCommand.Type;
 
+export type SyncCommandResult<Command extends SyncCommand> =
+  SyncCommands[Command["_tag"]]["success"]["Type"];
+
+export type SyncCommandRejection<Command extends SyncCommand> =
+  CommandRejection<SyncCommands[Command["_tag"]]>;
+
 const isRejectionByTag = new Map(
   syncCommandMembers.map(
     (command) => [command.tag, Schema.is(command.rejection)] as const
@@ -53,5 +58,5 @@ const isRejectionByTag = new Map(
 export const isDeclaredSyncCommandRejection = <Command extends SyncCommand>(
   command: Command,
   error: unknown
-): error is CommandRejectionOf<Command> =>
+): error is SyncCommandRejection<Command> =>
   isRejectionByTag.get(command._tag)?.(error) ?? false;

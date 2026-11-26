@@ -50,7 +50,7 @@ const operationsLayer = Layer.mergeAll(
   )
 );
 
-// Only UserCommandDispatcher reaches the User Command Operations, so every User Command runs through it.
+// Only UserCommandDispatcher reaches the User Operations, so every User Command runs through it.
 const commandLayer = UserCommandDispatcher.layer.pipe(
   Layer.provide(operationsLayer)
 );

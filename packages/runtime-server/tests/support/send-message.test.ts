@@ -1,18 +1,16 @@
 import { describe, expect, it } from "@effect/vitest";
-import {
-  SendSupportMessageCommand,
-  SupportMessage,
-} from "@recount/domain/support";
+import { SupportMessage } from "@recount/domain/support";
 import { Mailer } from "@recount/notifications-shared";
 import { Effect, Ref } from "effect";
 
+import { SupportOperations } from "#capabilities/support";
 import { RateLimits } from "#rate-limits";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
+  asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  dispatchAs,
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
@@ -33,11 +31,14 @@ describe("sending a support message", () => {
       const rateLimitKeys = yield* Ref.make<ReadonlyArray<string>>([]);
       const senders = yield* Ref.make<ReadonlyArray<SupportMessageSender>>([]);
 
-      yield* dispatchAs(member)(
-        SendSupportMessageCommand.make({
-          message: SupportMessage.make("The timer stopped."),
-        })
-      ).pipe(
+      yield* Effect.gen(function* () {
+        const supportOperations = yield* SupportOperations;
+
+        yield* supportOperations.sendMessage(
+          SupportMessage.make("The timer stopped.")
+        );
+      }).pipe(
+        asWorkspaceMember(member),
         Effect.provideService(
           Mailer,
           Mailer.of({

@@ -1,33 +1,104 @@
 import { describe, expect, it } from "@effect/vitest";
-import { SyncCommand } from "@recount/domain/sync";
-import { CommandId, generateUuid } from "@recount/kernel";
+import { commandLogTable, Database, workspaceMembersTable } from "@recount/db";
+import { CatalogueCommand, commandCatalogue } from "@recount/domain/command";
+import type { CommandEnvelope } from "@recount/domain/command";
+import type { Workspace } from "@recount/domain/workspace";
+import { CommandConflictError, CommandId, generateUuid } from "@recount/kernel";
+import type { WorkspaceRole } from "@recount/kernel";
+import { Mailer } from "@recount/notifications-shared";
+import { eq, inArray } from "drizzle-orm";
 import {
   Arbitrary,
+  Array,
   Cause,
   Config,
   Effect,
   Exit,
+  Layer,
+  Option,
   Predicate,
   Random,
   Record,
+  Redacted,
   Schema,
 } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
 
+import { LinearApiClient } from "#capabilities/connector/adapters";
 import { CommandDispatcher } from "#command";
+import { Encryption } from "#encryption";
+import { FileStorage } from "#file-storage";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
-import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
+  unexpectedMailer,
 } from "../harness/runtime.ts";
 
-const dispatcherFor = (actor: SeededWorkspaceMember) =>
-  CommandDispatcher.pipe(asWorkspaceMember(actor));
+type CommandTag = CatalogueCommand["_tag"];
 
-const SyncCommandJson = Schema.toCodecJson(SyncCommand);
-const SyncCommandArbitrary = Arbitrary.schema(SyncCommand);
+/** The Commands that no generated input drives to apply, each with the reason. */
+const neverApplied: { readonly [Tag in CommandTag]?: string } = {};
+
+// Every tag gets `leastRounds` Commands, a tag that makes entities gets `makingRounds`, and a tag
+// that has not applied yet gets more, up to `mostRounds`.
+const leastRounds = 4;
+const makingRounds = 12;
+const mostRounds = 40;
+
+const CommandJson = Schema.toCodecJson(CatalogueCommand);
+
+// Float answers with an empty account and every other Import Source refuses the key, so an
+// Import either applies with nothing to import or is rejected.
+const externalServicesLayer = Layer.mergeAll(
+  Layer.succeed(
+    Mailer,
+    Mailer.of({
+      ...unexpectedMailer,
+      sendWorkspaceInvitation: () => Effect.void,
+      sendWorkspaceMemberSuspended: () => Effect.void,
+    })
+  ),
+  Layer.succeed(
+    FileStorage,
+    FileStorage.of({
+      createSignedUploadUrl: ({ key }) =>
+        Effect.succeed(`https://files.example.com/${key}`),
+      get: () => Effect.succeedNone,
+    })
+  ),
+  Layer.succeed(
+    LinearApiClient,
+    LinearApiClient.of(() => ({
+      getOrganization: Effect.succeed({ id: "linear-organization" }),
+      listActiveProjects: Effect.succeed([]),
+    }))
+  ),
+  Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request, url) => {
+      if (url.host === "api.float.com") {
+        return Effect.succeed(
+          HttpClientResponse.fromWeb(
+            request,
+            Response.json([], {
+              headers: { "x-pagination-page-count": "1" },
+            })
+          )
+        );
+      }
+
+      return Effect.succeed(
+        HttpClientResponse.fromWeb(request, new Response(null, { status: 403 }))
+      );
+    })
+  ),
+  Encryption.layer({
+    key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
+  })
+);
 
 // `time-entry/CreateTimeEntry` and a `timeEntryId` field name the same entity.
 const entityOf = (name: string) => name.replaceAll("-", "").toLowerCase();
@@ -52,124 +123,395 @@ const toStorable = (text: string) => {
 
 const mapStrings = (
   json: Schema.Json,
-  toId: (field: string, id: string) => string | null
+  toString: (field: string, text: string) => string | null
 ): Schema.Json => {
   if (Predicate.isString(json)) {
-    return toStorable(json);
+    return toString("", json);
+  }
+
+  if (Array.isArray<Schema.Json>(json)) {
+    return json.map((item) => mapStrings(item, toString));
   }
 
   if (!isJsonObject(json)) {
     return json;
   }
 
-  return Record.map(json, (value, field) => {
-    if (
-      Predicate.isString(value) &&
-      field.endsWith("Id") &&
-      !field.startsWith("external")
-    ) {
-      return toId(field, value);
+  return Record.mapEntries(json, (value, field) => {
+    if (Predicate.isString(value)) {
+      return [toStorable(field), toString(field, value)];
     }
 
-    return mapStrings(value, toId);
+    return [toStorable(field), mapStrings(value, toString)];
   });
 };
 
-describe("Sync Command fuzz", () => {
-  it.effect("answers every Command with its result or a rejection", () =>
-    Effect.gen(function* () {
-      const seed = yield* Config.Int("COMMAND_FUZZ_SEED").pipe(
-        Effect.catch(() => Random.nextInt)
+/** The plaintext of every `Redacted` value in a Command. */
+const plaintextsOf = (command: CatalogueCommand): ReadonlyArray<unknown> => {
+  const plaintexts: Array<unknown> = [];
+  const pending: Array<unknown> = [command];
+  const visited = new Set<unknown>();
+
+  while (pending.length > 0) {
+    const value = pending.pop();
+
+    if (Redacted.isRedacted(value)) {
+      plaintexts.push(Redacted.value(value));
+    } else if (Predicate.isObjectOrArray(value) && !visited.has(value)) {
+      visited.add(value);
+      pending.push(
+        ...(Predicate.isIterable(value) ? value : Object.values(value))
       );
+    }
+  }
 
-      yield* Effect.gen(function* () {
-        const random = yield* Random.Random;
-        const workspace = yield* seedWorkspace();
+  return plaintexts;
+};
 
-        const owner = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "owner",
-        });
+/** The id fields that name the entity the Command makes: of its own entity, with a generated default. */
+const madeIdFields = (tag: CommandTag) => {
+  const [tagEntity = ""] = tag.split("/");
 
-        const member = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "member",
-        });
+  return new Set(
+    commandCatalogue[tag].ast.propertySignatures.flatMap(({ name, type }) => {
+      if (
+        !Predicate.isString(name) ||
+        !name.endsWith("Id") ||
+        entityOf(name.slice(0, -2)) !== entityOf(tagEntity) ||
+        type.context?.constructorDefault === undefined
+      ) {
+        return [];
+      }
 
-        const ownerDispatcher = yield* dispatcherFor(owner);
-        const memberDispatcher = yield* dispatcherFor(member);
+      return [name];
+    })
+  );
+};
 
-        const knownIds = new Map<string, ReadonlyArray<string>>([
-          [
-            "workspacemember",
-            [owner.activeWorkspaceMember.id, member.activeWorkspaceMember.id],
-          ],
-        ]);
+const roles: ReadonlyArray<WorkspaceRole> = ["owner", "admin", "member"];
 
-        const generatedCommands = yield* Arbitrary.sampleEffect(
-          SyncCommandArbitrary,
-          { count: 200, seed }
+const seedActor = Effect.fnUntraced(function* (
+  workspace: Workspace,
+  role: WorkspaceRole
+) {
+  const member = yield* seedUserWithWorkspaceMembership({ workspace, role });
+
+  return {
+    member,
+    dispatcher: yield* CommandDispatcher.pipe(asWorkspaceMember(member)),
+  };
+});
+
+const loggedEntries = Effect.fnUntraced(function* (commandId: CommandId) {
+  const database = yield* Database;
+
+  return yield* database.drizzle
+    .select({ command: commandLogTable.command })
+    .from(commandLogTable)
+    .where(eq(commandLogTable.commandId, commandId))
+    .execute();
+});
+
+describe("Command conformance", () => {
+  it.effect(
+    "answers every Command of the catalogue as it declares, logs it once and keeps its secrets out",
+    () =>
+      Effect.gen(function* () {
+        const seed = yield* Config.Int("COMMAND_FUZZ_SEED").pipe(
+          Effect.catch(() => Random.nextInt)
         );
 
-        for (const generated of generatedCommands) {
-          const [tagEntity = ""] = generated._tag.split("/");
-          const entity = entityOf(tagEntity);
-          const makesEntity = generated._tag.includes("/Create");
+        yield* Effect.gen(function* () {
+          const random = yield* Random.Random;
+          const database = yield* Database;
+          const workspace = yield* seedWorkspace();
 
-          const generatedJson =
-            yield* Schema.encodeEffect(SyncCommandJson)(generated);
+          const actors = yield* Effect.forEach(roles, (role) =>
+            seedActor(workspace, role)
+          );
 
-          let createdId: string | undefined;
+          const knownIds = new Map<string, ReadonlyArray<string>>([
+            [
+              "workspacemember",
+              actors.map(({ member }) => member.activeWorkspaceMember.id),
+            ],
+          ]);
 
-          const json = mapStrings(generatedJson, (field, id) => {
-            // A File id that does not exist dies on its foreign key.
-            if (field.endsWith("FileId")) {
-              return null;
-            }
+          // A Command that suspends, removes or changes the role of an actor takes its access.
+          const lostActors = Effect.fnUntraced(function* () {
+            const rows = yield* database.drizzle
+              .select({
+                id: workspaceMembersTable.id,
+                status: workspaceMembersTable.status,
+                role: workspaceMembersTable.role,
+              })
+              .from(workspaceMembersTable)
+              .where(
+                inArray(
+                  workspaceMembersTable.id,
+                  actors.map(({ member }) => member.activeWorkspaceMember.id)
+                )
+              )
+              .execute();
 
-            const fieldEntity = entityOf(field.slice(0, -2));
+            return new Set(
+              actors.flatMap(({ member }, index) => {
+                const { id, role } = member.activeWorkspaceMember;
+                const row = rows.find((candidate) => candidate.id === id);
 
-            // A new entity keeps its new id: an id that is in use dies on the primary key.
-            if (makesEntity && fieldEntity === entity) {
-              createdId = id;
+                if (row?.status === "active" && row.role === role) {
+                  return [];
+                }
 
-              return id;
-            }
-
-            const ids = knownIds.get(fieldEntity) ?? [];
-
-            // One reference in six keeps its generated id, which points at nothing.
-            return (
-              ids[Math.floor(random.nextDoubleUnsafe() * ids.length * 1.2)] ??
-              id
+                return [index];
+              })
             );
           });
 
-          const command = yield* Schema.decodeEffect(SyncCommandJson)(json);
+          const replaceActors = Effect.fnUntraced(function* (
+            indexes: ReadonlySet<number>
+          ) {
+            for (const index of indexes) {
+              const role = actors[index]?.member.activeWorkspaceMember.role;
 
-          const activeDispatcher =
-            random.nextDoubleUnsafe() < 0.8
-              ? ownerDispatcher
-              : memberDispatcher;
+              if (role !== undefined) {
+                const replacement = yield* seedActor(workspace, role);
 
-          const exit = yield* Effect.exit(
-            activeDispatcher.dispatch({
-              commandId: CommandId.make(generateUuid()),
-              command,
-            })
+                actors[index] = replacement;
+                knownIds.set("workspacemember", [
+                  ...(knownIds.get("workspacemember") ?? []),
+                  replacement.member.activeWorkspaceMember.id,
+                ]);
+              }
+            }
+          });
+
+          const pickActor = () => {
+            const draw = random.nextDoubleUnsafe();
+
+            if (draw < 0.7) {
+              return 0;
+            }
+
+            if (draw < 0.85) {
+              return 1;
+            }
+
+            return 2;
+          };
+
+          const tags = Record.keys(commandCatalogue);
+
+          const samples = new Map(
+            yield* Effect.forEach(tags, (tag, index) =>
+              Arbitrary.sampleEffect(Arbitrary.schema(commandCatalogue[tag]), {
+                count: mostRounds,
+                seed: seed + index,
+              }).pipe(Effect.map((commands) => [tag, commands] as const))
+            )
           );
 
-          if (Exit.isFailure(exit) && Cause.hasDies(exit.cause)) {
-            expect.fail(
-              `${command._tag} died. Replay with COMMAND_FUZZ_SEED=${seed}.\n${JSON.stringify(json)}\n${Cause.pretty(exit.cause)}`
+          const otherTagCommand = (tag: CommandTag) =>
+            tags.flatMap((other) =>
+              other === tag ? [] : (samples.get(other) ?? [])
+            )[0];
+
+          // Another Command can delete what these made, so they keep making entities to refer to.
+          const makesEntities = new Set(
+            tags.filter((tag) => madeIdFields(tag).size > 0)
+          );
+
+          const exercised = new Set<CommandTag>();
+          const applied = new Set<CommandTag>();
+
+          // Ids, secrets and storable text replace what the generator chose.
+          const prepare = Effect.fnUntraced(function* (
+            generated: CatalogueCommand
+          ) {
+            const madeFields = madeIdFields(generated._tag);
+            const made: Array<readonly [string, string]> = [];
+
+            const secrets = new Map(
+              plaintextsOf(generated).map((plaintext) => [
+                plaintext,
+                `secret-${generateUuid()}`,
+              ])
             );
+
+            const json = mapStrings(
+              yield* Schema.encodeEffect(CommandJson)(generated),
+              (field, text) => {
+                const secret = secrets.get(text);
+
+                if (secret !== undefined) {
+                  return secret;
+                }
+
+                if (!field.endsWith("Id") || field.startsWith("external")) {
+                  return toStorable(text);
+                }
+
+                // A File id that does not exist dies on its foreign key.
+                if (field.endsWith("FileId")) {
+                  return null;
+                }
+
+                const fieldEntity = entityOf(field.slice(0, -2));
+
+                // A new entity keeps its new id: an id that is in use dies on the primary key.
+                if (madeFields.has(field)) {
+                  made.push([fieldEntity, text]);
+
+                  return text;
+                }
+
+                const ids = knownIds.get(fieldEntity) ?? [];
+
+                // One reference in six keeps its generated id, which points at nothing.
+                return (
+                  ids[
+                    Math.floor(random.nextDoubleUnsafe() * ids.length * 1.2)
+                  ] ?? text
+                );
+              }
+            );
+
+            return {
+              command: yield* Schema.decodeEffect(CommandJson)(json),
+              json,
+              made,
+            };
+          });
+
+          for (const round of Array.range(0, mostRounds - 1)) {
+            for (const tag of tags) {
+              const generated = samples.get(tag)?.[round];
+
+              if (
+                generated === undefined ||
+                (applied.has(tag) &&
+                  round >= leastRounds &&
+                  (!makesEntities.has(tag) || round >= makingRounds))
+              ) {
+                continue;
+              }
+
+              const { command, json, made } = yield* prepare(generated);
+              const schema = commandCatalogue[tag];
+
+              const envelope: CommandEnvelope = {
+                commandId: CommandId.make(generateUuid()),
+                command,
+              };
+
+              const actorIndex = pickActor();
+              const actor = actors[actorIndex];
+
+              if (actor === undefined) {
+                expect.fail(`No actor at ${actorIndex}`);
+              }
+
+              const replay = `Replay with COMMAND_FUZZ_SEED=${seed}.\n${JSON.stringify(json)}`;
+
+              exercised.add(tag);
+
+              const exit = yield* Effect.exit(
+                actor.dispatcher.dispatch(envelope)
+              );
+
+              if (Exit.isFailure(exit)) {
+                const error = Cause.findErrorOption(exit.cause);
+
+                if (
+                  Option.isNone(error) ||
+                  !Schema.is(schema.error)(error.value)
+                ) {
+                  expect.fail(
+                    `${tag} failed outside its declared errors. ${replay}\n${Cause.pretty(exit.cause)}`
+                  );
+                }
+
+                continue;
+              }
+
+              expect(
+                Schema.is(schema.success)(exit.value),
+                `${tag} answered outside its success. ${replay}`
+              ).toBe(true);
+
+              applied.add(tag);
+
+              for (const [entity, id] of made) {
+                knownIds.set(entity, [...(knownIds.get(entity) ?? []), id]);
+              }
+
+              expect(
+                yield* actor.dispatcher.dispatch(envelope),
+                `${tag} answered a replay with another result. ${replay}`
+              ).toStrictEqual(exit.value);
+
+              const entries = yield* loggedEntries(envelope.commandId);
+
+              expect(
+                entries,
+                `${tag} is not logged once. ${replay}`
+              ).toHaveLength(1);
+
+              const stored = JSON.stringify(entries[0]?.command);
+
+              for (const plaintext of plaintextsOf(command)) {
+                expect(
+                  stored,
+                  `${tag} stored a secret. ${replay}`
+                ).not.toContain(plaintext);
+              }
+
+              const conflict = new CommandConflictError({
+                commandId: envelope.commandId,
+              });
+
+              const lost = yield* lostActors();
+              const other = otherTagCommand(tag);
+
+              // An actor without access is refused before its Command id is read.
+              if (!lost.has(actorIndex) && other !== undefined) {
+                expect(
+                  yield* actor.dispatcher
+                    .dispatch({ commandId: envelope.commandId, command: other })
+                    .pipe(Effect.flip),
+                  `${tag} reused its id under another tag. ${replay}`
+                ).toStrictEqual(conflict);
+              }
+
+              const otherActor = actors.find(
+                (_, index) => index !== actorIndex && !lost.has(index)
+              );
+
+              if (otherActor !== undefined) {
+                expect(
+                  yield* otherActor.dispatcher
+                    .dispatch(envelope)
+                    .pipe(Effect.flip),
+                  `${tag} reused its id as another member. ${replay}`
+                ).toStrictEqual(conflict);
+              }
+
+              yield* replaceActors(lost);
+            }
           }
 
-          if (Exit.isSuccess(exit) && createdId !== undefined) {
-            knownIds.set(entity, [...(knownIds.get(entity) ?? []), createdId]);
-          }
-        }
-      }).pipe(Random.withSeed(seed), Effect.provide(pgliteRuntimeTestLayer));
-    })
+          expect([...exercised].toSorted()).toStrictEqual([...tags].toSorted());
+
+          expect(
+            tags.filter((tag) => !applied.has(tag)),
+            `Every Command applies once or more, unless neverApplied gives the reason. Replay with COMMAND_FUZZ_SEED=${seed}.`
+          ).toStrictEqual(
+            tags.filter((tag) => neverApplied[tag] !== undefined)
+          );
+        }).pipe(
+          Random.withSeed(seed),
+          Effect.provide([pgliteRuntimeTestLayer, externalServicesLayer])
+        );
+      })
   );
 });
