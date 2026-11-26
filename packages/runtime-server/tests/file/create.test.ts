@@ -14,11 +14,10 @@ import { FileStorage } from "#file-storage";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { FileOperations } from "../../src/capabilities/file/index.ts";
 import {
-  asWorkspaceMember,
   dispatchAs,
   pgliteRuntimeTestLayer,
+  runAs,
 } from "../harness/runtime.ts";
 
 const fileStorage = FileStorage.of({
@@ -42,10 +41,7 @@ describe("creating a File", () => {
         contentType: "image/webp",
       });
 
-      const { signedUploadUrl } = yield* FileOperations.pipe(
-        Effect.flatMap((fileOperations) => fileOperations.create(command)),
-        asWorkspaceMember(member)
-      );
+      const { signedUploadUrl } = yield* runAs(member)(command);
 
       expect(signedUploadUrl).toBe(
         `https://uploads.test/${workspace.id}/${command.fileId}`
@@ -77,10 +73,6 @@ describe("creating a File", () => {
           role: "member",
         });
 
-        const fileOperations = yield* FileOperations.pipe(
-          asWorkspaceMember(member)
-        );
-
         yield* database.drizzle
           .update(workspaceMembersTable)
           .set({ status: "inactive", role: null })
@@ -88,9 +80,9 @@ describe("creating a File", () => {
           .execute()
           .pipe(transaction.withTransaction(workspace.id));
 
-        const error = yield* fileOperations
-          .create(CreateFileCommand.make({ contentType: "image/png" }))
-          .pipe(Effect.flip);
+        const error = yield* runAs(member)(
+          CreateFileCommand.make({ contentType: "image/png" })
+        ).pipe(Effect.flip);
 
         expect(error).toBeInstanceOf(WorkspaceAccessDeniedError);
       }).pipe(
@@ -112,10 +104,6 @@ describe("creating a File", () => {
           role: "member",
         });
 
-        const fileOperations = yield* FileOperations.pipe(
-          asWorkspaceMember(member)
-        );
-
         yield* database.drizzle
           .update(workspaceMembersTable)
           .set({ role: "admin" })
@@ -123,9 +111,9 @@ describe("creating a File", () => {
           .execute()
           .pipe(transaction.withTransaction(workspace.id));
 
-        const error = yield* fileOperations
-          .create(CreateFileCommand.make({ contentType: "image/png" }))
-          .pipe(Effect.flip);
+        const error = yield* runAs(member)(
+          CreateFileCommand.make({ contentType: "image/png" })
+        ).pipe(Effect.flip);
 
         expect(error).toBeInstanceOf(WorkspaceBusyError);
       }).pipe(
@@ -153,10 +141,7 @@ describe("creating a File", () => {
         contentType: "image/png",
       });
 
-      yield* FileOperations.pipe(
-        Effect.flatMap((fileOperations) => fileOperations.create(command)),
-        asWorkspaceMember(member)
-      );
+      yield* runAs(member)(command);
 
       const exit = yield* dispatchAs(otherWorkspaceMember)(
         UpdateWorkspaceCommand.make({

@@ -1,20 +1,14 @@
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
+import type { CommandOperations } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { UpdateSelfWorkspaceMemberCommand } from "./sync-commands.ts";
+import * as syncCommands from "./sync-commands.ts";
 import { WorkspaceMemberRepository } from "./workspace-member-repository.ts";
 import { ActiveWorkspaceMember } from "./workspace-member.ts";
 
-interface WorkspaceMemberOperationsShape {
-  readonly updateSelf: CommandOperation<
-    typeof UpdateSelfWorkspaceMemberCommand
-  >;
-}
-
 export class WorkspaceMemberOperations extends Context.Service<
   WorkspaceMemberOperations,
-  WorkspaceMemberOperationsShape
+  CommandOperations<typeof syncCommands>
 >()("@recount/domain/workspace-member/WorkspaceMemberOperations") {
   static readonly layer = Layer.effect(
     WorkspaceMemberOperations,
@@ -23,12 +17,10 @@ export class WorkspaceMemberOperations extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       return WorkspaceMemberOperations.of({
-        updateSelf: makeCommandOperation(
-          UpdateSelfWorkspaceMemberCommand,
+        "workspace-member/UpdateSelfWorkspaceMember": makeCommandOperation(
+          syncCommands.UpdateSelfWorkspaceMemberCommand,
           workspaceActor,
-          Effect.fn("WorkspaceMemberOperations.updateSelf")(function* ({
-            patch,
-          }) {
+          Effect.fnUntraced(function* ({ patch }) {
             const activeWorkspaceMember =
               yield* workspaceMemberRepository.getSelf;
 
@@ -41,10 +33,3 @@ export class WorkspaceMemberOperations extends Context.Service<
     })
   );
 }
-
-export const workspaceMemberSyncCommandHandlers = (
-  workspaceMemberOperations: WorkspaceMemberOperations["Service"]
-) => ({
-  "workspace-member/UpdateSelfWorkspaceMember":
-    workspaceMemberOperations.updateSelf,
-});

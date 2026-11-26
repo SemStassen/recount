@@ -15,7 +15,7 @@ describe("command-tag-matches-binding", () => {
         },
         {
           code: `export const CreateWorkspaceCommand = UserCommand("workspace/CreateWorkspace", {}, { rejects: [] });`,
-          filename: "packages/domain/src/workspace/action-commands.ts",
+          filename: "packages/domain/src/workspace/user-commands.ts",
         },
         {
           code: `const Client = Schema.Struct({});`,
@@ -31,7 +31,7 @@ describe("command-tag-matches-binding", () => {
         {
           code: `export const CreateWorkspaceCommand = UserCommand("project/CreateWorkspace", {}, { rejects: [] });`,
           errors: 1,
-          filename: "packages/domain/src/workspace/action-commands.ts",
+          filename: "packages/domain/src/workspace/user-commands.ts",
         },
         {
           code: `export const CreateClientCommand = Kernel.WorkspaceCommand("project/CreateClient", {}, { rejects: [] });`,

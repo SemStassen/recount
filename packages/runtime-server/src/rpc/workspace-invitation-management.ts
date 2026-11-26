@@ -1,11 +1,10 @@
 import { WorkspaceInvitationManagementRpcs } from "@recount/protocol/rpc/workspace-invitation-management";
 import { Effect } from "effect";
 
-import {
-  WorkspaceInvitationManagementOperations,
-  WorkspaceInvitationManagementQueries,
-} from "#capabilities/workspace-invitation";
+import { WorkspaceInvitationManagementQueries } from "#capabilities/workspace-invitation";
 import { withWorkspaceExecution } from "#execution";
+
+import { workspaceAction } from "./workspace-action.ts";
 
 export const workspaceInvitationManagementRpcHandlersLayer =
   WorkspaceInvitationManagementRpcs.toLayer({
@@ -17,28 +16,7 @@ export const workspaceInvitationManagementRpcHandlersLayer =
 
       return yield* workspaceInvitationManagementQueries.listPending;
     }, withWorkspaceExecution),
-    "workspace-invitation/SendWorkspaceInvitation": Effect.fn(
-      "Rpc.WorkspaceInvitation.send"
-    )(function* (command) {
-      const workspaceInvitationManagementOperations =
-        yield* WorkspaceInvitationManagementOperations;
-
-      return yield* workspaceInvitationManagementOperations.send(command);
-    }, withWorkspaceExecution),
-    "workspace-invitation/ResendWorkspaceInvitation": Effect.fn(
-      "Rpc.WorkspaceInvitation.resend"
-    )(function* (command) {
-      const workspaceInvitationManagementOperations =
-        yield* WorkspaceInvitationManagementOperations;
-
-      return yield* workspaceInvitationManagementOperations.resend(command);
-    }, withWorkspaceExecution),
-    "workspace-invitation/RevokeWorkspaceInvitation": Effect.fn(
-      "Rpc.WorkspaceInvitation.revoke"
-    )(function* (command) {
-      const workspaceInvitationManagementOperations =
-        yield* WorkspaceInvitationManagementOperations;
-
-      return yield* workspaceInvitationManagementOperations.revoke(command);
-    }, withWorkspaceExecution),
+    "workspace-invitation/SendWorkspaceInvitation": workspaceAction,
+    "workspace-invitation/ResendWorkspaceInvitation": workspaceAction,
+    "workspace-invitation/RevokeWorkspaceInvitation": workspaceAction,
   });

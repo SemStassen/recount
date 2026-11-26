@@ -1,5 +1,5 @@
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
+import type { CommandOperations } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
 import { ClientLookupRepository } from "#client/operations";
@@ -9,21 +9,11 @@ import { BillingSettingsRepository } from "./billing-settings-repository.ts";
 import { BillingSettings } from "./billing-settings.ts";
 import { HourlyRateRepository } from "./hourly-rate-repository.ts";
 import { HourlyRate, HourlyRateTarget } from "./hourly-rate.ts";
-import {
-  SetHourlyRateCommand,
-  UpdateBillingSettingsCommand,
-} from "./sync-commands.ts";
-
-interface BillingOperationsShape {
-  readonly setHourlyRate: CommandOperation<typeof SetHourlyRateCommand>;
-  readonly updateSettings: CommandOperation<
-    typeof UpdateBillingSettingsCommand
-  >;
-}
+import * as syncCommands from "./sync-commands.ts";
 
 export class BillingOperations extends Context.Service<
   BillingOperations,
-  BillingOperationsShape
+  CommandOperations<typeof syncCommands>
 >()("@recount/domain/billing/BillingOperations") {
   static readonly layer = Layer.effect(
     BillingOperations,
@@ -35,13 +25,10 @@ export class BillingOperations extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       return BillingOperations.of({
-        setHourlyRate: makeCommandOperation(
-          SetHourlyRateCommand,
+        "billing/SetHourlyRate": makeCommandOperation(
+          syncCommands.SetHourlyRateCommand,
           workspaceActor,
-          Effect.fn("BillingOperations.setHourlyRate")(function* ({
-            target,
-            amount,
-          }) {
+          Effect.fnUntraced(function* ({ target, amount }) {
             yield* HourlyRateTarget.match(target, {
               Workspace: () => Effect.void,
               Client: ({ clientId }) =>
@@ -61,10 +48,10 @@ export class BillingOperations extends Context.Service<
             );
           })
         ),
-        updateSettings: makeCommandOperation(
-          UpdateBillingSettingsCommand,
+        "billing/UpdateBillingSettings": makeCommandOperation(
+          syncCommands.UpdateBillingSettingsCommand,
           workspaceActor,
-          Effect.fn("BillingOperations.updateSettings")(function* ({ patch }) {
+          Effect.fnUntraced(function* ({ patch }) {
             // A Workspace that never changed its Billing Settings has no stored row yet.
             const billingSettings = yield* billingSettingsRepository.find.pipe(
               Effect.map(Option.getOrElse(() => BillingSettings.make({})))
@@ -79,10 +66,3 @@ export class BillingOperations extends Context.Service<
     })
   );
 }
-
-export const billingSyncCommandHandlers = (
-  billingOperations: BillingOperations["Service"]
-) => ({
-  "billing/SetHourlyRate": billingOperations.setHourlyRate,
-  "billing/UpdateBillingSettings": billingOperations.updateSettings,
-});

@@ -11,11 +11,11 @@ import { CommandCoordinator } from "#sync";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
-import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import {
   asWorkspaceMember,
   postgresRuntimeTestLayer,
+  runAs,
 } from "../harness/runtime.ts";
 
 // All three Float projects belong to one Float client, and project 102 is selected by both Imports.
@@ -55,25 +55,21 @@ describe("Concurrent Float imports", () => {
         });
 
         const importProjects = (externalProjectIds: ReadonlyArray<string>) =>
-          ImportOperations.pipe(
-            asWorkspaceMember(ownerWorkspaceMember),
-            Effect.flatMap((importOperations) =>
-              importOperations.apply(
-                ApplyImportCommand.make({
-                  credentials: {
-                    provider: "float",
-                    secrets: { apiKey: Redacted.make("float-token") },
-                  },
-                  externalProjectIds: externalProjectIds.map((id) =>
-                    ExternalProjectId.make(id)
-                  ),
-                  clients: {
-                    [ExternalClientId.make("1")]:
-                      ClientImport.cases.Create.make({}),
-                  },
-                })
-              )
-            )
+          runAs(ownerWorkspaceMember)(
+            ApplyImportCommand.make({
+              credentials: {
+                provider: "float",
+                secrets: { apiKey: Redacted.make("float-token") },
+              },
+              externalProjectIds: externalProjectIds.map((id) =>
+                ExternalProjectId.make(id)
+              ),
+              clients: {
+                [ExternalClientId.make("1")]: ClientImport.cases.Create.make(
+                  {}
+                ),
+              },
+            })
           );
 
         const lockHeld = yield* Latch.make();

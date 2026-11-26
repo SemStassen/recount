@@ -27,13 +27,12 @@ import { Encryption } from "#encryption";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
-import { IntegrationOperations } from "../../src/capabilities/integration/integration-operations.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
   postgresRuntimeTestLayer,
+  runAs,
 } from "../harness/runtime.ts";
 
 const testEncryptionLayer = Encryption.layer({
@@ -83,27 +82,18 @@ describe("Atomic imports", () => {
           )
         );
 
-        const exit = yield* ImportOperations.pipe(
-          asWorkspaceMember(owner),
-          Effect.flatMap((importOperations) =>
-            importOperations.apply(
-              ApplyImportCommand.make({
-                credentials: {
-                  provider: "float",
-                  secrets: { apiKey: Redacted.make("float-token") },
-                },
-                externalProjectIds: [ExternalProjectId.make("1001")],
-                clients: {
-                  [ExternalClientId.make("1")]: ClientImport.cases.Create.make(
-                    {}
-                  ),
-                },
-              })
-            )
-          ),
-          Effect.provide(duplicateMidwayFloatLayer),
-          Effect.exit
-        );
+        const exit = yield* runAs(owner)(
+          ApplyImportCommand.make({
+            credentials: {
+              provider: "float",
+              secrets: { apiKey: Redacted.make("float-token") },
+            },
+            externalProjectIds: [ExternalProjectId.make("1001")],
+            clients: {
+              [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
+            },
+          })
+        ).pipe(Effect.provide(duplicateMidwayFloatLayer), Effect.exit);
 
         expect(Exit.hasDies(exit)).toBe(true);
 
@@ -173,19 +163,13 @@ describe("Atomic imports", () => {
             role: "owner",
           });
 
-          const integrationOperations = yield* IntegrationOperations.pipe(
-            asWorkspaceMember(owner)
-          );
-
-          const importOperations = yield* ImportOperations.pipe(
-            asWorkspaceMember(owner)
-          );
+          const runAsOwner = runAs(owner);
 
           const projectQueries = yield* ProjectQueries.pipe(
             asWorkspaceMember(owner)
           );
 
-          const integration = yield* integrationOperations.connect(
+          const integration = yield* runAsOwner(
             ConnectIntegrationCommand.make({
               credentials: {
                 provider: "linear",
@@ -195,7 +179,7 @@ describe("Atomic imports", () => {
           );
 
           const inFlightImport = yield* Effect.forkScoped(
-            importOperations.applyIntegration(
+            runAsOwner(
               ApplyIntegrationImportCommand.make({
                 integrationId: integration.id,
               })
@@ -204,7 +188,7 @@ describe("Atomic imports", () => {
 
           yield* readStarted.await;
 
-          yield* integrationOperations.disconnect(
+          yield* runAsOwner(
             DisconnectIntegrationCommand.make({
               integrationId: integration.id,
             })

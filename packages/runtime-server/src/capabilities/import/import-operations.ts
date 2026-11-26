@@ -4,13 +4,12 @@ import {
 } from "@recount/domain/client";
 import { ClientLookupRepository } from "@recount/domain/client/operations";
 import {
-  ApplyImportCommand,
-  ApplyIntegrationImportCommand,
   ClientImport,
   ImportClientChoiceMissingError,
   planImport,
 } from "@recount/domain/import";
 import type { ImportSelection } from "@recount/domain/import";
+import * as actionCommands from "@recount/domain/import/action-commands";
 import {
   canAssignClient,
   ClientNotAssignableError,
@@ -20,7 +19,7 @@ import {
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type {
   ClientId,
-  CommandOperation,
+  CommandOperations,
   ExternalClientId,
 } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
@@ -41,20 +40,9 @@ import type { LinkedExternalProject } from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";
 import type { ExternalRecords } from "./import-reader.ts";
 
-interface ImportOperationsShape {
-  readonly applyIntegration: CommandOperation<
-    typeof ApplyIntegrationImportCommand,
-    WorkspaceTransactionError
-  >;
-  readonly apply: CommandOperation<
-    typeof ApplyImportCommand,
-    WorkspaceTransactionError
-  >;
-}
-
 export class ImportOperations extends Context.Service<
   ImportOperations,
-  ImportOperationsShape
+  CommandOperations<typeof actionCommands, WorkspaceTransactionError>
 >()("@recount/runtime-server/import/ImportOperations") {
   static readonly layer = Layer.effect(
     ImportOperations,
@@ -274,12 +262,10 @@ export class ImportOperations extends Context.Service<
       });
 
       return ImportOperations.of({
-        applyIntegration: makeCommandOperation(
-          ApplyIntegrationImportCommand,
+        "import/ApplyIntegrationImport": makeCommandOperation(
+          actionCommands.ApplyIntegrationImportCommand,
           workspaceActor,
-          Effect.fn("ImportOperations.applyIntegration")(function* ({
-            integrationId,
-          }) {
+          Effect.fnUntraced(function* ({ integrationId }) {
             const credentials =
               yield* integrationLookupRepository.getCredentials(integrationId);
 
@@ -287,7 +273,7 @@ export class ImportOperations extends Context.Service<
               yield* importReader.readExternalRecords(credentials);
 
             const imported = yield* commandCoordinator.withTransaction(
-              ApplyIntegrationImportCommand,
+              actionCommands.ApplyIntegrationImportCommand,
               Effect.fnUntraced(function* (dispatch) {
                 yield* integrationLookupRepository.getExists(integrationId);
 
@@ -313,10 +299,10 @@ export class ImportOperations extends Context.Service<
             };
           })
         ),
-        apply: makeCommandOperation(
-          ApplyImportCommand,
+        "import/ApplyImport": makeCommandOperation(
+          actionCommands.ApplyImportCommand,
           workspaceActor,
-          Effect.fn("ImportOperations.apply")(function* ({
+          Effect.fnUntraced(function* ({
             credentials,
             externalProjectIds,
             clients,
@@ -325,7 +311,7 @@ export class ImportOperations extends Context.Service<
               yield* importReader.readExternalRecords(credentials);
 
             const imported = yield* commandCoordinator.withTransaction(
-              ApplyImportCommand,
+              actionCommands.ApplyImportCommand,
               Effect.fnUntraced(function* (dispatch) {
                 const { plan, clientIds: linkedClientIds } =
                   yield* planImportFromLinks(

@@ -17,27 +17,18 @@ import {
 } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { WorkspaceMemberManagementOperations } from "../../src/capabilities/workspace-member/index.ts";
-import {
-  asWorkspaceMember,
-  pgliteRuntimeTestLayer,
-} from "../harness/runtime.ts";
+import { pgliteRuntimeTestLayer, runAs } from "../harness/runtime.ts";
 
 const changeRole = (
   by: SeededWorkspaceMember,
   workspaceMemberId: WorkspaceMemberId,
   role: WorkspaceRole
 ) =>
-  WorkspaceMemberManagementOperations.pipe(
-    Effect.flatMap((operations) =>
-      operations.changeRole(
-        ChangeWorkspaceMemberRoleCommand.make({
-          workspaceMemberId,
-          role,
-        })
-      )
-    ),
-    asWorkspaceMember(by)
+  runAs(by)(
+    ChangeWorkspaceMemberRoleCommand.make({
+      workspaceMemberId,
+      role,
+    })
   );
 
 const storedRole = Effect.fnUntraced(function* (
@@ -171,18 +162,13 @@ describe("changing a Workspace Member's role", () => {
 
         expect(formerOwnerRole).toBe("member");
 
-        yield* WorkspaceMemberManagementOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.leave(LeaveWorkspaceCommand.make({}))
-          ),
-          asWorkspaceMember({
-            ...owner,
-            actor: {
-              ...owner.actor,
-              role: "member",
-            },
-          })
-        );
+        yield* runAs({
+          ...owner,
+          actor: {
+            ...owner.actor,
+            role: "member",
+          },
+        })(LeaveWorkspaceCommand.make({}));
 
         const successorRole = yield* storedRole(
           successor.activeWorkspaceMember.id

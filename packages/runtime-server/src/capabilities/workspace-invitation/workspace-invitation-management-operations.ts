@@ -1,15 +1,17 @@
 import type { Workspace } from "@recount/domain/workspace";
-import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
+import type {
+  ResendWorkspaceInvitationCommand,
+  SendWorkspaceInvitationCommand,
+  WorkspaceInvitation,
+} from "@recount/domain/workspace-invitation";
 import {
   markWorkspaceInvitationRevoked,
   PendingWorkspaceInvitation,
   requirePendingWorkspaceInvitation,
-  ResendWorkspaceInvitationCommand,
-  RevokeWorkspaceInvitationCommand,
-  SendWorkspaceInvitationCommand,
   WorkspaceInvitationAlreadyMemberError,
   workspaceInvitationExpiresAt,
 } from "@recount/domain/workspace-invitation";
+import * as actionCommands from "@recount/domain/workspace-invitation/action-commands";
 import {
   findWorkspaceMemberForEmail,
   WorkspaceMember,
@@ -17,7 +19,7 @@ import {
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
 import { WorkspaceLookupRepository } from "@recount/domain/workspace/operations";
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
+import type { CommandOperations } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
@@ -27,24 +29,9 @@ import type { WorkspaceTransactionError } from "#workspace-transaction";
 
 import { WorkspaceInvitationRepository } from "./workspace-invitation-repository.ts";
 
-interface WorkspaceInvitationManagementOperationsShape {
-  readonly send: CommandOperation<
-    typeof SendWorkspaceInvitationCommand,
-    WorkspaceTransactionError
-  >;
-  readonly resend: CommandOperation<
-    typeof ResendWorkspaceInvitationCommand,
-    WorkspaceTransactionError
-  >;
-  readonly revoke: CommandOperation<
-    typeof RevokeWorkspaceInvitationCommand,
-    WorkspaceTransactionError
-  >;
-}
-
 export class WorkspaceInvitationManagementOperations extends Context.Service<
   WorkspaceInvitationManagementOperations,
-  WorkspaceInvitationManagementOperationsShape
+  CommandOperations<typeof actionCommands, WorkspaceTransactionError>
 >()(
   "@recount/runtime-server/workspace-invitation/WorkspaceInvitationManagementOperations"
 ) {
@@ -165,64 +152,49 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
       }, workspaceTransaction.withTransaction);
 
       return WorkspaceInvitationManagementOperations.of({
-        send: makeCommandOperation(
-          SendWorkspaceInvitationCommand,
+        "workspace-invitation/SendWorkspaceInvitation": makeCommandOperation(
+          actionCommands.SendWorkspaceInvitationCommand,
           workspaceActor,
-          Effect.fn("WorkspaceInvitationManagementOperations.send")(
-            function* (command) {
-              const { invitation, workspace } =
-                yield* createPendingInvitation(command);
+          Effect.fnUntraced(function* (command) {
+            const { invitation, workspace } =
+              yield* createPendingInvitation(command);
 
-              const inviter = yield* getActingUser();
+            const inviter = yield* getActingUser();
 
-              yield* sendInvitationEmail(
-                invitation,
-                workspace,
-                inviter.fullName
-              );
+            yield* sendInvitationEmail(invitation, workspace, inviter.fullName);
 
-              return invitation;
-            }
-          )
+            return invitation;
+          })
         ),
-        resend: makeCommandOperation(
-          ResendWorkspaceInvitationCommand,
+        "workspace-invitation/ResendWorkspaceInvitation": makeCommandOperation(
+          actionCommands.ResendWorkspaceInvitationCommand,
           workspaceActor,
-          Effect.fn("WorkspaceInvitationManagementOperations.resend")(
-            function* (command) {
-              const { invitation, workspace } =
-                yield* refreshPendingInvitation(command);
+          Effect.fnUntraced(function* (command) {
+            const { invitation, workspace } =
+              yield* refreshPendingInvitation(command);
 
-              const inviter = yield* getActingUser();
+            const inviter = yield* getActingUser();
 
-              yield* sendInvitationEmail(
-                invitation,
-                workspace,
-                inviter.fullName
-              );
+            yield* sendInvitationEmail(invitation, workspace, inviter.fullName);
 
-              return invitation;
-            }
-          )
+            return invitation;
+          })
         ),
-        revoke: makeCommandOperation(
-          RevokeWorkspaceInvitationCommand,
+        "workspace-invitation/RevokeWorkspaceInvitation": makeCommandOperation(
+          actionCommands.RevokeWorkspaceInvitationCommand,
           workspaceActor,
-          Effect.fn("WorkspaceInvitationManagementOperations.revoke")(
-            function* ({ workspaceInvitationId }) {
-              const invitation = yield* workspaceInvitationRepository.getById(
-                workspaceInvitationId
-              );
+          Effect.fnUntraced(function* ({ workspaceInvitationId }) {
+            const invitation = yield* workspaceInvitationRepository.getById(
+              workspaceInvitationId
+            );
 
-              const pendingInvitation =
-                yield* requirePendingWorkspaceInvitation(invitation);
+            const pendingInvitation =
+              yield* requirePendingWorkspaceInvitation(invitation);
 
-              return yield* workspaceInvitationRepository.update(
-                markWorkspaceInvitationRevoked(pendingInvitation)
-              );
-            },
-            workspaceTransaction.withTransaction
-          )
+            return yield* workspaceInvitationRepository.update(
+              markWorkspaceInvitationRevoked(pendingInvitation)
+            );
+          }, workspaceTransaction.withTransaction)
         ),
       });
     })

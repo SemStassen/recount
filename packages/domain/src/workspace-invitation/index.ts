@@ -11,8 +11,9 @@ export {
 export * from "./workspace-invitation-errors.ts";
 
 export {
-  AcceptWorkspaceInvitationCommand,
   ResendWorkspaceInvitationCommand,
   RevokeWorkspaceInvitationCommand,
   SendWorkspaceInvitationCommand,
 } from "./action-commands.ts";
+
+export { AcceptWorkspaceInvitationCommand } from "./user-commands.ts";

@@ -10,6 +10,7 @@ import { WorkspaceMemberOperations } from "@recount/domain/workspace-member/oper
 import { WorkspaceOperations } from "@recount/domain/workspace/operations";
 import { Layer } from "effect";
 
+import { ActionCommandOperations } from "#action";
 import { ActivityQueries } from "#capabilities/activity";
 import {
   activityLookupRepositoryPgLayer,
@@ -137,16 +138,6 @@ const syncLayer = Layer.mergeAll(
   Layer.provide(repositoriesLayer)
 );
 
-const serverOnlyOperationsLayer = Layer.mergeAll(
-  WorkspaceMemberManagementOperations.layer,
-  WorkspaceInvitationManagementOperations.layer,
-  SupportOperations.layer,
-  FileOperations.layer
-).pipe(
-  Layer.provide(repositoriesLayer),
-  Layer.provide(WorkspaceTransaction.layer)
-);
-
 const connectorLayer = Connectors.layer.pipe(
   Layer.provide(LinearConnector.layer),
   Layer.provide(FloatConnector.layer.pipe(Layer.provide(FloatApiClient.layer))),
@@ -163,38 +154,56 @@ export const statelessCapabilitiesLayer = Layer.mergeAll(
   ImportReader.layer.pipe(Layer.provide(connectorLayer))
 );
 
-const integrationsLayer = Layer.mergeAll(
-  IntegrationOperations.layer.pipe(
-    Layer.provide(IntegrationRepository.layer),
-    Layer.provide(WorkspaceTransaction.layer)
-  ),
-  IntegrationQueries.layer
+const serverOnlyOperationsLayer = Layer.mergeAll(
+  WorkspaceMemberManagementOperations.layer,
+  WorkspaceInvitationManagementOperations.layer,
+  FileOperations.layer
+).pipe(
+  Layer.provide(repositoriesLayer),
+  Layer.provide(WorkspaceTransaction.layer)
 );
 
-const importsLayer = Layer.mergeAll(
-  ImportOperations.layer.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        IntegrationLookupRepository.layer,
-        LinkLookupRepository.layer,
-        LinkOperations.layer.pipe(
-          Layer.provide(
-            Layer.mergeAll(
-              ClientLinkRepository.layer,
-              ProjectLinkRepository.layer
-            )
+const integrationOperationsLayer = IntegrationOperations.layer.pipe(
+  Layer.provide(IntegrationRepository.layer),
+  Layer.provide(WorkspaceTransaction.layer)
+);
+
+const importOperationsLayer = ImportOperations.layer.pipe(
+  Layer.provide(
+    Layer.mergeAll(
+      IntegrationLookupRepository.layer,
+      LinkLookupRepository.layer,
+      LinkOperations.layer.pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            ClientLinkRepository.layer,
+            ProjectLinkRepository.layer
           )
         )
       )
     )
   ),
-  ImportQueries.layer
-).pipe(Layer.provide(syncLayer), Layer.provide(clientLookupRepositoryPgLayer));
+  Layer.provide(syncLayer),
+  Layer.provide(clientLookupRepositoryPgLayer)
+);
+
+// Only ActionCommandOperations reaches the Action Operations, so every Action runs through its entry.
+const actionLayer = ActionCommandOperations.layer.pipe(
+  Layer.provide(
+    Layer.mergeAll(
+      serverOnlyOperationsLayer,
+      integrationOperationsLayer,
+      importOperationsLayer
+    )
+  )
+);
 
 export const workspaceExecutionLayer = Layer.mergeAll(
-  importsLayer,
-  integrationsLayer,
+  actionLayer,
   syncLayer,
+  SupportOperations.layer.pipe(Layer.provide(repositoriesLayer)),
+  ImportQueries.layer,
+  IntegrationQueries.layer,
   ActivityQueries.layer,
   BudgetQueries.layer,
   ClientQueries.layer,
@@ -203,7 +212,4 @@ export const workspaceExecutionLayer = Layer.mergeAll(
   TimeEntryQueries.layer,
   WorkspaceMemberQueries.layer,
   WorkspaceInvitationManagementQueries.layer
-).pipe(
-  Layer.provideMerge(BillingQueries.layer),
-  Layer.provideMerge(serverOnlyOperationsLayer)
-);
+).pipe(Layer.provideMerge(BillingQueries.layer));

@@ -25,14 +25,11 @@ import {
   seedUserWithWorkspaceMembership,
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { WorkspaceInvitationRecipientOperations } from "../../src/capabilities/workspace-invitation/index.ts";
 import {
-  WorkspaceInvitationManagementOperations,
-  WorkspaceInvitationRecipientOperations,
-} from "../../src/capabilities/workspace-invitation/index.ts";
-import {
-  asWorkspaceMember,
   asUser,
   postgresRuntimeTestLayer,
+  runAs,
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
@@ -75,13 +72,8 @@ describe("Concurrent invitation acceptance", () => {
             .execute()
         );
 
-        const workspaceInvitationManagementOperations =
-          yield* WorkspaceInvitationManagementOperations.pipe(
-            asWorkspaceMember(admin)
-          );
-
         const invite = (email: EmailAddress) =>
-          workspaceInvitationManagementOperations.send(
+          runAs(admin)(
             SendWorkspaceInvitationCommand.make({
               workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
               email,

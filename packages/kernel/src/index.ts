@@ -16,6 +16,7 @@ export {
 
 export type {
   CommandOperation,
+  CommandOperations,
   CommandRejection,
   CommandSchema,
   UserCommandSchema,
