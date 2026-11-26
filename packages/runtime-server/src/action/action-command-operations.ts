@@ -1,14 +1,5 @@
-import * as file from "@recount/domain/file/action-commands";
-import * as importing from "@recount/domain/import/action-commands";
-import * as integration from "@recount/domain/integration/action-commands";
-import * as support from "@recount/domain/support/action-commands";
-import * as workspaceInvitation from "@recount/domain/workspace-invitation/action-commands";
-import * as workspaceMember from "@recount/domain/workspace-member/action-commands";
-import type {
-  CommandOperation,
-  CommandRejection,
-  CommandSchema,
-} from "@recount/kernel";
+import type { ActionCommand, ActionCommands } from "@recount/domain/action";
+import type { CommandOperation, CommandRejection } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { FileOperations } from "#capabilities/file";
@@ -19,26 +10,7 @@ import { WorkspaceInvitationManagementOperations } from "#capabilities/workspace
 import { WorkspaceMemberManagementOperations } from "#capabilities/workspace-member";
 import type { WorkspaceTransactionError } from "#workspace-transaction";
 
-const actionCommands = {
-  ...file,
-  ...importing,
-  ...integration,
-  ...support,
-  ...workspaceInvitation,
-  ...workspaceMember,
-} satisfies Record<string, CommandSchema & { readonly lane: "action" }>;
-
-type RegisteredActionCommands = typeof actionCommands;
-
-type ActionCommands = {
-  readonly [
-    Name in keyof RegisteredActionCommands as RegisteredActionCommands[Name]["tag"]
-  ]: RegisteredActionCommands[Name];
-};
-
 type ActionCommandTag = keyof ActionCommands;
-
-export type ActionCommand = ActionCommands[ActionCommandTag]["Type"];
 
 /** One Operation for each Action Command, under its tag. */
 type CommandHandlers = {

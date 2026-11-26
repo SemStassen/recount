@@ -28,7 +28,9 @@ import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
 import { CommandConflictError } from "../../src/sync/command-conflict-error.ts";
 import { CommandOutbox } from "../../src/sync/command-outbox.ts";
+import { WorkspaceCommands } from "../../src/sync/workspace-commands.ts";
 import {
+  fakeActionCommandClient,
   fakeAppRpcClient,
   refuseOutdatedDesktop,
 } from "../harness/app-rpc-client.ts";
@@ -47,10 +49,11 @@ vi.mock(import("../../src/env.ts"), () => ({
 
 const workspaceId = WorkspaceId.make(generateUuid());
 
+// Through the entry, which refreshes the Workspace's data after each push.
 const push = Effect.fnUntraced(function* (command: DeleteActivityCommand) {
-  const commandOutbox = yield* CommandOutbox;
+  const workspaceCommands = yield* WorkspaceCommands;
 
-  return yield* commandOutbox.push(workspaceId, [command]);
+  return yield* workspaceCommands.mutate(workspaceId, command);
 });
 
 const command = () =>
@@ -89,9 +92,15 @@ const countRefreshes = Effect.fnUntraced(function* <A, E, R>(
 });
 
 const outboxLayer = (appRpcClient: AppRpcClientFake) =>
-  CommandOutbox.layer.pipe(
+  WorkspaceCommands.layer.pipe(
+    Layer.provideMerge(CommandOutbox.layer),
     Layer.provideMerge(
-      Layer.mergeAll(appRpcClient.layer, Reactivity.layer, AtomRegistry.layer)
+      Layer.mergeAll(
+        appRpcClient.layer,
+        fakeActionCommandClient({}).layer,
+        Reactivity.layer,
+        AtomRegistry.layer
+      )
     )
   );
 
@@ -246,9 +255,9 @@ describe(CommandOutbox, () => {
     const { exit, refreshes } = await Effect.runPromise(
       countRefreshes(
         Effect.gen(function* () {
-          const commandOutbox = yield* CommandOutbox;
+          const workspaceCommands = yield* WorkspaceCommands;
 
-          return yield* commandOutbox.push(workspaceId, [
+          return yield* workspaceCommands.mutate(workspaceId, [
             deleteActivity,
             deleteOtherActivity,
           ]);
@@ -342,12 +351,15 @@ describe(CommandOutbox, () => {
         return atomRegistry.get(isDesktopOutdatedAtom);
       }).pipe(
         Effect.provide(
-          CommandOutbox.layer.pipe(
+          WorkspaceCommands.layer.pipe(
+            Layer.provide(CommandOutbox.layer),
+            Layer.provide(AppRpcClient.layer.pipe(Layer.provide(server.layer))),
             Layer.provideMerge(
-              AppRpcClient.layer.pipe(Layer.provide(server.layer))
-            ),
-            Layer.provideMerge(
-              Layer.mergeAll(Reactivity.layer, AtomRegistry.layer)
+              Layer.mergeAll(
+                fakeActionCommandClient({}).layer,
+                Reactivity.layer,
+                AtomRegistry.layer
+              )
             )
           )
         )

@@ -1,3 +1,7 @@
+import {
+  ResendWorkspaceInvitationCommand,
+  RevokeWorkspaceInvitationCommand,
+} from "@recount/domain/workspace-invitation";
 import type { WorkspaceInvitationView } from "@recount/protocol/rpc/workspace-invitation-management";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
@@ -5,12 +9,8 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import {
-  resendWorkspaceInvitationMutation,
-  revokeWorkspaceInvitationMutation,
-} from "#atoms/workspace-invitation.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 
 interface WorkspaceInvitationMenuProps {
   invitation: WorkspaceInvitationView;
@@ -29,30 +29,18 @@ export function WorkspaceInvitationMenu({
   const toastManager = useToastManager();
   const exitToast = useExitToast();
 
-  const [resendResult, resendInvitation] = useWorkspaceAtom(
-    resendWorkspaceInvitationMutation,
-    {
-      mode: "promiseExit",
-    }
-  );
-
-  const [revokeResult, revokeInvitation] = useWorkspaceAtom(
-    revokeWorkspaceInvitationMutation,
-    {
-      mode: "promiseExit",
-    }
-  );
-
-  const isPending = resendResult.waiting || revokeResult.waiting;
+  const { mutate, isPending } = useMutate();
 
   const handleResend = async () => {
     if (isPending) {
       return;
     }
 
-    const exit = await resendInvitation({
-      workspaceInvitationId: invitation.id,
-    });
+    const exit = await mutate(
+      ResendWorkspaceInvitationCommand.make({
+        workspaceInvitationId: invitation.id,
+      })
+    );
 
     exitToast(exit, {
       failure: "Couldn't resend invitation",
@@ -73,9 +61,11 @@ export function WorkspaceInvitationMenu({
       return;
     }
 
-    const exit = await revokeInvitation({
-      workspaceInvitationId: invitation.id,
-    });
+    const exit = await mutate(
+      RevokeWorkspaceInvitationCommand.make({
+        workspaceInvitationId: invitation.id,
+      })
+    );
 
     exitToast(exit, {
       failure: "Couldn't revoke invitation",

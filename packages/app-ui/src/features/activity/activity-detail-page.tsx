@@ -22,7 +22,7 @@ import {
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { deleteActivityDialogHandle } from "./delete-activity-dialog.tsx";
@@ -52,7 +52,7 @@ export function ActivityDetailPage() {
     getActivityQuery(workspaceId, { id: activityId })
   );
 
-  const update = usePushCommands();
+  const update = useMutate();
 
   const activityArchive = useActivityArchive();
 
@@ -78,9 +78,9 @@ export function ActivityDetailPage() {
         return;
       }
 
-      const exit = await update.pushCommands([
-        UpdateActivityCommand.make({ activityId: activity.id, patch }),
-      ]);
+      const exit = await update.mutate(
+        UpdateActivityCommand.make({ activityId: activity.id, patch })
+      );
 
       exitToast(exit, {
         success: "Activity updated",

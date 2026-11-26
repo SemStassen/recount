@@ -1,5 +1,6 @@
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { postgresDatabaseLayer } from "@recount/db/tests/harness/postgres";
+import type { ActionCommand } from "@recount/domain/action";
 import type { User } from "@recount/domain/identity";
 import type { SyncCommand, SyncCommandEnvelopeOf } from "@recount/domain/sync";
 import {
@@ -13,7 +14,6 @@ import { Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
 
 import { ActionCommandOperations } from "#action";
-import type { ActionCommand } from "#action";
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { Encryption } from "#encryption";
 import { FileStorage } from "#file-storage";

@@ -1,3 +1,4 @@
+import { SuspendWorkspaceMemberCommand } from "@recount/domain/workspace-member";
 import type { WorkspaceMemberId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
@@ -12,9 +13,8 @@ import {
 } from "@recount/ui/dialog";
 import { Exit } from "effect";
 
-import { suspendWorkspaceMemberMutation } from "#atoms/workspace-member.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 
 interface SuspendWorkspaceMemberPayload {
   readonly workspaceMemberId: WorkspaceMemberId;
@@ -27,15 +27,14 @@ export const suspendWorkspaceMemberDialogHandle =
 export function SuspendWorkspaceMemberDialog() {
   const exitToast = useExitToast();
 
-  const [suspendResult, suspendMember] = useWorkspaceAtom(
-    suspendWorkspaceMemberMutation,
-    { mode: "promiseExit" }
-  );
+  const { mutate, isPending } = useMutate();
 
   const handleSuspend = async ({
     workspaceMemberId,
   }: SuspendWorkspaceMemberPayload) => {
-    const exit = await suspendMember({ workspaceMemberId });
+    const exit = await mutate(
+      SuspendWorkspaceMemberCommand.make({ workspaceMemberId })
+    );
 
     exitToast(exit, {
       failure: "Couldn't suspend member",
@@ -67,7 +66,7 @@ export function SuspendWorkspaceMemberDialog() {
               <DialogClose render={<Button variant="ghost">Cancel</Button>} />
               <Button
                 variant="primary"
-                disabled={suspendResult.waiting}
+                disabled={isPending}
                 onClick={() => {
                   void handleSuspend(payload);
                 }}

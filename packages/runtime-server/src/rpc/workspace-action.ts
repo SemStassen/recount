@@ -1,7 +1,7 @@
+import type { ActionCommand } from "@recount/domain/action";
 import { Effect } from "effect";
 
 import { ActionCommandOperations } from "#action";
-import type { ActionCommand } from "#action";
 import { withWorkspaceExecution } from "#execution";
 
 export const workspaceAction = Effect.fn("Rpc.workspaceAction")(function* <

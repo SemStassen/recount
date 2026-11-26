@@ -1,3 +1,4 @@
+import { DisconnectIntegrationCommand } from "@recount/domain/integration";
 import type { IntegrationId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
@@ -12,9 +13,8 @@ import {
 } from "@recount/ui/dialog";
 import { Exit } from "effect";
 
-import { disconnectIntegrationMutation } from "#atoms/integration.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 
 export const disconnectIntegrationDialogHandle =
   createDialogHandle<IntegrationId>();
@@ -22,15 +22,12 @@ export const disconnectIntegrationDialogHandle =
 export function DisconnectIntegrationDialog() {
   const exitToast = useExitToast();
 
-  const disconnectIntegration = useWorkspaceAtomSet(
-    disconnectIntegrationMutation,
-    {
-      mode: "promiseExit",
-    }
-  );
+  const { mutate } = useMutate();
 
   const handleDisconnectIntegration = async (id: IntegrationId) => {
-    const exit = await disconnectIntegration({ integrationId: id });
+    const exit = await mutate(
+      DisconnectIntegrationCommand.make({ integrationId: id })
+    );
 
     exitToast(exit, {
       failure: "Couldn't disconnect integration",

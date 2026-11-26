@@ -39,7 +39,7 @@ import { SpendAmountInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 
 type SpendDialogPayload =
   | { readonly kind: "create"; readonly target: SpendTarget | null }
@@ -87,7 +87,7 @@ interface SpendDialogFormProps {
 
 function SpendDialogForm({ payload }: SpendDialogFormProps) {
   const exitToast = useExitToast();
-  const { pushCommands } = usePushCommands();
+  const { mutate } = useMutate();
   const workspace = useWorkspace();
 
   const { settings } = useWorkspaceAtomSuspense(getBillingQuery);
@@ -162,7 +162,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
             })
           : CreateSpendCommand.make(input);
 
-      const exit = await pushCommands([command]);
+      const exit = await mutate(command);
 
       exitToast(exit, {
         success: payload.kind === "edit" ? "Spend updated" : "Spend added",

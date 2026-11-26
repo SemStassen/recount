@@ -17,7 +17,7 @@ import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 
 export const createClientDialogHandle = createDialogHandle();
 
@@ -30,7 +30,7 @@ export function CreateClientDialog() {
 
   const exitToast = useExitToast();
 
-  const { pushCommands } = usePushCommands();
+  const { mutate } = useMutate();
 
   const defaultValues: typeof CreateClientForm.Encoded = {
     name: "",
@@ -49,7 +49,7 @@ export function CreateClientDialog() {
       );
 
       const command = CreateClientCommand.make(input);
-      const exit = await pushCommands([command]);
+      const exit = await mutate(command);
 
       exitToast(exit, {
         failure: "Couldn't create client",

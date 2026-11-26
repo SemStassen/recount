@@ -21,7 +21,7 @@ import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 
 export const createProjectDialogHandle = createDialogHandle();
 
@@ -35,7 +35,7 @@ export function CreateProjectDialog() {
 
   const exitToast = useExitToast();
 
-  const { pushCommands } = usePushCommands();
+  const { mutate } = useMutate();
 
   const defaultValues: typeof CreateProjectForm.Encoded = {
     name: "",
@@ -55,7 +55,7 @@ export function CreateProjectDialog() {
       );
 
       const command = CreateProjectCommand.make(input);
-      const exit = await pushCommands([command]);
+      const exit = await mutate(command);
 
       exitToast(exit, {
         failure: "Couldn't create project",

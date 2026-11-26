@@ -122,7 +122,7 @@ Clients write synced Workspace data through `sync/push`, and invoke online-only 
 - A Command that runs under a `UserActor` (Workspace creation, accepting an invitation, User Preferences) is built with `UserCommand`. The User is the authority, so it declares `rejects` and `success` without `access`.
 - A server-only Operation may read the clock. Its Command never replays on a client, and the server owns times such as an invitation's expiry.
 - A Sync Command outcome is `Applied`, `Duplicate`, `Rejected` or `Conflict`. `Rejected` carries a domain error or `UnknownRejection` for an unrecognized future tag. `Conflict` marks a reused `commandId` whose member or tag differs from the logged entry. Unexpected defects fail the request as `InternalServerError` so the outbox retries safely with the same `commandId`s.
-- The UI pushes Sync Commands with `usePushCommands`. `CommandOutbox` serializes pushes per Workspace, retries unknown transport outcomes and `WorkspaceBusyError`, and refreshes the mounted queries of that Workspace after every push.
+- The UI writes every Workspace Command through `useMutate`, which calls `WorkspaceCommands`. It routes a Sync Command to `CommandOutbox`, which serializes pushes per Workspace and retries unknown transport outcomes and `WorkspaceBusyError`, and an Action to `ActionCommandClient`, which sends it as its RPC and is retried on `WorkspaceBusyError`. Either way, the mounted queries of that Workspace refresh afterwards.
 
 ## Error channels
 

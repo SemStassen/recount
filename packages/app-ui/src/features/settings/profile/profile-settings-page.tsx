@@ -24,7 +24,7 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 import { useWorkspaceAtomValue } from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const UpdateWorkspaceMemberForm = Schema.Struct({
@@ -40,14 +40,14 @@ function UpdateSelfWorkspaceMemberForm({
 }: UpdateSelfWorkspaceMemberFormProps) {
   const exitToast = useExitToast();
 
-  const { pushCommands } = usePushCommands();
+  const { mutate } = useMutate();
 
   const handleAvatarChange = async (avatarFileId: FileId | null) => {
-    const exit = await pushCommands([
+    const exit = await mutate(
       UpdateSelfWorkspaceMemberCommand.make({
         patch: { avatarFileId },
-      }),
-    ]);
+      })
+    );
 
     exitToast(exit, { failure: "Couldn't update avatar" });
   };
@@ -74,9 +74,9 @@ function UpdateSelfWorkspaceMemberForm({
         return;
       }
 
-      const exit = await pushCommands([
-        UpdateSelfWorkspaceMemberCommand.make({ patch }),
-      ]);
+      const exit = await mutate(
+        UpdateSelfWorkspaceMemberCommand.make({ patch })
+      );
 
       exitToast(exit, {
         success: "Username updated",

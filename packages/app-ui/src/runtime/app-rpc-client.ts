@@ -50,7 +50,7 @@ const httpClientLayer = Layer.effect(
   )
 );
 
-const protocolHttpLayer = RpcClient.layerProtocolHttp({
+export const protocolHttpLayer = RpcClient.layerProtocolHttp({
   url: `${env.VITE_BACKEND_URL}/rpc`,
 }).pipe(
   Layer.provide(httpClientLayer),

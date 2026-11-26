@@ -16,7 +16,7 @@ import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const UpdateWorkspaceForm = Schema.Struct({
@@ -34,12 +34,12 @@ export function WorkspaceSettingsPage() {
   const workspace = useWorkspace();
   const exitToast = useExitToast();
 
-  const { pushCommands } = usePushCommands();
+  const { mutate } = useMutate();
 
   const handleLogoChange = async (logoFileId: FileId | null) => {
-    const exit = await pushCommands([
-      UpdateWorkspaceCommand.make({ patch: { logoFileId } }),
-    ]);
+    const exit = await mutate(
+      UpdateWorkspaceCommand.make({ patch: { logoFileId } })
+    );
 
     exitToast(exit, { failure: "Couldn't update logo" });
   };
@@ -69,7 +69,7 @@ export function WorkspaceSettingsPage() {
         return;
       }
 
-      const exit = await pushCommands([UpdateWorkspaceCommand.make({ patch })]);
+      const exit = await mutate(UpdateWorkspaceCommand.make({ patch }));
 
       exitToast(exit, {
         success: "Workspace updated",

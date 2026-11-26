@@ -1,6 +1,7 @@
 import {
   assignableWorkspaceRoles,
   canSuspendWorkspaceMember,
+  ChangeWorkspaceMemberRoleCommand,
 } from "@recount/domain/workspace-member";
 import type { WorkspaceRole } from "@recount/kernel";
 import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
@@ -18,16 +19,11 @@ import {
   MenuTrigger,
 } from "@recount/ui/menu";
 
-import {
-  changeWorkspaceMemberRoleMutation,
-  getSelfWorkspaceMemberQuery,
-} from "#atoms/workspace-member.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { leaveWorkspaceDialogHandle } from "#features/settings/leave-workspace-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import {
-  useWorkspaceAtom,
-  useWorkspaceAtomSuspense,
-} from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 
 import { suspendWorkspaceMemberDialogHandle } from "./suspend-workspace-member-dialog.tsx";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
@@ -52,24 +48,19 @@ export function ActiveWorkspaceMemberMenu({
 
   const exitToast = useExitToast();
 
-  const [changeRoleResult, changeRole] = useWorkspaceAtom(
-    changeWorkspaceMemberRoleMutation,
-    {
-      mode: "promiseExit",
-    }
-  );
-
-  const isPending = changeRoleResult.waiting;
+  const { mutate, isPending } = useMutate();
 
   const handleChangeRole = async (role: WorkspaceRole) => {
     if (isPending || role === workspaceMember.role) {
       return;
     }
 
-    const exit = await changeRole({
-      workspaceMemberId: workspaceMember.id,
-      role,
-    });
+    const exit = await mutate(
+      ChangeWorkspaceMemberRoleCommand.make({
+        workspaceMemberId: workspaceMember.id,
+        role,
+      })
+    );
 
     exitToast(exit, {
       failure: "Couldn't change role",

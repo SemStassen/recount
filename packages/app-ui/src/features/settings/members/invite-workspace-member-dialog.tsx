@@ -1,4 +1,7 @@
-import { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
+import {
+  SendWorkspaceInvitationCommand,
+  WorkspaceInvitation,
+} from "@recount/domain/workspace-invitation";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -16,11 +19,10 @@ import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
-import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 import { appRuntime, track } from "#runtime/runtime.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 
 const InviteWorkspaceMemberForm = Schema.Struct({
   email: WorkspaceInvitation.fields.email,
@@ -32,9 +34,7 @@ export function InviteWorkspaceMemberDialog() {
   const toastManager = useToastManager();
   const exitToast = useExitToast();
 
-  const sendInvitation = useWorkspaceAtomSet(sendWorkspaceInvitationMutation, {
-    mode: "promiseExit",
-  });
+  const { mutate } = useMutate();
 
   const defaultValues: typeof InviteWorkspaceMemberForm.Encoded = { email: "" };
 
@@ -50,7 +50,7 @@ export function InviteWorkspaceMemberDialog() {
         Schema.decodeEffect(InviteWorkspaceMemberForm)(value)
       );
 
-      const exit = await sendInvitation(input);
+      const exit = await mutate(SendWorkspaceInvitationCommand.make(input));
 
       exitToast(exit, {
         failure: "Couldn't invite member",

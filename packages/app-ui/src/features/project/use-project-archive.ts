@@ -5,7 +5,7 @@ import {
 import type { ProjectId } from "@recount/kernel";
 
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 
 const projectFailureMessages = {
   "project/ProjectNotFoundError": "This project no longer exists.",
@@ -13,12 +13,10 @@ const projectFailureMessages = {
 
 export function useProjectArchive() {
   const exitToast = useExitToast();
-  const { pushCommands, isPending } = usePushCommands();
+  const { mutate, isPending } = useMutate();
 
   const archive = async (id: ProjectId) => {
-    const exit = await pushCommands([
-      ArchiveProjectCommand.make({ projectId: id }),
-    ]);
+    const exit = await mutate(ArchiveProjectCommand.make({ projectId: id }));
 
     exitToast(exit, {
       success: "Project archived",
@@ -28,9 +26,7 @@ export function useProjectArchive() {
   };
 
   const unarchive = async (id: ProjectId) => {
-    const exit = await pushCommands([
-      UnarchiveProjectCommand.make({ projectId: id }),
-    ]);
+    const exit = await mutate(UnarchiveProjectCommand.make({ projectId: id }));
 
     exitToast(exit, {
       success: "Project unarchived",
