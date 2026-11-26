@@ -33,7 +33,6 @@ import {
 import { IntegrationLookupRepository } from "#capabilities/integration";
 import { CommandCoordinator } from "#sync";
 import type { DispatchWithin } from "#sync";
-import type { WorkspaceTransactionError } from "#workspace-transaction";
 
 import { linkExternalRecords } from "./import-links.ts";
 import type { LinkedExternalProject } from "./import-links.ts";
@@ -42,7 +41,7 @@ import type { ExternalRecords } from "./import-reader.ts";
 
 export class ImportOperations extends Context.Service<
   ImportOperations,
-  CommandOperations<typeof actionCommands, WorkspaceTransactionError>
+  CommandOperations<typeof actionCommands>
 >()("@recount/runtime-server/import/ImportOperations") {
   static readonly layer = Layer.effect(
     ImportOperations,

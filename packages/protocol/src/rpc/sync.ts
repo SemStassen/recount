@@ -15,13 +15,13 @@ export class UnknownRejection extends Schema.TaggedError<UnknownRejection>()(
 ) {}
 
 type SyncCommandErrorMember =
-  (typeof SyncCommand.members)[number]["error"]["members"][number];
+  (typeof SyncCommand.members)[number]["rejection"]["members"][number];
 
 const collectKnownRejections = (): ReadonlyArray<SyncCommandErrorMember> => {
   const unique = new Set<SyncCommandErrorMember>();
 
   for (const command of SyncCommand.members) {
-    for (const member of command.error.members) {
+    for (const member of command.rejection.members) {
       unique.add(member);
     }
   }

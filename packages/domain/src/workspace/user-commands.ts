@@ -1,4 +1,9 @@
-import { generateUuid, UserCommand, WorkspaceId } from "@recount/kernel";
+import {
+  generateUuid,
+  UserCommand,
+  WorkspaceBusyError,
+  WorkspaceId,
+} from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import { WorkspaceSlugTakenError } from "./workspace-errors.ts";
@@ -16,7 +21,7 @@ export const CreateWorkspaceCommand = UserCommand(
     slug: Workspace.fields.slug,
     timeZone: Workspace.fields.timeZone,
   },
-  { rejects: [WorkspaceSlugTakenError], success: Workspace }
+  { rejects: [WorkspaceSlugTakenError, WorkspaceBusyError], success: Workspace }
 );
 
 export type CreateWorkspaceCommand = typeof CreateWorkspaceCommand.Type;

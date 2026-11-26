@@ -42,10 +42,7 @@ export type ActionCommand = ActionCommands[ActionCommandTag]["Type"];
 
 /** One Operation for each Action Command, under its tag. */
 type CommandHandlers = {
-  readonly [Tag in ActionCommandTag]: CommandOperation<
-    ActionCommands[Tag],
-    WorkspaceTransactionError
-  >;
+  readonly [Tag in ActionCommandTag]: CommandOperation<ActionCommands[Tag]>;
 };
 
 interface ActionCommandOperationsShape {

@@ -1,6 +1,7 @@
 import {
   AuthorizationError,
   UserCommand,
+  WorkspaceBusyError,
   WorkspaceInvitationId,
 } from "@recount/kernel";
 import { Schema } from "effect";
@@ -28,6 +29,7 @@ export const AcceptWorkspaceInvitationCommand = UserCommand(
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,
       WorkspaceInvitationExpiredError,
+      WorkspaceBusyError,
     ],
     success: JoinedWorkspace,
   }

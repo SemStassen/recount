@@ -14,11 +14,11 @@ import { AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { workspaceActionRpc } from "./command-rpc.ts";
+import { actionRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export class ImportRpcs extends RpcGroup.make(
-  workspaceActionRpc(ApplyIntegrationImportCommand),
+  actionRpc(ApplyIntegrationImportCommand),
   Rpc.make("import/list-external-scopes", {
     payload: Schema.Struct({
       credentials: UnscopedImportCredentials,
@@ -41,7 +41,7 @@ export class ImportRpcs extends RpcGroup.make(
       AuthorizationError,
     ]),
   }),
-  workspaceActionRpc(ApplyImportCommand)
+  actionRpc(ApplyImportCommand)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

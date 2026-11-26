@@ -52,7 +52,7 @@ export type SyncCommandResult<Command extends SyncCommand> =
 
 const isRejectionByTag = new Map(
   syncCommandMembers.map(
-    (command) => [command.tag, Schema.is(command.error)] as const
+    (command) => [command.tag, Schema.is(command.rejection)] as const
   )
 );
 

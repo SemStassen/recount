@@ -6,14 +6,13 @@ import { Context, Effect, Layer } from "effect";
 
 import { Connectors } from "#capabilities/connector";
 import { WorkspaceTransaction } from "#workspace-transaction";
-import type { WorkspaceTransactionError } from "#workspace-transaction";
 
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 
 export class IntegrationOperations extends Context.Service<
   IntegrationOperations,
-  CommandOperations<typeof actionCommands, WorkspaceTransactionError>
+  CommandOperations<typeof actionCommands>
 >()("@recount/runtime-server/integration/IntegrationOperations") {
   static readonly layer = Layer.effect(
     IntegrationOperations,

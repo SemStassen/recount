@@ -19,11 +19,10 @@ import { Mailer } from "@recount/notifications-shared";
 import { Array, Context, Effect, Layer, Option } from "effect";
 
 import { WorkspaceTransaction } from "#workspace-transaction";
-import type { WorkspaceTransactionError } from "#workspace-transaction";
 
 export class WorkspaceMemberManagementOperations extends Context.Service<
   WorkspaceMemberManagementOperations,
-  CommandOperations<typeof actionCommands, WorkspaceTransactionError>
+  CommandOperations<typeof actionCommands>
 >()(
   "@recount/runtime-server/workspace-member/WorkspaceMemberManagementOperations"
 ) {
