@@ -1,5 +1,5 @@
 import { SyncCommandEnvelope } from "@recount/domain/sync";
-import type { SyncCommand } from "@recount/domain/sync";
+import type { SyncCommands } from "@recount/domain/sync";
 import type { CommandSchema, WorkspacePermission } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -20,11 +20,11 @@ export type DispatchWithin<Permission extends WorkspacePermission> = <
 
 type PermittedSyncCommand<Permission extends WorkspacePermission> = {
   [
-    Tag in keyof typeof SyncCommand.cases
-  ]: (typeof SyncCommand.cases)[Tag]["access"]["permissions"][number] extends Permission
-    ? (typeof SyncCommand.cases)[Tag]["Type"]
+    Tag in keyof SyncCommands
+  ]: SyncCommands[Tag]["access"]["permissions"][number] extends Permission
+    ? SyncCommands[Tag]["Type"]
     : never;
-}[keyof typeof SyncCommand.cases];
+}[keyof SyncCommands];
 
 interface CommandCoordinatorShape {
   readonly withTransaction: <Command extends CommandSchema, A, E, R>(

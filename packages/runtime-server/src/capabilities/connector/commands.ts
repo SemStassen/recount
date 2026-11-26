@@ -8,6 +8,7 @@ export const LinkClientCommand = WorkspaceCommand(
   "connector/LinkClient",
   ClientLink.fields,
   {
+    lane: "action",
     access: workspaceMembersWith("manageImports", "manageClients"),
     rejects: [],
   }
@@ -19,6 +20,7 @@ export const LinkProjectCommand = WorkspaceCommand(
   "connector/LinkProject",
   ProjectLink.fields,
   {
+    lane: "action",
     access: workspaceMembersWith("manageImports", "manageProjects"),
     rejects: [],
   }

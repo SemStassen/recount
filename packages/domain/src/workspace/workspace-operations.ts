@@ -2,7 +2,7 @@ import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { UpdateWorkspaceCommand } from "./commands.ts";
+import { UpdateWorkspaceCommand } from "./sync-commands.ts";
 import { WorkspaceRepository } from "./workspace-repository.ts";
 import { Workspace } from "./workspace.ts";
 

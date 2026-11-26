@@ -1,5 +1,5 @@
 import type { CommandOperation } from "@recount/kernel";
-import { Context, Effect, Layer, Result } from "effect";
+import { Context, Effect, Layer } from "effect";
 
 import {
   ActivityOperations,
@@ -35,16 +35,20 @@ import {
   workspaceSyncCommandHandlers,
 } from "#workspace/operations";
 
-import { isDeclaredSyncCommandRejection, SyncCommand } from "./sync-command.ts";
-import type { SyncCommandRejection } from "./sync-command.ts";
+import type {
+  SyncCommand,
+  SyncCommandRejection,
+  SyncCommands,
+  SyncCommandTag,
+} from "./sync-command.ts";
 
 /**
  * One Operation for each Sync Command. Each is a `CommandOperation`, so it checks the Command's
  * access and fails only with the rejections its Command declares.
  */
 type CommandHandlers = {
-  readonly [Tag in SyncCommand["_tag"]]: CommandOperation<
-    (typeof SyncCommand.cases)[Tag],
+  readonly [Tag in SyncCommandTag]: CommandOperation<
+    SyncCommands[Tag],
     unknown
   >;
 };
@@ -84,20 +88,14 @@ export class SyncCommandOperations extends Context.Service<
         ...workspaceMemberSyncCommandHandlers(workspaceMemberOperations),
       };
 
+      const applyTagged = <Tag extends SyncCommandTag>(
+        tag: Tag,
+        command: SyncCommands[Tag]["Type"]
+      ) => handlers[tag](command);
+
       return SyncCommandOperations.of({
-        apply: <Command extends SyncCommand>(command: Command) =>
-          Effect.result(SyncCommand.match(command, handlers)).pipe(
-            Effect.flatMap(
-              (result): Effect.Effect<unknown, SyncCommandRejection<Command>> =>
-                Result.match(result, {
-                  onSuccess: Effect.succeed,
-                  // SyncCommand.match widens the failure channel across all cases; narrow back without a cast.
-                  onFailure: (error) =>
-                    isDeclaredSyncCommandRejection(command, error)
-                      ? Effect.fail(error)
-                      : Effect.die(error),
-                })
-            ),
+        apply: (command) =>
+          applyTagged(command._tag, command).pipe(
             Effect.withSpan("SyncCommandOperations.apply")
           ),
       });

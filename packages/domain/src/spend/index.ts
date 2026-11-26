@@ -19,6 +19,5 @@ export * from "./spend-errors.ts";
 export {
   CreateSpendCommand,
   DeleteSpendCommand,
-  spendSyncCommands,
   UpdateSpendCommand,
-} from "./commands.ts";
+} from "./sync-commands.ts";

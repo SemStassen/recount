@@ -28,6 +28,31 @@
                               "_tag": {
                                 "type": "string",
                                 "enum": [
+                                  "activity/ArchiveActivity"
+                                ]
+                              },
+                              "activityId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              },
+                              "archivedAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "activityId",
+                              "archivedAt"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
                                   "activity/CreateActivity"
                                 ]
                               },
@@ -44,6 +69,48 @@
                               "_tag",
                               "activityId",
                               "name"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "activity/DeleteActivity"
+                                ]
+                              },
+                              "activityId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "activityId"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "activity/UnarchiveActivity"
+                                ]
+                              },
+                              "activityId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "activityId"
                             ],
                             "additionalProperties": true
                           },
@@ -75,73 +142,6 @@
                               "_tag",
                               "activityId",
                               "patch"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "activity/ArchiveActivity"
-                                ]
-                              },
-                              "activityId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              },
-                              "archivedAt": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "activityId",
-                              "archivedAt"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "activity/UnarchiveActivity"
-                                ]
-                              },
-                              "activityId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "activityId"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "activity/DeleteActivity"
-                                ]
-                              },
-                              "activityId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "activityId"
                             ],
                             "additionalProperties": true
                           },
@@ -297,6 +297,31 @@
                               "_tag": {
                                 "type": "string",
                                 "enum": [
+                                  "client/ArchiveClient"
+                                ]
+                              },
+                              "clientId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              },
+                              "archivedAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "clientId",
+                              "archivedAt"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
                                   "client/CreateClient"
                                 ]
                               },
@@ -313,6 +338,48 @@
                               "_tag",
                               "clientId",
                               "name"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "client/DeleteClient"
+                                ]
+                              },
+                              "clientId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "clientId"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "client/UnarchiveClient"
+                                ]
+                              },
+                              "clientId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "clientId"
                             ],
                             "additionalProperties": true
                           },
@@ -353,10 +420,10 @@
                               "_tag": {
                                 "type": "string",
                                 "enum": [
-                                  "client/ArchiveClient"
+                                  "project/ArchiveProject"
                                 ]
                               },
-                              "clientId": {
+                              "projectId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -367,50 +434,8 @@
                             },
                             "required": [
                               "_tag",
-                              "clientId",
+                              "projectId",
                               "archivedAt"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "client/UnarchiveClient"
-                                ]
-                              },
-                              "clientId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "clientId"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "client/DeleteClient"
-                                ]
-                              },
-                              "clientId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "clientId"
                             ],
                             "additionalProperties": true
                           },
@@ -472,6 +497,48 @@
                               "_tag": {
                                 "type": "string",
                                 "enum": [
+                                  "project/DeleteProject"
+                                ]
+                              },
+                              "projectId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "projectId"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "project/UnarchiveProject"
+                                ]
+                              },
+                              "projectId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "projectId"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
                                   "project/UpdateProject"
                                 ]
                               },
@@ -517,73 +584,6 @@
                               "_tag",
                               "projectId",
                               "patch"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "project/ArchiveProject"
-                                ]
-                              },
-                              "projectId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              },
-                              "archivedAt": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "projectId",
-                              "archivedAt"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "project/UnarchiveProject"
-                                ]
-                              },
-                              "projectId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "projectId"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "project/DeleteProject"
-                                ]
-                              },
-                              "projectId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "projectId"
                             ],
                             "additionalProperties": true
                           },
@@ -683,6 +683,27 @@
                               "amount",
                               "vendor",
                               "notes"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "spend/DeleteSpend"
+                                ]
+                              },
+                              "spendId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "spendId"
                             ],
                             "additionalProperties": true
                           },
@@ -793,27 +814,6 @@
                               "_tag": {
                                 "type": "string",
                                 "enum": [
-                                  "spend/DeleteSpend"
-                                ]
-                              },
-                              "spendId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "spendId"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
                                   "time-entry/CreateTimeEntry"
                                 ]
                               },
@@ -880,6 +880,27 @@
                               "activityId",
                               "interval",
                               "notes"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "time-entry/DeleteTimeEntry"
+                                ]
+                              },
+                              "timeEntryId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "timeEntryId"
                             ],
                             "additionalProperties": true
                           },
@@ -961,18 +982,34 @@
                               "_tag": {
                                 "type": "string",
                                 "enum": [
-                                  "time-entry/DeleteTimeEntry"
+                                  "workspace-member/UpdateSelfWorkspaceMember"
                                 ]
                               },
-                              "timeEntryId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
+                              "patch": {
+                                "type": "object",
+                                "properties": {
+                                  "username": {
+                                    "type": "string"
+                                  },
+                                  "avatarFileId": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                        "format": "uuid"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": true
                               }
                             },
                             "required": [
                               "_tag",
-                              "timeEntryId"
+                              "patch"
                             ],
                             "additionalProperties": true
                           },
@@ -1005,43 +1042,6 @@
                                   },
                                   "timeZone": {
                                     "type": "string"
-                                  }
-                                },
-                                "additionalProperties": true
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "patch"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "workspace-member/UpdateSelfWorkspaceMember"
-                                ]
-                              },
-                              "patch": {
-                                "type": "object",
-                                "properties": {
-                                  "username": {
-                                    "type": "string"
-                                  },
-                                  "avatarFileId": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                        "format": "uuid"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
                                   }
                                 },
                                 "additionalProperties": true
@@ -1656,6 +1656,31 @@
                               "_tag": {
                                 "type": "string",
                                 "enum": [
+                                  "activity/ArchiveActivity"
+                                ]
+                              },
+                              "activityId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              },
+                              "archivedAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "activityId",
+                              "archivedAt"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
                                   "activity/CreateActivity"
                                 ]
                               },
@@ -1674,6 +1699,48 @@
                               "_tag",
                               "activityId",
                               "name"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "activity/DeleteActivity"
+                                ]
+                              },
+                              "activityId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "activityId"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "activity/UnarchiveActivity"
+                                ]
+                              },
+                              "activityId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "activityId"
                             ],
                             "additionalProperties": true
                           },
@@ -1707,73 +1774,6 @@
                               "_tag",
                               "activityId",
                               "patch"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "activity/ArchiveActivity"
-                                ]
-                              },
-                              "activityId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              },
-                              "archivedAt": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "activityId",
-                              "archivedAt"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "activity/UnarchiveActivity"
-                                ]
-                              },
-                              "activityId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "activityId"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "activity/DeleteActivity"
-                                ]
-                              },
-                              "activityId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "activityId"
                             ],
                             "additionalProperties": true
                           },
@@ -1929,6 +1929,31 @@
                               "_tag": {
                                 "type": "string",
                                 "enum": [
+                                  "client/ArchiveClient"
+                                ]
+                              },
+                              "clientId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              },
+                              "archivedAt": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "clientId",
+                              "archivedAt"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
                                   "client/CreateClient"
                                 ]
                               },
@@ -1947,6 +1972,48 @@
                               "_tag",
                               "clientId",
                               "name"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "client/DeleteClient"
+                                ]
+                              },
+                              "clientId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "clientId"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "client/UnarchiveClient"
+                                ]
+                              },
+                              "clientId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "clientId"
                             ],
                             "additionalProperties": true
                           },
@@ -1989,10 +2056,10 @@
                               "_tag": {
                                 "type": "string",
                                 "enum": [
-                                  "client/ArchiveClient"
+                                  "project/ArchiveProject"
                                 ]
                               },
-                              "clientId": {
+                              "projectId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -2003,50 +2070,8 @@
                             },
                             "required": [
                               "_tag",
-                              "clientId",
+                              "projectId",
                               "archivedAt"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "client/UnarchiveClient"
-                                ]
-                              },
-                              "clientId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "clientId"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "client/DeleteClient"
-                                ]
-                              },
-                              "clientId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "clientId"
                             ],
                             "additionalProperties": true
                           },
@@ -2111,6 +2136,48 @@
                               "_tag": {
                                 "type": "string",
                                 "enum": [
+                                  "project/DeleteProject"
+                                ]
+                              },
+                              "projectId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "projectId"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "project/UnarchiveProject"
+                                ]
+                              },
+                              "projectId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "projectId"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
                                   "project/UpdateProject"
                                 ]
                               },
@@ -2159,73 +2226,6 @@
                               "_tag",
                               "projectId",
                               "patch"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "project/ArchiveProject"
-                                ]
-                              },
-                              "projectId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              },
-                              "archivedAt": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "projectId",
-                              "archivedAt"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "project/UnarchiveProject"
-                                ]
-                              },
-                              "projectId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "projectId"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "project/DeleteProject"
-                                ]
-                              },
-                              "projectId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "projectId"
                             ],
                             "additionalProperties": true
                           },
@@ -2328,6 +2328,27 @@
                               "amount",
                               "vendor",
                               "notes"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "spend/DeleteSpend"
+                                ]
+                              },
+                              "spendId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "spendId"
                             ],
                             "additionalProperties": true
                           },
@@ -2441,27 +2462,6 @@
                               "_tag": {
                                 "type": "string",
                                 "enum": [
-                                  "spend/DeleteSpend"
-                                ]
-                              },
-                              "spendId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "spendId"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
                                   "time-entry/CreateTimeEntry"
                                 ]
                               },
@@ -2529,6 +2529,27 @@
                               "activityId",
                               "interval",
                               "notes"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "time-entry/DeleteTimeEntry"
+                                ]
+                              },
+                              "timeEntryId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "timeEntryId"
                             ],
                             "additionalProperties": true
                           },
@@ -2611,18 +2632,36 @@
                               "_tag": {
                                 "type": "string",
                                 "enum": [
-                                  "time-entry/DeleteTimeEntry"
+                                  "workspace-member/UpdateSelfWorkspaceMember"
                                 ]
                               },
-                              "timeEntryId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
+                              "patch": {
+                                "type": "object",
+                                "properties": {
+                                  "username": {
+                                    "type": "string",
+                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                                    "minLength": 1
+                                  },
+                                  "avatarFileId": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                        "format": "uuid"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "additionalProperties": true
                               }
                             },
                             "required": [
                               "_tag",
-                              "timeEntryId"
+                              "patch"
                             ],
                             "additionalProperties": true
                           },
@@ -2657,45 +2696,6 @@
                                   },
                                   "timeZone": {
                                     "type": "string"
-                                  }
-                                },
-                                "additionalProperties": true
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "patch"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "workspace-member/UpdateSelfWorkspaceMember"
-                                ]
-                              },
-                              "patch": {
-                                "type": "object",
-                                "properties": {
-                                  "username": {
-                                    "type": "string",
-                                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-                                    "minLength": 1
-                                  },
-                                  "avatarFileId": {
-                                    "anyOf": [
-                                      {
-                                        "type": "string",
-                                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                        "format": "uuid"
-                                      },
-                                      {
-                                        "type": "null"
-                                      }
-                                    ]
                                   }
                                 },
                                 "additionalProperties": true

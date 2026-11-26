@@ -16,11 +16,10 @@ export const SetProjectBudgetCommand = WorkspaceCommand(
     amount: Schema.NullOr(ProjectBudgetAmount),
   },
   {
+    lane: "sync",
     access: workspaceMembersWith("manageBilling"),
     rejects: [ProjectNotFoundError],
   }
 );
 
 export type SetProjectBudgetCommand = typeof SetProjectBudgetCommand.Type;
-
-export const budgetSyncCommands = [SetProjectBudgetCommand] as const;

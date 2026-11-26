@@ -4,9 +4,8 @@ export * from "./client-errors.ts";
 
 export {
   ArchiveClientCommand,
-  clientSyncCommands,
   UnarchiveClientCommand,
   CreateClientCommand,
   UpdateClientCommand,
   DeleteClientCommand,
-} from "./commands.ts";
+} from "./sync-commands.ts";

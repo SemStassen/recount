@@ -96,6 +96,9 @@ function crossesPrivateCapability(
     (/\/(?:operations|.*-operations)\.ts$/u.test(source.file) ||
       /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(source.file));
 
+  const isSyncCommandRegistry =
+    source.name === "domain" && sourceCapability === "sync";
+
   const publicImport = specifier.startsWith("@recount/")
     ? /^@recount\/(?:domain|runtime-server)\/[^/]+(?:\/(?:operations|ports|adapters))?$/u.test(
         specifier
@@ -103,6 +106,8 @@ function crossesPrivateCapability(
     : /(?:^|\/)(?:index|ports|adapters)(?:\.ts)?$/u.test(target.file) ||
       (isDomainOperationsCaller &&
         /(?:^|\/)operations(?:\.ts)?$/u.test(target.file)) ||
+      (isSyncCommandRegistry &&
+        /(?:^|\/)sync-commands(?:\.ts)?$/u.test(target.file)) ||
       /^#capabilities\/[^/]+(?:\/adapters)?$/u.test(specifier);
 
   return (

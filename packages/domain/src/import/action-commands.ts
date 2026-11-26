@@ -23,6 +23,7 @@ export const ApplyIntegrationImportCommand = WorkspaceCommand(
     integrationId: IntegrationId,
   },
   {
+    lane: "action",
     access: workspaceMembersWith("manageImports", "manageProjects"),
     rejects: [
       IntegrationNotFoundError,
@@ -42,6 +43,7 @@ export const ApplyImportCommand = WorkspaceCommand(
     ...ImportSelection.fields,
   },
   {
+    lane: "action",
     access: workspaceMembersWith(
       "manageImports",
       "manageClients",

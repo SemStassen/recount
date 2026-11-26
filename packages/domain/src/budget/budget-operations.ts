@@ -4,9 +4,9 @@ import { Context, Effect, Layer } from "effect";
 
 import { ProjectLookupRepository } from "#project/operations";
 
-import { SetProjectBudgetCommand } from "./commands.ts";
 import { ProjectBudgetRepository } from "./project-budget-repository.ts";
 import { ProjectBudget } from "./project-budget.ts";
+import { SetProjectBudgetCommand } from "./sync-commands.ts";
 
 interface BudgetOperationsShape {
   readonly setProjectBudget: CommandOperation<

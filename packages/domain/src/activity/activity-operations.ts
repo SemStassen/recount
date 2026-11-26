@@ -10,7 +10,7 @@ import {
   DeleteActivityCommand,
   UnarchiveActivityCommand,
   UpdateActivityCommand,
-} from "./commands.ts";
+} from "./sync-commands.ts";
 
 interface ActivityOperationsShape {
   readonly create: CommandOperation<typeof CreateActivityCommand, Activity>;
