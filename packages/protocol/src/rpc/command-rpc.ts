@@ -16,12 +16,12 @@ export const actionRpc = <
     ((CommandSchema & { readonly lane: "action" }) | UserCommandSchema) & {
       readonly tag: Tag;
       readonly error: ErrorSchema;
-    },
-  success: Success
+      readonly success: Success;
+    }
 ) =>
   Rpc.make(command.tag, {
     payload: command,
-    success,
+    success: command.success,
     error: command.error,
   });
 
@@ -36,12 +36,12 @@ export const workspaceActionRpc = <
       readonly tag: Tag;
       readonly lane: "action";
       readonly error: Schema.Union<ReadonlyArray<ErrorMember>>;
-    },
-  success: Success
+      readonly success: Success;
+    }
 ) =>
   Rpc.make(command.tag, {
     payload: command,
-    success,
+    success: command.success,
     error: Schema.Union([
       ...command.error.members,
       WorkspaceAccessDeniedError,
@@ -59,11 +59,11 @@ export const transactionalUserActionRpc = <
     UserCommandSchema & {
       readonly tag: Tag;
       readonly error: Schema.Union<ReadonlyArray<ErrorMember>>;
-    },
-  success: Success
+      readonly success: Success;
+    }
 ) =>
   Rpc.make(command.tag, {
     payload: command,
-    success,
+    success: command.success,
     error: Schema.Union([...command.error.members, WorkspaceBusyError]),
   });

@@ -19,7 +19,12 @@ export const CreateClientCommand = WorkspaceCommand(
     ),
     name: Client.fields.name,
   },
-  { lane: "sync", access: workspaceMembersWith("manageClients"), rejects: [] }
+  {
+    lane: "sync",
+    access: workspaceMembersWith("manageClients"),
+    rejects: [],
+    success: Client,
+  }
 );
 
 export type CreateClientCommand = typeof CreateClientCommand.Type;
@@ -34,6 +39,7 @@ export const UpdateClientCommand = WorkspaceCommand(
     lane: "sync",
     access: workspaceMembersWith("manageClients"),
     rejects: [ClientNotFoundError],
+    success: Client,
   }
 );
 
@@ -48,6 +54,7 @@ export const DeleteClientCommand = WorkspaceCommand(
     lane: "sync",
     access: workspaceMembersWith("manageClients"),
     rejects: [ClientInUseError, ClientNotFoundError],
+    success: Schema.Void,
   }
 );
 
@@ -65,6 +72,7 @@ export const ArchiveClientCommand = WorkspaceCommand(
     lane: "sync",
     access: workspaceMembersWith("manageClients"),
     rejects: [ClientNotFoundError],
+    success: Client,
   }
 );
 
@@ -79,6 +87,7 @@ export const UnarchiveClientCommand = WorkspaceCommand(
     lane: "sync",
     access: workspaceMembersWith("manageClients"),
     rejects: [ClientNotFoundError],
+    success: Client,
   }
 );
 

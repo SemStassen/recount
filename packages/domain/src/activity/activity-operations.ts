@@ -13,14 +13,11 @@ import {
 } from "./sync-commands.ts";
 
 interface ActivityOperationsShape {
-  readonly create: CommandOperation<typeof CreateActivityCommand, Activity>;
-  readonly update: CommandOperation<typeof UpdateActivityCommand, Activity>;
-  readonly archive: CommandOperation<typeof ArchiveActivityCommand, Activity>;
-  readonly unarchive: CommandOperation<
-    typeof UnarchiveActivityCommand,
-    Activity
-  >;
-  readonly delete: CommandOperation<typeof DeleteActivityCommand, void>;
+  readonly create: CommandOperation<typeof CreateActivityCommand>;
+  readonly update: CommandOperation<typeof UpdateActivityCommand>;
+  readonly archive: CommandOperation<typeof ArchiveActivityCommand>;
+  readonly unarchive: CommandOperation<typeof UnarchiveActivityCommand>;
+  readonly delete: CommandOperation<typeof DeleteActivityCommand>;
 }
 
 export class ActivityOperations extends Context.Service<

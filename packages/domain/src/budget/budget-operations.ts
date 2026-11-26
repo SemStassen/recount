@@ -9,10 +9,7 @@ import { ProjectBudget } from "./project-budget.ts";
 import { SetProjectBudgetCommand } from "./sync-commands.ts";
 
 interface BudgetOperationsShape {
-  readonly setProjectBudget: CommandOperation<
-    typeof SetProjectBudgetCommand,
-    ProjectBudget | null
-  >;
+  readonly setProjectBudget: CommandOperation<typeof SetProjectBudgetCommand>;
 }
 
 export class BudgetOperations extends Context.Service<

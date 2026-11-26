@@ -24,9 +24,9 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
     success: Schema.Array(WorkspaceInvitationView),
     error: AuthorizationError,
   }),
-  workspaceActionRpc(SendWorkspaceInvitationCommand, WorkspaceInvitation),
-  workspaceActionRpc(ResendWorkspaceInvitationCommand, WorkspaceInvitation),
-  workspaceActionRpc(RevokeWorkspaceInvitationCommand, WorkspaceInvitation)
+  workspaceActionRpc(SendWorkspaceInvitationCommand),
+  workspaceActionRpc(ResendWorkspaceInvitationCommand),
+  workspaceActionRpc(RevokeWorkspaceInvitationCommand)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

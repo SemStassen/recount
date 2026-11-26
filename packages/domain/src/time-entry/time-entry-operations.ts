@@ -23,9 +23,9 @@ import {
 } from "./time-entry.ts";
 
 interface TimeEntryOperationsShape {
-  readonly create: CommandOperation<typeof CreateTimeEntryCommand, TimeEntry>;
-  readonly update: CommandOperation<typeof UpdateTimeEntryCommand, TimeEntry>;
-  readonly delete: CommandOperation<typeof DeleteTimeEntryCommand, void>;
+  readonly create: CommandOperation<typeof CreateTimeEntryCommand>;
+  readonly update: CommandOperation<typeof UpdateTimeEntryCommand>;
+  readonly delete: CommandOperation<typeof DeleteTimeEntryCommand>;
 }
 
 export class TimeEntryOperations extends Context.Service<

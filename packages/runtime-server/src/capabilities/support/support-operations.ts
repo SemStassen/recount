@@ -12,10 +12,7 @@ import { Context, Effect, Layer } from "effect";
 import { RateLimits } from "#rate-limits";
 
 interface SupportOperationsShape {
-  readonly sendMessage: CommandOperation<
-    typeof SendSupportMessageCommand,
-    void
-  >;
+  readonly sendMessage: CommandOperation<typeof SendSupportMessageCommand>;
 }
 
 export class SupportOperations extends Context.Service<

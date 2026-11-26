@@ -1,4 +1,5 @@
 import { WorkspaceCommand, workspaceMembersWith } from "@recount/kernel";
+import { Schema } from "effect";
 
 import { ClientLink } from "./client/client-link.ts";
 import { ProjectLink } from "./project/project-link.ts";
@@ -11,6 +12,7 @@ export const LinkClientCommand = WorkspaceCommand(
     lane: "action",
     access: workspaceMembersWith("manageImports", "manageClients"),
     rejects: [],
+    success: Schema.Void,
   }
 );
 
@@ -23,6 +25,7 @@ export const LinkProjectCommand = WorkspaceCommand(
     lane: "action",
     access: workspaceMembersWith("manageImports", "manageProjects"),
     rejects: [],
+    success: Schema.Void,
   }
 );
 

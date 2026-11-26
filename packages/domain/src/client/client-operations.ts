@@ -13,11 +13,11 @@ import {
 } from "./sync-commands.ts";
 
 interface ClientOperationsShape {
-  readonly create: CommandOperation<typeof CreateClientCommand, Client>;
-  readonly update: CommandOperation<typeof UpdateClientCommand, Client>;
-  readonly archive: CommandOperation<typeof ArchiveClientCommand, Client>;
-  readonly unarchive: CommandOperation<typeof UnarchiveClientCommand, Client>;
-  readonly delete: CommandOperation<typeof DeleteClientCommand, void>;
+  readonly create: CommandOperation<typeof CreateClientCommand>;
+  readonly update: CommandOperation<typeof UpdateClientCommand>;
+  readonly archive: CommandOperation<typeof ArchiveClientCommand>;
+  readonly unarchive: CommandOperation<typeof UnarchiveClientCommand>;
+  readonly delete: CommandOperation<typeof DeleteClientCommand>;
 }
 
 export class ClientOperations extends Context.Service<

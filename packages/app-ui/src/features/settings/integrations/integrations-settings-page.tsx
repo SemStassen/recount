@@ -1,5 +1,5 @@
 import { LinearCredentials } from "@recount/domain/connector";
-import type { IntegrationSummary } from "@recount/protocol/rpc/integration";
+import type { IntegrationSummary } from "@recount/domain/integration";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { revalidateLogic } from "@tanstack/react-form";

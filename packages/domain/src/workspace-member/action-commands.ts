@@ -6,6 +6,7 @@ import {
   WorkspaceMemberId,
   WorkspaceRole,
 } from "@recount/kernel";
+import { Schema } from "effect";
 
 import {
   LastWorkspaceOwnerError,
@@ -20,6 +21,7 @@ export const LeaveWorkspaceCommand = WorkspaceCommand(
     lane: "action",
     access: anyWorkspaceMember,
     rejects: [LastWorkspaceOwnerError],
+    success: Schema.Void,
   }
 );
 
@@ -32,6 +34,7 @@ export const SuspendWorkspaceMemberCommand = WorkspaceCommand(
     lane: "action",
     access: workspaceMembersWith("manageWorkspaceMembers"),
     rejects: [AuthorizationError, WorkspaceMemberNotFoundError],
+    success: Schema.Void,
   }
 );
 
@@ -49,6 +52,7 @@ export const ChangeWorkspaceMemberRoleCommand = WorkspaceCommand(
       WorkspaceMemberNotFoundError,
       LastWorkspaceOwnerError,
     ],
+    success: Schema.Void,
   }
 );
 

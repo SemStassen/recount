@@ -7,7 +7,7 @@ import { Schema } from "effect";
 
 import { ProjectNotFoundError } from "#project";
 
-import { ProjectBudgetAmount } from "./project-budget.ts";
+import { ProjectBudget, ProjectBudgetAmount } from "./project-budget.ts";
 
 export const SetProjectBudgetCommand = WorkspaceCommand(
   "budget/SetProjectBudget",
@@ -19,6 +19,7 @@ export const SetProjectBudgetCommand = WorkspaceCommand(
     lane: "sync",
     access: workspaceMembersWith("manageBilling"),
     rejects: [ProjectNotFoundError],
+    success: Schema.NullOr(ProjectBudget),
   }
 );
 

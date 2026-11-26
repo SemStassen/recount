@@ -14,9 +14,9 @@ import {
 } from "./sync-commands.ts";
 
 interface SpendOperationsShape {
-  readonly create: CommandOperation<typeof CreateSpendCommand, Spend>;
-  readonly update: CommandOperation<typeof UpdateSpendCommand, Spend>;
-  readonly delete: CommandOperation<typeof DeleteSpendCommand, void>;
+  readonly create: CommandOperation<typeof CreateSpendCommand>;
+  readonly update: CommandOperation<typeof UpdateSpendCommand>;
+  readonly delete: CommandOperation<typeof DeleteSpendCommand>;
 }
 
 export class SpendOperations extends Context.Service<

@@ -13,6 +13,7 @@ import {
 } from "#connector";
 
 import { IntegrationNotFoundError } from "./integration-errors.ts";
+import { IntegrationSummary } from "./integration-summary.ts";
 
 export const ConnectIntegrationCommand = WorkspaceCommand(
   "integration/ConnectIntegration",
@@ -28,6 +29,7 @@ export const ConnectIntegrationCommand = WorkspaceCommand(
     lane: "action",
     access: workspaceMembersWith("manageIntegrations"),
     rejects: [ProviderCredentialsRejectedError, ProviderUnavailableError],
+    success: IntegrationSummary,
   }
 );
 
@@ -40,6 +42,7 @@ export const DisconnectIntegrationCommand = WorkspaceCommand(
     lane: "action",
     access: workspaceMembersWith("manageIntegrations"),
     rejects: [IntegrationNotFoundError],
+    success: Schema.Void,
   }
 );
 

@@ -4,8 +4,12 @@ import { Schema } from "effect";
 import { ClientNotFoundError } from "#client";
 import { ProjectNotFoundError } from "#project";
 
-import { BillingSettingsPatch } from "./billing-settings.ts";
-import { HourlyRateAmount, HourlyRateTarget } from "./hourly-rate.ts";
+import { BillingSettings, BillingSettingsPatch } from "./billing-settings.ts";
+import {
+  HourlyRate,
+  HourlyRateAmount,
+  HourlyRateTarget,
+} from "./hourly-rate.ts";
 
 export const SetHourlyRateCommand = WorkspaceCommand(
   "billing/SetHourlyRate",
@@ -17,6 +21,7 @@ export const SetHourlyRateCommand = WorkspaceCommand(
     lane: "sync",
     access: workspaceMembersWith("manageBilling"),
     rejects: [ClientNotFoundError, ProjectNotFoundError],
+    success: Schema.NullOr(HourlyRate),
   }
 );
 
@@ -27,7 +32,12 @@ export const UpdateBillingSettingsCommand = WorkspaceCommand(
   {
     patch: BillingSettingsPatch,
   },
-  { lane: "sync", access: workspaceMembersWith("manageBilling"), rejects: [] }
+  {
+    lane: "sync",
+    access: workspaceMembersWith("manageBilling"),
+    rejects: [],
+    success: BillingSettings,
+  }
 );
 
 export type UpdateBillingSettingsCommand =

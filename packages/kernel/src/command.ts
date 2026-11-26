@@ -33,7 +33,8 @@ type CommandLane = "sync" | "action";
  * server only decodes it. The tag names the Command on the wire, as its RPC and in the Command
  * Log, so it never changes after a release. `lane` says whether it is a Sync Command or an Action.
  * `access` says who may run the Command; `rejects` lists every error the owning Operation can
- * refuse it with. `error` is both, so an RPC declares exactly these.
+ * refuse it with. `error` is both, so an RPC declares exactly these. `success` is what the
+ * Operation returns when the Command applies.
  */
 export const WorkspaceCommand = <
   const Tag extends string,
@@ -44,6 +45,7 @@ export const WorkspaceCommand = <
     ReadonlyArray<Schema.Top>
   >,
   const Rejects extends ReadonlyArray<Schema.Top>,
+  Success extends Schema.Top,
 >(
   tag: Tag,
   fields: Fields,
@@ -51,10 +53,12 @@ export const WorkspaceCommand = <
     lane,
     access,
     rejects,
+    success,
   }: {
     readonly lane: Lane;
     readonly access: Access;
     readonly rejects: Rejects;
+    readonly success: Success;
   }
 ) => {
   const rejections: ReadonlyArray<Access["rejects"][number] | Rejects[number]> =
@@ -66,6 +70,7 @@ export const WorkspaceCommand = <
     lane,
     access,
     rejects,
+    success,
     error: Schema.Union(rejections),
   });
 };
@@ -78,6 +83,7 @@ export interface CommandSchema<
   readonly [WorkspaceCommandTypeId]: true;
   readonly tag: string;
   readonly lane: CommandLane;
+  readonly success: Schema.Top;
   readonly Type: { readonly _tag: string };
   readonly access: CommandAccess<
     ReadonlyArray<WorkspacePermission>,
@@ -94,6 +100,7 @@ export interface UserCommandSchema<
 > {
   readonly [UserCommandTypeId]: true;
   readonly tag: string;
+  readonly success: Schema.Top;
   readonly Type: { readonly _tag: string };
   readonly error: Schema.Union<Rejects>;
 }
@@ -112,20 +119,22 @@ export type CommandRejection<Command extends CommandSchema> =
 /**
  * A Command a User runs outside any Workspace, such as creating one. It has no access rule, because
  * the User is the authority, and never enters the Command Log; `error` lists every error its
- * Operation can refuse it with.
+ * Operation can refuse it with, and `success` is what the Operation returns.
  */
 export const UserCommand = <
   const Tag extends string,
   const Fields extends CommandFields,
   const Rejects extends ReadonlyArray<Schema.Top>,
+  Success extends Schema.Top,
 >(
   tag: Tag,
   fields: Fields,
-  { rejects }: { readonly rejects: Rejects }
+  { rejects, success }: { readonly rejects: Rejects; readonly success: Success }
 ) =>
   Object.assign(Schema.TaggedStruct(tag, fields), {
     [UserCommandTypeId]: true as const,
     tag,
+    success,
     error: Schema.Union(rejects),
   });
 
@@ -141,12 +150,14 @@ type ExecutionError = WorkspaceAccessDeniedError | WorkspaceBusyError;
  */
 export interface CommandOperation<
   Command extends CommandSchema,
-  A,
   ExtraErrors extends ExecutionError = never,
 > {
   (
     command: Command["Type"]
-  ): Effect.Effect<A, CommandRejection<Command> | ExtraErrors>;
+  ): Effect.Effect<
+    Command["success"]["Type"],
+    CommandRejection<Command> | ExtraErrors
+  >;
   readonly [CommandOperationTypeId]: Command;
 }
 
@@ -158,7 +169,6 @@ export const makeCommandOperation = <
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
   Command extends CommandSchema<AccessRejects, Rejects>,
-  A,
   ExtraErrors extends ExecutionError = never,
 >(
   command: Command & CommandSchema<AccessRejects, Rejects>,
@@ -166,15 +176,15 @@ export const makeCommandOperation = <
   run: (
     command: Command["Type"]
   ) => Effect.Effect<
-    A,
+    Command["success"]["Type"],
     AccessRejects[number]["Type"] | Rejects[number]["Type"] | ExtraErrors
   >
-): CommandOperation<Command, A, ExtraErrors> =>
+): CommandOperation<Command, ExtraErrors> =>
   Object.assign(
     (
       input: Command["Type"]
     ): Effect.Effect<
-      A,
+      Command["success"]["Type"],
       AccessRejects[number]["Type"] | Rejects[number]["Type"] | ExtraErrors
     > =>
       Effect.gen(function* () {

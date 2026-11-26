@@ -14,7 +14,7 @@ export const WorkspaceView = Schema.Struct({
 export type WorkspaceView = typeof WorkspaceView.Type;
 
 export class WorkspaceRpcs extends RpcGroup.make(
-  transactionalUserActionRpc(CreateWorkspaceCommand, WorkspaceView),
+  transactionalUserActionRpc(CreateWorkspaceCommand).setSuccess(WorkspaceView),
   Rpc.make("workspace/list", {
     payload: Schema.Void,
     success: Schema.Array(WorkspaceView),

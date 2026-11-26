@@ -7,8 +7,8 @@ import { LinkClientCommand, LinkProjectCommand } from "./commands.ts";
 import { ProjectLinkRepository } from "./project/project-link-repository.ts";
 
 interface LinkOperationsShape {
-  readonly linkClient: CommandOperation<typeof LinkClientCommand, void>;
-  readonly linkProject: CommandOperation<typeof LinkProjectCommand, void>;
+  readonly linkClient: CommandOperation<typeof LinkClientCommand>;
+  readonly linkProject: CommandOperation<typeof LinkProjectCommand>;
 }
 
 export class LinkOperations extends Context.Service<

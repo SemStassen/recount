@@ -32,6 +32,7 @@ export const CreateSpendCommand = WorkspaceCommand(
     lane: "sync",
     access: workspaceMembersWith("manageBilling"),
     rejects: [ProjectNotFoundError, WorkspaceMemberNotFoundError],
+    success: Spend,
   }
 );
 
@@ -51,6 +52,7 @@ export const UpdateSpendCommand = WorkspaceCommand(
       ProjectNotFoundError,
       WorkspaceMemberNotFoundError,
     ],
+    success: Spend,
   }
 );
 
@@ -65,6 +67,7 @@ export const DeleteSpendCommand = WorkspaceCommand(
     lane: "sync",
     access: workspaceMembersWith("manageBilling"),
     rejects: [SpendNotFoundError],
+    success: Schema.Void,
   }
 );
 
