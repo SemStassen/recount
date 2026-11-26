@@ -25,43 +25,10 @@ type WorkspaceMutationFailure =
   | ActionFailure<ActionCommand["_tag"]>
   | PushCommandFailure<SyncCommand>;
 
-interface Mutate {
-  <Command extends ActionCommand>(
-    workspaceId: WorkspaceId,
-    command: Command
-  ): Effect.Effect<
-    ActionSuccess<Command["_tag"]>,
-    ActionFailure<Command["_tag"]>
-  >;
-  <Command extends SyncCommand>(
-    workspaceId: WorkspaceId,
-    command: Command
-  ): Effect.Effect<void, PushCommandFailure<Command>>;
-  <Commands extends Array.NonEmptyReadonlyArray<SyncCommand>>(
-    workspaceId: WorkspaceId,
-    commands: Commands
-  ): Effect.Effect<void, PushCommandFailure<Commands[number]>>;
-  (
-    workspaceId: WorkspaceId,
-    mutation: WorkspaceMutation
-  ): Effect.Effect<unknown, WorkspaceMutationFailure>;
-}
-
-interface WorkspaceCommandsShape {
-  /**
-   * Sends a Sync Command through the outbox and an Action as its own RPC, then refreshes all of
-   * the Workspace's data, whatever the outcome.
-   */
-  readonly mutate: Mutate;
-}
-
-export class WorkspaceCommands extends Context.Service<
-  WorkspaceCommands,
-  WorkspaceCommandsShape
->()("@recount/app-ui/WorkspaceCommands") {
-  static readonly layer = Layer.effect(
-    WorkspaceCommands,
-    Effect.gen(function* () {
+export class WorkspaceCommands extends Context.Service<WorkspaceCommands>()(
+  "@recount/app-ui/WorkspaceCommands",
+  {
+    make: Effect.gen(function* () {
       const actionCommandClient = yield* ActionCommandClient;
       const commandOutbox = yield* CommandOutbox;
       const reactivity = yield* Reactivity.Reactivity;
@@ -90,6 +57,10 @@ export class WorkspaceCommands extends Context.Service<
         );
       };
 
+      /**
+       * Sends a Sync Command through the outbox and an Action as its own RPC, then refreshes all
+       * of the Workspace's data, whatever the outcome.
+       */
       function mutate<Command extends ActionCommand>(
         workspaceId: WorkspaceId,
         command: Command
@@ -123,8 +94,13 @@ export class WorkspaceCommands extends Context.Service<
         );
       }
 
-      return WorkspaceCommands.of({ mutate });
-    })
+      return { mutate };
+    }),
+  }
+) {
+  static readonly layer = Layer.effect(
+    WorkspaceCommands,
+    WorkspaceCommands.make
   );
 }
 
