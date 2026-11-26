@@ -72,7 +72,10 @@ interface CommandRpcClientShape {
   >;
 }
 
-/** The RPCs that carry a Workspace Command, which the `AppRpcClient` of atoms leaves out. */
+/**
+ * The RPCs that carry a Workspace Command, which the `AppRpcClient` and `MutationRpcClient` of
+ * atoms leave out.
+ */
 export class CommandRpcClient extends Context.Service<
   CommandRpcClient,
   CommandRpcClientShape

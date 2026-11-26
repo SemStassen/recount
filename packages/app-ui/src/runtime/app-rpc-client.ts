@@ -4,11 +4,13 @@ import {
   desktopVersionHeader,
   outdatedDesktopStatus,
 } from "@recount/protocol/rpc/desktop-version";
-import { Effect, identity, Layer } from "effect";
+import { Context, Effect, identity, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import type { Headers } from "effect/http";
 import { AtomRegistry, AtomRpc } from "effect/reactivity";
+import type { Atom } from "effect/reactivity";
 import { RpcClient, RpcSerialization } from "effect/rpc";
-import type { RpcGroup } from "effect/rpc";
+import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
 import { env } from "#env.ts";
 
@@ -73,14 +75,77 @@ const atomRpcs = AppRpcs.omit(
 /** The RPCs that atoms call. */
 export type AppRpc = RpcGroup.Rpcs<typeof atomRpcs>;
 
+const atomProtocolHttpLayer = (get: Atom.AtomContext) =>
+  protocolHttpLayer.pipe(
+    Layer.provide(Layer.succeed(AtomRegistry.AtomRegistry, get.registry))
+  );
+
 export class AppRpcClient extends AtomRpc.Service<AppRpcClient>()(
   "@recount/app-ui/AppRpcClient",
   {
     group: atomRpcs,
-    protocol: (get) =>
-      protocolHttpLayer.pipe(
-        Layer.provide(Layer.succeed(AtomRegistry.AtomRegistry, get.registry))
-      ),
+    protocol: atomProtocolHttpLayer,
     runtime: appAtomRuntime,
   }
 ) {}
+
+type AppRpcTag = Rpc.Tag<AppRpc>;
+
+// Keyed by tag, so a generic tag indexes one RPC; `Rpc.ExtractTag` would resolve to all of them.
+type AppRpcsByTag = { readonly [R in AppRpc as R["_tag"]]: R };
+
+export type AppRpcPayload<Tag extends AppRpcTag> = Rpc.PayloadConstructor<
+  AppRpcsByTag[Tag]
+>;
+
+export type AppRpcResult<Tag extends AppRpcTag> = Rpc.Success<
+  AppRpcsByTag[Tag]
+>;
+
+export type AppRpcFailure<Tag extends AppRpcTag> =
+  | Rpc.Error<AppRpcsByTag[Tag]>
+  | RpcClientError.RpcClientError;
+
+export interface AppRpcCallOptions {
+  readonly headers?: Headers.Input;
+}
+
+/** One RPC call for each RPC that atoms call, under its tag. */
+type AppRpcCalls = {
+  readonly [Tag in AppRpcTag]: (
+    payload: AppRpcPayload<Tag>,
+    options: AppRpcCallOptions
+  ) => Effect.Effect<AppRpcResult<Tag>, AppRpcFailure<Tag>>;
+};
+
+interface MutationRpcClientShape {
+  readonly send: <Tag extends AppRpcTag>(
+    tag: Tag,
+    payload: AppRpcPayload<Tag>,
+    options: AppRpcCallOptions
+  ) => Effect.Effect<AppRpcResult<Tag>, AppRpcFailure<Tag>>;
+}
+
+/**
+ * Sends an RPC of `AppRpcClient` by a generic tag, which the flat `AppRpcClient` does not accept,
+ * so `rpcMutation` takes only the tag.
+ */
+export class MutationRpcClient extends Context.Service<
+  MutationRpcClient,
+  MutationRpcClientShape
+>()("@recount/app-ui/MutationRpcClient") {
+  static readonly layer = Layer.effect(
+    MutationRpcClient,
+    Effect.gen(function* () {
+      const appRpcCalls: AppRpcCalls = yield* RpcClient.make(atomRpcs);
+
+      return MutationRpcClient.of({
+        send: (tag, payload, options) => appRpcCalls[tag](payload, options),
+      });
+    })
+  );
+
+  static readonly runtime = appAtomRuntime((get) =>
+    MutationRpcClient.layer.pipe(Layer.provide(atomProtocolHttpLayer(get)))
+  );
+}
