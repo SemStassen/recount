@@ -1,8 +1,8 @@
-import type { SyncCommands } from "@recount/domain/sync";
+import type { SyncCommands } from "@recount/domain/command";
 import type {
   CommandRejection,
-  CommandSchema,
   WorkspaceActorShape,
+  WorkspaceCommandSchema,
   WorkspacePermission,
 } from "@recount/kernel";
 import { Effect } from "effect";
@@ -27,7 +27,7 @@ type PermittedSyncCommand<Permission extends WorkspacePermission> = {
 }[keyof SyncCommands];
 
 /** What the dispatcher gives an Action's `apply`, inside its Workspace transaction. */
-interface ActionContext<Command extends CommandSchema> {
+interface ActionContext<Command extends WorkspaceCommandSchema> {
   readonly dispatch: DispatchWithin<Command["access"]["permissions"][number]>;
   /**
    * Runs `effect` at most once, after the transaction committed, and never on a replay: a crash
@@ -38,7 +38,7 @@ interface ActionContext<Command extends CommandSchema> {
 }
 
 /** The `apply` phase of an Action whose `prepare` phase already ran. */
-type PreparedAction<Command extends CommandSchema> = (
+type PreparedAction<Command extends WorkspaceCommandSchema> = (
   context: ActionContext<Command>
 ) => Effect.Effect<Command["success"]["Type"], CommandRejection<Command>>;
 
@@ -51,23 +51,24 @@ const ActionOperationTypeId: unique symbol = Symbol.for(
  * the Command's access before `prepare`. Calling it authorizes and prepares; only the dispatcher
  * runs the `apply` it returns, inside the Workspace transaction.
  */
-export interface ActionOperation<Command extends CommandSchema> {
+export interface ActionOperation<Command extends WorkspaceCommandSchema> {
   (
     command: Command["Type"]
   ): Effect.Effect<PreparedAction<Command>, CommandRejection<Command>>;
   readonly [ActionOperationTypeId]: Command;
 }
 
-/**
- * What `apply` gets when the Action has a `prepare` phase. An `apply` written with `Effect.fn`
- * annotates its context with this type, because TypeScript cannot infer `Prepared` through it.
- */
-export type PreparedActionContext<
-  Command extends CommandSchema,
+/** What `apply` gets when the Action has a `prepare` phase. */
+type PreparedActionContext<
+  Command extends WorkspaceCommandSchema,
   Prepared,
 > = ActionContext<Command> & { readonly prepared: Prepared };
 
-interface PreparingPhases<Command extends CommandSchema, Prepared, Rejection> {
+interface PreparingPhases<
+  Command extends WorkspaceCommandSchema,
+  Prepared,
+  Rejection,
+> {
   /**
    * Runs before and outside the Workspace transaction, for slow reads. A Command changes Workspace
    * data; `prepare` only reads, external reads included, and must be safe to run more than once,
@@ -83,7 +84,7 @@ interface PreparingPhases<Command extends CommandSchema, Prepared, Rejection> {
   ) => Effect.Effect<Command["success"]["Type"], Rejection>;
 }
 
-interface ApplyingPhase<Command extends CommandSchema, Rejection> {
+interface ApplyingPhase<Command extends WorkspaceCommandSchema, Rejection> {
   readonly prepare?: never;
   readonly apply: (
     command: Command["Type"],
@@ -94,7 +95,9 @@ interface ApplyingPhase<Command extends CommandSchema, Rejection> {
 type ActionCommandSchema<
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
-> = CommandSchema<AccessRejects, Rejects> & { readonly lane: "action" };
+> = WorkspaceCommandSchema<AccessRejects, Rejects> & {
+  readonly lane: "action";
+};
 
 /**
  * `AccessRejects` and `Rejects` are inferred next to `Command`, so the two sources of a rejection
@@ -106,7 +109,7 @@ export function makeActionOperation<
   Command extends ActionCommandSchema<AccessRejects, Rejects>,
   Prepared,
 >(
-  command: Command & CommandSchema<AccessRejects, Rejects>,
+  command: Command & WorkspaceCommandSchema<AccessRejects, Rejects>,
   actor: WorkspaceActorShape,
   phases: PreparingPhases<
     Command,
@@ -119,7 +122,7 @@ export function makeActionOperation<
   Rejects extends ReadonlyArray<Schema.Top>,
   Command extends ActionCommandSchema<AccessRejects, Rejects>,
 >(
-  command: Command & CommandSchema<AccessRejects, Rejects>,
+  command: Command & WorkspaceCommandSchema<AccessRejects, Rejects>,
   actor: WorkspaceActorShape,
   phases: ApplyingPhase<
     Command,
@@ -132,7 +135,7 @@ export function makeActionOperation<
   Command extends ActionCommandSchema<AccessRejects, Rejects>,
   Prepared,
 >(
-  command: Command & CommandSchema<AccessRejects, Rejects>,
+  command: Command & WorkspaceCommandSchema<AccessRejects, Rejects>,
   actor: WorkspaceActorShape,
   phases:
     | PreparingPhases<
@@ -173,7 +176,9 @@ export function makeActionOperation<
 }
 
 /** The Operations of one module of Actions, each under its Command's tag. */
-export type ActionOperations<Commands extends Record<string, CommandSchema>> = {
+export type ActionOperations<
+  Commands extends Record<string, WorkspaceCommandSchema>,
+> = {
   readonly [Name in keyof Commands as Commands[Name]["tag"]]: ActionOperation<
     Commands[Name]
   >;

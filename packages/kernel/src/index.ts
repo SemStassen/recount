@@ -20,7 +20,7 @@ export type {
   SyncOperation,
   SyncOperations,
   CommandRejection,
-  CommandSchema,
+  WorkspaceCommandSchema,
   UserOperation,
   UserOperations,
   UserCommandSchema,

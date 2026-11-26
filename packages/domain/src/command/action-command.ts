@@ -1,4 +1,4 @@
-import type { CommandSchema } from "@recount/kernel";
+import type { WorkspaceCommandSchema } from "@recount/kernel";
 import { Array, Order, Schema } from "effect";
 
 import * as file from "#file/action-commands";
@@ -13,7 +13,10 @@ const actionCommands = {
   ...integration,
   ...workspaceInvitation,
   ...workspaceMember,
-} satisfies Record<string, CommandSchema & { readonly lane: "action" }>;
+} satisfies Record<
+  string,
+  WorkspaceCommandSchema & { readonly lane: "action" }
+>;
 
 type RegisteredActionCommands = typeof actionCommands;
 

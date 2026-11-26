@@ -17,6 +17,7 @@ import { Array, Option, Schema } from "effect";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/project.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
@@ -32,7 +33,6 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { useMutate } from "#sync/use-mutate.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";

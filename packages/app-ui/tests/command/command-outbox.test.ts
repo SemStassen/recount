@@ -14,15 +14,16 @@ import { ProjectNotFoundError } from "@recount/domain/project";
 import {
   ActivityId,
   CommandConflictError,
+  CommandId,
   ProjectId,
   WorkspaceBusyError,
   WorkspaceId,
   generateUuid,
 } from "@recount/kernel";
-import type { CommandId } from "@recount/kernel";
 import {
   makeAppliedOutcome,
-  UnappliedOutcome,
+  NotAppliedOutcome,
+  RejectedOutcome,
   UnknownRejection,
 } from "@recount/protocol/rpc/sync";
 import type { CommandOutcome } from "@recount/protocol/rpc/sync";
@@ -36,14 +37,13 @@ import { TestClock } from "effect/testing";
 import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
+import { CommandClient } from "../../src/command/command-client.ts";
+import { CommandOutbox } from "../../src/command/command-outbox.ts";
+import { CommandRpcClient } from "../../src/command/command-rpc-client.ts";
 import { failureMessage } from "../../src/lib/failure-message.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
-import { CommandOutbox } from "../../src/sync/command-outbox.ts";
-import { SyncPushClient } from "../../src/sync/sync-push-client.ts";
-import { WorkspaceCommands } from "../../src/sync/workspace-commands.ts";
 import {
-  fakeActionCommandClient,
-  fakeSyncPushClient,
+  fakeCommandRpcClient,
   refuseOutdatedDesktop,
 } from "../harness/app-rpc-client.ts";
 import type { SyncPushHandler } from "../harness/app-rpc-client.ts";
@@ -60,9 +60,9 @@ const workspaceId = WorkspaceId.make(generateUuid());
 
 // Through the entry, which refreshes the Workspace's data after each push.
 const push = Effect.fnUntraced(function* (command: DeleteActivityCommand) {
-  const workspaceCommands = yield* WorkspaceCommands;
+  const commandClient = yield* CommandClient;
 
-  return yield* workspaceCommands.mutate(workspaceId, command);
+  return yield* commandClient.mutate(workspaceId, command);
 });
 
 const command = () =>
@@ -77,7 +77,7 @@ const applied = ({ commandId }: { readonly commandId: CommandId }) =>
 const rejectedWith =
   (error: Extract<CommandOutcome, { _tag: "Rejected" }>["error"]) =>
   ({ commandId }: { readonly commandId: CommandId }) =>
-    UnappliedOutcome.cases.Rejected.make({ commandId, error });
+    RejectedOutcome.make({ commandId, error });
 
 const countRefreshes = Effect.fnUntraced(function* <A, E, R>(
   effect: Effect.Effect<A, E, R>
@@ -100,13 +100,14 @@ const countRefreshes = Effect.fnUntraced(function* <A, E, R>(
   return { exit, refreshes };
 });
 
-const outboxLayer = (syncPushClient: ReturnType<typeof fakeSyncPushClient>) =>
-  WorkspaceCommands.layer.pipe(
+const outboxLayer = (
+  commandRpcClient: ReturnType<typeof fakeCommandRpcClient>
+) =>
+  CommandClient.layer.pipe(
     Layer.provideMerge(CommandOutbox.layer),
     Layer.provideMerge(
       Layer.mergeAll(
-        syncPushClient.layer,
-        fakeActionCommandClient({}).layer,
+        commandRpcClient.layer,
         Reactivity.layer,
         AtomRegistry.layer
       )
@@ -123,19 +124,19 @@ describe(CommandOutbox, () => {
 
         const handler = vi
           .fn<SyncPushHandler>()
-          .mockImplementationOnce(({ groups }) =>
+          .mockImplementationOnce(({ commands }) =>
             Effect.gen(function* () {
               sent.push("first");
               yield* releaseFirst.await;
 
-              return groups.flat().map(applied);
+              return commands.map(applied);
             })
           )
-          .mockImplementationOnce(({ groups }) =>
+          .mockImplementationOnce(({ commands }) =>
             Effect.sync(() => {
               sent.push("second");
 
-              return groups.flat().map(applied);
+              return commands.map(applied);
             })
           );
 
@@ -152,7 +153,9 @@ describe(CommandOutbox, () => {
           yield* Fiber.join(secondPush);
 
           expect(sent).toStrictEqual(["first", "second"]);
-        }).pipe(Effect.provide(outboxLayer(fakeSyncPushClient(handler))));
+        }).pipe(
+          Effect.provide(outboxLayer(fakeCommandRpcClient({ push: handler })))
+        );
       })
     );
   });
@@ -169,18 +172,18 @@ describe(CommandOutbox, () => {
           return yield* Effect.never;
         })
       )
-      .mockImplementationOnce(({ groups }) =>
+      .mockImplementationOnce(({ commands }) =>
         Effect.sync(() => {
           sent.push("first again");
 
-          return groups.flat().map(applied);
+          return commands.map(applied);
         })
       )
-      .mockImplementationOnce(({ groups }) =>
+      .mockImplementationOnce(({ commands }) =>
         Effect.sync(() => {
           sent.push("second");
 
-          return groups.flat().map(applied);
+          return commands.map(applied);
         })
       );
 
@@ -198,13 +201,15 @@ describe(CommandOutbox, () => {
 
         expect(sent).toStrictEqual(["first", "first again", "second"]);
 
-        const [hung, resent] = handler.mock.calls.map(([{ groups }]) => groups);
+        const [hung, resent] = handler.mock.calls.map(
+          ([{ commands }]) => commands
+        );
 
         expect(resent).toStrictEqual(hung);
       }).pipe(
         Effect.provide(
           Layer.merge(
-            outboxLayer(fakeSyncPushClient(handler)),
+            outboxLayer(fakeCommandRpcClient({ push: handler })),
             TestClock.layer()
           )
         )
@@ -219,9 +224,10 @@ describe(CommandOutbox, () => {
       activityId: deleteActivity.activityId,
     });
 
-    const syncPushClient = fakeSyncPushClient(({ groups }) =>
-      Effect.succeed(groups.flat().map(rejectedWith(rejection)))
-    );
+    const syncPushClient = fakeCommandRpcClient({
+      push: ({ commands }) =>
+        Effect.succeed(commands.map(rejectedWith(rejection))),
+    });
 
     const { exit, refreshes } = await Effect.runPromise(
       countRefreshes(push(deleteActivity)).pipe(
@@ -230,7 +236,7 @@ describe(CommandOutbox, () => {
     );
 
     expect(Exit.findErrorOption(exit)).toStrictEqual(Option.some(rejection));
-    expect(syncPushClient.calls).toHaveLength(1);
+    expect(syncPushClient.pushes).toHaveLength(1);
     expect(refreshes).toBe(1);
   });
 
@@ -253,11 +259,10 @@ describe(CommandOutbox, () => {
       name: createClient.name,
     });
 
-    const syncPushClient = fakeSyncPushClient(({ groups }) =>
-      Effect.succeed(
-        groups
-          .flat()
-          .map(({ commandId }, index) =>
+    const syncPushClient = fakeCommandRpcClient({
+      push: ({ commands }) =>
+        Effect.succeed(
+          commands.map(({ commandId }, index) =>
             index === 0
               ? makeAppliedOutcome(
                   "activity/CreateActivity",
@@ -266,14 +271,14 @@ describe(CommandOutbox, () => {
                 )
               : makeAppliedOutcome("client/CreateClient", commandId, client)
           )
-      )
-    );
+        ),
+    });
 
     const results = await Effect.runPromise(
       Effect.gen(function* () {
-        const workspaceCommands = yield* WorkspaceCommands;
+        const commandClient = yield* CommandClient;
 
-        return yield* workspaceCommands.mutate(workspaceId, [
+        return yield* commandClient.mutate(workspaceId, [
           createActivity,
           createClient,
         ]);
@@ -283,10 +288,10 @@ describe(CommandOutbox, () => {
     expectTypeOf(results).toEqualTypeOf<readonly [Activity, Client]>();
     expect(results).toStrictEqual([activity, client]);
     expect(
-      syncPushClient.calls.map(({ groups }) =>
-        groups.map((group) => group.map((envelope) => envelope.command))
+      syncPushClient.pushes.map(({ commands }) =>
+        commands.map((envelope) => envelope.command)
       )
-    ).toStrictEqual([[[createActivity, createClient]]]);
+    ).toStrictEqual([[createActivity, createClient]]);
   });
 
   it("fails a group with the rejection of the Command that stopped it", async () => {
@@ -297,25 +302,26 @@ describe(CommandOutbox, () => {
       activityId: deleteOtherActivity.activityId,
     });
 
-    const syncPushClient = fakeSyncPushClient(({ groups }) =>
-      Effect.succeed(
-        groups.flat().map(({ commandId }, index) =>
-          index === 0
-            ? UnappliedOutcome.cases.NotApplied.make({ commandId })
-            : UnappliedOutcome.cases.Rejected.make({
-                commandId,
-                error: rejection,
-              })
-        )
-      )
-    );
+    const syncPushClient = fakeCommandRpcClient({
+      push: ({ commands }) =>
+        Effect.succeed(
+          commands.map(({ commandId }, index) =>
+            index === 0
+              ? NotAppliedOutcome.make({ commandId })
+              : RejectedOutcome.make({
+                  commandId,
+                  error: rejection,
+                })
+          )
+        ),
+    });
 
     const { exit, refreshes } = await Effect.runPromise(
       countRefreshes(
         Effect.gen(function* () {
-          const workspaceCommands = yield* WorkspaceCommands;
+          const commandClient = yield* CommandClient;
 
-          return yield* workspaceCommands.mutate(workspaceId, [
+          return yield* commandClient.mutate(workspaceId, [
             deleteActivity,
             deleteOtherActivity,
           ]);
@@ -324,14 +330,14 @@ describe(CommandOutbox, () => {
     );
 
     expect(Exit.findErrorOption(exit)).toStrictEqual(Option.some(rejection));
-    expect(syncPushClient.calls).toHaveLength(1);
+    expect(syncPushClient.pushes).toHaveLength(1);
     expect(refreshes).toBe(1);
   });
 
   it("refreshes the Workspace's data after an applied push", async () => {
-    const syncPushClient = fakeSyncPushClient(({ groups }) =>
-      Effect.succeed(groups.flat().map(applied))
-    );
+    const syncPushClient = fakeCommandRpcClient({
+      push: ({ commands }) => Effect.succeed(commands.map(applied)),
+    });
 
     const { exit, refreshes } = await Effect.runPromise(
       countRefreshes(push(command())).pipe(
@@ -344,9 +350,9 @@ describe(CommandOutbox, () => {
   });
 
   it("refreshes the Workspace's data when a push's outcome stays unknown", async () => {
-    const syncPushClient = fakeSyncPushClient(() =>
-      Effect.fail(new HttpApiError.InternalServerError())
-    );
+    const syncPushClient = fakeCommandRpcClient({
+      push: () => Effect.fail(new HttpApiError.InternalServerError()),
+    });
 
     const { exit, refreshes } = await Effect.runPromise(
       Effect.gen(function* () {
@@ -365,24 +371,25 @@ describe(CommandOutbox, () => {
     );
 
     expect(Exit.isFailure(exit)).toBe(true);
-    expect(syncPushClient.calls).toHaveLength(4);
+    expect(syncPushClient.pushes).toHaveLength(4);
     expect(refreshes).toBe(1);
   });
 
   it("surfaces UnknownRejection when a newer server rejects a Command with an error tag the client only knew on other Commands", async () => {
     const deleteActivity = command();
 
-    const syncPushClient = fakeSyncPushClient(({ groups }) =>
-      Effect.succeed(
-        groups.flat().map(
-          rejectedWith(
-            new ProjectNotFoundError({
-              projectId: ProjectId.make(generateUuid()),
-            })
+    const syncPushClient = fakeCommandRpcClient({
+      push: ({ commands }) =>
+        Effect.succeed(
+          commands.map(
+            rejectedWith(
+              new ProjectNotFoundError({
+                projectId: ProjectId.make(generateUuid()),
+              })
+            )
           )
-        )
-      )
-    );
+        ),
+    });
 
     const exit = await Effect.runPromiseExit(
       push(deleteActivity).pipe(Effect.provide(outboxLayer(syncPushClient)))
@@ -405,17 +412,13 @@ describe(CommandOutbox, () => {
         return atomRegistry.get(isDesktopOutdatedAtom);
       }).pipe(
         Effect.provide(
-          WorkspaceCommands.layer.pipe(
+          CommandClient.layer.pipe(
             Layer.provide(CommandOutbox.layer),
             Layer.provide(
-              SyncPushClient.layer.pipe(Layer.provide(server.layer))
+              CommandRpcClient.layer.pipe(Layer.provide(server.layer))
             ),
             Layer.provideMerge(
-              Layer.mergeAll(
-                fakeActionCommandClient({}).layer,
-                Reactivity.layer,
-                AtomRegistry.layer
-              )
+              Layer.mergeAll(Reactivity.layer, AtomRegistry.layer)
             )
           )
         )
@@ -435,8 +438,8 @@ describe(CommandOutbox, () => {
         const enteredFirst = yield* Latch.make();
         const releaseFirst = yield* Latch.make();
 
-        const syncPushClient = fakeSyncPushClient(({ groups }, options) =>
-          Effect.gen(function* () {
+        const syncPushClient = fakeCommandRpcClient({
+          push: Effect.fnUntraced(function* ({ commands }, options) {
             const headers = Headers.fromInput(options.headers);
             const headerWorkspaceId = headers[workspaceIdHeader];
 
@@ -448,9 +451,9 @@ describe(CommandOutbox, () => {
               completed.push(otherWorkspaceId);
             }
 
-            return groups.flat().map(applied);
-          })
-        );
+            return commands.map(applied);
+          }),
+        });
 
         yield* Effect.gen(function* () {
           const commandOutbox = yield* CommandOutbox;
@@ -480,9 +483,9 @@ describe(CommandOutbox, () => {
       }),
     });
 
-    const decodeFailureClient = fakeSyncPushClient(() =>
-      Effect.fail(nonTransportError)
-    );
+    const decodeFailureClient = fakeCommandRpcClient({
+      push: () => Effect.fail(nonTransportError),
+    });
 
     const { exit: decodeExit, refreshes: decodeRefreshes } =
       await Effect.runPromise(
@@ -491,7 +494,7 @@ describe(CommandOutbox, () => {
         )
       );
 
-    expect(decodeFailureClient.calls).toHaveLength(1);
+    expect(decodeFailureClient.pushes).toHaveLength(1);
     expect(Exit.isFailure(decodeExit)).toBe(true);
     expect(decodeRefreshes).toBe(1);
 
@@ -499,22 +502,23 @@ describe(CommandOutbox, () => {
       tag: "activity/FutureActivityError",
     });
 
-    const unknownClient = fakeSyncPushClient(({ groups }) =>
-      Effect.succeed(
-        groups.flat().map(({ commandId }) =>
-          UnappliedOutcome.cases.Rejected.make({
-            commandId,
-            error: unknownRejection,
-          })
-        )
-      )
-    );
+    const unknownClient = fakeCommandRpcClient({
+      push: ({ commands }) =>
+        Effect.succeed(
+          commands.map(({ commandId }) =>
+            RejectedOutcome.make({
+              commandId,
+              error: unknownRejection,
+            })
+          )
+        ),
+    });
 
     const unknownExit = await Effect.runPromiseExit(
       push(command()).pipe(Effect.provide(outboxLayer(unknownClient)))
     );
 
-    expect(unknownClient.calls).toHaveLength(1);
+    expect(unknownClient.pushes).toHaveLength(1);
     expect(Exit.findErrorOption(unknownExit)).toStrictEqual(
       Option.some(unknownRejection)
     );
@@ -525,21 +529,23 @@ describe(CommandOutbox, () => {
       })
     ).toContain("newer version");
 
-    const conflictClient = fakeSyncPushClient(({ groups }) =>
-      Effect.succeed(
-        groups
-          .flat()
-          .map(({ commandId }) =>
-            UnappliedOutcome.cases.Conflict.make({ commandId })
+    const conflictClient = fakeCommandRpcClient({
+      push: ({ commands }) =>
+        Effect.succeed(
+          commands.map(({ commandId }) =>
+            RejectedOutcome.make({
+              commandId,
+              error: new CommandConflictError({ commandId }),
+            })
           )
-      )
-    );
+        ),
+    });
 
     const conflictExit = await Effect.runPromiseExit(
       push(command()).pipe(Effect.provide(outboxLayer(conflictClient)))
     );
 
-    expect(conflictClient.calls).toHaveLength(1);
+    expect(conflictClient.pushes).toHaveLength(1);
     expect(
       Option.getOrThrow(Exit.findErrorOption(conflictExit))
     ).toBeInstanceOf(CommandConflictError);
@@ -554,14 +560,16 @@ describe(CommandOutbox, () => {
   it("retries WorkspaceBusyError with the same CommandId and succeeds once the lock frees", async () => {
     const sentCommandIds: Array<CommandId> = [];
 
-    const syncPushClient = fakeSyncPushClient(({ groups }) => {
-      sentCommandIds.push(...groups.flat().map(({ commandId }) => commandId));
+    const syncPushClient = fakeCommandRpcClient({
+      push: ({ commands }) => {
+        sentCommandIds.push(...commands.map(({ commandId }) => commandId));
 
-      if (sentCommandIds.length === 1) {
-        return Effect.fail(new WorkspaceBusyError());
-      }
+        if (sentCommandIds.length === 1) {
+          return Effect.fail(new WorkspaceBusyError());
+        }
 
-      return Effect.succeed(groups.flat().map(applied));
+        return Effect.succeed(commands.map(applied));
+      },
     });
 
     await Effect.runPromise(
@@ -579,17 +587,19 @@ describe(CommandOutbox, () => {
   });
 
   it("fails a group with CommandConflictError when a later Command of the group conflicts", async () => {
-    const syncPushClient = fakeSyncPushClient(({ groups }) =>
-      Effect.succeed(
-        groups
-          .flat()
-          .map(({ commandId }, index) =>
+    const syncPushClient = fakeCommandRpcClient({
+      push: ({ commands }) =>
+        Effect.succeed(
+          commands.map(({ commandId }, index) =>
             index === 0
-              ? UnappliedOutcome.cases.NotApplied.make({ commandId })
-              : UnappliedOutcome.cases.Conflict.make({ commandId })
+              ? NotAppliedOutcome.make({ commandId })
+              : RejectedOutcome.make({
+                  commandId,
+                  error: new CommandConflictError({ commandId }),
+                })
           )
-      )
-    );
+        ),
+    });
 
     const exit = await Effect.runPromiseExit(
       CommandOutbox.pipe(
@@ -604,4 +614,39 @@ describe(CommandOutbox, () => {
       CommandConflictError
     );
   });
+
+  it.each([
+    [
+      "another commandId",
+      fakeCommandRpcClient({
+        push: ({ commands }) =>
+          Effect.succeed(
+            commands.map(() =>
+              applied({ commandId: CommandId.make(generateUuid()) })
+            )
+          ),
+      }),
+    ],
+    [
+      "another Command's tag",
+      fakeCommandRpcClient({
+        push: ({ commands }) =>
+          Effect.succeed(
+            commands.map(({ commandId }) =>
+              makeAppliedOutcome("client/DeleteClient", commandId, undefined)
+            )
+          ),
+      }),
+    ],
+  ])(
+    "dies without sending again when the response answers under %s",
+    async (_answer, commandRpcClient) => {
+      const exit = await Effect.runPromiseExit(
+        push(command()).pipe(Effect.provide(outboxLayer(commandRpcClient)))
+      );
+
+      expect(Exit.hasDies(exit)).toBe(true);
+      expect(commandRpcClient.pushes).toHaveLength(1);
+    }
+  );
 });

@@ -98,7 +98,7 @@ export const WorkspaceCommand = <
 };
 
 /** A Command made by `WorkspaceCommand`; a hand-written object with `access` does not fit it. */
-export interface CommandSchema<
+export interface WorkspaceCommandSchema<
   AccessRejects extends ReadonlyArray<Schema.Top> = ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top> = ReadonlyArray<Schema.Top>,
 > {
@@ -136,14 +136,16 @@ export interface UserCommandSchema<
   readonly error: Schema.Union<Rejects>;
 }
 
-export const isWorkspaceCommand = (value: unknown): value is CommandSchema =>
+export const isWorkspaceCommand = (
+  value: unknown
+): value is WorkspaceCommandSchema =>
   Predicate.hasProperty(value, WorkspaceCommandTypeId);
 
 export const isUserCommand = (value: unknown): value is UserCommandSchema =>
   Predicate.hasProperty(value, UserCommandTypeId);
 
 /** Every error a Command can be refused with: by its access, or by its Operation. */
-export type CommandRejection<Command extends CommandSchema> =
+export type CommandRejection<Command extends WorkspaceCommandSchema> =
   | Command["access"]["rejects"][number]["Type"]
   | Command["rejects"][number]["Type"];
 
@@ -178,7 +180,7 @@ const SyncOperationTypeId: unique symbol = Symbol.for(
  * `makeSyncOperation` builds one, so an Operation typed with it always checks the Command's
  * access, whoever calls it, and traces a span named by the Command's tag.
  */
-export interface SyncOperation<Command extends CommandSchema> {
+export interface SyncOperation<Command extends WorkspaceCommandSchema> {
   (
     command: Command["Type"]
   ): Effect.Effect<Command["success"]["Type"], CommandRejection<Command>>;
@@ -192,9 +194,9 @@ export interface SyncOperation<Command extends CommandSchema> {
 export const makeSyncOperation = <
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
-  Command extends CommandSchema<AccessRejects, Rejects>,
+  Command extends WorkspaceCommandSchema<AccessRejects, Rejects>,
 >(
-  command: Command & CommandSchema<AccessRejects, Rejects>,
+  command: Command & WorkspaceCommandSchema<AccessRejects, Rejects>,
   actor: WorkspaceActorShape,
   run: (
     command: Command["Type"]
@@ -219,7 +221,9 @@ export const makeSyncOperation = <
   );
 
 /** The Operations of one module of Sync Commands, each under its Command's tag. */
-export type SyncOperations<Commands extends Record<string, CommandSchema>> = {
+export type SyncOperations<
+  Commands extends Record<string, WorkspaceCommandSchema>,
+> = {
   readonly [Name in keyof Commands as Commands[Name]["tag"]]: SyncOperation<
     Commands[Name]
   >;

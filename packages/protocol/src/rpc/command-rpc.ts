@@ -1,5 +1,8 @@
 import { commandEnvelopeOf } from "@recount/domain/command";
-import type { CommandSchema, UserCommandSchema } from "@recount/kernel";
+import type {
+  UserCommandSchema,
+  WorkspaceCommandSchema,
+} from "@recount/kernel";
 import type { Schema } from "effect";
 import { Rpc } from "effect/rpc";
 
@@ -11,7 +14,7 @@ export const actionRpc = <
   Success extends Schema.Top,
 >(
   command: Command &
-    CommandSchema & {
+    WorkspaceCommandSchema & {
       readonly lane: "action";
       readonly tag: Tag;
       readonly error: ErrorSchema;

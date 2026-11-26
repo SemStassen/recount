@@ -4,11 +4,8 @@ import { Effect } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { Atom } from "effect/reactivity";
 
+import { CommandClient, commandClientLayer } from "#command/command-client.ts";
 import { appAtomRuntime } from "#runtime/atom-runtime.ts";
-import {
-  WorkspaceCommands,
-  workspaceCommandsLayer,
-} from "#sync/workspace-commands.ts";
 import { cropImage } from "#utils/crop-image.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
@@ -16,12 +13,12 @@ interface UploadAvatarInput extends ImageCrop {
   readonly image: Blob;
 }
 
-const workspaceCommandsRuntime = appAtomRuntime(workspaceCommandsLayer);
+const commandClientRuntime = appAtomRuntime(commandClientLayer);
 
 export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
-  workspaceCommandsRuntime.fn(
+  commandClientRuntime.fn(
     Effect.fnUntraced(function* ({ image, area, rotation }: UploadAvatarInput) {
-      const workspaceCommands = yield* WorkspaceCommands;
+      const commandClient = yield* CommandClient;
       const httpClient = yield* HttpClient.HttpClient;
 
       const avatar = yield* cropImage(image, {
@@ -35,7 +32,7 @@ export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
         contentType: avatar.contentType,
       });
 
-      const { signedUploadUrl } = yield* workspaceCommands.mutate(
+      const { signedUploadUrl } = yield* commandClient.mutate(
         workspaceId,
         command
       );

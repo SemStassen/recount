@@ -1,7 +1,7 @@
 import { describe, expectTypeOf, it } from "@effect/vitest";
 import type { CreateClientCommand } from "@recount/domain/client";
 import type { CreateProjectCommand } from "@recount/domain/project";
-import type { CommandSchema } from "@recount/kernel";
+import type { WorkspaceCommandSchema } from "@recount/kernel";
 import { workspaceMembersWith } from "@recount/kernel";
 
 import type { DispatchWithin } from "#command/action-operation";
@@ -22,7 +22,9 @@ describe("Dispatch within permissions", () => {
       rejects: [],
     };
 
-    expectTypeOf<typeof CreateClientCommand>().toExtend<CommandSchema>();
-    expectTypeOf(handWritten).not.toExtend<CommandSchema>();
+    expectTypeOf<
+      typeof CreateClientCommand
+    >().toExtend<WorkspaceCommandSchema>();
+    expectTypeOf(handWritten).not.toExtend<WorkspaceCommandSchema>();
   });
 });

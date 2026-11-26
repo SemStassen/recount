@@ -77,21 +77,13 @@ export function importedFile(filename: string, specifier: string): string {
 
 const testFile = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u;
 
-// Each Command registry in domain, by its folder, and the Command module of every capability it gathers.
-const commandRegistryModules = new Map([
-  ["sync", "sync-commands"],
-  ["action", "action-commands"],
-  ["user", "user-commands"],
-]);
-
+/** A Command registry in `domain/src/command/`, such as `sync-command.ts`, gathers every capability's module of the same name, such as `sync-commands.ts`. */
 function commandModuleOfRegistry(source: Owner): string | undefined {
-  const registry = capability(source);
-
-  if (source.name !== "domain" || registry === undefined) {
+  if (source.name !== "domain" || capability(source) !== "command") {
     return undefined;
   }
 
-  return commandRegistryModules.get(registry);
+  return `${path.basename(source.file, ".ts")}s`;
 }
 
 function crossesPrivateCapability(
@@ -255,9 +247,9 @@ function appUiFolderViolation(
 
   if (
     appUiRpcSeam.has(target.file) &&
-    !/^src\/(?:atoms|sync|runtime)\//u.test(source.file)
+    !/^src\/(?:atoms|command|runtime)\//u.test(source.file)
   ) {
-    return "Only atoms/, sync/ and runtime/ reach the RPC client and reactivity keys. Read data through an atom.";
+    return "Only atoms/, command/ and runtime/ reach the RPC client and reactivity keys. Read data through an atom.";
   }
 
   return undefined;
@@ -331,13 +323,13 @@ function serverEdgeHttpViolation(
   return undefined;
 }
 
-/** The entry that runs Commands: the dispatchers, the execution layers that build them, the Sync Command registry, and tests. */
+/** The entry that runs Commands: the dispatchers, the execution layers that build them, domain's `SyncCommandOperations`, and tests. */
 function isCommandEntry(source: Owner): boolean {
   return (
     testFile.test(source.file) ||
     (source.name === "runtime-server" &&
       /^src\/(?:command|execution)\//u.test(source.file)) ||
-    (source.name === "domain" && capability(source) === "sync")
+    (source.name === "domain" && capability(source) === "command")
   );
 }
 
@@ -410,7 +402,7 @@ function operationsViolation(
     );
 
     if (domainOperations !== undefined) {
-      return `${domainOperations} runs Commands that a dispatcher looks up by tag. Only src/command/, the execution layers and the Sync Command registry reach it. Dispatch the Command instead.`;
+      return `${domainOperations} runs Commands that a dispatcher looks up by tag. Only src/command/ and the execution layers reach it. Dispatch the Command instead.`;
     }
   }
 
@@ -553,34 +545,14 @@ export function importOwnershipViolation(
     }
   }
 
-  // The Sync, Action and User Command unions, and the catalogue of the Workspace ones, sit above the capabilities that they combine.
+  // The Command registries sit above the capabilities that they combine.
   if (
     source.name === "domain" &&
     target?.name === "domain" &&
-    capability(target) === "sync" &&
-    capability(source) !== "sync" &&
+    capability(target) === "command" &&
     capability(source) !== "command"
   ) {
-    return "Capabilities do not import the Sync Command union.";
-  }
-
-  if (
-    source.name === "domain" &&
-    target?.name === "domain" &&
-    capability(target) === "action" &&
-    capability(source) !== "action" &&
-    capability(source) !== "command"
-  ) {
-    return "Capabilities do not import the Action Command union.";
-  }
-
-  if (
-    source.name === "domain" &&
-    target?.name === "domain" &&
-    capability(target) === "user" &&
-    capability(source) !== "user"
-  ) {
-    return "Capabilities do not import the User Command union.";
+    return "Capabilities do not import the Command registries.";
   }
 
   if (

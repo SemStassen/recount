@@ -1,5 +1,5 @@
+import type { UserCommand, UserCommands } from "@recount/domain/command";
 import { UserPreferencesOperations } from "@recount/domain/identity/operations";
-import type { UserCommand, UserCommands } from "@recount/domain/user";
 import type { UserOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -9,7 +9,7 @@ import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-
 type UserCommandTag = keyof UserCommands;
 
 /** One Operation for each User Command, under its tag. */
-type UserCommandHandlers = {
+type UserOperationsByTag = {
   readonly [Tag in UserCommandTag]: UserOperation<UserCommands[Tag]>;
 };
 
@@ -30,7 +30,7 @@ export class UserCommandDispatcher extends Context.Service<
   static readonly layer = Layer.effect(
     UserCommandDispatcher,
     Effect.gen(function* () {
-      const handlers: UserCommandHandlers = {
+      const operations: UserOperationsByTag = {
         ...(yield* UserPreferencesOperations),
         ...(yield* WorkspaceCreationOperations),
         ...(yield* WorkspaceInvitationRecipientOperations),
@@ -39,7 +39,7 @@ export class UserCommandDispatcher extends Context.Service<
       const dispatchTagged = <Tag extends UserCommandTag>(
         tag: Tag,
         command: UserCommands[Tag]["Type"]
-      ) => handlers[tag](command);
+      ) => operations[tag](command);
 
       return UserCommandDispatcher.of({
         dispatch: <Command extends UserCommand>(command: Command) =>

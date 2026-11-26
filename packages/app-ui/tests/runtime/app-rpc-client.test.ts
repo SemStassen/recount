@@ -1,4 +1,4 @@
-import type { ActionCommand } from "@recount/domain/action";
+import type { ActionCommand } from "@recount/domain/command";
 import { desktopVersionHeader } from "@recount/protocol/rpc/desktop-version";
 import { UserPreferencesRpcs } from "@recount/protocol/rpc/user-preferences";
 import { Effect, Layer } from "effect";
@@ -56,7 +56,7 @@ describe("the RPC protocol over HTTP", () => {
 });
 
 describe("the RPCs that atoms call", () => {
-  it("leave out every RPC that carries a Workspace Command, which only sync/ sends", () => {
+  it("leave out every RPC that carries a Workspace Command, which only command/ sends", () => {
     expectTypeOf<
       Extract<Rpc.Tag<AppRpc>, ActionCommand["_tag"] | "sync/push">
     >().toBeNever();

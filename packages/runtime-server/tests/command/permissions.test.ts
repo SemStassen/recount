@@ -22,6 +22,7 @@ import {
   UnarchiveClientCommand,
   UpdateClientCommand,
 } from "@recount/domain/client";
+import { SyncCommand } from "@recount/domain/command";
 import {
   ArchiveProjectCommand,
   CreateProjectCommand,
@@ -38,7 +39,6 @@ import {
   SpendVendor,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
-import { SyncCommand } from "@recount/domain/sync";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import {
   ActivityId,

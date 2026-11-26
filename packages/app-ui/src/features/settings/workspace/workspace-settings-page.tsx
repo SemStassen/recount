@@ -4,6 +4,7 @@ import type { FileId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Schema } from "effect";
 
+import { useMutate } from "#command/use-mutate.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
@@ -16,7 +17,6 @@ import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { useMutate } from "#sync/use-mutate.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const UpdateWorkspaceForm = Schema.Struct({

@@ -1,14 +1,18 @@
-import type { ActionCommand, ActionCommands } from "@recount/domain/action";
-import { isSyncCommand, makeCommandEnvelope } from "@recount/domain/command";
+import {
+  isSyncCommand,
+  makeCommandEnvelope,
+  SyncCommand,
+} from "@recount/domain/command";
 import type {
+  ActionCommand,
+  ActionCommands,
   CatalogueCommand,
   CommandEnvelope,
   CommandEnvelopeOf,
   CommandRejectionOf,
-  CommandResult,
+  CommandResultOf,
 } from "@recount/domain/command";
-import { SyncCommand } from "@recount/domain/sync";
-import { SyncCommandOperations } from "@recount/domain/sync/operations";
+import { SyncCommandOperations } from "@recount/domain/command/operations";
 import { CommandConflictError, CommandId } from "@recount/kernel";
 import { Array, Context, Effect, Layer, Option, Schema } from "effect";
 
@@ -26,7 +30,7 @@ import { CommandLog } from "./command-log.ts";
 type ActionCommandTag = keyof ActionCommands;
 
 /** One Operation for each Action, under its tag. */
-type ActionHandlers = {
+type ActionOperationsByTag = {
   readonly [Tag in ActionCommandTag]: ActionOperation<ActionCommands[Tag]>;
 };
 
@@ -54,7 +58,7 @@ interface CommandDispatcherShape {
    */
   readonly dispatch: <Command extends CatalogueCommand>(
     envelope: CommandEnvelopeOf<Command>
-  ) => Effect.Effect<CommandResult<Command>, DispatchError<Command>>;
+  ) => Effect.Effect<CommandResultOf<Command>, DispatchError<Command>>;
   /**
    * Runs a group of Sync Commands in one Workspace transaction, in order, and returns their
    * results in that order. Each Command is logged or replayed under its own id. The first Command
@@ -63,7 +67,7 @@ interface CommandDispatcherShape {
   readonly dispatchGroup: (
     envelopes: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<SyncCommand>>
   ) => Effect.Effect<
-    Array.NonEmptyReadonlyArray<CommandResult<SyncCommand>>,
+    Array.NonEmptyReadonlyArray<CommandResultOf<SyncCommand>>,
     GroupNotAppliedError | WorkspaceTransactionError
   >;
 }
@@ -79,7 +83,7 @@ export class CommandDispatcher extends Context.Service<
       const syncCommandOperations = yield* SyncCommandOperations;
       const workspaceTransaction = yield* WorkspaceTransaction;
 
-      const actionHandlers: ActionHandlers = {
+      const actionOperations: ActionOperationsByTag = {
         ...(yield* FileOperations),
         ...(yield* ImportOperations),
         ...(yield* IntegrationOperations),
@@ -90,7 +94,7 @@ export class CommandDispatcher extends Context.Service<
       const prepareTagged = <Tag extends ActionCommandTag>(
         tag: Tag,
         command: ActionCommands[Tag]["Type"]
-      ) => actionHandlers[tag](command);
+      ) => actionOperations[tag](command);
 
       // Runs under the Workspace lock, so a concurrent delivery of the same envelope finds the row.
       const logged = Effect.fnUntraced(function* <
@@ -98,7 +102,7 @@ export class CommandDispatcher extends Context.Service<
         E,
       >(
         envelope: CommandEnvelopeOf<Command>,
-        apply: Effect.Effect<CommandResult<Command>, E>
+        apply: Effect.Effect<CommandResultOf<Command>, E>
       ) {
         const stored = yield* commandLog.find(envelope);
 
@@ -243,10 +247,10 @@ export class CommandDispatcher extends Context.Service<
 
       function dispatch<Command extends CatalogueCommand>(
         envelope: CommandEnvelopeOf<Command>
-      ): Effect.Effect<CommandResult<Command>, DispatchError<Command>>;
+      ): Effect.Effect<CommandResultOf<Command>, DispatchError<Command>>;
       function dispatch(
         envelope: CommandEnvelope
-      ): Effect.Effect<unknown, unknown> {
+      ): Effect.Effect<unknown, DispatchError<CatalogueCommand>> {
         return dispatchLogged(envelope);
       }
 

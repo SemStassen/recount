@@ -10,6 +10,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Array, Schema } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
@@ -22,7 +23,6 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { useMutate } from "#sync/use-mutate.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const BillingForm = Schema.Struct({

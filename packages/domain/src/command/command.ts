@@ -2,8 +2,8 @@ import { CommandId, generateUuid } from "@recount/kernel";
 import type { CommandRejection } from "@recount/kernel";
 import { Schema } from "effect";
 
-import { ActionCommand } from "#action";
-import { SyncCommand } from "#sync";
+import { ActionCommand } from "./action-command.ts";
+import { SyncCommand } from "./sync-command.ts";
 
 /** Every registered Workspace Command of both lanes. */
 export const CatalogueCommand = Schema.Union([
@@ -32,7 +32,7 @@ export const commandCatalogue = indexByTag(CatalogueCommand.members);
 
 export type CommandCatalogue = typeof commandCatalogue;
 
-export type CommandResult<Command extends CatalogueCommand> =
+export type CommandResultOf<Command extends CatalogueCommand> =
   CommandCatalogue[Command["_tag"]]["success"]["Type"];
 
 export type CommandRejectionOf<Command extends CatalogueCommand> =

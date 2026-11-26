@@ -131,8 +131,8 @@ describe("import ownership", () => {
     ["packages/runtime-server/tests/rpc/sync.test.ts", "@recount/protocol/rpc"],
     ["packages/deployment/src/planetscale-database.ts", "@recount/db"],
     ["packages/deployment/src/database.ts", "./local-database.ts"],
-    ["packages/domain/src/sync/sync-command.ts", "#project/sync-commands"],
-    ["packages/domain/src/action/action-command.ts", "#file/action-commands"],
+    ["packages/domain/src/command/sync-command.ts", "#project/sync-commands"],
+    ["packages/domain/src/command/action-command.ts", "#file/action-commands"],
     [
       "packages/runtime-server/src/command/command-dispatcher.ts",
       "#workspace-transaction",
@@ -141,11 +141,11 @@ describe("import ownership", () => {
       "packages/runtime-server/src/execution/workspace-execution-layer.ts",
       "#workspace-transaction",
     ],
-    ["packages/domain/src/user/user-command.ts", "#workspace/user-commands"],
-    ["packages/domain/src/command/command.ts", "#sync"],
-    ["packages/domain/src/command/command.ts", "#action"],
+    ["packages/domain/src/command/user-command.ts", "#workspace/user-commands"],
+    ["packages/domain/src/command/command.ts", "./sync-command.ts"],
+    ["packages/domain/src/command/command.ts", "./action-command.ts"],
     ["packages/domain/src/project/project-operations.ts", "#client/operations"],
-    ["packages/protocol/src/rpc/sync.ts", "@recount/domain/sync"],
+    ["packages/protocol/src/rpc/sync.ts", "@recount/domain/command"],
     ["packages/protocol/src/rpc/project.ts", "@recount/domain/project"],
     ["packages/protocol/src/rpc/middleware.ts", "effect/http-api"],
     [
@@ -241,8 +241,9 @@ describe("import ownership", () => {
     ["apps/web/worker.ts", "@recount/api/worker"],
     ["apps/web/worker.ts", "@recount/runtime-server/auth"],
     ["apps/landing/worker.ts", "@recount/db"],
-    ["packages/domain/src/project/project-operations.ts", "#sync"],
-    ["packages/domain/src/file/file.ts", "#action"],
+    ["packages/domain/src/project/project-operations.ts", "#command"],
+    ["packages/domain/src/command/sync-command.ts", "#file/action-commands"],
+    ["packages/domain/src/file/file.ts", "../command/index.ts"],
     [
       "packages/runtime-server/src/capabilities/import/import-operations.ts",
       "#workspace-transaction",
@@ -255,14 +256,17 @@ describe("import ownership", () => {
       "packages/runtime-server/tests/command/command-log.test.ts",
       "#workspace-transaction",
     ],
-    ["packages/domain/src/workspace/workspace.ts", "#user"],
+
     ["packages/domain/src/file/file-operations.ts", "#workspace/user-commands"],
     ["packages/domain/src/project/project-operations.ts", "../client/index.ts"],
     [
       "packages/runtime-server/src/execution/workspace-execution-layer.ts",
       "../capabilities/project/adapters.ts",
     ],
-    ["packages/domain/src/billing/billing-operations.ts", "../sync/index.ts"],
+    [
+      "packages/domain/src/billing/billing-operations.ts",
+      "../command/sync-command.ts",
+    ],
     [
       "packages/domain/src/billing/billing-operations.ts",
       "#project/sync-commands",
@@ -372,7 +376,7 @@ describe("import ownership", () => {
       ["ProjectOperations"],
     ],
     [
-      "packages/domain/src/sync/sync-command-operations.ts",
+      "packages/domain/src/command/sync-command-operations.ts",
       "#project/operations",
       ["ProjectOperations"],
     ],

@@ -1,19 +1,21 @@
-import type { ActionCommand, ActionCommands } from "@recount/domain/action";
-import type { CommandEnvelopeOf } from "@recount/domain/command";
+import type {
+  ActionCommand,
+  ActionCommands,
+  CommandEnvelopeOf,
+} from "@recount/domain/command";
 import { outdatedDesktopStatus } from "@recount/protocol/rpc/desktop-version";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { Headers } from "effect/http";
 import type { Rpc, RpcClientError } from "effect/rpc";
 
-import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
-import type { AppRpc } from "../../src/runtime/app-rpc-client.ts";
-import { ActionCommandClient } from "../../src/sync/action-command-client.ts";
+import { CommandRpcClient } from "../../src/command/command-rpc-client.ts";
 import type {
   ActionFailure,
-  ActionSuccess,
-} from "../../src/sync/action-command-client.ts";
-import { SyncPushClient } from "../../src/sync/sync-push-client.ts";
+  ActionResult,
+} from "../../src/command/command-rpc-client.ts";
+import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
+import type { AppRpc } from "../../src/runtime/app-rpc-client.ts";
 
 type AppRpcTag = Rpc.Tag<AppRpc>;
 
@@ -90,34 +92,50 @@ export function fakeAppRpcClient(handlers: AppRpcHandlers): AppRpcClientFake {
 
 type ActionCommandTag = keyof ActionCommands;
 
-type ActionHandler<Tag extends ActionCommandTag> = (
-  envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
-  options: { readonly headers: Headers.Input }
-) => Effect.Effect<ActionSuccess<Tag>, ActionFailure<Tag>>;
+interface CommandRpcOptions {
+  readonly headers: Headers.Input;
+}
 
-type ActionHandlers = {
-  readonly [Tag in ActionCommandTag]?: ActionHandler<Tag>;
+type ActionRpcHandler<Tag extends ActionCommandTag> = (
+  envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
+  options: CommandRpcOptions
+) => Effect.Effect<ActionResult<Tag>, ActionFailure<Tag>>;
+
+type ActionRpcHandlers = {
+  readonly [Tag in ActionCommandTag]?: ActionRpcHandler<Tag>;
 };
+
+export type SyncPushHandler = CommandRpcClient["Service"]["push"];
 
 interface ActionCall {
   readonly envelope: CommandEnvelopeOf<ActionCommand>;
   readonly headers: Headers.Input;
 }
 
-/** Answers the Action Commands a test names and records every one. Any other Action dies. */
-export function fakeActionCommandClient(handlers: ActionHandlers) {
-  const calls: Array<ActionCall> = [];
+/**
+ * Answers `sync/push` with `push` and the Actions a test names, and records every call. A push
+ * without `push`, or any other Action, dies.
+ */
+export function fakeCommandRpcClient({
+  push = () => Effect.die(new Error("Unexpected sync push")),
+  actions = {},
+}: {
+  readonly push?: SyncPushHandler;
+  readonly actions?: ActionRpcHandlers;
+}) {
+  const pushes: Array<Parameters<SyncPushHandler>[0]> = [];
+  const actionCalls: Array<ActionCall> = [];
 
   const sendTagged = <Tag extends ActionCommandTag>(
     tag: Tag,
     envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
-    options: { readonly headers: Headers.Input }
+    options: CommandRpcOptions
   ) =>
     // Like the RPC client, each run of the returned Effect is one call.
     Effect.suspend(() => {
-      calls.push({ envelope, headers: options.headers });
+      actionCalls.push({ envelope, headers: options.headers });
 
-      const handler = handlers[tag];
+      const handler = actions[tag];
 
       if (handler === undefined) {
         return Effect.die(new Error(`Unexpected Action ${tag}`));
@@ -127,38 +145,22 @@ export function fakeActionCommandClient(handlers: ActionHandlers) {
     });
 
   return {
-    calls,
+    pushes,
+    actionCalls,
     layer: Layer.succeed(
-      ActionCommandClient,
-      ActionCommandClient.of({
+      CommandRpcClient,
+      CommandRpcClient.of({
+        push: (payload, options) =>
+          Effect.suspend(() => {
+            pushes.push(payload);
+
+            return push(payload, options);
+          }),
         send: <Command extends ActionCommand>(
           envelope: CommandEnvelopeOf<Command>,
-          options: { readonly headers: Headers.Input }
+          options: CommandRpcOptions
         ) =>
           sendTagged<Command["_tag"]>(envelope.command._tag, envelope, options),
-      })
-    ),
-  };
-}
-
-export type SyncPushHandler = SyncPushClient["Service"]["push"];
-
-/** Answers `sync/push` with `handler` and records every push. */
-export function fakeSyncPushClient(handler: SyncPushHandler) {
-  const calls: Array<Parameters<SyncPushHandler>[0]> = [];
-
-  return {
-    calls,
-    layer: Layer.succeed(
-      SyncPushClient,
-      SyncPushClient.of({
-        push: (payload, options) =>
-          // Like the RPC client, each run of the returned Effect is one call.
-          Effect.suspend(() => {
-            calls.push(payload);
-
-            return handler(payload, options);
-          }),
       })
     ),
   };

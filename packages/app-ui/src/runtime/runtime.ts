@@ -3,8 +3,8 @@ import type { Cause } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
+import { commandClientLayer } from "#command/command-client.ts";
 import { env } from "#env.ts";
-import { workspaceCommandsLayer } from "#sync/workspace-commands.ts";
 
 import type { AnalyticsEvent } from "./analytics-event.ts";
 import { analyticsPosthogLayer } from "./analytics.posthog.ts";
@@ -34,7 +34,7 @@ function analyticsLayer() {
 }
 
 const appRuntimeLayer = Layer.mergeAll(
-  workspaceCommandsLayer,
+  commandClientLayer,
   BetterAuthClient.layer,
   analyticsLayer()
 ).pipe(

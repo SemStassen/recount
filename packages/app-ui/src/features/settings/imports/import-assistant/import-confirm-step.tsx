@@ -6,9 +6,9 @@ import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
+import { useMutate } from "#command/use-mutate.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
-import { useMutate } from "#sync/use-mutate.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
 
