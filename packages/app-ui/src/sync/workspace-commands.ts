@@ -1,6 +1,6 @@
 import type { ActionCommand } from "@recount/domain/action";
+import { makeCommandEnvelope } from "@recount/domain/command";
 import { SyncCommand } from "@recount/domain/sync";
-import { WorkspaceBusyError } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import { Array, Context, Effect, Layer, Schema } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
@@ -13,6 +13,7 @@ import { ActionCommandClient } from "./action-command-client.ts";
 import type { ActionFailure, ActionSuccess } from "./action-command-client.ts";
 import { CommandOutbox } from "./command-outbox.ts";
 import type { PushCommandFailure } from "./command-outbox.ts";
+import { isRetryableCommandFailure } from "./is-retryable-command-failure.ts";
 import { retryUnlessDesktopOutdated } from "./retry-unless-desktop-outdated.ts";
 
 /** A write to one Workspace: one Command of either lane, or the Sync Commands of one save. */
@@ -46,20 +47,19 @@ export class WorkspaceCommands extends Context.Service<WorkspaceCommands>()(
           return commandOutbox.push(workspaceId, [mutation]);
         }
 
+        const envelope = makeCommandEnvelope(mutation);
+
         return retryUnlessDesktopOutdated(
-          actionCommandClient.send(mutation, {
+          actionCommandClient.send(envelope, {
             headers: workspaceHeaders(workspaceId),
           }),
-          {
-            isRetryable: (error) => Schema.is(WorkspaceBusyError)(error),
-            atomRegistry,
-          }
+          { isRetryable: isRetryableCommandFailure, atomRegistry }
         );
       };
 
       /**
-       * Sends a Sync Command through the outbox and an Action as its own RPC, then refreshes all
-       * of the Workspace's data, whatever the outcome.
+       * Sends a Sync Command through the outbox and an Action as its own RPC, in one envelope for
+       * every retry, then refreshes all of the Workspace's data, whatever the outcome.
        */
       function mutate<Command extends ActionCommand>(
         workspaceId: WorkspaceId,

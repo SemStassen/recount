@@ -86,8 +86,8 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Sync Command**: A Command that a client can apply to its own rows offline and pushes through `sync/push` to change the data of a Workspace. The server applies it once and records it in the Command Log. _Avoid_: Mutation
 
-**Action**: A Command that only the server can run — such as external provider calls, secrets, mail delivery, signed upload URLs, Workspace membership and invitation authority, or User-scoped writes outside a Workspace. Each Action has its own RPC and returns its typed result or domain error directly without entering the Command Log.
+**Action**: A Command that only the server can run — such as external provider calls, secrets, mail delivery, signed upload URLs, Workspace membership and invitation authority, or User-scoped writes outside a Workspace. Each Action has its own RPC and returns its typed result or domain error directly. An Action in a Workspace enters the Command Log like a Sync Command; a User-scoped write does not.
 
-**Command Log**: The ordered record of every Sync Command that the server applied in a Workspace, with the Workspace Member who sent it. Each Command appears once, with its tag and its Command ID. It records intent, not the state before a change, so it is neither the source of truth for current data nor enough for undo. _Avoid_: Event log, Sync feed
+**Command Log**: The ordered record of every Workspace Command, Sync Command or Action, that the server applied in a Workspace, with the Workspace Member who sent it and its result. Each Command appears once, with its tag and its Command ID, and without its secrets. It records intent, not the state before a change, so it is neither the source of truth for current data nor enough for undo. _Avoid_: Event log, Sync feed
 
 **Sync**: How a client and the server keep the data of a Workspace the same. It has two directions. A push sends Sync Commands to the server. A pull, which comes with the row feed, gets the changed rows from the server. Only this meaning uses the word. _Avoid_: Sync for an Integration or an Import

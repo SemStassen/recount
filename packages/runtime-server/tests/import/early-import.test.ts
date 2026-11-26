@@ -23,7 +23,7 @@ import { ProjectQueries } from "../../src/capabilities/project/project-queries.t
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  runAs,
+  dispatchAs,
 } from "../harness/runtime.ts";
 
 const credentials = {
@@ -157,7 +157,7 @@ describe("Early project import", () => {
         "POST /api/v4/developer/logout",
       ]);
 
-      const result = yield* runAs(ownerWorkspaceMember)(
+      const result = yield* dispatchAs(ownerWorkspaceMember)(
         ApplyImportCommand.make({
           credentials,
           externalProjectIds: [ExternalProjectId.make("201")],

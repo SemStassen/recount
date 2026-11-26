@@ -11,8 +11,10 @@ import {
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
 import {
+  ActorVia,
   EmailAddress,
   generateUuid,
+  SessionId,
   WorkspaceActor,
   WorkspaceMemberId,
   Transaction,
@@ -59,6 +61,10 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
       workspaceId: workspace.id,
       workspaceMemberId: activeWorkspaceMember.id,
       role,
+      via: ActorVia.cases.Session.make({
+        sessionId: SessionId.make(generateUuid()),
+        desktopVersion: null,
+      }),
     }),
   };
 });

@@ -10,6 +10,7 @@ import {
 import { CommandOutcome } from "@recount/protocol/rpc/sync";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect, Exit, Fiber, Layer, Option } from "effect";
+import { HttpApiError } from "effect/http-api";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 import { TestClock } from "effect/testing";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -38,7 +39,9 @@ const disconnect = () =>
     integrationId: IntegrationId.make(generateUuid()),
   });
 
-const busyOnce = () => {
+const failOnce = (
+  error: WorkspaceBusyError | HttpApiError.InternalServerError
+) => {
   let attempts = 0;
 
   return fakeActionCommandClient({
@@ -46,13 +49,15 @@ const busyOnce = () => {
       attempts += 1;
 
       if (attempts === 1) {
-        return Effect.fail(new WorkspaceBusyError());
+        return Effect.fail(error);
       }
 
       return Effect.void;
     },
   });
 };
+
+const busyOnce = () => failOnce(new WorkspaceBusyError());
 
 const entryLayer = (
   actionCommandClient: ReturnType<typeof fakeActionCommandClient>,
@@ -103,6 +108,24 @@ describe(WorkspaceCommands, () => {
       { [workspaceIdHeader]: workspaceId },
       { [workspaceIdHeader]: workspaceId },
     ]);
+  });
+
+  it("sends an Action again in the same envelope when its outcome is unknown", async () => {
+    const actionCommandClient = failOnce(
+      new HttpApiError.InternalServerError()
+    );
+
+    const exit = await Effect.runPromise(
+      mutateWhileTimePasses(disconnect()).pipe(
+        Effect.provide(entryLayer(actionCommandClient))
+      )
+    );
+
+    const [first, retry] = actionCommandClient.calls;
+
+    expect(Exit.isSuccess(exit)).toBe(true);
+    expect(actionCommandClient.calls).toHaveLength(2);
+    expect(retry?.envelope).toStrictEqual(first?.envelope);
   });
 
   it("does not send an Action again once the server refused this desktop build", async () => {

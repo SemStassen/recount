@@ -1,6 +1,7 @@
 import { Effect, Predicate, Schema } from "effect";
 
 import type { WorkspaceActorShape } from "./actors.ts";
+import { CommandId } from "./ids.ts";
 import { WorkspaceAccessDeniedError } from "./permission.ts";
 import type { CommandAccess, WorkspacePermission } from "./permission.ts";
 import { WorkspaceBusyError } from "./transaction.ts";
@@ -25,15 +26,21 @@ type CommandFields = Schema.Struct.Fields & {
 
 type CommandLane = "sync" | "action";
 
+/** A Command id that the Workspace already logged from another member or under another tag. */
+export class CommandConflictError extends Schema.TaggedError<CommandConflictError>()(
+  "command/CommandConflictError",
+  { commandId: CommandId }
+) {}
+
 /**
  * A Command run in a Workspace. Whoever causes it makes it, so generated ids are set once and the
  * server only decodes it. The tag names the Command on the wire, as its RPC and in the Command
  * Log, so it never changes after a release. `lane` says whether it is a Sync Command or an Action.
  * `access` says who may run the Command; `rejects` lists every error the owning Operation can
  * refuse it with. `rejection` is both, and is what a Sync Command's Rejected outcome carries.
- * `error` adds the Workspace's own refusals, a lost membership or a busy Workspace, and is what a
- * caller of the Command can get, so its RPC declares exactly these. `success` is what the
- * Operation returns when the Command applies.
+ * `error` adds the refusals of the dispatcher, a lost membership, a busy Workspace or a reused
+ * Command id, and is what a caller of the Command can get, so its RPC declares exactly these.
+ * `success` is what the Operation returns when the Command applies.
  */
 export const WorkspaceCommand = <
   const Tag extends string,
@@ -68,8 +75,14 @@ export const WorkspaceCommand = <
     | Rejects[number]
     | typeof WorkspaceAccessDeniedError
     | typeof WorkspaceBusyError
+    | typeof CommandConflictError
   > = [
-    ...new Set([...rejections, WorkspaceAccessDeniedError, WorkspaceBusyError]),
+    ...new Set([
+      ...rejections,
+      WorkspaceAccessDeniedError,
+      WorkspaceBusyError,
+      CommandConflictError,
+    ]),
   ];
 
   return Object.assign(Schema.TaggedStruct(tag, fields), {
@@ -108,6 +121,7 @@ export interface CommandSchema<
       | Rejects[number]
       | typeof WorkspaceAccessDeniedError
       | typeof WorkspaceBusyError
+      | typeof CommandConflictError
     >
   >;
 }
@@ -160,28 +174,14 @@ const CommandOperationTypeId: unique symbol = Symbol.for(
 );
 
 /**
- * An Action opens its own Workspace transaction, so it can also fail on the membership check or a
- * busy Workspace. A Sync Command runs inside the dispatcher's transaction and fails only with its
- * rejections.
- */
-type ExecutionError<Command extends CommandSchema> = Command extends {
-  readonly lane: "action";
-}
-  ? WorkspaceAccessDeniedError | WorkspaceBusyError
-  : never;
-
-/**
- * The Operation that runs one Command. Only `makeCommandOperation` builds one, so an Operation
- * typed with it always checks the Command's access, whoever calls it, and traces a span named
- * by the Command's tag.
+ * The Operation that runs one Sync Command inside the dispatcher's transaction. Only
+ * `makeCommandOperation` builds one, so an Operation typed with it always checks the Command's
+ * access, whoever calls it, and traces a span named by the Command's tag.
  */
 export interface CommandOperation<Command extends CommandSchema> {
   (
     command: Command["Type"]
-  ): Effect.Effect<
-    Command["success"]["Type"],
-    CommandRejection<Command> | ExecutionError<Command>
-  >;
+  ): Effect.Effect<Command["success"]["Type"], CommandRejection<Command>>;
   readonly [CommandOperationTypeId]: Command;
 }
 
@@ -200,9 +200,7 @@ export const makeCommandOperation = <
     command: Command["Type"]
   ) => Effect.Effect<
     Command["success"]["Type"],
-    | AccessRejects[number]["Type"]
-    | Rejects[number]["Type"]
-    | ExecutionError<Command>
+    AccessRejects[number]["Type"] | Rejects[number]["Type"]
   >
 ): CommandOperation<Command> =>
   Object.assign(
@@ -210,9 +208,7 @@ export const makeCommandOperation = <
       input: Command["Type"]
     ): Effect.Effect<
       Command["success"]["Type"],
-      | AccessRejects[number]["Type"]
-      | Rejects[number]["Type"]
-      | ExecutionError<Command>
+      AccessRejects[number]["Type"] | Rejects[number]["Type"]
     > =>
       Effect.gen(function* () {
         yield* command.access.authorize(actor);

@@ -17,14 +17,14 @@ import {
 } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { pgliteRuntimeTestLayer, runAs } from "../harness/runtime.ts";
+import { pgliteRuntimeTestLayer, dispatchAs } from "../harness/runtime.ts";
 
 const changeRole = (
   by: SeededWorkspaceMember,
   workspaceMemberId: WorkspaceMemberId,
   role: WorkspaceRole
 ) =>
-  runAs(by)(
+  dispatchAs(by)(
     ChangeWorkspaceMemberRoleCommand.make({
       workspaceMemberId,
       role,
@@ -162,7 +162,7 @@ describe("changing a Workspace Member's role", () => {
 
         expect(formerOwnerRole).toBe("member");
 
-        yield* runAs({
+        yield* dispatchAs({
           ...owner,
           actor: {
             ...owner.actor,

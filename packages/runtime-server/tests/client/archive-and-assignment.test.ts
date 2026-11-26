@@ -2,14 +2,11 @@ import { describe, expect, it } from "@effect/vitest";
 import { Database, clientsTable, projectsTable } from "@recount/db";
 import {
   ClientInUseError,
-  ClientName,
   ClientNotFoundError,
   ArchiveClientCommand,
-  CreateClientCommand,
   DeleteClientCommand,
   UnarchiveClientCommand,
 } from "@recount/domain/client";
-import { ApplyImportCommand } from "@recount/domain/import";
 import {
   ClientNotAssignableError,
   CreateProjectCommand,
@@ -24,9 +21,7 @@ import {
   Transaction,
 } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { Cause, DateTime, Effect, Exit, Result } from "effect";
-
-import { CommandCoordinator } from "#sync";
+import { Cause, DateTime, Effect, Exit } from "effect";
 
 import { seedClient } from "../../seed/client.ts";
 import { seedProject } from "../../seed/project.ts";
@@ -69,116 +64,6 @@ const setup = Effect.gen(function* () {
 });
 
 describe("client archival and project assignment", () => {
-  it.effect("rolls back the Commands of a failed outer Command together", () =>
-    Effect.gen(function* () {
-      const {
-        ownerWorkspaceMember,
-        workspaceClient,
-        projectWithClient,
-        projectWithoutClient,
-      } = yield* setup;
-
-      const commandCoordinator = yield* CommandCoordinator.pipe(
-        asWorkspaceMember(ownerWorkspaceMember)
-      );
-
-      const clientQueries = yield* ClientQueries.pipe(
-        asWorkspaceMember(ownerWorkspaceMember)
-      );
-
-      const projectQueries = yield* ProjectQueries.pipe(
-        asWorkspaceMember(ownerWorkspaceMember)
-      );
-
-      const error = yield* commandCoordinator
-        .withTransaction(
-          ApplyImportCommand,
-          Effect.fnUntraced(function* (dispatch) {
-            const createClient = CreateClientCommand.make({
-              clientId: ClientId.make(generateUuid()),
-              name: ClientName.make("Rolled back"),
-            });
-
-            yield* dispatch(createClient);
-
-            const input = yield* CreateProjectCommand.makeEffect({
-              name: ProjectName.make("Rolled back"),
-              clientId: createClient.clientId,
-            });
-
-            yield* dispatch(input);
-
-            return yield* Effect.fail("abort outer workflow");
-          })
-        )
-        .pipe(Effect.flip);
-
-      expect(error).toBe("abort outer workflow");
-      expect(
-        (yield* clientQueries.list).map((client) => client.id)
-      ).toStrictEqual([workspaceClient.id]);
-      expect(
-        (yield* projectQueries.list).map((project) => project.id).toSorted()
-      ).toStrictEqual(
-        [projectWithClient.id, projectWithoutClient.id].toSorted()
-      );
-    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-
-  it.effect(
-    "rolls back every earlier Command and dies when a nested Command is rejected",
-    () =>
-      Effect.gen(function* () {
-        const { ownerWorkspaceMember, workspaceClient } = yield* setup;
-
-        const commandCoordinator = yield* CommandCoordinator.pipe(
-          asWorkspaceMember(ownerWorkspaceMember)
-        );
-
-        const clientQueries = yield* ClientQueries.pipe(
-          asWorkspaceMember(ownerWorkspaceMember)
-        );
-
-        const missingClientId = ClientId.make(generateUuid());
-
-        const exit = yield* commandCoordinator
-          .withTransaction(
-            ApplyImportCommand,
-            Effect.fnUntraced(function* (dispatch) {
-              yield* dispatch(
-                CreateClientCommand.make({
-                  clientId: ClientId.make(generateUuid()),
-                  name: ClientName.make("Rolled back"),
-                })
-              );
-
-              const projectWithMissingClient =
-                yield* CreateProjectCommand.makeEffect({
-                  name: ProjectName.make("Rejected"),
-                  clientId: missingClientId,
-                });
-
-              yield* dispatch(projectWithMissingClient);
-            })
-          )
-          .pipe(Effect.exit);
-
-        expect(Exit.isFailure(exit)).toBe(true);
-
-        if (Exit.isFailure(exit)) {
-          expect(Cause.findDefect(exit.cause)).toStrictEqual(
-            Result.succeed(
-              new ClientNotFoundError({ clientId: missingClientId })
-            )
-          );
-        }
-
-        expect(
-          (yield* clientQueries.list).map((client) => client.id)
-        ).toStrictEqual([workspaceClient.id]);
-      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-
   it.effect("enforces the project's client workspace in the database", () =>
     Effect.gen(function* () {
       const database = yield* Database;

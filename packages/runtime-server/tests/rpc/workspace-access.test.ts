@@ -7,6 +7,8 @@ import { eq } from "drizzle-orm";
 import { Effect, Fiber, Latch } from "effect";
 import { HttpApiError } from "effect/http-api";
 
+import { FileStorage } from "#file-storage";
+
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { appRpcClientAs, inWorkspace } from "../harness/rpc.ts";
@@ -96,7 +98,7 @@ describe("Workspace access", () => {
 
         const inFlightAction = yield* Effect.forkScoped(
           client["file/CreateFile"](
-            CreateFileCommand.make({ contentType: "image/png" }),
+            { command: CreateFileCommand.make({ contentType: "image/png" }) },
             inWorkspace(workspace.id)
           )
         );
@@ -116,6 +118,17 @@ describe("Workspace access", () => {
           .execute();
 
         expect(rows).toStrictEqual([]);
-      }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
+      }).pipe(
+        Effect.scoped,
+        Effect.provideService(
+          FileStorage,
+          FileStorage.of({
+            createSignedUploadUrl: ({ key }) =>
+              Effect.succeed(`https://uploads.test/${key}`),
+            get: () => Effect.die(new Error("Unexpected file read")),
+          })
+        ),
+        Effect.provide(postgresRuntimeTestLayer)
+      )
   );
 });

@@ -1,12 +1,13 @@
 import {
+  CommandConflictError,
   WorkspaceAccessDeniedError,
   WorkspaceBusyError,
 } from "@recount/kernel";
 import { CommandOutcome, SyncRpcs } from "@recount/protocol/rpc/sync";
 import { Effect, Result, Schema } from "effect";
 
+import { CommandDispatcher } from "#command";
 import { withWorkspaceExecution } from "#execution";
-import { CommandDispatcher } from "#sync";
 
 export const syncRpcHandlersLayer = SyncRpcs.toLayer({
   "sync/push": Effect.fn("Rpc.Sync.push")(function* ({ commands }) {
@@ -22,10 +23,14 @@ export const syncRpcHandlersLayer = SyncRpcs.toLayer({
         );
 
         if (Result.isSuccess(result)) {
-          return CommandOutcome.cases[result.success].make({ commandId });
+          return CommandOutcome.cases.Applied.make({ commandId });
         }
 
         const { failure } = result;
+
+        if (Schema.is(CommandConflictError)(failure)) {
+          return CommandOutcome.cases.Conflict.make({ commandId });
+        }
 
         if (
           Schema.is(WorkspaceAccessDeniedError)(failure) ||

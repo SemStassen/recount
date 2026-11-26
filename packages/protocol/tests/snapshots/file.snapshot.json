@@ -10,29 +10,44 @@
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "file/CreateFile"
-                  ]
-                },
-                "fileId": {
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "contentType": {
-                  "type": "string",
-                  "enum": [
-                    "image/png",
-                    "image/webp"
-                  ]
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "file/CreateFile"
+                      ]
+                    },
+                    "fileId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "contentType": {
+                      "type": "string",
+                      "enum": [
+                        "image/png",
+                        "image/webp"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "fileId",
+                    "contentType"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "_tag",
-                "fileId",
-                "contentType"
+                "commandId",
+                "command"
               ],
               "additionalProperties": true
             },
@@ -55,6 +70,9 @@
                 },
                 {
                   "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -118,6 +136,27 @@
         },
         "required": [
           "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "command/CommandConflictErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "command/CommandConflictError"
+            ]
+          },
+          "commandId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "commandId"
         ],
         "additionalProperties": true
       },
@@ -179,29 +218,44 @@
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "file/CreateFile"
-                  ]
-                },
-                "fileId": {
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "contentType": {
-                  "type": "string",
-                  "enum": [
-                    "image/png",
-                    "image/webp"
-                  ]
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "file/CreateFile"
+                      ]
+                    },
+                    "fileId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "contentType": {
+                      "type": "string",
+                      "enum": [
+                        "image/png",
+                        "image/webp"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "fileId",
+                    "contentType"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "_tag",
-                "fileId",
-                "contentType"
+                "commandId",
+                "command"
               ],
               "additionalProperties": true
             },
@@ -224,6 +278,9 @@
                 },
                 {
                   "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -287,6 +344,27 @@
         },
         "required": [
           "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "command/CommandConflictErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "command/CommandConflictError"
+            ]
+          },
+          "commandId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "commandId"
         ],
         "additionalProperties": true
       },

@@ -14,11 +14,7 @@ import { FileStorage } from "#file-storage";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import {
-  dispatchAs,
-  pgliteRuntimeTestLayer,
-  runAs,
-} from "../harness/runtime.ts";
+import { dispatchAs, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const fileStorage = FileStorage.of({
   createSignedUploadUrl: ({ key }) =>
@@ -41,7 +37,7 @@ describe("creating a File", () => {
         contentType: "image/webp",
       });
 
-      const { signedUploadUrl } = yield* runAs(member)(command);
+      const { signedUploadUrl } = yield* dispatchAs(member)(command);
 
       expect(signedUploadUrl).toBe(
         `https://uploads.test/${workspace.id}/${command.fileId}`
@@ -80,7 +76,7 @@ describe("creating a File", () => {
           .execute()
           .pipe(transaction.withTransaction(workspace.id));
 
-        const error = yield* runAs(member)(
+        const error = yield* dispatchAs(member)(
           CreateFileCommand.make({ contentType: "image/png" })
         ).pipe(Effect.flip);
 
@@ -111,7 +107,7 @@ describe("creating a File", () => {
           .execute()
           .pipe(transaction.withTransaction(workspace.id));
 
-        const error = yield* runAs(member)(
+        const error = yield* dispatchAs(member)(
           CreateFileCommand.make({ contentType: "image/png" })
         ).pipe(Effect.flip);
 
@@ -141,7 +137,7 @@ describe("creating a File", () => {
         contentType: "image/png",
       });
 
-      yield* runAs(member)(command);
+      yield* dispatchAs(member)(command);
 
       const exit = yield* dispatchAs(otherWorkspaceMember)(
         UpdateWorkspaceCommand.make({

@@ -427,12 +427,13 @@ export function importOwnershipViolation(
     }
   }
 
-  // The Sync and Action Command unions sit above the capabilities that they combine.
+  // The Sync and Action Command unions, and the catalogue of both, sit above the capabilities that they combine.
   if (
     source.name === "domain" &&
     target?.name === "domain" &&
     capability(target) === "sync" &&
-    capability(source) !== "sync"
+    capability(source) !== "sync" &&
+    capability(source) !== "command"
   ) {
     return "Capabilities do not import the Sync Command union.";
   }
@@ -441,7 +442,8 @@ export function importOwnershipViolation(
     source.name === "domain" &&
     target?.name === "domain" &&
     capability(target) === "action" &&
-    capability(source) !== "action"
+    capability(source) !== "action" &&
+    capability(source) !== "command"
   ) {
     return "Capabilities do not import the Action Command union.";
   }

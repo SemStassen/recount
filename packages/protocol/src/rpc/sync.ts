@@ -1,4 +1,5 @@
-import { SyncCommand, SyncCommandEnvelope } from "@recount/domain/sync";
+import { commandEnvelopeOf } from "@recount/domain/command";
+import { SyncCommand } from "@recount/domain/sync";
 import {
   CommandId,
   WorkspaceAccessDeniedError,
@@ -51,12 +52,12 @@ const UnrecognizedRejection = Schema.StructWithRest(
 );
 
 /**
- * Outcome of one pushed Sync Command. Known rejections dispatch by `_tag`, and unrecognized future
- * tags decode to `UnknownRejection` so rolling deploys never fail batch decoding on older clients.
+ * Outcome of one pushed Sync Command. A Command that was already applied answers `Applied` again.
+ * Known rejections dispatch by `_tag`, and unrecognized future tags decode to `UnknownRejection`
+ * so rolling deploys never fail batch decoding on older clients.
  */
 export const CommandOutcome = Schema.TaggedUnion({
   Applied: { commandId: CommandId },
-  Duplicate: { commandId: CommandId },
   Rejected: {
     commandId: CommandId,
     error: Schema.Union([KnownRejections, UnrecognizedRejection]),
@@ -75,7 +76,7 @@ export const maxSyncPushBatchSize = 100;
 export class SyncRpcs extends RpcGroup.make(
   Rpc.make("sync/push", {
     payload: Schema.Struct({
-      commands: Schema.Array(SyncCommandEnvelope).check(
+      commands: Schema.Array(commandEnvelopeOf(SyncCommand)).check(
         Schema.isMaxLength(maxSyncPushBatchSize)
       ),
     }),

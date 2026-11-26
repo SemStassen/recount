@@ -3,7 +3,6 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#action": "./src/action/index.ts",
     "#auth": "./src/auth/index.ts",
     "#capabilities/activity": "./src/capabilities/activity/index.ts",
     "#capabilities/activity/adapters": "./src/capabilities/activity/adapters.ts",
@@ -35,13 +34,14 @@
     "#capabilities/workspace-member": "./src/capabilities/workspace-member/index.ts",
     "#capabilities/workspace-member/adapters": "./src/capabilities/workspace-member/adapters.ts",
     "#capabilities/workspace/adapters": "./src/capabilities/workspace/adapters.ts",
+    "#command": "./src/command/index.ts",
+    "#command/action-operation": "./src/command/action-operation.ts",
     "#encryption": "./src/encryption/encryption.ts",
     "#execution": "./src/execution/request-execution.ts",
     "#file-storage": "./src/file-storage/file-storage.ts",
     "#rate-limits": "./src/rate-limits/rate-limits.ts",
     "#rpc": "./src/rpc/app-rpc-handlers.ts",
     "#rpc/session": "./src/rpc/middleware/session.ts",
-    "#sync": "./src/sync/index.ts",
     "#workspace-transaction": "./src/execution/workspace-transaction.ts"
   },
   "exports": {

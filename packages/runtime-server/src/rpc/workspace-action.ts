@@ -1,13 +1,14 @@
 import type { ActionCommand } from "@recount/domain/action";
+import type { CommandEnvelopeOf } from "@recount/domain/command";
 import { Effect } from "effect";
 
-import { ActionCommandOperations } from "#action";
+import { CommandDispatcher } from "#command";
 import { withWorkspaceExecution } from "#execution";
 
 export const workspaceAction = Effect.fn("Rpc.workspaceAction")(function* <
   Command extends ActionCommand,
->(command: Command) {
-  const actionCommandOperations = yield* ActionCommandOperations;
+>(envelope: CommandEnvelopeOf<Command>) {
+  const commandDispatcher = yield* CommandDispatcher;
 
-  return yield* actionCommandOperations.apply(command);
+  return yield* commandDispatcher.dispatch(envelope);
 }, withWorkspaceExecution);

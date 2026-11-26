@@ -12,11 +12,12 @@ import {
   CreateClientCommand,
   DeleteClientCommand,
 } from "@recount/domain/client";
+import { makeCommandEnvelope } from "@recount/domain/command";
 import { CreateProjectCommand, ProjectName } from "@recount/domain/project";
-import { SyncCommandEnvelope } from "@recount/domain/sync";
 import { CreateTimeEntryCommand } from "@recount/domain/time-entry";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import {
+  ActorVia,
   ClientId,
   FileId,
   generateUuid,
@@ -24,9 +25,10 @@ import {
   WorkspaceAccessDeniedError,
   WorkspaceBusyError,
 } from "@recount/kernel";
+import { desktopVersionHeader } from "@recount/protocol/rpc/desktop-version";
 import { CommandOutcome } from "@recount/protocol/rpc/sync";
 import { eq, sql } from "drizzle-orm";
-import { DateTime, Effect, Fiber, Latch, Predicate } from "effect";
+import { DateTime, Effect, Fiber, Latch, Predicate, Schema } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -54,17 +56,17 @@ describe("sync/push", () => {
           clientId: ClientId.make(generateUuid()),
         });
 
-        const rejected = SyncCommandEnvelope.make({ command: rejectedCommand });
+        const rejected = makeCommandEnvelope(rejectedCommand);
 
         const [rejectedOutcome, appliedOutcome] = yield* client["sync/push"](
           {
             commands: [
               rejected,
-              SyncCommandEnvelope.make({
-                command: CreateClientCommand.make({
+              makeCommandEnvelope(
+                CreateClientCommand.make({
                   name: ClientName.make("Acme"),
-                }),
-              }),
+                })
+              ),
             ],
           },
           inWorkspace(workspace.id)
@@ -86,7 +88,67 @@ describe("sync/push", () => {
   );
 
   it.effect(
-    "returns CommandOutcome.Conflict when a CommandId is reused for a different tag or by another member, and Duplicate when member and tag match",
+    "logs the desktop build that pushed a Command, and null for a browser",
+    () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const workspace = yield* seedWorkspace();
+
+        const { user } = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const client = yield* appRpcClientAs(user);
+
+        const fromDesktop = makeCommandEnvelope(
+          CreateClientCommand.make({ name: ClientName.make("Acme") })
+        );
+
+        const fromBrowser = makeCommandEnvelope(
+          CreateClientCommand.make({ name: ClientName.make("Globex") })
+        );
+
+        yield* client["sync/push"](
+          { commands: [fromDesktop] },
+          {
+            headers: {
+              ...inWorkspace(workspace.id).headers,
+              [desktopVersionHeader]: "1.2.3",
+            },
+          }
+        );
+
+        yield* client["sync/push"](
+          { commands: [fromBrowser] },
+          inWorkspace(workspace.id)
+        );
+
+        const logged = yield* database.drizzle
+          .select({
+            commandId: commandLogTable.commandId,
+            via: commandLogTable.via,
+          })
+          .from(commandLogTable)
+          .orderBy(commandLogTable.seq)
+          .execute();
+
+        const desktopVersions = yield* Effect.forEach(logged, ({ via }) =>
+          Schema.decodeUnknownEffect(ActorVia)(via).pipe(
+            Effect.map(({ desktopVersion }) => desktopVersion)
+          )
+        );
+
+        expect(logged.map(({ commandId }) => commandId)).toStrictEqual([
+          fromDesktop.commandId,
+          fromBrowser.commandId,
+        ]);
+        expect(desktopVersions).toStrictEqual(["1.2.3", null]);
+      }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "returns CommandOutcome.Conflict when a CommandId is reused for a different tag or by another member, and Applied again when member and tag match",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -106,23 +168,23 @@ describe("sync/push", () => {
         const ownerClient = yield* appRpcClientAs(owner.user);
         const adminClient = yield* appRpcClientAs(admin.user);
 
-        const firstEnvelope = SyncCommandEnvelope.make({
-          command: CreateClientCommand.make({ name: ClientName.make("Acme") }),
-        });
+        const firstEnvelope = makeCommandEnvelope(
+          CreateClientCommand.make({ name: ClientName.make("Acme") })
+        );
 
-        const differentTagSameId = SyncCommandEnvelope.make({
+        const differentTagSameId = {
           commandId: firstEnvelope.commandId,
           command: DeleteClientCommand.make({
             clientId: ClientId.make(generateUuid()),
           }),
-        });
+        };
 
-        const sameTagReplay = SyncCommandEnvelope.make({
+        const sameTagReplay = {
           commandId: firstEnvelope.commandId,
           command: CreateClientCommand.make({
             name: ClientName.make("Acme Evolved"),
           }),
-        });
+        };
 
         const ownerOutcomes = yield* ownerClient["sync/push"](
           {
@@ -138,7 +200,7 @@ describe("sync/push", () => {
           CommandOutcome.cases.Conflict.make({
             commandId: firstEnvelope.commandId,
           }),
-          CommandOutcome.cases.Duplicate.make({
+          CommandOutcome.cases.Applied.make({
             commandId: firstEnvelope.commandId,
           }),
         ]);
@@ -178,11 +240,11 @@ describe("sync/push", () => {
 
         const client = yield* appRpcClientAs(user);
 
-        const defectEnvelope = SyncCommandEnvelope.make({
-          command: UpdateWorkspaceCommand.make({
+        const defectEnvelope = makeCommandEnvelope(
+          UpdateWorkspaceCommand.make({
             patch: { logoFileId: FileId.make(generateUuid()) },
-          }),
-        });
+          })
+        );
 
         const defectError = yield* client["sync/push"](
           {
@@ -240,11 +302,11 @@ describe("sync/push", () => {
           adminClient["sync/push"](
             {
               commands: [
-                SyncCommandEnvelope.make({
-                  command: CreateClientCommand.make({
+                makeCommandEnvelope(
+                  CreateClientCommand.make({
                     name: ClientName.make("Blocked"),
-                  }),
-                }),
+                  })
+                ),
               ],
             },
             inWorkspace(workspace.id)
@@ -311,21 +373,21 @@ describe("sync/push", () => {
 
         yield* lockHeld.await;
 
-        const createProjectEnvelope = SyncCommandEnvelope.make({
-          command: CreateProjectCommand.make({
+        const createProjectEnvelope = makeCommandEnvelope(
+          CreateProjectCommand.make({
             name: ProjectName.make("Unauthorized Project"),
-          }),
-        });
+          })
+        );
 
         const start = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
         const end = DateTime.makeUnsafe("2026-10-01T10:00:00Z");
 
-        const foreignTimeEntryEnvelope = SyncCommandEnvelope.make({
-          command: CreateTimeEntryCommand.make({
+        const foreignTimeEntryEnvelope = makeCommandEnvelope(
+          CreateTimeEntryCommand.make({
             workspaceMemberId: owner.activeWorkspaceMember.id,
             interval: { start, end },
-          }),
-        });
+          })
+        );
 
         const inFlightPush = yield* Effect.forkScoped(
           adminClient["sync/push"](
@@ -382,11 +444,11 @@ describe("sync/push", () => {
         const pushError = yield* client["sync/push"](
           {
             commands: [
-              SyncCommandEnvelope.make({
-                command: CreateClientCommand.make({
+              makeCommandEnvelope(
+                CreateClientCommand.make({
                   name: ClientName.make("Contended"),
-                }),
-              }),
+                })
+              ),
             ],
           },
           inWorkspace(workspace.id)
@@ -437,11 +499,11 @@ describe("sync/push", () => {
         const pushError = yield* client["sync/push"](
           {
             commands: [
-              SyncCommandEnvelope.make({
-                command: UpdateWorkspaceCommand.make({
+              makeCommandEnvelope(
+                UpdateWorkspaceCommand.make({
                   patch: { logoFileId: null },
-                }),
-              }),
+                })
+              ),
             ],
           },
           inWorkspace(workspace.id)

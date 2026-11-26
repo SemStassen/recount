@@ -2,10 +2,12 @@ import {
   ActivityNotFoundError,
   DeleteActivityCommand,
 } from "@recount/domain/activity";
+import type { CommandEnvelopeOf } from "@recount/domain/command";
 import { ProjectNotFoundError } from "@recount/domain/project";
-import type { SyncCommandEnvelope } from "@recount/domain/sync";
+import type { SyncCommand } from "@recount/domain/sync";
 import {
   ActivityId,
+  CommandConflictError,
   ProjectId,
   WorkspaceBusyError,
   WorkspaceId,
@@ -26,7 +28,6 @@ import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { failureMessage } from "../../src/lib/failure-message.ts";
 import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
-import { CommandConflictError } from "../../src/sync/command-conflict-error.ts";
 import { CommandOutbox } from "../../src/sync/command-outbox.ts";
 import { WorkspaceCommands } from "../../src/sync/workspace-commands.ts";
 import {
@@ -235,7 +236,7 @@ describe(CommandOutbox, () => {
       activityId: deleteOtherActivity.activityId,
     });
 
-    let pushed: ReadonlyArray<SyncCommandEnvelope> = [];
+    let pushed: ReadonlyArray<CommandEnvelopeOf<SyncCommand>> = [];
 
     const appRpcClient = fakePush(({ commands }) =>
       Effect.sync(() => {

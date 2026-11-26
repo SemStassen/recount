@@ -1,12 +1,13 @@
 export type { WorkspaceActorShape } from "./actors.ts";
 
-export { UserActor, WorkspaceActor } from "./actors.ts";
+export { ActorVia, UserActor, WorkspaceActor } from "./actors.ts";
 
 export { Transaction, WorkspaceBusyError } from "./transaction.ts";
 
 export { TooManyRequestsError } from "./rate-limits.ts";
 
 export {
+  CommandConflictError,
   isUserCommand,
   isWorkspaceCommand,
   makeCommandOperation,

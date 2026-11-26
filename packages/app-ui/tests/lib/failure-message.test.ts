@@ -1,4 +1,9 @@
-import { AuthorizationError, CommandId, generateUuid } from "@recount/kernel";
+import {
+  AuthorizationError,
+  CommandConflictError,
+  CommandId,
+  generateUuid,
+} from "@recount/kernel";
 import { Cause } from "effect";
 import { HttpClientError } from "effect/http";
 import { RpcClientError } from "effect/rpc";
@@ -6,7 +11,6 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { sharedFailureMessage } from "../../src/lib/failure-message.ts";
 import { reportUnexpectedFailure } from "../../src/runtime/runtime.ts";
-import { CommandConflictError } from "../../src/sync/command-conflict-error.ts";
 
 vi.mock(import("../../src/runtime/runtime.ts"), () => ({
   reportUnexpectedFailure: vi.fn<() => void>(),

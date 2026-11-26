@@ -2,11 +2,13 @@ import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import { ApplyImportCommand, ClientImport } from "@recount/domain/import";
-import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
+import {
+  ExternalClientId,
+  ExternalProjectId,
+  Transaction,
+} from "@recount/kernel";
 import { Effect, Fiber, Latch, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
-
-import { CommandCoordinator } from "#sync";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -15,7 +17,7 @@ import { ProjectQueries } from "../../src/capabilities/project/project-queries.t
 import {
   asWorkspaceMember,
   postgresRuntimeTestLayer,
-  runAs,
+  dispatchAs,
 } from "../harness/runtime.ts";
 
 // All three Float projects belong to one Float client, and project 102 is selected by both Imports.
@@ -55,7 +57,7 @@ describe("Concurrent Float imports", () => {
         });
 
         const importProjects = (externalProjectIds: ReadonlyArray<string>) =>
-          runAs(ownerWorkspaceMember)(
+          dispatchAs(ownerWorkspaceMember)(
             ApplyImportCommand.make({
               credentials: {
                 provider: "float",
@@ -76,14 +78,11 @@ describe("Concurrent Float imports", () => {
         const releaseLock = yield* Latch.make();
 
         // Hold the Workspace's write order, so that both Imports must be waiting before either one reads its links.
+        const transaction = yield* Transaction;
+
         const lockHolder = yield* Effect.forkScoped(
-          CommandCoordinator.pipe(
-            Effect.flatMap((commandCoordinator) =>
-              commandCoordinator.withTransaction(ApplyImportCommand, () =>
-                lockHeld.open.pipe(Effect.andThen(releaseLock.await))
-              )
-            ),
-            asWorkspaceMember(ownerWorkspaceMember)
+          transaction.withTransaction(workspace.id)(
+            lockHeld.open.pipe(Effect.andThen(releaseLock.await))
           )
         );
 
@@ -129,6 +128,8 @@ describe("Concurrent Float imports", () => {
 
         expect(loggedTags).toStrictEqual([
           "client/CreateClient",
+          "import/ApplyImport",
+          "import/ApplyImport",
           "project/CreateProject",
           "project/CreateProject",
           "project/CreateProject",

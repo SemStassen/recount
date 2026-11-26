@@ -50,7 +50,7 @@ import {
   asUser,
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  runAs,
+  dispatchAs,
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
@@ -91,7 +91,7 @@ const newId = () => WorkspaceInvitationId.make(generateUuid());
 // Each run of the returned Effect mints a new invitation id.
 const invite = (by: SeededWorkspaceMember, email: EmailAddress) =>
   Effect.suspend(() =>
-    runAs(by)(
+    dispatchAs(by)(
       SendWorkspaceInvitationCommand.make({
         workspaceInvitationId: newId(),
         email,
@@ -100,12 +100,12 @@ const invite = (by: SeededWorkspaceMember, email: EmailAddress) =>
   );
 
 const revoke = (by: SeededWorkspaceMember, id: WorkspaceInvitationId) =>
-  runAs(by)(
+  dispatchAs(by)(
     RevokeWorkspaceInvitationCommand.make({ workspaceInvitationId: id })
   );
 
 const resend = (by: SeededWorkspaceMember, id: WorkspaceInvitationId) =>
-  runAs(by)(
+  dispatchAs(by)(
     ResendWorkspaceInvitationCommand.make({ workspaceInvitationId: id })
   );
 
