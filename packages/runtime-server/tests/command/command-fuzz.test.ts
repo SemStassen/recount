@@ -39,9 +39,6 @@ import {
 
 type CommandTag = CatalogueCommand["_tag"];
 
-/** The Commands that no generated input drives to apply, each with the reason. */
-const neverApplied: { readonly [Tag in CommandTag]?: string } = {};
-
 // Every tag gets `leastRounds` Commands, a tag that makes entities gets `makingRounds` and goes on
 // until every tag has applied, and a tag that has not applied yet gets more, up to `mostRounds`.
 const leastRounds = 4;
@@ -513,10 +510,8 @@ describe("Command conformance", () => {
 
           expect(
             tags.filter((tag) => !applied.has(tag)),
-            `Every Command applies once or more, unless neverApplied gives the reason. Replay with COMMAND_FUZZ_SEED=${seed}.`
-          ).toStrictEqual(
-            tags.filter((tag) => neverApplied[tag] !== undefined)
-          );
+            `Every Command applies once or more. Replay with COMMAND_FUZZ_SEED=${seed}.`
+          ).toStrictEqual([]);
         }).pipe(
           Random.withSeed(seed),
           Effect.provide([pgliteRuntimeTestLayer, externalServicesLayer])

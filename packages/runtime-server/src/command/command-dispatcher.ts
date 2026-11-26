@@ -184,10 +184,6 @@ export class CommandDispatcher extends Context.Service<
           )
         );
 
-        if (applied.isReplay) {
-          return applied;
-        }
-
         yield* Effect.forEach(
           afterCommitEffects,
           (effect) =>
@@ -230,7 +226,7 @@ export class CommandDispatcher extends Context.Service<
         return yield* dispatchAction(envelope, command);
       });
 
-      const dispatchLogged = Effect.fn("CommandDispatcher.dispatch")(function* (
+      const dispatchTraced = Effect.fn("CommandDispatcher.dispatch")(function* (
         envelope: CommandEnvelope
       ) {
         yield* Effect.annotateCurrentSpan({
@@ -251,7 +247,7 @@ export class CommandDispatcher extends Context.Service<
       function dispatch(
         envelope: CommandEnvelope
       ): Effect.Effect<unknown, DispatchError<CatalogueCommand>> {
-        return dispatchLogged(envelope);
+        return dispatchTraced(envelope);
       }
 
       const dispatchGroup = Effect.fn("CommandDispatcher.dispatchGroup")(

@@ -21,8 +21,9 @@ const isRetryableCommandFailure = (error: Cause.YieldableError): boolean =>
     isRetryableRpcClientError(error));
 
 /**
- * Sends the same envelope again while its outcome is unknown or its Workspace is busy. Each
- * attempt that takes longer than `timeout` counts as unknown.
+ * Sends the same envelope again, up to three more times, while its outcome is unknown or its
+ * Workspace is busy, then fails with the last failure. Each attempt that takes longer than
+ * `timeout` counts as unknown.
  */
 export const deliverUntilKnown = <A, E extends Cause.YieldableError>(
   delivery: Effect.Effect<A, E>,
