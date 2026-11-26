@@ -193,7 +193,8 @@ const actionLayer = ActionCommandOperations.layer.pipe(
     Layer.mergeAll(
       serverOnlyOperationsLayer,
       integrationOperationsLayer,
-      importOperationsLayer
+      importOperationsLayer,
+      SupportOperations.layer.pipe(Layer.provide(repositoriesLayer))
     )
   )
 );
@@ -201,7 +202,6 @@ const actionLayer = ActionCommandOperations.layer.pipe(
 export const workspaceExecutionLayer = Layer.mergeAll(
   actionLayer,
   syncLayer,
-  SupportOperations.layer.pipe(Layer.provide(repositoriesLayer)),
   ImportQueries.layer,
   IntegrationQueries.layer,
   ActivityQueries.layer,

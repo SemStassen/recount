@@ -10,10 +10,9 @@ import { RateLimits } from "#rate-limits";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { SupportOperations } from "../../src/capabilities/support/index.ts";
 import {
-  asWorkspaceMember,
   pgliteRuntimeTestLayer,
+  runAs,
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
@@ -34,15 +33,11 @@ describe("sending a support message", () => {
       const rateLimitKeys = yield* Ref.make<ReadonlyArray<string>>([]);
       const senders = yield* Ref.make<ReadonlyArray<SupportMessageSender>>([]);
 
-      yield* SupportOperations.pipe(
-        Effect.flatMap((supportOperations) =>
-          supportOperations["support/SendSupportMessage"](
-            SendSupportMessageCommand.make({
-              message: SupportMessage.make("The timer stopped."),
-            })
-          )
-        ),
-        asWorkspaceMember(member),
+      yield* runAs(member)(
+        SendSupportMessageCommand.make({
+          message: SupportMessage.make("The timer stopped."),
+        })
+      ).pipe(
         Effect.provideService(
           Mailer,
           Mailer.of({
