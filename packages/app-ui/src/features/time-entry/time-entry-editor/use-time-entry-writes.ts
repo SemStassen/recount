@@ -7,10 +7,10 @@ import type { TimeEntryId } from "@recount/kernel";
 import { Exit } from "effect";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { track } from "#runtime/runtime.ts";
-import { useMutate } from "#sync/use-mutate.ts";
 
 import type { TimeEntryForm } from "./time-entry-form-schema.ts";
 

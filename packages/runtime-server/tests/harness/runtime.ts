@@ -4,9 +4,9 @@ import { makeCommandEnvelope } from "@recount/domain/command";
 import type {
   CatalogueCommand,
   CommandEnvelopeOf,
+  UserCommand,
 } from "@recount/domain/command";
 import type { User } from "@recount/domain/identity";
-import type { UserCommand } from "@recount/domain/user";
 import { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";

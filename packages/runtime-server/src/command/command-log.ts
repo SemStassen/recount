@@ -1,9 +1,8 @@
 import { commandLogTable, Database } from "@recount/db";
 import { CatalogueCommand, commandCatalogue } from "@recount/domain/command";
 import type {
-  CommandEnvelope,
   CommandEnvelopeOf,
-  CommandResult,
+  CommandResultOf,
 } from "@recount/domain/command";
 import {
   ActorVia,
@@ -118,8 +117,16 @@ const redactedCommand = (
 const resultJson = (command: CatalogueCommand) =>
   Schema.toCodecJson(commandCatalogue[command._tag].success);
 
-const decodeResult = (command: CatalogueCommand, encoded: Schema.Json | null) =>
-  Schema.decodeEffect(resultJson(command))(encoded).pipe(Effect.orDie);
+function decodeResult<Command extends CatalogueCommand>(
+  command: Command,
+  encoded: Schema.Json | null
+): Effect.Effect<CommandResultOf<Command>>;
+function decodeResult(
+  command: CatalogueCommand,
+  encoded: Schema.Json | null
+): Effect.Effect<unknown> {
+  return Schema.decodeEffect(resultJson(command))(encoded).pipe(Effect.orDie);
+}
 
 const InsertEntryRequest = Schema.Struct({
   commandId: CommandId,
@@ -143,7 +150,7 @@ interface CommandLogShape {
   readonly find: <Command extends CatalogueCommand>(
     envelope: CommandEnvelopeOf<Command>
   ) => Effect.Effect<
-    Option.Option<CommandResult<Command>>,
+    Option.Option<CommandResultOf<Command>>,
     CommandConflictError
   >;
   /**
@@ -152,8 +159,8 @@ interface CommandLogShape {
    */
   readonly append: <Command extends CatalogueCommand>(
     envelope: CommandEnvelopeOf<Command>,
-    result: CommandResult<Command>
-  ) => Effect.Effect<CommandResult<Command>>;
+    result: CommandResultOf<Command>
+  ) => Effect.Effect<CommandResultOf<Command>>;
 }
 
 export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
@@ -207,10 +214,9 @@ export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
         return yield* redactedCommand(command, encoded);
       }, Effect.orDie);
 
-      const findLogged = Effect.fn("CommandLog.find")(function* ({
-        commandId,
-        command,
-      }: CommandEnvelope) {
+      const find = Effect.fn("CommandLog.find")(function* <
+        Command extends CatalogueCommand,
+      >({ commandId, command }: CommandEnvelopeOf<Command>) {
         const maybeEntry = yield* findEntry(commandId).pipe(Effect.orDie);
 
         if (Option.isNone(maybeEntry)) {
@@ -233,9 +239,11 @@ export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
         return yield* new CommandConflictError({ commandId });
       });
 
-      const appendLogged = Effect.fn("CommandLog.append")(function* (
-        { commandId, command }: CommandEnvelope,
-        result: CommandResult<CatalogueCommand>
+      const append = Effect.fn("CommandLog.append")(function* <
+        Command extends CatalogueCommand,
+      >(
+        { commandId, command }: CommandEnvelopeOf<Command>,
+        result: CommandResultOf<Command>
       ) {
         const encodedResult =
           (yield* Schema.encodeUnknownEffect(resultJson(command))(result).pipe(
@@ -252,29 +260,6 @@ export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
 
         return yield* decodeResult(command, encodedResult);
       });
-
-      function find<Command extends CatalogueCommand>(
-        envelope: CommandEnvelopeOf<Command>
-      ): Effect.Effect<
-        Option.Option<CommandResult<Command>>,
-        CommandConflictError
-      >;
-      function find(
-        envelope: CommandEnvelope
-      ): Effect.Effect<Option.Option<unknown>, CommandConflictError> {
-        return findLogged(envelope);
-      }
-
-      function append<Command extends CatalogueCommand>(
-        envelope: CommandEnvelopeOf<Command>,
-        result: CommandResult<Command>
-      ): Effect.Effect<CommandResult<Command>>;
-      function append(
-        envelope: CommandEnvelope,
-        result: CommandResult<CatalogueCommand>
-      ): Effect.Effect<unknown> {
-        return appendLogged(envelope, result);
-      }
 
       return CommandLog.of({ find, append });
     })

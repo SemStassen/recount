@@ -20,10 +20,10 @@ import {
 } from "@recount/ui/menu";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { leaveWorkspaceDialogHandle } from "#features/settings/leave-workspace-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
-import { useMutate } from "#sync/use-mutate.ts";
 
 import { suspendWorkspaceMemberDialogHandle } from "./suspend-workspace-member-dialog.tsx";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";

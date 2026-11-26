@@ -1,7 +1,7 @@
 import { FileRpcs } from "@recount/protocol/rpc/file";
 
-import { workspaceAction } from "./workspace-action.ts";
+import { actionRpcHandler } from "./action-rpc-handler.ts";
 
 export const fileRpcHandlersLayer = FileRpcs.toLayer({
-  "file/CreateFile": workspaceAction,
+  "file/CreateFile": actionRpcHandler,
 });

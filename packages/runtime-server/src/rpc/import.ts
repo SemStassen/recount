@@ -4,10 +4,10 @@ import { Effect } from "effect";
 import { ImportQueries } from "#capabilities/import";
 import { withWorkspaceExecution } from "#execution";
 
-import { workspaceAction } from "./workspace-action.ts";
+import { actionRpcHandler } from "./action-rpc-handler.ts";
 
 export const importRpcHandlersLayer = ImportRpcs.toLayer({
-  "import/ApplyIntegrationImport": workspaceAction,
+  "import/ApplyIntegrationImport": actionRpcHandler,
   "import/list-external-scopes": Effect.fn("Rpc.Import.listExternalScopes")(
     function* (payload) {
       const importQueries = yield* ImportQueries;
@@ -21,5 +21,5 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
 
     return yield* importQueries.preview(payload.credentials);
   }, withWorkspaceExecution),
-  "import/ApplyImport": workspaceAction,
+  "import/ApplyImport": actionRpcHandler,
 });

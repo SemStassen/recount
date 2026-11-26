@@ -4,8 +4,8 @@ import {
 } from "@recount/domain/project";
 import type { ProjectId } from "@recount/kernel";
 
+import { useMutate } from "#command/use-mutate.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useMutate } from "#sync/use-mutate.ts";
 
 const projectFailureMessages = {
   "project/ProjectNotFoundError": "This project no longer exists.",

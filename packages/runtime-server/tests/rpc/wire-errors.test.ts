@@ -322,7 +322,7 @@ describe("errors on the wire", () => {
 
       class MalformedSyncPushRpcs extends RpcGroup.make(
         Rpc.make("sync/push", {
-          payload: Schema.Struct({ groups: Schema.String }),
+          payload: Schema.Struct({ commands: Schema.String }),
           success: Schema.Void,
           error: HttpApiError.InternalServerError,
         })
@@ -405,7 +405,7 @@ describe("errors on the wire", () => {
             );
 
             const exit = yield* client("sync/push", {
-              groups: "not-an-array",
+              commands: "not-an-array",
             }).pipe(Effect.exit);
 
             expect(didRunSessionMiddleware).toBe(false);

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { RegistryContext } from "@effect/atom-react";
+import type { SyncCommand } from "@recount/domain/command";
 import { makeTimeEntryFixture } from "@recount/domain/fixtures/time-entry";
-import type { SyncCommand } from "@recount/domain/sync";
 import {
   CreateTimeEntryCommand,
   DeleteTimeEntryCommand,
@@ -87,7 +87,7 @@ async function send(command: SyncCommand) {
 // Follows the contract of `useMutate`: `isPending` is on while a write of this caller has no
 // outcome.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#sync/use-mutate.ts", () => ({
+vi.mock("#command/use-mutate.ts", () => ({
   useMutate: () => {
     const [pendingCount, setPendingCount] = useState(0);
 

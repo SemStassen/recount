@@ -4,8 +4,8 @@ import {
 } from "@recount/domain/client";
 import type { ClientId } from "@recount/kernel";
 
+import { useMutate } from "#command/use-mutate.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useMutate } from "#sync/use-mutate.ts";
 
 const clientFailureMessages = {
   "client/ClientNotFoundError": "This client no longer exists.",

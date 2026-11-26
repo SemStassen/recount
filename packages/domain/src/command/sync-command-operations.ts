@@ -11,10 +11,9 @@ import { TimeEntryOperations } from "#time-entry/operations";
 import { WorkspaceMemberOperations } from "#workspace-member/operations";
 import { WorkspaceOperations } from "#workspace/operations";
 
+import type { CommandRejectionOf, CommandResultOf } from "./command.ts";
 import type {
   SyncCommand,
-  SyncCommandRejection,
-  SyncCommandResult,
   SyncCommands,
   SyncCommandTag,
 } from "./sync-command.ts";
@@ -23,24 +22,24 @@ import type {
  * One Operation for each Sync Command. Each is a `SyncOperation`, so it checks the Command's
  * access and fails only with the rejections its Command declares.
  */
-type CommandHandlers = {
+type SyncOperationsByTag = {
   readonly [Tag in SyncCommandTag]: SyncOperation<SyncCommands[Tag]>;
 };
 
 interface SyncCommandOperationsShape {
   readonly apply: <Command extends SyncCommand>(
     command: Command
-  ) => Effect.Effect<SyncCommandResult<Command>, SyncCommandRejection<Command>>;
+  ) => Effect.Effect<CommandResultOf<Command>, CommandRejectionOf<Command>>;
 }
 
 export class SyncCommandOperations extends Context.Service<
   SyncCommandOperations,
   SyncCommandOperationsShape
->()("@recount/domain/sync/SyncCommandOperations") {
+>()("@recount/domain/command/SyncCommandOperations") {
   static readonly layer = Layer.effect(
     SyncCommandOperations,
     Effect.gen(function* () {
-      const handlers: CommandHandlers = {
+      const operations: SyncOperationsByTag = {
         ...(yield* ActivityOperations),
         ...(yield* BillingOperations),
         ...(yield* BudgetOperations),
@@ -55,7 +54,7 @@ export class SyncCommandOperations extends Context.Service<
       const applyTagged = <Tag extends SyncCommandTag>(
         tag: Tag,
         command: SyncCommands[Tag]["Type"]
-      ) => handlers[tag](command);
+      ) => operations[tag](command);
 
       return SyncCommandOperations.of({
         apply: (command) =>

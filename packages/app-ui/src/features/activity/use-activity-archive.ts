@@ -4,8 +4,8 @@ import {
 } from "@recount/domain/activity";
 import type { ActivityId } from "@recount/kernel";
 
+import { useMutate } from "#command/use-mutate.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useMutate } from "#sync/use-mutate.ts";
 
 const activityFailureMessages = {
   "activity/ActivityNotFoundError": "This activity no longer exists.",

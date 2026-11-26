@@ -26,7 +26,6 @@ import { makeActionOperation } from "#command/action-operation";
 import type {
   ActionOperations,
   DispatchWithin,
-  PreparedActionContext,
 } from "#command/action-operation";
 
 import { linkExternalRecords } from "./import-links.ts";
@@ -259,35 +258,31 @@ export class ImportOperations extends Context.Service<
                     importReader.readExternalRecords(credentials)
                   )
                 ),
-            apply: Effect.fnUntraced(function* (
+            apply: (
               { integrationId },
-              {
-                prepared: externalRecords,
-                dispatch,
-              }: PreparedActionContext<
-                typeof actionCommands.ApplyIntegrationImportCommand,
-                ExternalRecords
-              >
-            ) {
-              yield* integrationLookupRepository.getExists(integrationId);
+              { prepared: externalRecords, dispatch }
+            ) =>
+              Effect.gen(function* () {
+                yield* integrationLookupRepository.getExists(integrationId);
 
-              const { plan, clientIds } = yield* planImportFromLinks(
-                externalRecords,
-                externalRecords.projects.map((project) => project.externalId)
-              );
+                const { plan, clientIds } = yield* planImportFromLinks(
+                  externalRecords,
+                  externalRecords.projects.map((project) => project.externalId)
+                );
 
-              yield* importProjects(
-                externalRecords,
-                plan.projects,
-                clientIds,
-                dispatch
-              );
+                yield* importProjects(
+                  externalRecords,
+                  plan.projects,
+                  clientIds,
+                  dispatch
+                );
 
-              return {
-                imported: plan.projects.length,
-                skipped: externalRecords.projects.length - plan.projects.length,
-              };
-            }),
+                return {
+                  imported: plan.projects.length,
+                  skipped:
+                    externalRecords.projects.length - plan.projects.length,
+                };
+              }),
           }
         ),
         "import/ApplyImport": makeActionOperation(
@@ -296,40 +291,38 @@ export class ImportOperations extends Context.Service<
           {
             prepare: ({ credentials }) =>
               importReader.readExternalRecords(credentials),
-            apply: Effect.fnUntraced(function* (
+            apply: (
               { externalProjectIds, clients },
-              {
-                prepared: externalRecords,
-                dispatch,
-              }: PreparedActionContext<
-                typeof actionCommands.ApplyImportCommand,
-                ExternalRecords
-              >
-            ) {
-              const { plan, clientIds: linkedClientIds } =
-                yield* planImportFromLinks(externalRecords, externalProjectIds);
+              { prepared: externalRecords, dispatch }
+            ) =>
+              Effect.gen(function* () {
+                const { plan, clientIds: linkedClientIds } =
+                  yield* planImportFromLinks(
+                    externalRecords,
+                    externalProjectIds
+                  );
 
-              const resolvedClientIds = yield* resolveClientChoices(
-                externalRecords,
-                plan.clients,
-                clients,
-                dispatch
-              );
+                const resolvedClientIds = yield* resolveClientChoices(
+                  externalRecords,
+                  plan.clients,
+                  clients,
+                  dispatch
+                );
 
-              const clientIds = new Map([
-                ...linkedClientIds,
-                ...resolvedClientIds,
-              ]);
+                const clientIds = new Map([
+                  ...linkedClientIds,
+                  ...resolvedClientIds,
+                ]);
 
-              yield* importProjects(
-                externalRecords,
-                plan.projects,
-                clientIds,
-                dispatch
-              );
+                yield* importProjects(
+                  externalRecords,
+                  plan.projects,
+                  clientIds,
+                  dispatch
+                );
 
-              return { imported: plan.projects.length };
-            }),
+                return { imported: plan.projects.length };
+              }),
           }
         ),
       });

@@ -1,8 +1,8 @@
 import { WorkspaceInvitationRecipientRpcs } from "@recount/protocol/rpc/workspace-invitation-recipient";
 
-import { userAction } from "./user-action.ts";
+import { userRpcHandler } from "./user-rpc-handler.ts";
 
 export const workspaceInvitationRecipientRpcHandlersLayer =
   WorkspaceInvitationRecipientRpcs.toLayer({
-    "workspace-invitation/AcceptWorkspaceInvitation": userAction,
+    "workspace-invitation/AcceptWorkspaceInvitation": userRpcHandler,
   });

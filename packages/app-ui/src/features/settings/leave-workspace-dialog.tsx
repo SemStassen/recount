@@ -13,10 +13,10 @@ import {
 import { Exit } from "effect";
 import { useState } from "react";
 
+import { useMutate } from "#command/use-mutate.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
-import { useMutate } from "#sync/use-mutate.ts";
 
 export const leaveWorkspaceDialogHandle = createDialogHandle();
 

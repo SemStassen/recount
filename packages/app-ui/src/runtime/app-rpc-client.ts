@@ -1,4 +1,4 @@
-import { ActionCommand } from "@recount/domain/action";
+import { ActionCommand } from "@recount/domain/command";
 import { AppRpcs } from "@recount/protocol/rpc";
 import {
   desktopVersionHeader,
@@ -59,7 +59,7 @@ export const protocolHttpLayer = RpcClient.layerProtocolHttp({
   Layer.provide(RpcSerialization.layerNdjson)
 );
 
-// A Workspace Command goes only through WorkspaceCommands in sync/, which makes its envelope once
+// A Workspace Command goes only through CommandClient in command/, which makes its envelope once
 // and retries it, so this client has no RPC that carries one.
 const atomRpcs = AppRpcs.omit(
   "sync/push",

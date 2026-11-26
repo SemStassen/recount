@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { DeleteActivityCommand } from "@recount/domain/activity";
-import { makeCommandEnvelope } from "@recount/domain/command";
-import { SyncCommand } from "@recount/domain/sync";
+import { makeCommandEnvelope, SyncCommand } from "@recount/domain/command";
 import {
   ActivityId,
   CommandId,
@@ -16,8 +15,8 @@ import { WorkspaceRpcMiddleware } from "#rpc/middleware.ts";
 import {
   CommandOutcome,
   maxSyncPushCommands,
+  RejectedOutcome,
   SyncRpcs,
-  UnappliedOutcome,
   UnknownRejection,
 } from "#rpc/sync.ts";
 
@@ -64,6 +63,10 @@ const deleteActivities = (count: number) =>
       })
     )
   );
+
+const SyncPushPayload = Option.getOrThrow(
+  Option.fromNullishOr(SyncRpcs.requests.get("sync/push"))
+).payloadSchema;
 
 const errorMembers = (schema: Schema.Top): ReadonlyArray<Schema.Top> => {
   if ("members" in schema && Array.isArray(schema.members)) {
@@ -132,31 +135,45 @@ describe("Command RPCs", () => {
     );
 
     expect(decoded).toStrictEqual(
-      UnappliedOutcome.cases.Rejected.make({
+      RejectedOutcome.make({
         commandId,
         error: new UnknownRejection({ tag: "future/SomeNewRejectionError" }),
       })
     );
   });
 
-  it("refuses a push of more Commands across its groups than the limit", () => {
-    const { payloadSchema } = Option.getOrThrow(
-      Option.fromNullishOr(SyncRpcs.requests.get("sync/push"))
-    );
-
-    const half = maxSyncPushCommands / 2;
-
+  it("refuses a push of more Commands than the limit", () => {
     expect(
       Exit.isSuccess(
-        Schema.decodeUnknownExit(payloadSchema)({
-          groups: [deleteActivities(half), deleteActivities(half)],
+        Schema.decodeUnknownExit(SyncPushPayload)({
+          commands: deleteActivities(maxSyncPushCommands),
         })
       )
     ).toBe(true);
     expect(
       Exit.isFailure(
-        Schema.decodeUnknownExit(payloadSchema)({
-          groups: [deleteActivities(half + 1), deleteActivities(half)],
+        Schema.decodeUnknownExit(SyncPushPayload)({
+          commands: deleteActivities(maxSyncPushCommands + 1),
+        })
+      )
+    ).toBe(true);
+  });
+
+  it("refuses a push that holds one commandId twice", () => {
+    const [envelope] = deleteActivities(1);
+
+    expect(
+      Exit.isFailure(
+        Schema.decodeUnknownExit(SyncPushPayload)({
+          commands: [
+            envelope,
+            {
+              commandId: envelope?.commandId,
+              command: DeleteActivityCommand.make({
+                activityId: ActivityId.make(generateUuid()),
+              }),
+            },
+          ],
         })
       )
     ).toBe(true);

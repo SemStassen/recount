@@ -4,9 +4,9 @@ import type { Headers } from "effect/http";
 import { Atom, Reactivity } from "effect/reactivity";
 import type { Rpc } from "effect/rpc";
 
+import { retryUnlessDesktopOutdated } from "#command/retry-unless-desktop-outdated.ts";
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 import type { AppRpc } from "#runtime/app-rpc-client.ts";
-import { retryUnlessDesktopOutdated } from "#sync/retry-unless-desktop-outdated.ts";
 
 import { withRevalidation } from "./with-revalidation.ts";
 

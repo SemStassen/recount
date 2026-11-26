@@ -7,7 +7,7 @@ import { FileUrls } from "#capabilities/file";
 import { WorkspaceQueries } from "#capabilities/workspace";
 import { withUserExecution } from "#execution";
 
-import { userAction } from "./user-action.ts";
+import { userRpcHandler } from "./user-rpc-handler.ts";
 
 const toWorkspaceResponse = Effect.fnUntraced(function* (workspace: Workspace) {
   const fileUrls = yield* FileUrls;
@@ -26,7 +26,7 @@ const toWorkspaceResponse = Effect.fnUntraced(function* (workspace: Workspace) {
 
 export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
   "workspace/CreateWorkspace": (command) =>
-    userAction(command).pipe(Effect.flatMap(toWorkspaceResponse)),
+    userRpcHandler(command).pipe(Effect.flatMap(toWorkspaceResponse)),
   "workspace/list": Effect.fn("Rpc.Workspace.list")(function* () {
     const userActor = yield* UserActor;
     const workspaceQueries = yield* WorkspaceQueries;
