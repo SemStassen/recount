@@ -55,7 +55,6 @@ export const isDeclaredSyncCommandRejection = <Command extends SyncCommand>(
 ): error is SyncCommandRejection<Command> =>
   isRejectionByTag.get(command._tag)?.(error) ?? false;
 
-/** Wraps a Sync Command with its `commandId` for delivery; the Command Log stores `command` with `commandId` as a column. */
 export const SyncCommandEnvelope = Schema.Struct({
   commandId: CommandId.pipe(
     Schema.withConstructorDefault(

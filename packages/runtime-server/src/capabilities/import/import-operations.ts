@@ -196,7 +196,6 @@ export class ImportOperations extends Context.Service<
           readonly name: CreateClientCommand["name"];
         }>,
         choices: ImportSelection["clients"],
-        clientIds: Map<ExternalClientId, ClientId>,
         dispatch: DispatchWithin<"manageClients">
       ) {
         const resolvedChoices = yield* Effect.forEach(
@@ -242,7 +241,7 @@ export class ImportOperations extends Context.Service<
           }
         }
 
-        yield* Effect.forEach(
+        return yield* Effect.forEach(
           resolvedChoices,
           Effect.fnUntraced(function* ({ externalClient, choice }) {
             const resolvedClientId = yield* ClientImport.match(choice, {
@@ -270,12 +269,10 @@ export class ImportOperations extends Context.Service<
               )
               .pipe(Effect.orDie);
 
-            clientIds.set(externalClient.externalId, resolvedClientId);
+            return [externalClient.externalId, resolvedClientId] as const;
           }),
-          { concurrency: 1, discard: true }
+          { concurrency: 1 }
         );
-
-        return yield* Effect.void;
       });
 
       return ImportOperations.of({
@@ -332,18 +329,23 @@ export class ImportOperations extends Context.Service<
             const imported = yield* commandCoordinator.withTransaction(
               ApplyImportCommand,
               Effect.fnUntraced(function* (dispatch) {
-                const { plan, clientIds } = yield* planImportFromLinks(
-                  externalRecords,
-                  externalProjectIds
-                );
+                const { plan, clientIds: linkedClientIds } =
+                  yield* planImportFromLinks(
+                    externalRecords,
+                    externalProjectIds
+                  );
 
-                yield* resolveClientChoices(
+                const resolvedClientIds = yield* resolveClientChoices(
                   externalRecords,
                   plan.clients,
                   clients,
-                  clientIds,
                   dispatch
                 );
+
+                const clientIds = new Map([
+                  ...linkedClientIds,
+                  ...resolvedClientIds,
+                ]);
 
                 yield* importProjects(
                   externalRecords,

@@ -53,7 +53,7 @@ interface QueuedCommand<Command extends SyncCommand> {
 
 const pushTimeout = Duration.seconds(10);
 
-const isRetryableOutcome = (error: PushCommandFailure<SyncCommand>): boolean =>
+const isRetryableFailure = (error: PushCommandFailure<SyncCommand>): boolean =>
   Cause.isTimeoutError(error) ||
   Schema.is(WorkspaceBusyError)(error) ||
   Schema.is(HttpApiError.InternalServerError)(error) ||
@@ -172,7 +172,7 @@ export class CommandOutbox extends Context.Service<
             ),
             times: 3,
             while: (error) =>
-              isRetryableOutcome(error) &&
+              isRetryableFailure(error) &&
               !atomRegistry.get(isDesktopOutdatedAtom),
           })
         );

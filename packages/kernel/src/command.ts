@@ -76,7 +76,6 @@ export interface CommandSchema<
   >;
 }
 
-/** A Command made by `UserCommand`; prevents cross-wiring Workspace and User RPC builders. */
 export interface UserCommandSchema<
   Rejects extends ReadonlyArray<Schema.Top> = ReadonlyArray<Schema.Top>,
 > {

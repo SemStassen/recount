@@ -155,7 +155,7 @@ const connectorLayer = Connectors.layer.pipe(
   )
 );
 
-/** Stateless provider and import services built once at server startup instead of per request. */
+// Built once per server instance, outside per-request workspace execution.
 export const statelessCapabilitiesLayer = Layer.mergeAll(
   connectorLayer,
   ImportReader.layer.pipe(Layer.provide(connectorLayer))
@@ -189,10 +189,6 @@ const importsLayer = Layer.mergeAll(
   ImportQueries.layer
 ).pipe(Layer.provide(syncLayer), Layer.provide(clientLookupRepositoryPgLayer));
 
-/**
- * Request-scoped Workspace capability graph. Depends only on `WorkspaceActor` (never `UserActor`),
- * so human sessions, API keys, MCP, and webhooks can all execute Workspace capabilities.
- */
 export const workspaceExecutionLayer = Layer.mergeAll(
   importsLayer,
   integrationsLayer,
@@ -210,7 +206,6 @@ export const workspaceExecutionLayer = Layer.mergeAll(
   Layer.provideMerge(serverOnlyOperationsLayer)
 );
 
-/** Workspace workflows that also require a signed-in human `UserActor` (invitations and support mail). */
 export const workspaceUserExecutionLayer = Layer.mergeAll(
   WorkspaceInvitationManagementOperations.layer,
   SupportOperations.layer

@@ -1,5 +1,9 @@
+import {
+  WorkspaceAccessDeniedError,
+  WorkspaceBusyError,
+} from "@recount/kernel";
 import { CommandOutcome, SyncRpcs } from "@recount/protocol/rpc/sync";
-import { Effect, Predicate, Result } from "effect";
+import { Effect, Result, Schema } from "effect";
 
 import { withWorkspaceExecution } from "#execution";
 import { CommandDispatcher } from "#sync";
@@ -24,8 +28,8 @@ export const syncRpcHandlersLayer = SyncRpcs.toLayer({
         const { failure } = result;
 
         if (
-          Predicate.isTagged(failure, "auth/WorkspaceAccessDeniedError") ||
-          Predicate.isTagged(failure, "workspace/WorkspaceBusyError")
+          Schema.is(WorkspaceAccessDeniedError)(failure) ||
+          Schema.is(WorkspaceBusyError)(failure)
         ) {
           return yield* failure;
         }

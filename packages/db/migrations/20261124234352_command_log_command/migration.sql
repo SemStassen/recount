@@ -1,4 +1,3 @@
 ALTER TABLE "command_log" RENAME COLUMN "input" TO "command";--> statement-breakpoint
 UPDATE "command_log" SET "command" = "command" || jsonb_build_object('_tag', "tag");--> statement-breakpoint
-UPDATE "command_log" SET "command" = ("command" - 'id') || jsonb_build_object(CASE split_part("tag", '/', 1) WHEN 'activity' THEN 'activityId' WHEN 'client' THEN 'clientId' WHEN 'project' THEN 'projectId' WHEN 'spend' THEN 'spendId' WHEN 'time-entry' THEN 'timeEntryId' END, "command"->'id') WHERE "command" ? 'id' AND split_part("tag", '/', 1) IN ('activity', 'client', 'project', 'spend', 'time-entry');--> statement-breakpoint
-CREATE INDEX "command_log_workspace_member_id_workspace_id_idx" ON "command_log" ("workspace_member_id","workspace_id");
+UPDATE "command_log" SET "command" = ("command" - 'id') || jsonb_build_object(CASE split_part("tag", '/', 1) WHEN 'activity' THEN 'activityId' WHEN 'client' THEN 'clientId' WHEN 'project' THEN 'projectId' WHEN 'spend' THEN 'spendId' WHEN 'time-entry' THEN 'timeEntryId' END, "command"->'id') WHERE "command" ? 'id' AND split_part("tag", '/', 1) IN ('activity', 'client', 'project', 'spend', 'time-entry');

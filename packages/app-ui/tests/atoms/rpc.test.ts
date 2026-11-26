@@ -13,6 +13,7 @@ import {
 } from "vite-plus/test";
 
 import { rpcQuery, rpcMutation } from "../../src/atoms/rpc.ts";
+import type { RpcPayload } from "../../src/atoms/rpc.ts";
 import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
 import { fakeAppRpcClient } from "../harness/app-rpc-client.ts";
 
@@ -64,7 +65,7 @@ describe("unscoped RPC wrappers", () => {
   });
 
   it("returns mutation results and forwards headers", async () => {
-    const appRpcClient = fakeAppRpcClient({
+    const rpcClientFake = fakeAppRpcClient({
       "workspace/CreateWorkspace": () => Effect.succeed(workspace),
     });
 
@@ -72,13 +73,22 @@ describe("unscoped RPC wrappers", () => {
       initialValues: [
         Atom.initialValue(
           AppRpcClient.runtime.layer,
-          Layer.mergeAll(appRpcClient.layer, Reactivity.layer)
+          Layer.mergeAll(rpcClientFake.layer, Reactivity.layer)
         ),
       ],
     });
 
     const mutation = rpcMutation(
-      AppRpcClient.mutation("workspace/CreateWorkspace"),
+      (payload: RpcPayload<"workspace/CreateWorkspace">, options) =>
+        Effect.gen(function* () {
+          const appRpcClient = yield* AppRpcClient;
+
+          return yield* appRpcClient(
+            "workspace/CreateWorkspace",
+            payload,
+            options
+          );
+        }),
       {
         reactivityKeys: ["workspaces"],
         headers: { "x-test": "value" },
@@ -96,7 +106,7 @@ describe("unscoped RPC wrappers", () => {
       await expect(
         Effect.runPromise(AtomRegistry.getResult(registry, mutation))
       ).resolves.toStrictEqual(workspace);
-      expect(appRpcClient.calls).toStrictEqual([
+      expect(rpcClientFake.calls).toStrictEqual([
         {
           tag: "workspace/CreateWorkspace",
           payload: {

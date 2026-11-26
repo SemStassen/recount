@@ -1,10 +1,12 @@
+import { WorkspaceBusyError } from "@recount/kernel";
 import type { AppRpcs } from "@recount/protocol/rpc";
-import { Duration } from "effect";
+import { Duration, Effect, Schedule, Schema } from "effect";
 import type { Headers } from "effect/http";
-import { Atom } from "effect/reactivity";
+import { Atom, Reactivity } from "effect/reactivity";
 import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
+import { isDesktopOutdatedAtom } from "#runtime/is-desktop-outdated-atom.ts";
 
 import { withRevalidation } from "./with-revalidation.ts";
 
@@ -14,7 +16,25 @@ export type RpcPayload<Tag extends Rpc.Tag<AppRpc>> = Rpc.PayloadConstructor<
   Rpc.ExtractTag<AppRpc, Tag>
 >;
 
+export interface RpcCallOptions {
+  readonly headers?: Headers.Input;
+}
+
 type QueryOptions = NonNullable<Parameters<typeof AppRpcClient.query>[2]>;
+
+export const retryOnWorkspaceBusy = <A, E, R>(
+  effect: Effect.Effect<A, E, R>,
+  isOutdated: () => boolean
+) =>
+  effect.pipe(
+    Effect.retry({
+      schedule: Schedule.exponential(Duration.seconds(1)).pipe(
+        Schedule.jittered
+      ),
+      times: 3,
+      while: (error) => Schema.is(WorkspaceBusyError)(error) && !isOutdated(),
+    })
+  );
 
 export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>>(
   tag: Tag,
@@ -36,14 +56,11 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>>(
     );
 };
 
-interface MutationInput<Payload> {
-  readonly payload: Payload;
-  readonly reactivityKeys?: ReadonlyArray<string> | undefined;
-  readonly headers?: Headers.Input | undefined;
-}
-
 export const rpcMutation = <Payload, Success, Failure>(
-  mutation: Atom.AtomResultFn<MutationInput<Payload>, Success, Failure>,
+  call: (
+    payload: Payload,
+    options: RpcCallOptions
+  ) => Effect.Effect<Success, Failure, AppRpcClient>,
   {
     reactivityKeys,
     headers,
@@ -51,22 +68,20 @@ export const rpcMutation = <Payload, Success, Failure>(
     readonly reactivityKeys: ReadonlyArray<string>;
     readonly headers?: Headers.Input | undefined;
   }
-): Atom.AtomResultFn<Payload, Success, Failure> =>
-  Atom.writable(
-    (get) => get(mutation),
-    (ctx, input: Payload | Atom.Reset | Atom.Interrupt) => {
-      if (input === Atom.Reset) {
-        ctx.set(mutation, Atom.Reset);
+) =>
+  AppRpcClient.runtime.fn<Payload>()(
+    Effect.fnUntraced(function* (payload, get: Atom.FnContext) {
+      const reactivity = yield* Reactivity.Reactivity;
 
-        return;
+      const request = retryOnWorkspaceBusy(
+        call(payload, headers === undefined ? {} : { headers }),
+        () => get(isDesktopOutdatedAtom)
+      );
+
+      if (reactivityKeys.length === 0) {
+        return yield* request;
       }
 
-      if (input === Atom.Interrupt) {
-        ctx.set(mutation, Atom.Interrupt);
-
-        return;
-      }
-
-      ctx.set(mutation, { payload: input, reactivityKeys, headers });
-    }
+      return yield* reactivity.mutation(reactivityKeys, request);
+    })
   );

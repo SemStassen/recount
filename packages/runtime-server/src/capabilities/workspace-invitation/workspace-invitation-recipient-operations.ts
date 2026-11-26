@@ -64,17 +64,18 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               return yield* new AuthorizationError();
             }
 
-            const preLockInvitation =
+            const storedInvitation =
               yield* workspaceInvitationRecipientRepository.getById(
                 workspaceInvitationId
               );
 
-            if (userActor.email !== preLockInvitation.email) {
+            // Authorize before acquiring the target Workspace's advisory lock.
+            if (userActor.email !== storedInvitation.email) {
               return yield* new AuthorizationError();
             }
 
             return yield* transaction.withTransaction(
-              preLockInvitation.workspaceId
+              storedInvitation.workspaceId
             )(
               Effect.gen(function* () {
                 const invitation =

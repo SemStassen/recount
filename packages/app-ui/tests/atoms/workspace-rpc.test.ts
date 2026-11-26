@@ -2,6 +2,7 @@ import { Activity, ActivityName } from "@recount/domain/activity";
 import {
   ActivityId,
   IntegrationId,
+  WorkspaceBusyError,
   WorkspaceId,
   generateUuid,
 } from "@recount/kernel";
@@ -18,6 +19,7 @@ import {
 } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
+import type { RpcPayload } from "../../src/atoms/rpc.ts";
 import {
   workspaceMutation,
   workspaceQuery,
@@ -91,7 +93,7 @@ describe("workspace RPC context", () => {
   });
 
   it("binds each Workspace's mutation to its headers", async () => {
-    const appRpcClient = fakeAppRpcClient({
+    const rpcClientFake = fakeAppRpcClient({
       "integration/DisconnectIntegration": () => Effect.void,
     });
 
@@ -99,13 +101,22 @@ describe("workspace RPC context", () => {
       initialValues: [
         Atom.initialValue(
           AppRpcClient.runtime.layer,
-          Layer.mergeAll(appRpcClient.layer, Reactivity.layer)
+          Layer.mergeAll(rpcClientFake.layer, Reactivity.layer)
         ),
       ],
     });
 
     const mutation = workspaceMutation(
-      () => AppRpcClient.mutation("integration/DisconnectIntegration"),
+      (payload: RpcPayload<"integration/DisconnectIntegration">, options) =>
+        Effect.gen(function* () {
+          const appRpcClient = yield* AppRpcClient;
+
+          return yield* appRpcClient(
+            "integration/DisconnectIntegration",
+            payload,
+            options
+          );
+        }),
       {
         reactivityKeys: workspaceReactivityKeys("integrations"),
       }
@@ -128,13 +139,65 @@ describe("workspace RPC context", () => {
         )
       );
 
-      expect(appRpcClient.calls).toStrictEqual(
+      expect(rpcClientFake.calls).toStrictEqual(
         workspaceIds.map((workspaceId) => ({
           tag: "integration/DisconnectIntegration",
           payload: { integrationId },
           options: { headers: { [workspaceIdHeader]: workspaceId } },
         }))
       );
+    } finally {
+      registry.dispose();
+    }
+  });
+
+  it("retries a Workspace mutation when the Workspace is busy", async () => {
+    let attempts = 0;
+
+    const rpcClientFake = fakeAppRpcClient({
+      "integration/DisconnectIntegration": () => {
+        attempts += 1;
+
+        return attempts === 1
+          ? Effect.fail(new WorkspaceBusyError())
+          : Effect.void;
+      },
+    });
+
+    const registry = AtomRegistry.make({
+      initialValues: [
+        Atom.initialValue(
+          AppRpcClient.runtime.layer,
+          Layer.mergeAll(rpcClientFake.layer, Reactivity.layer)
+        ),
+      ],
+    });
+
+    const mutation = workspaceMutation(
+      (payload: RpcPayload<"integration/DisconnectIntegration">, options) =>
+        Effect.gen(function* () {
+          const appRpcClient = yield* AppRpcClient;
+
+          return yield* appRpcClient(
+            "integration/DisconnectIntegration",
+            payload,
+            options
+          );
+        }),
+      {
+        reactivityKeys: workspaceReactivityKeys("integrations"),
+      }
+    );
+
+    try {
+      registry.mount(mutation(first));
+      registry.set(mutation(first), { integrationId });
+
+      await Effect.runPromise(
+        AtomRegistry.getResult(registry, mutation(first))
+      );
+
+      expect(attempts).toBe(2);
     } finally {
       registry.dispose();
     }

@@ -1,7 +1,6 @@
 import {
   bigint,
   foreignKey,
-  index,
   jsonb,
   pgTable,
   text,
@@ -37,11 +36,6 @@ export const commandLogTable = pgTable(
     uniqueIndex("command_log_workspace_id_command_id_key").on(
       table.workspaceId,
       table.commandId
-    ),
-    // Indexes PostgreSQL checks on command_log_workspace_member_id_workspace_id_fkey.
-    index("command_log_workspace_member_id_workspace_id_idx").on(
-      table.workspaceMemberId,
-      table.workspaceId
     ),
     foreignKey({
       name: "command_log_workspace_member_id_workspace_id_fkey",
