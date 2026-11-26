@@ -2,6 +2,7 @@ import { Activity, ActivityName } from "@recount/domain/activity";
 import { WorkspaceName } from "@recount/domain/workspace";
 import { ActivityId, generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { DateTime, Duration, Effect, Layer } from "effect";
+import { KeyValueStore } from "effect/persistence";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import {
   afterEach,
@@ -13,10 +14,11 @@ import {
 } from "vite-plus/test";
 
 import { rpcQuery, rpcMutation } from "../../src/atoms/rpc.ts";
-import {
-  AppRpcClient,
-  MutationRpcClient,
-} from "../../src/runtime/app-rpc-client.ts";
+import { CommandClient } from "../../src/command/command-client.ts";
+import { Analytics } from "../../src/runtime/analytics.ts";
+import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
+import { BetterAuthClient } from "../../src/runtime/better-auth-client.ts";
+import { appAtomRuntime } from "../../src/runtime/runtime.ts";
 import { fakeMutationRpcClient } from "../harness/app-rpc-client.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
@@ -74,8 +76,15 @@ describe("unscoped RPC wrappers", () => {
     const registry = AtomRegistry.make({
       initialValues: [
         Atom.initialValue(
-          MutationRpcClient.runtime.layer,
-          Layer.mergeAll(rpcClientFake.layer, Reactivity.layer)
+          appAtomRuntime.layer,
+          Layer.mergeAll(
+            rpcClientFake.layer,
+            Reactivity.layer,
+            Layer.mock(CommandClient)({}),
+            Layer.mock(BetterAuthClient)({}),
+            KeyValueStore.layerMemory,
+            Layer.mock(Analytics)({})
+          )
         ),
       ],
     });

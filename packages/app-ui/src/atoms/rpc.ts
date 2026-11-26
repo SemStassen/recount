@@ -7,6 +7,7 @@ import type { Rpc } from "effect/rpc";
 import { AppRpcClient, MutationRpcClient } from "#runtime/app-rpc-client.ts";
 import type { AppRpc, AppRpcPayload } from "#runtime/app-rpc-client.ts";
 import { retryUnlessDesktopOutdated } from "#runtime/retry-unless-desktop-outdated.ts";
+import { appAtomRuntime } from "#runtime/runtime.ts";
 
 import { withRevalidation } from "./with-revalidation.ts";
 
@@ -46,7 +47,7 @@ export const rpcMutation = <Tag extends Rpc.Tag<AppRpc>>(
     readonly headers?: Headers.Input | undefined;
   }
 ) =>
-  MutationRpcClient.runtime.fn<AppRpcPayload<Tag>>()(
+  appAtomRuntime.fn<AppRpcPayload<Tag>>()(
     Effect.fnUntraced(function* (payload, get: Atom.FnContext) {
       const mutationRpcClient = yield* MutationRpcClient;
       const reactivity = yield* Reactivity.Reactivity;

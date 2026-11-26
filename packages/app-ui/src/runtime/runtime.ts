@@ -1,5 +1,6 @@
 import { Effect, ErrorReporter, Layer, ManagedRuntime } from "effect";
 import type { Cause } from "effect";
+import { KeyValueStore } from "effect/persistence";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
@@ -9,7 +10,8 @@ import { env } from "#env.ts";
 import type { AnalyticsEvent } from "./analytics-event.ts";
 import { analyticsPosthogLayer } from "./analytics.posthog.ts";
 import { Analytics } from "./analytics.ts";
-import { appMemoMap } from "./atom-runtime.ts";
+import { MutationRpcClient } from "./app-rpc-client.ts";
+import { atomRuntimeFactory } from "./atom-runtime-factory.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
 
 function analyticsLayer() {
@@ -33,15 +35,16 @@ function analyticsLayer() {
   });
 }
 
-const appRuntimeLayer = Layer.mergeAll(
+const appLayer = Layer.mergeAll(
   commandClientLayer,
+  MutationRpcClient.layer,
   BetterAuthClient.layer,
+  KeyValueStore.layerStorage(() => localStorage),
   analyticsLayer()
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
       Reactivity.layer,
-      Layer.succeed(AtomRegistry.AtomRegistry, appAtomRegistry),
       ErrorReporter.layer([
         ErrorReporter.make(({ error }) => {
           console.error(error);
@@ -51,9 +54,17 @@ const appRuntimeLayer = Layer.mergeAll(
   )
 );
 
-export const appRuntime = ManagedRuntime.make(appRuntimeLayer, {
-  memoMap: appMemoMap,
-});
+/** Runs every atom that needs a service. */
+export const appAtomRuntime = atomRuntimeFactory(appLayer);
+
+export const appRuntime = ManagedRuntime.make(
+  appLayer.pipe(
+    Layer.provideMerge(
+      Layer.succeed(AtomRegistry.AtomRegistry, appAtomRegistry)
+    )
+  ),
+  { memoMap: atomRuntimeFactory.memoMap }
+);
 
 /** Sends a product event in the background, so the caller does not wait for it. */
 export const track = (event: AnalyticsEvent): void => {

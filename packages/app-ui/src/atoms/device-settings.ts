@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect";
 import { Atom } from "effect/reactivity";
 
-import { localStorageAtomRuntime } from "#runtime/local-storage-atom-runtime.ts";
+import { appAtomRuntime } from "#runtime/runtime.ts";
 
 export const ThemePreference = Schema.Literals(["light", "dark", "system"]);
 
@@ -30,7 +30,7 @@ const Settings = Schema.Struct({
 type Settings = typeof Settings.Type;
 
 const settingsAtom = Atom.kvs({
-  runtime: localStorageAtomRuntime,
+  runtime: appAtomRuntime,
   key: "recount.settings",
   schema: Settings,
   defaultValue: () => Schema.decodeSync(Settings)({}),

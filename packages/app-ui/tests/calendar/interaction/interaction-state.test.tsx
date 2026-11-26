@@ -126,8 +126,13 @@ vi.mock("@recount/ui/toast", () => ({
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#runtime/runtime.ts", async () => {
   const effect = await import("effect");
+  const { KeyValueStore } = await import("effect/persistence");
+  const { Atom } = await import("effect/reactivity");
 
   return {
+    appAtomRuntime: Atom.runtime(
+      KeyValueStore.layerStorage(() => localStorage)
+    ),
     appRuntime: { runPromise: effect.Effect.runPromise },
     track: vi.fn<() => void>(),
     reportUnexpectedFailure: vi.fn<() => void>(),
