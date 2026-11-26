@@ -17,6 +17,7 @@ export {
 } from "./command.ts";
 
 export type {
+  CommandsByTag,
   SyncOperation,
   SyncOperations,
   CommandRejection,

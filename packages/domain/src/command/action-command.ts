@@ -1,4 +1,4 @@
-import type { WorkspaceCommandSchema } from "@recount/kernel";
+import type { CommandsByTag, WorkspaceCommandSchema } from "@recount/kernel";
 import { Array, Order, Schema } from "effect";
 
 import * as file from "#file/action-commands";
@@ -18,13 +18,7 @@ const actionCommands = {
   WorkspaceCommandSchema & { readonly lane: "action" }
 >;
 
-type RegisteredActionCommands = typeof actionCommands;
-
-export type ActionCommands = {
-  readonly [
-    Name in keyof RegisteredActionCommands as RegisteredActionCommands[Name]["tag"]
-  ]: RegisteredActionCommands[Name];
-};
+export type ActionCommands = CommandsByTag<typeof actionCommands>;
 
 export const ActionCommand = Schema.Union(
   Array.sortWith(

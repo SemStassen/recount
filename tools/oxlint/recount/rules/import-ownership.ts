@@ -143,6 +143,12 @@ export const appUiRpcSeam = new Set([
   "src/atoms/with-revalidation.ts",
 ]);
 
+// Outside command/, a component writes through the hook and an atom or the runtime through the service.
+const appUiCommandDoors = new Set([
+  "src/command/use-mutate.ts",
+  "src/command/command-client.ts",
+]);
+
 function appUiArea(
   file: string
 ): { readonly area: string; readonly rest: string } | undefined {
@@ -250,6 +256,14 @@ function appUiFolderViolation(
     !/^src\/(?:atoms|command|runtime)\//u.test(source.file)
   ) {
     return "Only atoms/, command/ and runtime/ reach the RPC client and reactivity keys. Read data through an atom.";
+  }
+
+  if (
+    target.file.startsWith("src/command/") &&
+    !source.file.startsWith("src/command/") &&
+    !appUiCommandDoors.has(target.file)
+  ) {
+    return "Outside command/, write through useMutate, or through CommandClient in an atom. The outbox and the Command RPC client are private to command/.";
   }
 
   return undefined;

@@ -45,10 +45,25 @@ type MutationFailure<Mutation extends WorkspaceMutation> =
         ? PushCommandFailure<Mutation[number]>
         : never;
 
-export class CommandClient extends Context.Service<CommandClient>()(
-  "@recount/app-ui/CommandClient",
-  {
-    make: Effect.gen(function* () {
+interface CommandClientShape {
+  /**
+   * Sends a Sync Command through the outbox and an Action as its own RPC, in one envelope for
+   * every retry, then refreshes all of the Workspace's data, whatever the outcome. The Sync
+   * Commands of one call go as one group, which applies all or none.
+   */
+  readonly mutate: <const Mutation extends WorkspaceMutation>(
+    workspaceId: WorkspaceId,
+    mutation: Mutation
+  ) => Effect.Effect<MutationResult<Mutation>, MutationFailure<Mutation>>;
+}
+
+export class CommandClient extends Context.Service<
+  CommandClient,
+  CommandClientShape
+>()("@recount/app-ui/CommandClient") {
+  static readonly layer = Layer.effect(
+    CommandClient,
+    Effect.gen(function* () {
       const commandRpcClient = yield* CommandRpcClient;
       const commandOutbox = yield* CommandOutbox;
       const reactivity = yield* Reactivity.Reactivity;
@@ -76,11 +91,6 @@ export class CommandClient extends Context.Service<CommandClient>()(
         );
       };
 
-      /**
-       * Sends a Sync Command through the outbox and an Action as its own RPC, in one envelope for
-       * every retry, then refreshes all of the Workspace's data, whatever the outcome. The Sync
-       * Commands of one call go as one group, which applies all or none.
-       */
       function mutate<const Mutation extends WorkspaceMutation>(
         workspaceId: WorkspaceId,
         mutation: Mutation
@@ -97,11 +107,9 @@ export class CommandClient extends Context.Service<CommandClient>()(
         );
       }
 
-      return { mutate };
-    }),
-  }
-) {
-  static readonly layer = Layer.effect(CommandClient, CommandClient.make);
+      return CommandClient.of({ mutate });
+    })
+  );
 }
 
 /** The app's one instance of the entry, shared by the app runtime and the atom runtimes. */

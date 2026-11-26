@@ -5,8 +5,7 @@ import type { AtomRegistry } from "effect/reactivity";
 import { RpcClientError } from "effect/rpc";
 
 import { isRetryableRpcClientError } from "#lib/is-transport-failure.ts";
-
-import { retryUnlessDesktopOutdated } from "./retry-unless-desktop-outdated.ts";
+import { retryUnlessDesktopOutdated } from "#runtime/retry-unless-desktop-outdated.ts";
 
 export const pushTimeout = Duration.seconds(10);
 

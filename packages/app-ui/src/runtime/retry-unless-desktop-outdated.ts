@@ -1,7 +1,7 @@
 import { Duration, Effect, Schedule } from "effect";
 import type { AtomRegistry } from "effect/reactivity";
 
-import { isDesktopOutdatedAtom } from "#runtime/is-desktop-outdated-atom.ts";
+import { isDesktopOutdatedAtom } from "./is-desktop-outdated-atom.ts";
 
 /**
  * Sends a write again while `isRetryable` holds for its error, up to three times, and stops once
