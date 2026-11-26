@@ -26,8 +26,7 @@ type PermittedSyncCommand<Permission extends WorkspacePermission> = {
     : never;
 }[keyof typeof SyncCommand.cases];
 
-interface NestedCommandDispatcherShape {
-  /** Runs an all-or-nothing coordinator workflow inside a verified, locked Workspace transaction. */
+interface CommandCoordinatorShape {
   readonly withTransaction: <Command extends CommandSchema, A, E, R>(
     command: Command,
     work: (
@@ -36,18 +35,18 @@ interface NestedCommandDispatcherShape {
   ) => Effect.Effect<A, E | WorkspaceTransactionError, R>;
 }
 
-export class NestedCommandDispatcher extends Context.Service<
-  NestedCommandDispatcher,
-  NestedCommandDispatcherShape
->()("@recount/runtime-server/NestedCommandDispatcher") {
+export class CommandCoordinator extends Context.Service<
+  CommandCoordinator,
+  CommandCoordinatorShape
+>()("@recount/runtime-server/CommandCoordinator") {
   static readonly layer = Layer.effect(
-    NestedCommandDispatcher,
+    CommandCoordinator,
     Effect.gen(function* () {
       const workspaceTransaction = yield* WorkspaceTransaction;
       const logAndApply = yield* makeLogAndApply;
 
-      return NestedCommandDispatcher.of({
-        withTransaction: Effect.fn("NestedCommandDispatcher.withTransaction")(
+      return CommandCoordinator.of({
+        withTransaction: Effect.fn("CommandCoordinator.withTransaction")(
           function* (_command, work) {
             return yield* workspaceTransaction.withTransaction(
               work((nestedCommand) =>

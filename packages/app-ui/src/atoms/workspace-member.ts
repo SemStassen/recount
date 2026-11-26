@@ -17,17 +17,17 @@ export const listWorkspaceMembersQuery = workspaceQuery(
 );
 
 export const suspendWorkspaceMemberMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-member/SuspendWorkspaceMember"),
+  () => AppRpcClient.mutation("workspace-member/SuspendWorkspaceMember"),
   { reactivityKeys: membersReactivityKeys }
 );
 
 export const changeWorkspaceMemberRoleMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-member/ChangeWorkspaceMemberRole"),
+  () => AppRpcClient.mutation("workspace-member/ChangeWorkspaceMemberRole"),
   { reactivityKeys: membersReactivityKeys }
 );
 
 export const leaveWorkspaceMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-member/LeaveWorkspace"),
+  () => AppRpcClient.mutation("workspace-member/LeaveWorkspace"),
   { reactivityKeys: membersReactivityKeys }
 );
 
@@ -35,12 +35,17 @@ export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
   null
 ).pipe(Atom.keepAlive);
 
+const serverSelfWorkspaceMemberQuery = workspaceQuery(
+  "workspace-member/get-self",
+  {
+    reactivityKeys: membersReactivityKeys,
+  }
+);
+
 /** The signed-in Workspace Member with the role the UI decides by. The server always checks the real role. */
 export const getSelfWorkspaceMemberQuery = Atom.family(
   (workspaceId: WorkspaceId) => {
-    const query = workspaceQuery("workspace-member/get-self", {
-      reactivityKeys: membersReactivityKeys,
-    })(workspaceId);
+    const query = serverSelfWorkspaceMemberQuery(workspaceId);
 
     return Atom.make(
       Effect.fnUntraced(function* (get) {

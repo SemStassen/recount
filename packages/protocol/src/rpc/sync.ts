@@ -1,8 +1,4 @@
-import {
-  SyncCommand,
-  SyncCommandEnvelope,
-  UnknownRejection,
-} from "@recount/domain/sync";
+import { SyncCommand, SyncCommandEnvelope } from "@recount/domain/sync";
 import {
   CommandId,
   WorkspaceAccessDeniedError,
@@ -12,6 +8,11 @@ import { Schema, SchemaTransformation } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+
+export class UnknownRejection extends Schema.TaggedError<UnknownRejection>()(
+  "sync/UnknownRejection",
+  { tag: Schema.String }
+) {}
 
 type SyncCommandErrorMember =
   (typeof SyncCommand.members)[number]["error"]["members"][number];
@@ -65,6 +66,8 @@ export const CommandOutcome = Schema.TaggedUnion({
 
 export type CommandOutcome = typeof CommandOutcome.Type;
 
+export const maxSyncPushBatchSize = 100;
+
 /**
  * The write path for synced Workspace data. Each Sync Command runs in its own transaction, in
  * order, so a rejected Command does not stop the Commands after it.
@@ -73,7 +76,7 @@ export class SyncRpcs extends RpcGroup.make(
   Rpc.make("sync/push", {
     payload: Schema.Struct({
       commands: Schema.Array(SyncCommandEnvelope).check(
-        Schema.isMaxLength(100)
+        Schema.isMaxLength(maxSyncPushBatchSize)
       ),
     }),
     success: Schema.Array(CommandOutcome),

@@ -20,6 +20,7 @@ import { WorkspaceActorResolver } from "#auth";
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { FileUrls } from "#capabilities/file";
 import { Encryption } from "#encryption";
+import { statelessCapabilitiesLayer } from "#execution";
 import { FileStorage } from "#file-storage";
 import { RateLimits } from "#rate-limits";
 import { appRpcHandlersLayer } from "#rpc";
@@ -148,7 +149,11 @@ describe("errors on the wire", () => {
     "logs a defect and answers only InternalServerError, without its detail",
     () => {
       const defect = new Error("private storage failure");
-      const messages: Array<unknown> = [];
+
+      const entries: Array<{
+        readonly message: unknown;
+        readonly cause: Cause.Cause<unknown>;
+      }> = [];
 
       return Effect.gen(function* () {
         const { client, options } = yield* ownerClient();
@@ -160,7 +165,17 @@ describe("errors on the wire", () => {
 
         expect(error).toBeInstanceOf(HttpApiError.InternalServerError);
         expect(JSON.stringify(error)).not.toContain(defect.message);
-        expect(messages).toContainEqual(["RPC request failed", defect]);
+        expect(entries).toContainEqual(
+          expect.objectContaining({
+            message: ["RPC request failed"],
+          })
+        );
+        expect(
+          entries.some(
+            ({ cause }) =>
+              Cause.hasDies(cause) && Cause.squash(cause) === defect
+          )
+        ).toBe(true);
       }).pipe(
         Effect.scoped,
         Effect.provideService(
@@ -174,8 +189,8 @@ describe("errors on the wire", () => {
           pgliteRuntimeTestLayer,
           Logger.layer(
             [
-              Logger.make(({ message }) => {
-                messages.push(message);
+              Logger.make(({ message, cause }) => {
+                entries.push({ message, cause });
               }),
             ],
             { mergeWithExisting: false }
@@ -190,7 +205,11 @@ describe("errors on the wire", () => {
     () => {
       const rpcDefect = new Error("private storage failure");
       const unhandledDefect = new Error("unhandled crash");
-      const errorMessages: Array<unknown> = [];
+
+      const errorEntries: Array<{
+        readonly message: unknown;
+        readonly cause: Cause.Cause<unknown>;
+      }> = [];
 
       return Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -217,7 +236,7 @@ describe("errors on the wire", () => {
 
         expect(rateError).toBeInstanceOf(TooManyRequestsError);
 
-        expect(errorMessages).toStrictEqual([]);
+        expect(errorEntries).toStrictEqual([]);
 
         const rpcError = yield* owner["file/CreateFile"](
           { contentType: "image/png" },
@@ -225,9 +244,13 @@ describe("errors on the wire", () => {
         ).pipe(Effect.flip);
 
         expect(rpcError).toBeInstanceOf(HttpApiError.InternalServerError);
-        expect(errorMessages).toStrictEqual([
-          ["RPC request failed", rpcDefect],
-        ]);
+        expect(errorEntries).toHaveLength(1);
+        expect(errorEntries[0]?.message).toStrictEqual(["RPC request failed"]);
+        expect(
+          errorEntries[0] !== undefined &&
+            Cause.hasDies(errorEntries[0].cause) &&
+            Cause.squash(errorEntries[0].cause) === rpcDefect
+        ).toBe(true);
 
         yield* Effect.die(unhandledDefect).pipe(
           Effect.withErrorReporting,
@@ -239,8 +262,10 @@ describe("errors on the wire", () => {
           Schema.Struct({ error: Schema.Unknown }),
         ]);
 
-        expect(errorMessages).toHaveLength(2);
-        expect(Schema.is(BackendFailureLog)(errorMessages[1])).toBe(true);
+        expect(errorEntries).toHaveLength(2);
+        expect(Schema.is(BackendFailureLog)(errorEntries[1]?.message)).toBe(
+          true
+        );
       }).pipe(
         Effect.scoped,
         Effect.provideService(
@@ -259,9 +284,9 @@ describe("errors on the wire", () => {
           pgliteRuntimeTestLayer,
           Logger.layer(
             [
-              Logger.make(({ logLevel, message }) => {
+              Logger.make(({ logLevel, message, cause }) => {
                 if (logLevel === "Error") {
-                  errorMessages.push(message);
+                  errorEntries.push({ message, cause });
                 }
               }),
             ],
@@ -311,7 +336,8 @@ describe("errors on the wire", () => {
             Layer.provide(
               Layer.mergeAll(
                 WorkspaceActorResolver.layer,
-                FileUrls.layer({ baseUrl: "https://uploads.test" })
+                FileUrls.layer({ baseUrl: "https://uploads.test" }),
+                statelessCapabilitiesLayer
               )
             )
           )

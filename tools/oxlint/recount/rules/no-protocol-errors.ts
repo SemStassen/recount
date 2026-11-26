@@ -64,12 +64,12 @@ export const noProtocolErrorsRule = defineRule({
     type: "problem",
     docs: {
       description:
-        "Define errors in the domain capability or kernel module that owns their meaning, not in protocol.",
+        "Define domain and kernel errors in the module that owns their meaning, not in protocol.",
     },
     schema: [],
     messages: {
       protocolError:
-        "Protocol defines no error schemas. Define the error in the domain capability or kernel module that owns its meaning.",
+        "Protocol defines no domain error schemas; only src/rpc/sync.ts defines sync wire-compatibility errors. Define domain errors in the domain capability or kernel module that owns their meaning.",
     },
   },
   createOnce(context) {
@@ -79,7 +79,11 @@ export const noProtocolErrorsRule = defineRule({
     const isInProtocolSrc = () => {
       const source = owner(context.filename);
 
-      return source?.name === "protocol" && source.file.startsWith("src/");
+      return (
+        source?.name === "protocol" &&
+        source.file.startsWith("src/") &&
+        source.file !== "src/rpc/sync.ts"
+      );
     };
 
     const checkClass = (node: ESTree.Class) => {

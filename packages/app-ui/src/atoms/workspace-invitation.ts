@@ -17,17 +17,17 @@ export const listPendingWorkspaceInvitationsQuery = workspaceQuery(
 );
 
 export const sendWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-invitation/SendWorkspaceInvitation"),
+  () => AppRpcClient.mutation("workspace-invitation/SendWorkspaceInvitation"),
   { reactivityKeys: invitationsReactivityKeys }
 );
 
 export const resendWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-invitation/ResendWorkspaceInvitation"),
+  () => AppRpcClient.mutation("workspace-invitation/ResendWorkspaceInvitation"),
   { reactivityKeys: invitationsReactivityKeys }
 );
 
 export const revokeWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-invitation/RevokeWorkspaceInvitation"),
+  () => AppRpcClient.mutation("workspace-invitation/RevokeWorkspaceInvitation"),
   { reactivityKeys: invitationsReactivityKeys }
 );
 

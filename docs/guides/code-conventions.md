@@ -6,7 +6,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 
 - Name things for what they are, not their origin or a sample value. One function does one thing.
 - Use the terms of [CONTEXT.md](../../CONTEXT.md) in every name: modules, Commands, Operations, RPC paths, tables, errors, variables, comments and UI copy. A term in an _Avoid_ list does not appear in a name.
-- When the glossary has a verb for an action, use it for the Command, the Operation, the RPC path and the UI, such as `SuspendWorkspaceMember` or `integration/connect`. Use `create`, `update` and `delete` only where the domain has no other verb.
+- When the glossary has a verb for an action, use it for the Command, the Operation, the RPC path and the UI, such as `SuspendWorkspaceMember` or `integration/ConnectIntegration`. Use `create`, `update` and `delete` only where the domain has no other verb.
 - "Member" alone names the Workspace Role. Name the person `workspaceMember`, also in tests and comments. UI copy can say "member".
 - UI copy uses the glossary words in plain English with sentence case: "Screen capture", "Enable screen capture". Capitalize glossary terms only in code, comments and docs.
 - Name functions by their operation or result. Name predicate functions with `is` or `has`.

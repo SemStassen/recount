@@ -26,17 +26,17 @@ export function usePushCommands() {
   ): Promise<Exit.Exit<void, PushCommandFailure<Commands[number]>>> {
     setPendingCount((count) => count + 1);
 
-    const exit = await appRuntime.runPromiseExit(
-      Effect.gen(function* () {
-        const commandOutbox = yield* CommandOutbox;
+    try {
+      return await appRuntime.runPromiseExit(
+        Effect.gen(function* () {
+          const commandOutbox = yield* CommandOutbox;
 
-        return yield* commandOutbox.push(workspaceId, commands);
-      })
-    );
-
-    setPendingCount((count) => count - 1);
-
-    return exit;
+          return yield* commandOutbox.push(workspaceId, commands);
+        })
+      );
+    } finally {
+      setPendingCount((count) => count - 1);
+    }
   }
 
   return { pushCommands, isPending: pendingCount > 0 };

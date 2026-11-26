@@ -17,7 +17,11 @@ import { Context, DateTime, Effect } from "effect";
 
 import { ClientQueries } from "#capabilities/client";
 import { WorkspaceCreationOperations } from "#capabilities/workspace";
-import { withUserExecution, withWorkspaceExecution } from "#execution";
+import {
+  statelessCapabilitiesLayer,
+  withUserExecution,
+  withWorkspaceExecution,
+} from "#execution";
 import { CommandDispatcher } from "#sync";
 
 import { seedUser } from "../../seed/user.ts";
@@ -90,6 +94,9 @@ describe(withWorkspaceExecution, () => {
           expectTypeOf<
             Extract<Effect.Services<typeof request>, ClientQueries>
           >().toEqualTypeOf<never>();
+          expectTypeOf<
+            Extract<Effect.Services<typeof request>, UserActor>
+          >().toEqualTypeOf<never>();
 
           const firstRead = request.pipe(
             Effect.provideService(WorkspaceActor, firstWorkspaceActor),
@@ -123,7 +130,7 @@ describe(withWorkspaceExecution, () => {
           });
 
           expect(concurrentReads).toStrictEqual([firstResult, secondResult]);
-        }).pipe(Effect.provideService(UserActor, makeUserActor(sharedUser)));
+        }).pipe(Effect.provide(statelessCapabilitiesLayer));
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

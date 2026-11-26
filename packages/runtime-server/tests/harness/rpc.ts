@@ -9,6 +9,7 @@ import { RpcTest } from "effect/rpc";
 
 import { WorkspaceActorResolver } from "#auth";
 import { FileUrls } from "#capabilities/file";
+import { statelessCapabilitiesLayer } from "#execution";
 import { appRpcHandlersLayer } from "#rpc";
 
 import { makeUserActor } from "../fixtures/user-actor.ts";
@@ -33,7 +34,8 @@ export const appRpcClientAs = (user: User) =>
         Layer.provide(
           Layer.mergeAll(
             WorkspaceActorResolver.layer,
-            FileUrls.layer({ baseUrl: "https://uploads.test" })
+            FileUrls.layer({ baseUrl: "https://uploads.test" }),
+            statelessCapabilitiesLayer
           )
         )
       )

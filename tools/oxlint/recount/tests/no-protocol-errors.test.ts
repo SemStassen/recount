@@ -21,6 +21,10 @@ describe("protocol errors", () => {
           code: `export class ProjectView extends Schema.Class<ProjectView>("ProjectView")({}) {}`,
           filename: "packages/protocol/src/rpc/project.ts",
         },
+        {
+          code: `export class UnknownRejection extends Schema.TaggedError<UnknownRejection>()("sync/UnknownRejection", { tag: Schema.String }) {}`,
+          filename: "packages/protocol/src/rpc/sync.ts",
+        },
       ],
       invalid: [
         {

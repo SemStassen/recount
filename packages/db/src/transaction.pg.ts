@@ -12,9 +12,10 @@ const InWorkspaceTransaction = Context.Reference<boolean>(
 );
 
 // 5s per Command bounds single-Command lock contention below the client's 10s push timeout;
-// 30s bounds runaway statements inside a locked Workspace transaction.
+// 30s bounds runaway statements and 10s bounds idle transactions holding the Workspace lock.
 const defaultLockTimeout = "5s";
 const statementTimeout = "30s";
+const idleInTransactionTimeout = "10s";
 
 export const makeTransactionPgLayer = ({
   lockTimeout = defaultLockTimeout,
@@ -44,7 +45,7 @@ export const makeTransactionPgLayer = ({
                 Effect.gen(function* () {
                   yield* database.drizzle
                     .execute(
-                      sql`select set_config('lock_timeout', ${lockTimeout}, true), set_config('statement_timeout', ${statementTimeout}, true)`
+                      sql`select set_config('lock_timeout', ${lockTimeout}, true), set_config('statement_timeout', ${statementTimeout}, true), set_config('idle_in_transaction_session_timeout', ${idleInTransactionTimeout}, true)`
                     )
                     .pipe(Effect.orDie);
 

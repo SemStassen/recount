@@ -1,10 +1,19 @@
-import { Effect, Schema } from "effect";
+import { Effect, Predicate, Schema } from "effect";
 
 import type { WorkspaceActorShape } from "./actors.ts";
-import type { CommandAccess, WorkspacePermission } from "./permission.ts";
+import type {
+  CommandAccess,
+  WorkspaceAccessDeniedError,
+  WorkspacePermission,
+} from "./permission.ts";
+import type { WorkspaceBusyError } from "./transaction.ts";
 
 const WorkspaceCommandTypeId: unique symbol = Symbol.for(
   "@recount/kernel/WorkspaceCommand"
+);
+
+const UserCommandTypeId: unique symbol = Symbol.for(
+  "@recount/kernel/UserCommand"
 );
 
 /**
@@ -55,13 +64,33 @@ export interface CommandSchema<
   Rejects extends ReadonlyArray<Schema.Top> = ReadonlyArray<Schema.Top>,
 > {
   readonly [WorkspaceCommandTypeId]: true;
+  readonly tag: string;
   readonly Type: { readonly _tag: string };
   readonly access: CommandAccess<
     ReadonlyArray<WorkspacePermission>,
     AccessRejects
   >;
   readonly rejects: Rejects;
+  readonly error: Schema.Union<
+    ReadonlyArray<AccessRejects[number] | Rejects[number]>
+  >;
 }
+
+/** A Command made by `UserCommand`; prevents cross-wiring Workspace and User RPC builders. */
+export interface UserCommandSchema<
+  Rejects extends ReadonlyArray<Schema.Top> = ReadonlyArray<Schema.Top>,
+> {
+  readonly [UserCommandTypeId]: true;
+  readonly tag: string;
+  readonly Type: { readonly _tag: string };
+  readonly error: Schema.Union<Rejects>;
+}
+
+export const isWorkspaceCommand = (value: unknown): value is CommandSchema =>
+  Predicate.hasProperty(value, WorkspaceCommandTypeId);
+
+export const isUserCommand = (value: unknown): value is UserCommandSchema =>
+  Predicate.hasProperty(value, UserCommandTypeId);
 
 /** Every error a Command can be refused with: by its access, or by its Operation. */
 export type CommandRejection<Command extends CommandSchema> =
@@ -83,6 +112,7 @@ export const UserCommand = <
   { rejects }: { readonly rejects: Rejects }
 ) =>
   Object.assign(Schema.TaggedStruct(tag, fields), {
+    [UserCommandTypeId]: true as const,
     tag,
     error: Schema.Union(rejects),
   });
@@ -91,6 +121,8 @@ const CommandOperationTypeId: unique symbol = Symbol.for(
   "@recount/kernel/CommandOperation"
 );
 
+type ExecutionError = WorkspaceAccessDeniedError | WorkspaceBusyError;
+
 /**
  * The Operation that runs one Command. Only `makeCommandOperation` builds one, so an Operation
  * typed with it always checks the Command's access, whoever calls it.
@@ -98,7 +130,7 @@ const CommandOperationTypeId: unique symbol = Symbol.for(
 export interface CommandOperation<
   Command extends CommandSchema,
   A,
-  ExtraErrors = never,
+  ExtraErrors extends ExecutionError = never,
 > {
   (
     command: Command["Type"]
@@ -115,7 +147,7 @@ export const makeCommandOperation = <
   Rejects extends ReadonlyArray<Schema.Top>,
   Command extends CommandSchema<AccessRejects, Rejects>,
   A,
-  ExtraErrors = never,
+  ExtraErrors extends ExecutionError = never,
 >(
   command: Command & CommandSchema<AccessRejects, Rejects>,
   actor: WorkspaceActorShape,

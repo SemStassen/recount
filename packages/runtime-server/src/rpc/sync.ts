@@ -1,9 +1,5 @@
-import {
-  WorkspaceAccessDeniedError,
-  WorkspaceBusyError,
-} from "@recount/kernel";
 import { CommandOutcome, SyncRpcs } from "@recount/protocol/rpc/sync";
-import { Effect, Result, Schema } from "effect";
+import { Effect, Predicate, Result } from "effect";
 
 import { withWorkspaceExecution } from "#execution";
 import { CommandDispatcher } from "#sync";
@@ -22,29 +18,14 @@ export const syncRpcHandlersLayer = SyncRpcs.toLayer({
         );
 
         if (Result.isSuccess(result)) {
-          if (result.success === "Conflict") {
-            yield* Effect.logWarning(
-              "Sync Command id conflicted with a previously logged Command"
-            ).pipe(
-              Effect.annotateLogs({
-                commandId,
-                commandTag: envelope.command._tag,
-              })
-            );
-
-            return CommandOutcome.cases.Conflict.make({ commandId });
-          }
-
-          return result.success === "Applied"
-            ? CommandOutcome.cases.Applied.make({ commandId })
-            : CommandOutcome.cases.Duplicate.make({ commandId });
+          return CommandOutcome.cases[result.success].make({ commandId });
         }
 
         const { failure } = result;
 
         if (
-          Schema.is(WorkspaceAccessDeniedError)(failure) ||
-          Schema.is(WorkspaceBusyError)(failure)
+          Predicate.isTagged(failure, "auth/WorkspaceAccessDeniedError") ||
+          Predicate.isTagged(failure, "workspace/WorkspaceBusyError")
         ) {
           return yield* failure;
         }

@@ -2,29 +2,51 @@ import { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors";
 import { Cause, Predicate, Schema } from "effect";
 import { SqlError } from "effect/sql";
 
-const unwrapSqlErrorFromCause = <E>(
+const findSqlErrorInCause = <E>(
   cause: Cause.Cause<E>
 ): SqlError.SqlError | undefined => {
-  const squashed = Cause.squash(cause);
+  for (const reason of cause.reasons) {
+    if (
+      !Predicate.isTagged(reason, "Fail") &&
+      !Predicate.isTagged(reason, "Die")
+    ) {
+      continue;
+    }
 
-  if (SqlError.isSqlError(squashed)) {
-    return squashed;
-  }
+    const value = Predicate.isTagged(reason, "Fail")
+      ? reason.error
+      : reason.defect;
 
-  if (
-    Schema.is(EffectDrizzleQueryError)(squashed) &&
-    Cause.isCause(squashed.cause)
-  ) {
-    const inner = Cause.squash(squashed.cause);
+    if (SqlError.isSqlError(value)) {
+      return value;
+    }
 
-    return SqlError.isSqlError(inner) ? inner : undefined;
+    if (
+      Schema.is(EffectDrizzleQueryError)(value) &&
+      Cause.isCause(value.cause)
+    ) {
+      const found = findSqlErrorInCause(value.cause);
+
+      if (found !== undefined) {
+        return found;
+      }
+    }
   }
 
   return undefined;
 };
 
 export const isConstraintError = (error: Cause.YieldableError) => {
-  const sqlError = unwrapSqlErrorFromCause(Cause.fail(error));
+  let sqlError: SqlError.SqlError | undefined;
+
+  if (SqlError.isSqlError(error)) {
+    sqlError = error;
+  } else if (
+    Schema.is(EffectDrizzleQueryError)(error) &&
+    Cause.isCause(error.cause)
+  ) {
+    sqlError = findSqlErrorInCause(error.cause);
+  }
 
   return (
     sqlError !== undefined &&
@@ -33,7 +55,7 @@ export const isConstraintError = (error: Cause.YieldableError) => {
 };
 
 export const hasLockTimeout = <E>(cause: Cause.Cause<E>): boolean => {
-  const sqlError = unwrapSqlErrorFromCause(cause);
+  const sqlError = findSqlErrorInCause(cause);
 
   return (
     sqlError !== undefined &&

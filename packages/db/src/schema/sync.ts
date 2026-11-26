@@ -38,6 +38,7 @@ export const commandLogTable = pgTable(
       table.workspaceId,
       table.commandId
     ),
+    // Indexes PostgreSQL checks on command_log_workspace_member_id_workspace_id_fkey.
     index("command_log_workspace_member_id_workspace_id_idx").on(
       table.workspaceMemberId,
       table.workspaceId

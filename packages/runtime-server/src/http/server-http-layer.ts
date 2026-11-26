@@ -13,6 +13,7 @@ import { LinearApiClient } from "#capabilities/connector/adapters";
 import { FileUrls } from "#capabilities/file";
 import { Encryption } from "#encryption";
 import type { EncryptionOptions } from "#encryption";
+import { statelessCapabilitiesLayer } from "#execution";
 import { appRpcHandlersLayer } from "#rpc";
 import { sessionRpcMiddlewareLayer } from "#rpc/session";
 
@@ -51,7 +52,8 @@ const runtimeServicesLayer = Layer.succeed(
 
 const applicationServicesLayer = Layer.mergeAll(
   serverErrorReporterLayer,
-  WorkspaceActorResolver.layer
+  WorkspaceActorResolver.layer,
+  statelessCapabilitiesLayer
 );
 
 /** Where uploaded files are served: by the API itself at a path, or by a domain of the bucket. */

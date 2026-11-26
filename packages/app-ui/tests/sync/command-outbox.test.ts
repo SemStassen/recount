@@ -3,7 +3,6 @@ import {
   DeleteActivityCommand,
 } from "@recount/domain/activity";
 import { ProjectNotFoundError } from "@recount/domain/project";
-import { CommandConflictError, UnknownRejection } from "@recount/domain/sync";
 import type { SyncCommandEnvelope } from "@recount/domain/sync";
 import {
   ActivityId,
@@ -13,7 +12,7 @@ import {
   generateUuid,
 } from "@recount/kernel";
 import type { CommandId } from "@recount/kernel";
-import { CommandOutcome } from "@recount/protocol/rpc/sync";
+import { CommandOutcome, UnknownRejection } from "@recount/protocol/rpc/sync";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect, Exit, Fiber, Latch, Layer, Option } from "effect";
 import { Headers } from "effect/http";
@@ -27,6 +26,7 @@ import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { failureMessage } from "../../src/lib/failure-message.ts";
 import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
+import { CommandConflictError } from "../../src/sync/command-conflict-error.ts";
 import { CommandOutbox } from "../../src/sync/command-outbox.ts";
 import {
   fakeAppRpcClient,
@@ -176,7 +176,7 @@ describe(CommandOutbox, () => {
         const secondPush = yield* Effect.forkChild(push(command()));
 
         yield* Effect.yieldNow;
-        yield* TestClock.adjust("11 seconds");
+        yield* TestClock.adjust("12 seconds");
 
         yield* Fiber.join(firstPush);
         yield* Fiber.join(secondPush);
@@ -306,7 +306,7 @@ describe(CommandOutbox, () => {
     expect(refreshes).toBe(1);
   });
 
-  it("dies when the server rejects a Command with a failure the Command does not declare", async () => {
+  it("surfaces UnknownRejection when a newer server rejects a Command with an error tag the client only knew on other Commands", async () => {
     const deleteActivity = command();
 
     const appRpcClient = fakePush(({ commands }) =>
@@ -325,7 +325,9 @@ describe(CommandOutbox, () => {
       push(deleteActivity).pipe(Effect.provide(outboxLayer(appRpcClient)))
     );
 
-    expect(Exit.hasDies(exit)).toBe(true);
+    expect(Exit.findErrorOption(exit)).toStrictEqual(
+      Option.some(new UnknownRejection({ tag: "project/ProjectNotFoundError" }))
+    );
   });
 
   it("does not send a Command again after the server refuses an outdated build", async () => {

@@ -7,6 +7,8 @@ export { Transaction, WorkspaceBusyError } from "./transaction.ts";
 export { TooManyRequestsError } from "./rate-limits.ts";
 
 export {
+  isUserCommand,
+  isWorkspaceCommand,
   makeCommandOperation,
   WorkspaceCommand,
   UserCommand,
@@ -16,6 +18,7 @@ export type {
   CommandOperation,
   CommandRejection,
   CommandSchema,
+  UserCommandSchema,
 } from "./command.ts";
 
 export {

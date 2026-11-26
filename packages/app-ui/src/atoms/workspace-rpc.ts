@@ -15,11 +15,13 @@ export const workspaceHeaders = (workspaceId: WorkspaceId) => ({
 });
 
 export const workspaceMutation = <Payload, Success, Failure>(
-  mutation: Parameters<typeof rpcMutation<Payload, Success, Failure>>[0],
+  makeMutation: () => Parameters<
+    typeof rpcMutation<Payload, Success, Failure>
+  >[0],
   { reactivityKeys }: { readonly reactivityKeys: WorkspaceReactivityKeys }
 ) =>
   Atom.family((workspaceId: WorkspaceId) =>
-    rpcMutation(mutation, {
+    rpcMutation(makeMutation(), {
       reactivityKeys: reactivityKeys(workspaceId),
       headers: workspaceHeaders(workspaceId),
     })

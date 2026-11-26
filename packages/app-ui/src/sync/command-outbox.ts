@@ -1,14 +1,16 @@
 import {
-  CommandConflictError,
   isDeclaredSyncCommandRejection,
   SyncCommandEnvelope,
-  UnknownRejection,
 } from "@recount/domain/sync";
 import type { SyncCommand, SyncCommandRejection } from "@recount/domain/sync";
 import { WorkspaceBusyError } from "@recount/kernel";
-import type { CommandId, WorkspaceId } from "@recount/kernel";
+import type { WorkspaceId } from "@recount/kernel";
 import type { AppRpcs } from "@recount/protocol/rpc";
-import { CommandOutcome } from "@recount/protocol/rpc/sync";
+import {
+  CommandOutcome,
+  maxSyncPushBatchSize,
+  UnknownRejection,
+} from "@recount/protocol/rpc/sync";
 import {
   Array,
   Cause,
@@ -27,9 +29,11 @@ import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
 import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
-import { isTransportFailure } from "#lib/is-transport-failure.ts";
+import { isRetryableRpcClientError } from "#lib/is-transport-failure.ts";
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "#runtime/is-desktop-outdated-atom.ts";
+
+import { CommandConflictError } from "./command-conflict-error.ts";
 
 type SyncPushTransportFailure =
   | Rpc.Error<Rpc.ExtractTag<RpcGroup.Rpcs<typeof AppRpcs>, "sync/push">>
@@ -42,11 +46,10 @@ export type PushCommandFailure<Command extends SyncCommand> =
   | SyncPushTransportFailure
   | Cause.TimeoutError;
 
-type TypedSyncCommandEnvelope<Command extends SyncCommand> =
-  SyncCommandEnvelope & {
-    readonly commandId: CommandId;
-    readonly command: Command;
-  };
+interface QueuedCommand<Command extends SyncCommand> {
+  readonly envelope: SyncCommandEnvelope;
+  readonly command: Command;
+}
 
 const pushTimeout = Duration.seconds(10);
 
@@ -55,12 +58,12 @@ const isRetryableOutcome = (error: PushCommandFailure<SyncCommand>): boolean =>
   Schema.is(WorkspaceBusyError)(error) ||
   Schema.is(HttpApiError.InternalServerError)(error) ||
   (Schema.is(RpcClientError.RpcClientError)(error) &&
-    isTransportFailure(error));
+    isRetryableRpcClientError(error));
 
 interface CommandOutboxShape {
   /**
-   * Pushes Commands in one request, after the earlier Commands of their Workspace, and fails with
-   * the error of the first rejected Command. The server applies each Command on its own, so the
+   * Pushes Commands in order, after the earlier Commands of their Workspace, and fails with the
+   * error of the first rejected Command. The server applies each Command on its own, so the
    * others still apply. A push whose outcome is unknown or whose Workspace was busy goes again
    * with the same Commands before the next Commands of that Workspace go.
    */
@@ -105,22 +108,21 @@ export class CommandOutbox extends Context.Service<
         Command extends SyncCommand,
       >(
         workspaceId: WorkspaceId,
-        envelopes: Array.NonEmptyReadonlyArray<
-          TypedSyncCommandEnvelope<Command>
-        >
+        batch: Array.NonEmptyReadonlyArray<QueuedCommand<Command>>
       ): Effect.fn.Return<void, PushCommandFailure<Command>> {
         const outcomes = yield* appRpcClient(
           "sync/push",
-          { commands: envelopes },
+          { commands: batch.map(({ envelope }) => envelope) },
           { headers: workspaceHeaders(workspaceId) }
         );
 
-        const paired = Array.zip(envelopes, outcomes);
+        const paired = Array.zip(batch, outcomes);
 
         if (
-          outcomes.length !== envelopes.length ||
+          outcomes.length !== batch.length ||
           paired.some(
-            ([envelope, outcome]) => outcome.commandId !== envelope.commandId
+            ([{ envelope }, outcome]) =>
+              outcome.commandId !== envelope.commandId
           )
         ) {
           return yield* Effect.die(
@@ -128,7 +130,7 @@ export class CommandOutbox extends Context.Service<
           );
         }
 
-        for (const [envelope, outcome] of paired) {
+        for (const [{ command }, outcome] of paired) {
           if (CommandOutcome.isAnyOf(["Applied", "Duplicate"])(outcome)) {
             continue;
           }
@@ -143,14 +145,8 @@ export class CommandOutbox extends Context.Service<
             return yield* outcome.error;
           }
 
-          if (
-            !isDeclaredSyncCommandRejection(envelope.command, outcome.error)
-          ) {
-            return yield* Effect.die(
-              new Error(
-                `Server rejected Command ${outcome.commandId} with undeclared error ${outcome.error._tag}.`
-              )
-            );
+          if (!isDeclaredSyncCommandRejection(command, outcome.error)) {
+            return yield* new UnknownRejection({ tag: outcome.error._tag });
           }
 
           const rejection: Effect.Effect<
@@ -164,22 +160,21 @@ export class CommandOutbox extends Context.Service<
         return yield* Effect.void;
       });
 
-      const deliverUntilKnown = <Command extends SyncCommand>(
+      const deliverBatchUntilKnown = <Command extends SyncCommand>(
         workspaceId: WorkspaceId,
-        envelopes: Array.NonEmptyReadonlyArray<
-          TypedSyncCommandEnvelope<Command>
-        >
+        batch: Array.NonEmptyReadonlyArray<QueuedCommand<Command>>
       ): Effect.Effect<void, PushCommandFailure<Command>> =>
-        deliverOnce(workspaceId, envelopes).pipe(
+        deliverOnce(workspaceId, batch).pipe(
           Effect.timeout(pushTimeout),
           Effect.retry({
-            schedule: Schedule.exponential(Duration.seconds(1)),
+            schedule: Schedule.exponential(Duration.seconds(1)).pipe(
+              Schedule.jittered
+            ),
             times: 3,
             while: (error) =>
               isRetryableOutcome(error) &&
               !atomRegistry.get(isDesktopOutdatedAtom),
-          }),
-          Effect.ensuring(invalidateWorkspace(workspaceId))
+          })
         );
 
       return CommandOutbox.of({
@@ -189,26 +184,34 @@ export class CommandOutbox extends Context.Service<
           workspaceId: WorkspaceId,
           commands: Commands
         ): Effect.fn.Return<void, PushCommandFailure<Commands[number]>> {
-          const envelopes = Array.map(
+          const queued = Array.map(
             commands,
-            (command): TypedSyncCommandEnvelope<Commands[number]> => ({
-              commandId: SyncCommandEnvelope.make({ command }).commandId,
+            (command): QueuedCommand<Commands[number]> => ({
+              envelope: SyncCommandEnvelope.make({ command }),
               command,
             })
           );
 
+          const batches = Array.chunksOf(queued, maxSyncPushBatchSize);
           const lock = lockForWorkspace(workspaceId);
 
           yield* lock.withPermits(1)(
-            deliverUntilKnown(workspaceId, envelopes).pipe(
+            Effect.forEach(
+              batches,
+              (batch) => deliverBatchUntilKnown(workspaceId, batch),
+              { concurrency: 1, discard: true }
+            ).pipe(
+              Effect.ensuring(invalidateWorkspace(workspaceId)),
               Effect.tapDefect((defect) =>
                 Effect.logError(
                   "Command push failed unexpectedly",
                   defect
                 ).pipe(
                   Effect.annotateLogs({
-                    commandTags: envelopes.map(({ command }) => command._tag),
-                    commandIds: envelopes.map(({ commandId }) => commandId),
+                    commandTags: queued.map(({ command }) => command._tag),
+                    commandIds: queued.map(
+                      ({ envelope }) => envelope.commandId
+                    ),
                   })
                 )
               )

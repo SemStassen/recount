@@ -82,15 +82,11 @@ export class IntegrationOperations extends Context.Service<
           Effect.fn("IntegrationOperations.disconnect")(function* ({
             integrationId,
           }) {
-            yield* workspaceTransaction.withTransaction(
-              Effect.gen(function* () {
-                const integration =
-                  yield* integrationRepository.getById(integrationId);
+            const integration =
+              yield* integrationRepository.getById(integrationId);
 
-                yield* integrationRepository.delete(integration);
-              })
-            );
-          })
+            yield* integrationRepository.delete(integration);
+          }, workspaceTransaction.withTransaction)
         ),
       });
     })

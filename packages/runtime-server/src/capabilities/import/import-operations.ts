@@ -32,7 +32,7 @@ import {
   LinkProjectCommand,
 } from "#capabilities/connector";
 import { IntegrationLookupRepository } from "#capabilities/integration";
-import { NestedCommandDispatcher } from "#sync";
+import { CommandCoordinator } from "#sync";
 import type { DispatchWithin } from "#sync";
 import type { WorkspaceTransactionError } from "#workspace-transaction";
 
@@ -63,7 +63,7 @@ export class ImportOperations extends Context.Service<
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
       const integrationLookupRepository = yield* IntegrationLookupRepository;
-      const nestedCommandDispatcher = yield* NestedCommandDispatcher;
+      const commandCoordinator = yield* CommandCoordinator;
       const linkLookupRepository = yield* LinkLookupRepository;
       const linkOperations = yield* LinkOperations;
       const clientLookupRepository = yield* ClientLookupRepository;
@@ -291,7 +291,7 @@ export class ImportOperations extends Context.Service<
             const externalRecords =
               yield* importReader.readExternalRecords(credentials);
 
-            const imported = yield* nestedCommandDispatcher.withTransaction(
+            const imported = yield* commandCoordinator.withTransaction(
               ApplyIntegrationImportCommand,
               Effect.fnUntraced(function* (dispatch) {
                 yield* integrationLookupRepository.getExists(integrationId);
@@ -329,7 +329,7 @@ export class ImportOperations extends Context.Service<
             const externalRecords =
               yield* importReader.readExternalRecords(credentials);
 
-            const imported = yield* nestedCommandDispatcher.withTransaction(
+            const imported = yield* commandCoordinator.withTransaction(
               ApplyImportCommand,
               Effect.fnUntraced(function* (dispatch) {
                 const { plan, clientIds } = yield* planImportFromLinks(
