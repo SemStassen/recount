@@ -11,8 +11,8 @@ const InWorkspaceTransaction = Context.Reference<boolean>(
   { defaultValue: () => false }
 );
 
-// 2s per Command bounds single-Command lock contention below the client's 10s push timeout;
-// 30s bounds runaway statements and 10s bounds idle transactions holding the Workspace lock.
+// 2s for each lock wait keeps a contended push below the client's 10s push timeout; 30s bounds
+// runaway statements and 10s bounds idle transactions holding the Workspace lock.
 const lockTimeout = "2s";
 const statementTimeout = "30s";
 const idleInTransactionTimeout = "10s";

@@ -7,7 +7,7 @@ import {
   WorkspaceId,
   generateUuid,
 } from "@recount/kernel";
-import { CommandOutcome } from "@recount/protocol/rpc/sync";
+import { makeAppliedOutcome } from "@recount/protocol/rpc/sync";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect, Exit, Fiber, Layer, Option } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -181,11 +181,13 @@ describe(WorkspaceCommands, () => {
   it("sends a Sync Command through the outbox, not as an Action", async () => {
     const actionCommandClient = fakeActionCommandClient({});
 
-    const syncPushClient = fakeSyncPushClient(({ commands }) =>
+    const syncPushClient = fakeSyncPushClient(({ groups }) =>
       Effect.succeed(
-        commands.map(({ commandId }) =>
-          CommandOutcome.cases.Applied.make({ commandId })
-        )
+        groups
+          .flat()
+          .map(({ commandId }) =>
+            makeAppliedOutcome("activity/DeleteActivity", commandId, undefined)
+          )
       )
     );
 

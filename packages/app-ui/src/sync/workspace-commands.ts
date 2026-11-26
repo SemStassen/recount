@@ -1,5 +1,6 @@
 import type { ActionCommand } from "@recount/domain/action";
 import { makeCommandEnvelope } from "@recount/domain/command";
+import type { CommandResult } from "@recount/domain/command";
 import { SyncCommand } from "@recount/domain/sync";
 import type { WorkspaceId } from "@recount/kernel";
 import { Array, Context, Effect, Layer, Schema } from "effect";
@@ -11,7 +12,10 @@ import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
 import { ActionCommandClient } from "./action-command-client.ts";
 import type { ActionFailure, ActionSuccess } from "./action-command-client.ts";
 import { CommandOutbox } from "./command-outbox.ts";
-import type { PushCommandFailure } from "./command-outbox.ts";
+import type {
+  PushCommandFailure,
+  SyncCommandResults,
+} from "./command-outbox.ts";
 import { isRetryableCommandFailure } from "./is-retryable-command-failure.ts";
 import { retryUnlessDesktopOutdated } from "./retry-unless-desktop-outdated.ts";
 import { SyncPushClient } from "./sync-push-client.ts";
@@ -44,7 +48,9 @@ export class WorkspaceCommands extends Context.Service<WorkspaceCommands>()(
         }
 
         if (Schema.is(SyncCommand)(mutation)) {
-          return commandOutbox.push(workspaceId, [mutation]);
+          return commandOutbox
+            .push(workspaceId, [mutation])
+            .pipe(Effect.map(([result]) => result));
         }
 
         const envelope = makeCommandEnvelope(mutation);
@@ -59,7 +65,8 @@ export class WorkspaceCommands extends Context.Service<WorkspaceCommands>()(
 
       /**
        * Sends a Sync Command through the outbox and an Action as its own RPC, in one envelope for
-       * every retry, then refreshes all of the Workspace's data, whatever the outcome.
+       * every retry, then refreshes all of the Workspace's data, whatever the outcome. The Sync
+       * Commands of one call go as one group, which applies all or none.
        */
       function mutate<Command extends ActionCommand>(
         workspaceId: WorkspaceId,
@@ -71,13 +78,16 @@ export class WorkspaceCommands extends Context.Service<WorkspaceCommands>()(
       function mutate<Command extends SyncCommand>(
         workspaceId: WorkspaceId,
         command: Command
-      ): Effect.Effect<void, PushCommandFailure<Command>>;
+      ): Effect.Effect<CommandResult<Command>, PushCommandFailure<Command>>;
       function mutate<
         Commands extends Array.NonEmptyReadonlyArray<SyncCommand>,
       >(
         workspaceId: WorkspaceId,
         commands: Commands
-      ): Effect.Effect<void, PushCommandFailure<Commands[number]>>;
+      ): Effect.Effect<
+        SyncCommandResults<Commands>,
+        PushCommandFailure<Commands[number]>
+      >;
       function mutate(
         workspaceId: WorkspaceId,
         mutation: WorkspaceMutation

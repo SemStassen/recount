@@ -7,10 +7,10 @@ import type {
   CommandRejectionOf,
   CommandResult,
 } from "@recount/domain/command";
-import type { SyncCommand } from "@recount/domain/sync";
+import { SyncCommand } from "@recount/domain/sync";
 import { SyncCommandOperations } from "@recount/domain/sync/operations";
-import type { CommandConflictError } from "@recount/kernel";
-import { Context, Effect, Layer, Option } from "effect";
+import { CommandConflictError, CommandId } from "@recount/kernel";
+import { Array, Context, Effect, Layer, Option, Schema } from "effect";
 
 import { FileOperations } from "#capabilities/file";
 import { ImportOperations } from "#capabilities/import";
@@ -35,6 +35,18 @@ type DispatchError<Command extends CatalogueCommand> =
   | WorkspaceTransactionError
   | CommandConflictError;
 
+/** The Command that stopped its group, with its own failure. No Command of the group applied. */
+class GroupNotAppliedError extends Schema.TaggedError<GroupNotAppliedError>()(
+  "command/GroupNotAppliedError",
+  {
+    commandId: CommandId,
+    error: Schema.Union([
+      ...SyncCommand.members.map(({ rejection }) => rejection),
+      CommandConflictError,
+    ]),
+  }
+) {}
+
 interface CommandDispatcherShape {
   /**
    * Runs a Command of either lane in its Workspace transaction and logs it with its result. A
@@ -43,6 +55,17 @@ interface CommandDispatcherShape {
   readonly dispatch: <Command extends CatalogueCommand>(
     envelope: CommandEnvelopeOf<Command>
   ) => Effect.Effect<CommandResult<Command>, DispatchError<Command>>;
+  /**
+   * Runs a group of Sync Commands in one Workspace transaction, in order, and returns their
+   * results in that order. Each Command is logged or replayed under its own id. The first Command
+   * that is rejected or conflicts stops the group and rolls the whole group back.
+   */
+  readonly dispatchGroup: (
+    envelopes: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<SyncCommand>>
+  ) => Effect.Effect<
+    Array.NonEmptyReadonlyArray<CommandResult<SyncCommand>>,
+    GroupNotAppliedError | WorkspaceTransactionError
+  >;
 }
 
 export class CommandDispatcher extends Context.Service<
@@ -96,6 +119,38 @@ export class CommandDispatcher extends Context.Service<
           ),
           Effect.asVoid,
           Effect.orDie
+        );
+
+      const applySyncGroup = (
+        envelopes: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<SyncCommand>>
+      ) =>
+        workspaceTransaction.withTransaction(
+          Effect.forEach(
+            envelopes,
+            (envelope) =>
+              logged(
+                envelope,
+                syncCommandOperations.apply(envelope.command)
+              ).pipe(
+                Effect.tap(({ isReplay }) =>
+                  Effect.annotateCurrentSpan({ isReplay })
+                ),
+                Effect.mapError(
+                  (error) =>
+                    new GroupNotAppliedError({
+                      commandId: envelope.commandId,
+                      error,
+                    })
+                ),
+                Effect.withSpan("CommandDispatcher.applySync", {
+                  attributes: {
+                    commandTag: envelope.command._tag,
+                    commandId: envelope.commandId,
+                  },
+                })
+              ),
+            { concurrency: 1 }
+          )
         );
 
       const dispatchAction = Effect.fnUntraced(function* (
@@ -157,9 +212,15 @@ export class CommandDispatcher extends Context.Service<
         const { command } = envelope;
 
         if (isSyncCommand(command)) {
-          return yield* workspaceTransaction.withTransaction(
-            logged(envelope, syncCommandOperations.apply(command))
+          const [applied] = yield* applySyncGroup([
+            { commandId: envelope.commandId, command },
+          ]).pipe(
+            Effect.catchTag("command/GroupNotAppliedError", ({ error }) =>
+              Effect.fail(error)
+            )
           );
+
+          return applied;
         }
 
         return yield* dispatchAction(envelope, command);
@@ -189,7 +250,17 @@ export class CommandDispatcher extends Context.Service<
         return dispatchLogged(envelope);
       }
 
-      return CommandDispatcher.of({ dispatch });
+      const dispatchGroup = Effect.fn("CommandDispatcher.dispatchGroup")(
+        function* (
+          envelopes: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<SyncCommand>>
+        ) {
+          const applied = yield* applySyncGroup(envelopes);
+
+          return Array.map(applied, ({ result }) => result);
+        }
+      );
+
+      return CommandDispatcher.of({ dispatch, dispatchGroup });
     })
   );
 }

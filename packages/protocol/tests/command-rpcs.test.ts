@@ -1,16 +1,25 @@
 import { describe, expect, it } from "@effect/vitest";
+import { DeleteActivityCommand } from "@recount/domain/activity";
+import { makeCommandEnvelope } from "@recount/domain/command";
 import { SyncCommand } from "@recount/domain/sync";
 import {
+  ActivityId,
   CommandId,
   generateUuid,
   isUserCommand,
   isWorkspaceCommand,
 } from "@recount/kernel";
-import { Predicate, Schema } from "effect";
+import { Exit, Option, Predicate, Schema } from "effect";
 
 import { AppRpcs } from "#rpc/index.ts";
 import { WorkspaceRpcMiddleware } from "#rpc/middleware.ts";
-import { CommandOutcome, UnknownRejection } from "#rpc/sync.ts";
+import {
+  CommandOutcome,
+  maxSyncPushCommands,
+  SyncRpcs,
+  UnappliedOutcome,
+  UnknownRejection,
+} from "#rpc/sync.ts";
 
 import { domainEntryPoints } from "./harness/domain-entry-points.ts";
 
@@ -46,6 +55,15 @@ const domainCommandTags = Object.values(domainEntryPoints).flatMap((module) =>
     return [];
   })
 );
+
+const deleteActivities = (count: number) =>
+  Array.from({ length: count }, () =>
+    makeCommandEnvelope(
+      DeleteActivityCommand.make({
+        activityId: ActivityId.make(generateUuid()),
+      })
+    )
+  );
 
 const errorMembers = (schema: Schema.Top): ReadonlyArray<Schema.Top> => {
   if ("members" in schema && Array.isArray(schema.members)) {
@@ -114,10 +132,33 @@ describe("Command RPCs", () => {
     );
 
     expect(decoded).toStrictEqual(
-      CommandOutcome.cases.Rejected.make({
+      UnappliedOutcome.cases.Rejected.make({
         commandId,
         error: new UnknownRejection({ tag: "future/SomeNewRejectionError" }),
       })
     );
+  });
+
+  it("refuses a push of more Commands across its groups than the limit", () => {
+    const { payloadSchema } = Option.getOrThrow(
+      Option.fromNullishOr(SyncRpcs.requests.get("sync/push"))
+    );
+
+    const half = maxSyncPushCommands / 2;
+
+    expect(
+      Exit.isSuccess(
+        Schema.decodeUnknownExit(payloadSchema)({
+          groups: [deleteActivities(half), deleteActivities(half)],
+        })
+      )
+    ).toBe(true);
+    expect(
+      Exit.isFailure(
+        Schema.decodeUnknownExit(payloadSchema)({
+          groups: [deleteActivities(half + 1), deleteActivities(half)],
+        })
+      )
+    ).toBe(true);
   });
 });

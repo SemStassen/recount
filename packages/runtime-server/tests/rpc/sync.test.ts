@@ -7,6 +7,7 @@ import {
 } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import {
+  Client,
   ClientName,
   ClientNotFoundError,
   CreateClientCommand,
@@ -26,7 +27,10 @@ import {
   WorkspaceBusyError,
 } from "@recount/kernel";
 import { desktopVersionHeader } from "@recount/protocol/rpc/desktop-version";
-import { CommandOutcome } from "@recount/protocol/rpc/sync";
+import {
+  makeAppliedOutcome,
+  UnappliedOutcome,
+} from "@recount/protocol/rpc/sync";
 import { eq, sql } from "drizzle-orm";
 import { DateTime, Effect, Fiber, Latch, Predicate, Schema } from "effect";
 
@@ -40,9 +44,10 @@ import {
 
 describe("sync/push", () => {
   it.effect(
-    "answers each Command and applies the Commands after a rejected one",
+    "stops a group at its rejected Command, keeps every Command of the group out of the database and the log, and applies the next group",
     () =>
       Effect.gen(function* () {
+        const database = yield* Database;
         const workspace = yield* seedWorkspace();
 
         const { user } = yield* seedUserWithWorkspaceMembership({
@@ -52,38 +57,116 @@ describe("sync/push", () => {
 
         const client = yield* appRpcClientAs(user);
 
-        const rejectedCommand = DeleteClientCommand.make({
+        const createBefore = makeCommandEnvelope(
+          CreateClientCommand.make({ name: ClientName.make("Acme") })
+        );
+
+        const deleteMissing = DeleteClientCommand.make({
           clientId: ClientId.make(generateUuid()),
         });
 
-        const rejected = makeCommandEnvelope(rejectedCommand);
+        const rejected = makeCommandEnvelope(deleteMissing);
 
-        const [rejectedOutcome, appliedOutcome] = yield* client["sync/push"](
-          {
-            commands: [
-              rejected,
-              makeCommandEnvelope(
-                CreateClientCommand.make({
-                  name: ClientName.make("Acme"),
-                })
-              ),
-            ],
-          },
+        const createAfter = makeCommandEnvelope(
+          CreateClientCommand.make({ name: ClientName.make("Globex") })
+        );
+
+        const nextGroup = makeCommandEnvelope(
+          CreateClientCommand.make({ name: ClientName.make("Initech") })
+        );
+
+        const outcomes = yield* client["sync/push"](
+          { groups: [[createBefore, rejected, createAfter], [nextGroup]] },
           inWorkspace(workspace.id)
         );
 
-        expect(rejectedOutcome).toStrictEqual(
-          CommandOutcome.cases.Rejected.make({
+        expect(outcomes).toStrictEqual([
+          UnappliedOutcome.cases.NotApplied.make({
+            commandId: createBefore.commandId,
+          }),
+          UnappliedOutcome.cases.Rejected.make({
             commandId: rejected.commandId,
             error: new ClientNotFoundError({
-              clientId: rejectedCommand.clientId,
+              clientId: deleteMissing.clientId,
             }),
-          })
+          }),
+          UnappliedOutcome.cases.NotApplied.make({
+            commandId: createAfter.commandId,
+          }),
+          makeAppliedOutcome(
+            "client/CreateClient",
+            nextGroup.commandId,
+            Client.make({
+              id: nextGroup.command.clientId,
+              name: nextGroup.command.name,
+            })
+          ),
+        ]);
+
+        const storedClients = yield* database.drizzle
+          .select({ id: clientsTable.id })
+          .from(clientsTable)
+          .execute();
+
+        const logged = yield* database.drizzle
+          .select({ commandId: commandLogTable.commandId })
+          .from(commandLogTable)
+          .execute();
+
+        expect(storedClients).toStrictEqual([
+          { id: nextGroup.command.clientId },
+        ]);
+        expect(logged).toStrictEqual([{ commandId: nextGroup.commandId }]);
+      }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "answers a replayed group Applied with the stored results and logs nothing again",
+    () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const workspace = yield* seedWorkspace();
+
+        const { user } = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const client = yield* appRpcClientAs(user);
+
+        const group = [
+          makeCommandEnvelope(
+            CreateClientCommand.make({ name: ClientName.make("Acme") })
+          ),
+          makeCommandEnvelope(
+            CreateProjectCommand.make({ name: ProjectName.make("Website") })
+          ),
+        ] as const;
+
+        const first = yield* client["sync/push"](
+          { groups: [group] },
+          inWorkspace(workspace.id)
         );
-        expect(
-          appliedOutcome !== undefined &&
-            Predicate.isTagged(appliedOutcome, "Applied")
-        ).toBe(true);
+
+        const replayed = yield* client["sync/push"](
+          { groups: [group] },
+          inWorkspace(workspace.id)
+        );
+
+        const logged = yield* database.drizzle
+          .select({ commandId: commandLogTable.commandId })
+          .from(commandLogTable)
+          .orderBy(commandLogTable.seq)
+          .execute();
+
+        expect(first.map(({ _tag }) => _tag)).toStrictEqual([
+          "Applied",
+          "Applied",
+        ]);
+        expect(replayed).toStrictEqual(first);
+        expect(logged).toStrictEqual(
+          group.map(({ commandId }) => ({ commandId }))
+        );
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -110,7 +193,7 @@ describe("sync/push", () => {
         );
 
         yield* client["sync/push"](
-          { commands: [fromDesktop] },
+          { groups: [[fromDesktop]] },
           {
             headers: {
               ...inWorkspace(workspace.id).headers,
@@ -120,7 +203,7 @@ describe("sync/push", () => {
         );
 
         yield* client["sync/push"](
-          { commands: [fromBrowser] },
+          { groups: [[fromBrowser]] },
           inWorkspace(workspace.id)
         );
 
@@ -188,32 +271,35 @@ describe("sync/push", () => {
 
         const ownerOutcomes = yield* ownerClient["sync/push"](
           {
-            commands: [firstEnvelope, differentTagSameId, sameTagReplay],
+            groups: [[firstEnvelope], [differentTagSameId], [sameTagReplay]],
           },
           inWorkspace(workspace.id)
         );
 
+        const applied = makeAppliedOutcome(
+          "client/CreateClient",
+          firstEnvelope.commandId,
+          Client.make({
+            id: firstEnvelope.command.clientId,
+            name: firstEnvelope.command.name,
+          })
+        );
+
         expect(ownerOutcomes).toStrictEqual([
-          CommandOutcome.cases.Applied.make({
+          applied,
+          UnappliedOutcome.cases.Conflict.make({
             commandId: firstEnvelope.commandId,
           }),
-          CommandOutcome.cases.Conflict.make({
-            commandId: firstEnvelope.commandId,
-          }),
-          CommandOutcome.cases.Applied.make({
-            commandId: firstEnvelope.commandId,
-          }),
+          applied,
         ]);
 
         const otherMemberOutcomes = yield* adminClient["sync/push"](
-          {
-            commands: [firstEnvelope],
-          },
+          { groups: [[firstEnvelope]] },
           inWorkspace(workspace.id)
         );
 
         expect(otherMemberOutcomes).toStrictEqual([
-          CommandOutcome.cases.Conflict.make({
+          UnappliedOutcome.cases.Conflict.make({
             commandId: firstEnvelope.commandId,
           }),
         ]);
@@ -247,9 +333,7 @@ describe("sync/push", () => {
         );
 
         const defectError = yield* client["sync/push"](
-          {
-            commands: [defectEnvelope],
-          },
+          { groups: [[defectEnvelope]] },
           inWorkspace(workspace.id)
         ).pipe(Effect.flip);
 
@@ -301,12 +385,14 @@ describe("sync/push", () => {
         const inFlightPush = yield* Effect.forkScoped(
           adminClient["sync/push"](
             {
-              commands: [
-                makeCommandEnvelope(
-                  CreateClientCommand.make({
-                    name: ClientName.make("Blocked"),
-                  })
-                ),
+              groups: [
+                [
+                  makeCommandEnvelope(
+                    CreateClientCommand.make({
+                      name: ClientName.make("Blocked"),
+                    })
+                  ),
+                ],
               ],
             },
             inWorkspace(workspace.id)
@@ -392,7 +478,7 @@ describe("sync/push", () => {
         const inFlightPush = yield* Effect.forkScoped(
           adminClient["sync/push"](
             {
-              commands: [createProjectEnvelope, foreignTimeEntryEnvelope],
+              groups: [[createProjectEnvelope], [foreignTimeEntryEnvelope]],
             },
             inWorkspace(workspace.id)
           )
@@ -443,12 +529,14 @@ describe("sync/push", () => {
 
         const pushError = yield* client["sync/push"](
           {
-            commands: [
-              makeCommandEnvelope(
-                CreateClientCommand.make({
-                  name: ClientName.make("Contended"),
-                })
-              ),
+            groups: [
+              [
+                makeCommandEnvelope(
+                  CreateClientCommand.make({
+                    name: ClientName.make("Contended"),
+                  })
+                ),
+              ],
             ],
           },
           inWorkspace(workspace.id)
@@ -498,12 +586,14 @@ describe("sync/push", () => {
 
         const pushError = yield* client["sync/push"](
           {
-            commands: [
-              makeCommandEnvelope(
-                UpdateWorkspaceCommand.make({
-                  patch: { logoFileId: null },
-                })
-              ),
+            groups: [
+              [
+                makeCommandEnvelope(
+                  UpdateWorkspaceCommand.make({
+                    patch: { logoFileId: null },
+                  })
+                ),
+              ],
             ],
           },
           inWorkspace(workspace.id)

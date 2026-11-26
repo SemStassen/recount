@@ -1,50 +1,49 @@
+import { CommandConflictError } from "@recount/kernel";
 import {
-  CommandConflictError,
-  WorkspaceAccessDeniedError,
-  WorkspaceBusyError,
-} from "@recount/kernel";
-import { CommandOutcome, SyncRpcs } from "@recount/protocol/rpc/sync";
-import { Effect, Result, Schema } from "effect";
+  makeAppliedOutcome,
+  SyncRpcs,
+  UnappliedOutcome,
+} from "@recount/protocol/rpc/sync";
+import { Array, Effect, Schema } from "effect";
 
 import { CommandDispatcher } from "#command";
 import { withWorkspaceExecution } from "#execution";
 
 export const syncRpcHandlersLayer = SyncRpcs.toLayer({
-  "sync/push": Effect.fn("Rpc.Sync.push")(function* ({ commands }) {
+  "sync/push": Effect.fn("Rpc.Sync.push")(function* ({ groups }) {
     const commandDispatcher = yield* CommandDispatcher;
 
-    return yield* Effect.forEach(
-      commands,
-      Effect.fnUntraced(function* (envelope) {
-        const { commandId } = envelope;
+    const outcomes = yield* Effect.forEach(
+      groups,
+      (group) =>
+        commandDispatcher.dispatchGroup(group).pipe(
+          Effect.map((results) =>
+            Array.zipWith(group, results, ({ commandId, command }, result) =>
+              makeAppliedOutcome(command._tag, commandId, result)
+            )
+          ),
+          Effect.catchTag("command/GroupNotAppliedError", (stopped) =>
+            Effect.succeed(
+              Array.map(group, ({ commandId }) => {
+                if (commandId !== stopped.commandId) {
+                  return UnappliedOutcome.cases.NotApplied.make({ commandId });
+                }
 
-        const result = yield* Effect.result(
-          commandDispatcher.dispatch(envelope)
-        );
+                if (Schema.is(CommandConflictError)(stopped.error)) {
+                  return UnappliedOutcome.cases.Conflict.make({ commandId });
+                }
 
-        if (Result.isSuccess(result)) {
-          return CommandOutcome.cases.Applied.make({ commandId });
-        }
-
-        const { failure } = result;
-
-        if (Schema.is(CommandConflictError)(failure)) {
-          return CommandOutcome.cases.Conflict.make({ commandId });
-        }
-
-        if (
-          Schema.is(WorkspaceAccessDeniedError)(failure) ||
-          Schema.is(WorkspaceBusyError)(failure)
-        ) {
-          return yield* failure;
-        }
-
-        return CommandOutcome.cases.Rejected.make({
-          commandId,
-          error: failure,
-        });
-      }),
+                return UnappliedOutcome.cases.Rejected.make({
+                  commandId,
+                  error: stopped.error,
+                });
+              })
+            )
+          )
+        ),
       { concurrency: 1 }
     );
+
+    return outcomes.flat();
   }, withWorkspaceExecution),
 });
