@@ -21,6 +21,7 @@ import type { CommandOperation } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
+import { makeGetActingUser } from "#capabilities/workspace-member";
 import { WorkspaceTransaction } from "#workspace-transaction";
 import type { WorkspaceTransactionError } from "#workspace-transaction";
 
@@ -63,19 +64,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
 
       const mailer = yield* Mailer;
 
-      const getActingUser = workspaceMemberLookupRepository
-        .findUser(workspaceActor.workspaceMemberId)
-        .pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () =>
-                Effect.die(
-                  new Error("Verified active WorkspaceActor has no User.")
-                ),
-              onSome: Effect.succeed,
-            })
-          )
-        );
+      const getActingUser = yield* makeGetActingUser;
 
       const getWorkspace = workspaceLookupRepository
         .getById(workspaceActor.workspaceId)
@@ -184,7 +173,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
               const { invitation, workspace } =
                 yield* createPendingInvitation(command);
 
-              const inviter = yield* getActingUser;
+              const inviter = yield* getActingUser();
 
               yield* sendInvitationEmail(
                 invitation,
@@ -204,7 +193,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
               const { invitation, workspace } =
                 yield* refreshPendingInvitation(command);
 
-              const inviter = yield* getActingUser;
+              const inviter = yield* getActingUser();
 
               yield* sendInvitationEmail(
                 invitation,

@@ -880,4 +880,28 @@ describe("workspace invitation lifecycle", () => {
         Effect.provide(pgliteRuntimeTestLayer)
       )
   );
+
+  it.effect("names the inviting member's User in the invitation mail", () =>
+    Effect.gen(function* () {
+      const seeded = yield* setup({ inviterRole: "admin" });
+
+      const inviterNames = yield* Ref.make<ReadonlyArray<string>>([]);
+
+      yield* invite(seeded.invitedUser.email).pipe(
+        asWorkspaceMember(seeded.inviter),
+        Effect.provideService(
+          Mailer,
+          Mailer.of({
+            ...invitationMailer,
+            sendWorkspaceInvitation: ({ inviterName }) =>
+              Ref.update(inviterNames, (names) => [...names, inviterName]),
+          })
+        )
+      );
+
+      expect(yield* Ref.get(inviterNames)).toStrictEqual([
+        seeded.inviter.user.fullName,
+      ]);
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
 });
