@@ -1,24 +1,21 @@
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { postgresDatabaseLayer } from "@recount/db/tests/harness/postgres";
-import type { ActionCommand } from "@recount/domain/action";
+import { makeCommandEnvelope } from "@recount/domain/command";
+import type {
+  CatalogueCommand,
+  CommandEnvelopeOf,
+} from "@recount/domain/command";
 import type { User } from "@recount/domain/identity";
-import type { SyncCommand, SyncCommandEnvelopeOf } from "@recount/domain/sync";
-import {
-  CommandId,
-  generateUuid,
-  UserActor,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
 
-import { ActionCommandOperations } from "#action";
 import { LinearApiClient } from "#capabilities/connector/adapters";
+import { CommandDispatcher } from "#command";
 import { Encryption } from "#encryption";
 import { FileStorage } from "#file-storage";
 import { RateLimits } from "#rate-limits";
-import { CommandDispatcher } from "#sync";
 
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { userExecutionLayer } from "../../src/execution/user-execution-layer.ts";
@@ -117,7 +114,10 @@ export const asWorkspaceMember = ({ user, actor }: SeededWorkspaceMember) => {
     Layer.provideMerge(
       Layer.mergeAll(
         Layer.succeed(WorkspaceActor, actor),
-        Layer.succeed(UserActor, makeUserActor(user))
+        Layer.succeed(
+          UserActor,
+          makeUserActor(user, { sessionId: actor.via.sessionId })
+        )
       )
     )
   );
@@ -128,30 +128,21 @@ export const asWorkspaceMember = ({ user, actor }: SeededWorkspaceMember) => {
     );
 };
 
-/** Delivers a Sync envelope as `sync/push` does. A retry delivers the same envelope again. */
+/** Delivers an envelope as its RPC does. A retry delivers the same envelope again. */
 export const deliverAs = (member: SeededWorkspaceMember) =>
-  Effect.fnUntraced(function* <Command extends SyncCommand>(
-    envelope: SyncCommandEnvelopeOf<Command>
+  Effect.fnUntraced(function* <Command extends CatalogueCommand>(
+    envelope: CommandEnvelopeOf<Command>
   ) {
     const commandDispatcher = yield* CommandDispatcher;
 
     return yield* commandDispatcher.dispatch(envelope);
   }, asWorkspaceMember(member));
 
+/** Runs a Command of either lane in a new envelope, as its RPC does, and returns its result. */
 export const dispatchAs =
   (member: SeededWorkspaceMember) =>
-  <Command extends SyncCommand>(command: Command) =>
-    deliverAs(member)({ commandId: CommandId.make(generateUuid()), command });
-
-/** Runs an Action Command as its Action RPC does. */
-export const runAs = (member: SeededWorkspaceMember) =>
-  Effect.fnUntraced(function* <Command extends ActionCommand>(
-    command: Command
-  ) {
-    const actionCommandOperations = yield* ActionCommandOperations;
-
-    return yield* actionCommandOperations.apply(command);
-  }, asWorkspaceMember(member));
+  <Command extends CatalogueCommand>(command: Command) =>
+    deliverAs(member)(makeCommandEnvelope(command));
 
 /** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asWorkspaceMember` does. */
 export const asUser = (user: User) => {

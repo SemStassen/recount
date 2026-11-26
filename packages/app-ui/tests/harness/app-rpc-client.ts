@@ -1,4 +1,5 @@
 import type { ActionCommand, ActionCommands } from "@recount/domain/action";
+import type { CommandEnvelopeOf } from "@recount/domain/command";
 import { outdatedDesktopStatus } from "@recount/protocol/rpc/desktop-version";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
@@ -89,7 +90,7 @@ export function fakeAppRpcClient(handlers: AppRpcHandlers): AppRpcClientFake {
 type ActionCommandTag = keyof ActionCommands;
 
 type ActionHandler<Tag extends ActionCommandTag> = (
-  command: ActionCommands[Tag]["Type"],
+  envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
   options: { readonly headers: Headers.Input }
 ) => Effect.Effect<ActionSuccess<Tag>, ActionFailure<Tag>>;
 
@@ -98,7 +99,7 @@ type ActionHandlers = {
 };
 
 interface ActionCall {
-  readonly command: ActionCommand;
+  readonly envelope: CommandEnvelopeOf<ActionCommand>;
   readonly headers: Headers.Input;
 }
 
@@ -108,12 +109,12 @@ export function fakeActionCommandClient(handlers: ActionHandlers) {
 
   const sendTagged = <Tag extends ActionCommandTag>(
     tag: Tag,
-    command: ActionCommands[Tag]["Type"],
+    envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
     options: { readonly headers: Headers.Input }
   ) =>
     // Like the RPC client, each run of the returned Effect is one call.
     Effect.suspend(() => {
-      calls.push({ command, headers: options.headers });
+      calls.push({ envelope, headers: options.headers });
 
       const handler = handlers[tag];
 
@@ -121,7 +122,7 @@ export function fakeActionCommandClient(handlers: ActionHandlers) {
         return Effect.die(new Error(`Unexpected Action ${tag}`));
       }
 
-      return handler(command, options);
+      return handler(envelope, options);
     });
 
   return {
@@ -130,9 +131,10 @@ export function fakeActionCommandClient(handlers: ActionHandlers) {
       ActionCommandClient,
       ActionCommandClient.of({
         send: <Command extends ActionCommand>(
-          command: Command,
+          envelope: CommandEnvelopeOf<Command>,
           options: { readonly headers: Headers.Input }
-        ) => sendTagged<Command["_tag"]>(command._tag, command, options),
+        ) =>
+          sendTagged<Command["_tag"]>(envelope.command._tag, envelope, options),
       })
     ),
   };

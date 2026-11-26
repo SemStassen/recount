@@ -1,19 +1,16 @@
 import * as actionCommands from "@recount/domain/support/action-commands";
-import {
-  makeCommandOperation,
-  TooManyRequestsError,
-  WorkspaceActor,
-} from "@recount/kernel";
-import type { CommandOperations } from "@recount/kernel";
+import { TooManyRequestsError, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, Effect, Layer } from "effect";
 
 import { makeGetActingUser } from "#capabilities/workspace-member";
+import { makeActionOperation } from "#command/action-operation";
+import type { ActionOperations } from "#command/action-operation";
 import { RateLimits } from "#rate-limits";
 
 export class SupportOperations extends Context.Service<
   SupportOperations,
-  CommandOperations<typeof actionCommands>
+  ActionOperations<typeof actionCommands>
 >()("@recount/runtime-server/support/SupportOperations") {
   static readonly layer = Layer.effect(
     SupportOperations,
@@ -26,22 +23,25 @@ export class SupportOperations extends Context.Service<
       const getActingUser = yield* makeGetActingUser;
 
       return SupportOperations.of({
-        "support/SendSupportMessage": makeCommandOperation(
+        "support/SendSupportMessage": makeActionOperation(
           actionCommands.SendSupportMessageCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ message }) {
-            const user = yield* getActingUser();
+          {
+            prepare: Effect.fnUntraced(function* ({ message }) {
+              const user = yield* getActingUser();
 
-            if (!(yield* rateLimits.allows("supportMessage", user.id))) {
-              return yield* new TooManyRequestsError();
-            }
+              if (!(yield* rateLimits.allows("supportMessage", user.id))) {
+                return yield* new TooManyRequestsError();
+              }
 
-            return yield* mailer.sendSupportMessage({
-              message,
-              sender: user,
-              workspaceId: workspaceActor.workspaceId,
-            });
-          })
+              return yield* mailer.sendSupportMessage({
+                message,
+                sender: user,
+                workspaceId: workspaceActor.workspaceId,
+              });
+            }),
+            apply: () => Effect.void,
+          }
         ),
       });
     })

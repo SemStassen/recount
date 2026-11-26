@@ -1,9 +1,11 @@
-import {
-  isDeclaredSyncCommandRejection,
-  SyncCommandEnvelope,
-} from "@recount/domain/sync";
-import type { SyncCommand, SyncCommandRejection } from "@recount/domain/sync";
-import { WorkspaceBusyError } from "@recount/kernel";
+import { makeCommandEnvelope } from "@recount/domain/command";
+import type {
+  CommandEnvelopeOf,
+  CommandRejectionOf,
+} from "@recount/domain/command";
+import { isDeclaredSyncCommandRejection } from "@recount/domain/sync";
+import type { SyncCommand } from "@recount/domain/sync";
+import { CommandConflictError } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import type { AppRpcs } from "@recount/protocol/rpc";
 import {
@@ -13,7 +15,6 @@ import {
 } from "@recount/protocol/rpc/sync";
 import {
   Array,
-  Cause,
   Context,
   Duration,
   Effect,
@@ -21,16 +22,14 @@ import {
   Schema,
   Semaphore,
 } from "effect";
-import { HttpApiError } from "effect/http-api";
+import type { Cause } from "effect";
 import { AtomRegistry } from "effect/reactivity";
-import { RpcClientError } from "effect/rpc";
-import type { Rpc, RpcGroup } from "effect/rpc";
+import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
 import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
-import { isRetryableRpcClientError } from "#lib/is-transport-failure.ts";
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
-import { CommandConflictError } from "./command-conflict-error.ts";
+import { isRetryableCommandFailure } from "./is-retryable-command-failure.ts";
 import { retryUnlessDesktopOutdated } from "./retry-unless-desktop-outdated.ts";
 
 type SyncPushTransportFailure =
@@ -38,25 +37,13 @@ type SyncPushTransportFailure =
   | RpcClientError.RpcClientError;
 
 export type PushCommandFailure<Command extends SyncCommand> =
-  | SyncCommandRejection<Command>
+  | CommandRejectionOf<Command>
   | UnknownRejection
   | CommandConflictError
   | SyncPushTransportFailure
   | Cause.TimeoutError;
 
-interface QueuedCommand<Command extends SyncCommand> {
-  readonly envelope: SyncCommandEnvelope;
-  readonly command: Command;
-}
-
 const pushTimeout = Duration.seconds(10);
-
-const isRetryableFailure = (error: PushCommandFailure<SyncCommand>): boolean =>
-  Cause.isTimeoutError(error) ||
-  Schema.is(WorkspaceBusyError)(error) ||
-  Schema.is(HttpApiError.InternalServerError)(error) ||
-  (Schema.is(RpcClientError.RpcClientError)(error) &&
-    isRetryableRpcClientError(error));
 
 interface CommandOutboxShape {
   /**
@@ -102,11 +89,11 @@ export class CommandOutbox extends Context.Service<
         Command extends SyncCommand,
       >(
         workspaceId: WorkspaceId,
-        batch: Array.NonEmptyReadonlyArray<QueuedCommand<Command>>
+        batch: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<Command>>
       ): Effect.fn.Return<void, PushCommandFailure<Command>> {
         const outcomes = yield* appRpcClient(
           "sync/push",
-          { commands: batch.map(({ envelope }) => envelope) },
+          { commands: batch },
           { headers: workspaceHeaders(workspaceId) }
         );
 
@@ -115,8 +102,7 @@ export class CommandOutbox extends Context.Service<
         if (
           outcomes.length !== batch.length ||
           paired.some(
-            ([{ envelope }, outcome]) =>
-              outcome.commandId !== envelope.commandId
+            ([envelope, outcome]) => outcome.commandId !== envelope.commandId
           )
         ) {
           return yield* Effect.die(
@@ -125,7 +111,7 @@ export class CommandOutbox extends Context.Service<
         }
 
         for (const [{ command }, outcome] of paired) {
-          if (CommandOutcome.isAnyOf(["Applied", "Duplicate"])(outcome)) {
+          if (CommandOutcome.isAnyOf(["Applied"])(outcome)) {
             continue;
           }
 
@@ -145,7 +131,7 @@ export class CommandOutbox extends Context.Service<
 
           const rejection: Effect.Effect<
             never,
-            SyncCommandRejection<Command>
+            CommandRejectionOf<Command>
           > = Effect.fail(outcome.error);
 
           return yield* rejection;
@@ -156,11 +142,11 @@ export class CommandOutbox extends Context.Service<
 
       const deliverBatchUntilKnown = <Command extends SyncCommand>(
         workspaceId: WorkspaceId,
-        batch: Array.NonEmptyReadonlyArray<QueuedCommand<Command>>
+        batch: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<Command>>
       ): Effect.Effect<void, PushCommandFailure<Command>> =>
         retryUnlessDesktopOutdated(
           deliverOnce(workspaceId, batch).pipe(Effect.timeout(pushTimeout)),
-          { isRetryable: isRetryableFailure, atomRegistry }
+          { isRetryable: isRetryableCommandFailure, atomRegistry }
         );
 
       return CommandOutbox.of({
@@ -170,15 +156,9 @@ export class CommandOutbox extends Context.Service<
           workspaceId: WorkspaceId,
           commands: Commands
         ): Effect.fn.Return<void, PushCommandFailure<Commands[number]>> {
-          const queued = Array.map(
-            commands,
-            (command): QueuedCommand<Commands[number]> => ({
-              envelope: SyncCommandEnvelope.make({ command }),
-              command,
-            })
-          );
+          const envelopes = Array.map(commands, makeCommandEnvelope);
 
-          const batches = Array.chunksOf(queued, maxSyncPushBatchSize);
+          const batches = Array.chunksOf(envelopes, maxSyncPushBatchSize);
           const lock = lockForWorkspace(workspaceId);
 
           yield* lock.withPermits(1)(
@@ -193,10 +173,8 @@ export class CommandOutbox extends Context.Service<
                   defect
                 ).pipe(
                   Effect.annotateLogs({
-                    commandTags: queued.map(({ command }) => command._tag),
-                    commandIds: queued.map(
-                      ({ envelope }) => envelope.commandId
-                    ),
+                    commandTags: envelopes.map(({ command }) => command._tag),
+                    commandIds: envelopes.map(({ commandId }) => commandId),
                   })
                 )
               )

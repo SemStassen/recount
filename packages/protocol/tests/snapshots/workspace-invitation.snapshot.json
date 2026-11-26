@@ -167,21 +167,36 @@
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "workspace-invitation/ResendWorkspaceInvitation"
-                  ]
-                },
-                "workspaceInvitationId": {
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
+                },
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "workspace-invitation/ResendWorkspaceInvitation"
+                      ]
+                    },
+                    "workspaceInvitationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "workspaceInvitationId"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "_tag",
-                "workspaceInvitationId"
+                "commandId",
+                "command"
               ],
               "additionalProperties": true
             },
@@ -204,6 +219,9 @@
                 },
                 {
                   "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -233,21 +251,36 @@
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "workspace-invitation/RevokeWorkspaceInvitation"
-                  ]
-                },
-                "workspaceInvitationId": {
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
+                },
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "workspace-invitation/RevokeWorkspaceInvitation"
+                      ]
+                    },
+                    "workspaceInvitationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "workspaceInvitationId"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "_tag",
-                "workspaceInvitationId"
+                "commandId",
+                "command"
               ],
               "additionalProperties": true
             },
@@ -270,6 +303,9 @@
                 },
                 {
                   "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -299,25 +335,40 @@
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "workspace-invitation/SendWorkspaceInvitation"
-                  ]
-                },
-                "workspaceInvitationId": {
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "email": {
-                  "type": "string"
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "workspace-invitation/SendWorkspaceInvitation"
+                      ]
+                    },
+                    "workspaceInvitationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "email": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "workspaceInvitationId",
+                    "email"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "_tag",
-                "workspaceInvitationId",
-                "email"
+                "commandId",
+                "command"
               ],
               "additionalProperties": true
             },
@@ -337,6 +388,9 @@
                 },
                 {
                   "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -733,6 +787,27 @@
         ],
         "additionalProperties": true
       },
+      "command/CommandConflictErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "command/CommandConflictError"
+            ]
+          },
+          "commandId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "commandId"
+        ],
+        "additionalProperties": true
+      },
       "workspace-invitation/WorkspaceInvitationAlreadyMemberErrorEncoded": {
         "type": "object",
         "properties": {
@@ -918,21 +993,36 @@
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "workspace-invitation/ResendWorkspaceInvitation"
-                  ]
-                },
-                "workspaceInvitationId": {
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
+                },
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "workspace-invitation/ResendWorkspaceInvitation"
+                      ]
+                    },
+                    "workspaceInvitationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "workspaceInvitationId"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "_tag",
-                "workspaceInvitationId"
+                "commandId",
+                "command"
               ],
               "additionalProperties": true
             },
@@ -955,6 +1045,9 @@
                 },
                 {
                   "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -984,21 +1077,36 @@
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "workspace-invitation/RevokeWorkspaceInvitation"
-                  ]
-                },
-                "workspaceInvitationId": {
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
+                },
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "workspace-invitation/RevokeWorkspaceInvitation"
+                      ]
+                    },
+                    "workspaceInvitationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "workspaceInvitationId"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "_tag",
-                "workspaceInvitationId"
+                "commandId",
+                "command"
               ],
               "additionalProperties": true
             },
@@ -1021,6 +1129,9 @@
                 },
                 {
                   "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -1050,34 +1161,49 @@
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "workspace-invitation/SendWorkspaceInvitation"
-                  ]
-                },
-                "workspaceInvitationId": {
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "email": {
-                  "type": "string",
-                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-                  "allOf": [
-                    {
-                      "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "workspace-invitation/SendWorkspaceInvitation"
+                      ]
                     },
-                    {
-                      "pattern": "^[^A-Z]*$"
+                    "workspaceInvitationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "email": {
+                      "type": "string",
+                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                      "allOf": [
+                        {
+                          "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
+                        },
+                        {
+                          "pattern": "^[^A-Z]*$"
+                        }
+                      ]
                     }
-                  ]
+                  },
+                  "required": [
+                    "_tag",
+                    "workspaceInvitationId",
+                    "email"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "_tag",
-                "workspaceInvitationId",
-                "email"
+                "commandId",
+                "command"
               ],
               "additionalProperties": true
             },
@@ -1097,6 +1223,9 @@
                 },
                 {
                   "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -1519,6 +1648,27 @@
           "inactiveWorkspaceMemberId",
           "status",
           "expiresAt"
+        ],
+        "additionalProperties": true
+      },
+      "command/CommandConflictErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "command/CommandConflictError"
+            ]
+          },
+          "commandId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "commandId"
         ],
         "additionalProperties": true
       },

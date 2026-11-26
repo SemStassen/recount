@@ -3,6 +3,7 @@ import * as activity from "@recount/domain/activity";
 import * as billing from "@recount/domain/billing";
 import * as budget from "@recount/domain/budget";
 import * as client from "@recount/domain/client";
+import * as command from "@recount/domain/command";
 import * as connector from "@recount/domain/connector";
 import * as file from "@recount/domain/file";
 import * as identity from "@recount/domain/identity";
@@ -23,6 +24,7 @@ export const domainEntryPoints = {
   "@recount/domain/billing": billing,
   "@recount/domain/budget": budget,
   "@recount/domain/client": client,
+  "@recount/domain/command": command,
   "@recount/domain/connector": connector,
   "@recount/domain/file": file,
   "@recount/domain/identity": identity,

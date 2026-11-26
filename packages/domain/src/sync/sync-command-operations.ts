@@ -5,6 +5,7 @@ import { ActivityOperations } from "#activity/operations";
 import { BillingOperations } from "#billing/operations";
 import { BudgetOperations } from "#budget/operations";
 import { ClientOperations } from "#client/operations";
+import type { CommandRejectionOf, CommandResult } from "#command";
 import { ProjectOperations } from "#project/operations";
 import { SpendOperations } from "#spend/operations";
 import { TimeEntryOperations } from "#time-entry/operations";
@@ -13,8 +14,6 @@ import { WorkspaceOperations } from "#workspace/operations";
 
 import type {
   SyncCommand,
-  SyncCommandRejection,
-  SyncCommandResult,
   SyncCommands,
   SyncCommandTag,
 } from "./sync-command.ts";
@@ -30,7 +29,7 @@ type CommandHandlers = {
 interface SyncCommandOperationsShape {
   readonly apply: <Command extends SyncCommand>(
     command: Command
-  ) => Effect.Effect<SyncCommandResult<Command>, SyncCommandRejection<Command>>;
+  ) => Effect.Effect<CommandResult<Command>, CommandRejectionOf<Command>>;
 }
 
 export class SyncCommandOperations extends Context.Service<

@@ -21,7 +21,7 @@ import { IntegrationQueries } from "../../src/capabilities/integration/integrati
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  runAs,
+  dispatchAs,
 } from "../harness/runtime.ts";
 
 // A Member is refused before any request reaches a provider.
@@ -64,7 +64,7 @@ describe("Import and Integration permissions", () => {
   it.effect("a Member cannot apply an Import", () =>
     Effect.gen(function* () {
       const refusal = yield* memberRefusal((member) =>
-        runAs(member)(
+        dispatchAs(member)(
           ApplyImportCommand.make({
             credentials: {
               provider: "toggl",
@@ -84,7 +84,7 @@ describe("Import and Integration permissions", () => {
   it.effect("a Member cannot import all Projects", () =>
     Effect.gen(function* () {
       const refusal = yield* memberRefusal((member) =>
-        runAs(member)(
+        dispatchAs(member)(
           ApplyIntegrationImportCommand.make({
             integrationId,
           })
@@ -98,7 +98,7 @@ describe("Import and Integration permissions", () => {
   it.effect("a Member cannot create an Integration", () =>
     Effect.gen(function* () {
       const refusal = yield* memberRefusal((member) =>
-        runAs(member)(
+        dispatchAs(member)(
           ConnectIntegrationCommand.make({
             credentials: {
               provider: "linear",
@@ -115,7 +115,7 @@ describe("Import and Integration permissions", () => {
   it.effect("a Member cannot delete an Integration", () =>
     Effect.gen(function* () {
       const refusal = yield* memberRefusal((member) =>
-        runAs(member)(
+        dispatchAs(member)(
           DisconnectIntegrationCommand.make({
             integrationId,
           })

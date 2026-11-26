@@ -1,6 +1,7 @@
 import { ProviderUnavailableError } from "@recount/domain/connector";
 import {
   AuthorizationError,
+  CommandConflictError,
   TooManyRequestsError,
   WorkspaceAccessDeniedError,
   WorkspaceBusyError,
@@ -12,7 +13,6 @@ import { HttpApiError } from "effect/http-api";
 import { RpcClientError } from "effect/rpc";
 
 import { reportUnexpectedFailure } from "#runtime/runtime.ts";
-import { CommandConflictError } from "#sync/command-conflict-error.ts";
 
 import { isTransportFailure, rpcClientStatus } from "./is-transport-failure.ts";
 

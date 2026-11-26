@@ -12,7 +12,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   pgliteRuntimeTestLayer,
-  runAs,
+  dispatchAs,
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
@@ -33,7 +33,7 @@ describe("sending a support message", () => {
       const rateLimitKeys = yield* Ref.make<ReadonlyArray<string>>([]);
       const senders = yield* Ref.make<ReadonlyArray<SupportMessageSender>>([]);
 
-      yield* runAs(member)(
+      yield* dispatchAs(member)(
         SendSupportMessageCommand.make({
           message: SupportMessage.make("The timer stopped."),
         })

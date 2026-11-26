@@ -51,7 +51,7 @@ describe("errors on the wire", () => {
       const { client, options } = yield* ownerClient();
 
       const error = yield* client["support/SendSupportMessage"](
-        { message: SupportMessage.make("Help") },
+        { command: { message: SupportMessage.make("Help") } },
         options
       ).pipe(Effect.flip);
 
@@ -100,9 +100,11 @@ describe("errors on the wire", () => {
 
         const integration = yield* client["integration/ConnectIntegration"](
           {
-            credentials: {
-              provider: "linear",
-              secrets: { apiKey: Redacted.make("linear-token") },
+            command: {
+              credentials: {
+                provider: "linear",
+                secrets: { apiKey: Redacted.make("linear-token") },
+              },
             },
           },
           options
@@ -111,7 +113,7 @@ describe("errors on the wire", () => {
         isRevoked = true;
 
         const error = yield* client["import/ApplyIntegrationImport"](
-          { integrationId: integration.id },
+          { command: { integrationId: integration.id } },
           options
         ).pipe(Effect.flip);
 
@@ -159,7 +161,7 @@ describe("errors on the wire", () => {
         const { client, options } = yield* ownerClient();
 
         const error = yield* client["file/CreateFile"](
-          { contentType: "image/png" },
+          { command: { contentType: "image/png" } },
           options
         ).pipe(Effect.flip);
 
@@ -230,7 +232,7 @@ describe("errors on the wire", () => {
         expect(authError).toBeInstanceOf(AuthorizationError);
 
         const rateError = yield* owner["support/SendSupportMessage"](
-          { message: SupportMessage.make("Help") },
+          { command: { message: SupportMessage.make("Help") } },
           ownerOptions
         ).pipe(Effect.flip);
 
@@ -239,7 +241,7 @@ describe("errors on the wire", () => {
         expect(errorEntries).toStrictEqual([]);
 
         const rpcError = yield* owner["file/CreateFile"](
-          { contentType: "image/png" },
+          { command: { contentType: "image/png" } },
           ownerOptions
         ).pipe(Effect.flip);
 

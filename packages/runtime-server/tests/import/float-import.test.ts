@@ -24,7 +24,6 @@ import {
   asWorkspaceMember,
   dispatchAs,
   pgliteRuntimeTestLayer,
-  runAs,
 } from "../harness/runtime.ts";
 
 const floatProjectPages = [
@@ -129,10 +128,22 @@ describe("Float project import", () => {
         },
       });
 
-      const result = yield* runAs(ownerWorkspaceMember)(command);
+      const result = yield* dispatchAs(ownerWorkspaceMember)(command);
       expect(result).toStrictEqual({
         imported: 3,
       });
+
+      const database = yield* Database;
+
+      const logged = (yield* database.drizzle
+        .select()
+        .from(commandLogTable)
+        .execute()).find(({ tag }) => tag === "import/ApplyImport");
+
+      expect(logged?.command).toMatchObject({
+        credentials: { provider: "float", secrets: { apiKey: "<redacted>" } },
+      });
+      expect(JSON.stringify(logged)).not.toContain("float-token");
 
       const projectsByName = new Map(
         (yield* projectQueries.list).map((project) => [project.name, project])
@@ -189,7 +200,7 @@ describe("Float project import", () => {
       );
 
       // The Acme client is created before the missing Globex choice fails the import.
-      const error = yield* runAs(ownerWorkspaceMember)(
+      const error = yield* dispatchAs(ownerWorkspaceMember)(
         ApplyImportCommand.make({
           credentials: {
             provider: "float",
@@ -233,7 +244,7 @@ describe("Float project import", () => {
           asWorkspaceMember(ownerWorkspaceMember)
         );
 
-        const result = yield* runAs(ownerWorkspaceMember)(
+        const result = yield* dispatchAs(ownerWorkspaceMember)(
           ApplyImportCommand.make({
             credentials: {
               provider: "float",
@@ -299,7 +310,7 @@ describe("Float project import", () => {
           clients: {},
         });
 
-        return yield* runAs(ownerWorkspaceMember)(command);
+        return yield* dispatchAs(ownerWorkspaceMember)(command);
       }).pipe(Effect.provide(floatStatusHttpClientLayer(401)), Effect.flip);
 
       expect(applyFailure).toBeInstanceOf(ProviderCredentialsRejectedError);
@@ -347,7 +358,7 @@ describe("Float project import", () => {
         },
       });
 
-      const result = yield* runAs(ownerWorkspaceMember)(command);
+      const result = yield* dispatchAs(ownerWorkspaceMember)(command);
       expect(result).toStrictEqual({
         imported: 2,
       });
@@ -360,6 +371,7 @@ describe("Float project import", () => {
           .toSorted()
       ).toStrictEqual([
         "client/CreateClient",
+        "import/ApplyImport",
         "project/CreateProject",
         "project/CreateProject",
       ]);
@@ -405,7 +417,7 @@ describe("Float project import", () => {
         { externalId: "103", imported: false },
       ]);
 
-      const laterResult = yield* runAs(ownerWorkspaceMember)(
+      const laterResult = yield* dispatchAs(ownerWorkspaceMember)(
         ApplyImportCommand.make({
           credentials: command.credentials,
           externalProjectIds: [
@@ -458,7 +470,7 @@ describe("Float project import", () => {
         asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const error = yield* runAs(ownerWorkspaceMember)(
+      const error = yield* dispatchAs(ownerWorkspaceMember)(
         ApplyImportCommand.make({
           credentials: {
             provider: "float",
@@ -522,7 +534,7 @@ describe("Float project import", () => {
           },
         });
 
-        const result = yield* runAs(ownerWorkspaceMember)(command);
+        const result = yield* dispatchAs(ownerWorkspaceMember)(command);
         expect(result).toStrictEqual({ imported: 2 });
 
         expect(
@@ -542,7 +554,7 @@ describe("Float project import", () => {
           )
         ).toStrictEqual([null, null]);
 
-        const laterResult = yield* runAs(ownerWorkspaceMember)(
+        const laterResult = yield* dispatchAs(ownerWorkspaceMember)(
           ApplyImportCommand.make({
             credentials: command.credentials,
             externalProjectIds: [ExternalProjectId.make("105")],

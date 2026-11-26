@@ -13,7 +13,7 @@ import {
   Schema,
 } from "effect";
 
-import { CommandDispatcher } from "#sync";
+import { CommandDispatcher } from "#command";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
@@ -76,7 +76,7 @@ const mapStrings = (
 };
 
 describe("Sync Command fuzz", () => {
-  it.effect("answers every Command with a receipt or a rejection", () =>
+  it.effect("answers every Command with its result or a rejection", () =>
     Effect.gen(function* () {
       const seed = yield* Config.Int("COMMAND_FUZZ_SEED").pipe(
         Effect.catch(() => Random.nextInt)

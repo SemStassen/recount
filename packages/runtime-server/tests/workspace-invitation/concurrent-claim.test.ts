@@ -29,7 +29,7 @@ import { WorkspaceInvitationRecipientOperations } from "../../src/capabilities/w
 import {
   asUser,
   postgresRuntimeTestLayer,
-  runAs,
+  dispatchAs,
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
@@ -73,7 +73,7 @@ describe("Concurrent invitation acceptance", () => {
         );
 
         const invite = (email: EmailAddress) =>
-          runAs(admin)(
+          dispatchAs(admin)(
             SendWorkspaceInvitationCommand.make({
               workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
               email,

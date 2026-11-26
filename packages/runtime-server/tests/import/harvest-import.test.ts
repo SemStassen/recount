@@ -18,7 +18,7 @@ import { ProjectQueries } from "../../src/capabilities/project/project-queries.t
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  runAs,
+  dispatchAs,
 } from "../harness/runtime.ts";
 
 const harvestProjects = [
@@ -161,7 +161,7 @@ describe("Harvest project import", () => {
         { externalId: "203", externalClientId: "2" },
       ]);
 
-      const result = yield* runAs(ownerWorkspaceMember)(
+      const result = yield* dispatchAs(ownerWorkspaceMember)(
         ApplyImportCommand.make({
           credentials,
           externalProjectIds: [

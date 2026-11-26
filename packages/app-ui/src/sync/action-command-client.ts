@@ -1,4 +1,5 @@
 import type { ActionCommand, ActionCommands } from "@recount/domain/action";
+import type { CommandEnvelopeOf } from "@recount/domain/command";
 import { FileRpcs } from "@recount/protocol/rpc/file";
 import { ImportRpcs } from "@recount/protocol/rpc/import";
 import { IntegrationRpcs } from "@recount/protocol/rpc/integration";
@@ -38,13 +39,17 @@ type ActionRpc =
 type ActionRpcs = { readonly [R in ActionRpc as R["_tag"]]: R };
 
 /**
- * The tags of the RPCs that send an Action Command. Each indexes `ActionCommands` below and each
- * Action Command's tag indexes `ActionRpcs`, so a Command without its RPC, or an RPC whose Command
- * `@recount/domain/action` does not register, does not compile.
+ * The tags of the RPCs that send an Action Command in its envelope. Each indexes `ActionCommands`
+ * below and each Action Command's tag indexes `ActionRpcs`, so a Command without its RPC, or an RPC
+ * whose Command `@recount/domain/action` does not register, does not compile.
  */
 type ActionCommandTag = Extract<
   ActionRpc,
-  { readonly payloadSchema: { readonly lane: "action" } }
+  {
+    readonly payloadSchema: {
+      readonly fields: { readonly command: { readonly lane: "action" } };
+    };
+  }
 >["_tag"];
 
 export type ActionSuccess<Tag extends ActionCommandTag> = Rpc.Success<
@@ -62,14 +67,14 @@ interface ActionCallOptions {
 /** One RPC call for each Action Command, under its tag. */
 type ActionHandlers = {
   readonly [Tag in ActionCommandTag]: (
-    command: ActionCommands[Tag]["Type"],
+    envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
     options: ActionCallOptions
   ) => Effect.Effect<ActionSuccess<Tag>, ActionFailure<Tag>>;
 };
 
 interface ActionCommandClientShape {
   readonly send: <Command extends ActionCommand>(
-    command: Command,
+    envelope: CommandEnvelopeOf<Command>,
     options: ActionCallOptions
   ) => Effect.Effect<
     ActionSuccess<Command["_tag"]>,
@@ -77,7 +82,7 @@ interface ActionCommandClientShape {
   >;
 }
 
-/** Sends each Action Command as its own RPC, through one client per capability. */
+/** Sends each Action Command in its envelope as its own RPC, through one client per capability. */
 export class ActionCommandClient extends Context.Service<
   ActionCommandClient,
   ActionCommandClientShape
@@ -96,15 +101,16 @@ export class ActionCommandClient extends Context.Service<
 
       const sendTagged = <Tag extends ActionCommandTag>(
         tag: Tag,
-        command: ActionCommands[Tag]["Type"],
+        envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
         options: ActionCallOptions
-      ) => handlers[tag](command, options);
+      ) => handlers[tag](envelope, options);
 
       return ActionCommandClient.of({
         send: <Command extends ActionCommand>(
-          command: Command,
+          envelope: CommandEnvelopeOf<Command>,
           options: ActionCallOptions
-        ) => sendTagged<Command["_tag"]>(command._tag, command, options),
+        ) =>
+          sendTagged<Command["_tag"]>(envelope.command._tag, envelope, options),
       });
     })
   ).pipe(Layer.provide(protocolHttpLayer));

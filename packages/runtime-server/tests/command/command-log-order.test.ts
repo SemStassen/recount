@@ -2,16 +2,16 @@ import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import { CreateClientCommand, ClientName } from "@recount/domain/client";
-import { ApplyImportCommand } from "@recount/domain/import";
-import { SyncCommandEnvelope } from "@recount/domain/sync";
-import { Effect, Fiber, Latch } from "effect";
+import { makeCommandEnvelope } from "@recount/domain/command";
+import { ConnectIntegrationCommand } from "@recount/domain/integration";
+import { Effect, Fiber, Latch, Layer, Redacted } from "effect";
 
-import { CommandCoordinator } from "#sync";
+import { LinearApiClient } from "#capabilities/connector/adapters";
+import { EncryptedValue, Encryption } from "#encryption";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
-  asWorkspaceMember,
   deliverAs,
   dispatchAs,
   postgresRuntimeTestLayer,
@@ -19,6 +19,14 @@ import {
 
 const createClient = (name: string) =>
   CreateClientCommand.make({ name: ClientName.make(name) });
+
+const linearLayer = Layer.succeed(
+  LinearApiClient,
+  LinearApiClient.of(() => ({
+    getOrganization: Effect.succeed({ id: "linear-org-1" }),
+    listActiveProjects: Effect.succeed([]),
+  }))
+);
 
 describe("Command Log order", () => {
   // Live clock: the lock check below polls Postgres on a real schedule.
@@ -31,27 +39,36 @@ describe("Command Log order", () => {
         role: "owner",
       });
 
-      const firstLogged = yield* Latch.make();
+      const firstApplying = yield* Latch.make();
       const commitFirst = yield* Latch.make();
 
-      // The first Command is logged but not committed, so the second one must wait for it.
-      const first = yield* Effect.forkScoped(
-        Effect.gen(function* () {
-          const commandCoordinator = yield* CommandCoordinator;
-
-          return yield* commandCoordinator.withTransaction(
-            ApplyImportCommand,
-            Effect.fnUntraced(function* (dispatch) {
-              yield* dispatch(createClient("Acme"));
-
-              yield* firstLogged.open;
-              yield* commitFirst.await;
-            })
-          );
-        }).pipe(asWorkspaceMember(owner))
+      // The first Command holds the Workspace inside its transaction, so the second one must wait for it.
+      const holdingEncryptionLayer = Layer.succeed(
+        Encryption,
+        Encryption.of({
+          encrypt: () =>
+            firstApplying.open.pipe(
+              Effect.andThen(commitFirst.await),
+              Effect.as(
+                EncryptedValue.make({ iv: "iv", ciphertext: "ciphertext" })
+              )
+            ),
+          decrypt: () => Effect.die(new Error("Unexpected decryption")),
+        })
       );
 
-      yield* firstLogged.await;
+      const first = yield* Effect.forkScoped(
+        dispatchAs(owner)(
+          ConnectIntegrationCommand.make({
+            credentials: {
+              provider: "linear",
+              secrets: { apiKey: Redacted.make("linear-token") },
+            },
+          })
+        ).pipe(Effect.provide([holdingEncryptionLayer, linearLayer]))
+      );
+
+      yield* firstApplying.await;
 
       const second = yield* Effect.forkScoped(
         dispatchAs(owner)(createClient("Globex"))
@@ -67,14 +84,14 @@ describe("Command Log order", () => {
       const database = yield* Database;
 
       const logged = yield* database.drizzle
-        .select({ command: commandLogTable.command })
+        .select({ tag: commandLogTable.tag })
         .from(commandLogTable)
         .orderBy(commandLogTable.seq)
         .execute();
 
-      expect(logged).toMatchObject([
-        { command: { name: "Acme" } },
-        { command: { name: "Globex" } },
+      expect(logged).toStrictEqual([
+        { tag: "integration/ConnectIntegration" },
+        { tag: "client/CreateClient" },
       ]);
     }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
@@ -86,18 +103,16 @@ describe("Command Log order", () => {
         role: "owner",
       });
 
-      const envelope = SyncCommandEnvelope.make({
-        command: createClient("Acme"),
-      });
+      const envelope = makeCommandEnvelope(createClient("Acme"));
 
-      const receipts = yield* Effect.all(
+      const [first, second] = yield* Effect.all(
         [deliverAs(owner)(envelope), deliverAs(owner)(envelope)],
         { concurrency: 2 }
       );
 
       const database = yield* Database;
 
-      expect(receipts.toSorted()).toStrictEqual(["Applied", "Duplicate"]);
+      expect(second).toStrictEqual(first);
 
       const rows = yield* database.drizzle
         .select()

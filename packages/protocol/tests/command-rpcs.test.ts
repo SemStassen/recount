@@ -6,7 +6,7 @@ import {
   isUserCommand,
   isWorkspaceCommand,
 } from "@recount/kernel";
-import { Schema } from "effect";
+import { Predicate, Schema } from "effect";
 
 import { AppRpcs } from "#rpc/index.ts";
 import { WorkspaceRpcMiddleware } from "#rpc/middleware.ts";
@@ -14,14 +14,27 @@ import { CommandOutcome, UnknownRejection } from "#rpc/sync.ts";
 
 import { domainEntryPoints } from "./harness/domain-entry-points.ts";
 
+// An Action RPC submits its Command in an envelope; a User Command RPC submits it bare.
+const submittedCommand = (payload: Schema.Top): Schema.Top => {
+  if (
+    Predicate.hasProperty(payload, "fields") &&
+    Predicate.hasProperty(payload.fields, "command") &&
+    Schema.isSchema(payload.fields.command)
+  ) {
+    return payload.fields.command;
+  }
+
+  return payload;
+};
+
 const commandRpcs = [...AppRpcs.requests.values()].flatMap((rpc) => {
-  const command = rpc.payloadSchema;
+  const command = submittedCommand(rpc.payloadSchema);
 
   if (!isWorkspaceCommand(command) && !isUserCommand(command)) {
     return [];
   }
 
-  return [{ rpc, command }];
+  return [{ rpc, command, isEnveloped: command !== rpc.payloadSchema }];
 });
 
 const domainCommandTags = Object.values(domainEntryPoints).flatMap((module) =>
@@ -64,12 +77,21 @@ describe("Command RPCs", () => {
     expect(duplicated).toStrictEqual([]);
   });
 
-  it.each(commandRpcs.map(({ rpc, command }) => [rpc._tag, rpc, command]))(
-    "%s is named by its Command, matches its middleware, and declares its errors",
-    (_tag, rpc, command) => {
+  it.each(
+    commandRpcs.map(({ rpc, command, isEnveloped }) => [
+      rpc._tag,
+      rpc,
+      command,
+      isEnveloped,
+    ])
+  )(
+    "%s is named by its Command, matches its middleware and payload, and declares its errors",
+    (_tag, rpc, command, isEnveloped) => {
       expect(rpc._tag).toBe(command.tag);
 
       const isWorkspace = isWorkspaceCommand(command);
+
+      expect(isEnveloped).toBe(isWorkspace);
 
       expect(
         [...rpc.middlewares].some(

@@ -1,4 +1,5 @@
 import type { CommandSchema } from "@recount/kernel";
+import { Array, Order, Schema } from "effect";
 
 import * as file from "#file/action-commands";
 import * as importing from "#import/action-commands";
@@ -24,4 +25,12 @@ export type ActionCommands = {
   ]: RegisteredActionCommands[Name];
 };
 
-export type ActionCommand = ActionCommands[keyof ActionCommands]["Type"];
+export const ActionCommand = Schema.Union(
+  Array.sortWith(
+    Object.values(actionCommands),
+    (command) => command.tag,
+    Order.String
+  )
+);
+
+export type ActionCommand = typeof ActionCommand.Type;

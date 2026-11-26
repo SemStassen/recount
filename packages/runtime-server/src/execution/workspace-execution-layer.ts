@@ -10,7 +10,6 @@ import { WorkspaceMemberOperations } from "@recount/domain/workspace-member/oper
 import { WorkspaceOperations } from "@recount/domain/workspace/operations";
 import { Layer } from "effect";
 
-import { ActionCommandOperations } from "#action";
 import { ActivityQueries } from "#capabilities/activity";
 import {
   activityLookupRepositoryPgLayer,
@@ -86,7 +85,7 @@ import {
   workspaceLookupRepositoryPgLayer,
   workspaceRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
-import { CommandCoordinator, CommandDispatcher, CommandLog } from "#sync";
+import { CommandDispatcher, CommandLog } from "#command";
 import { WorkspaceTransaction } from "#workspace-transaction";
 
 const repositoriesLayer = Layer.mergeAll(
@@ -109,33 +108,20 @@ const repositoriesLayer = Layer.mergeAll(
   workspaceMemberLookupRepositoryPgLayer
 );
 
-// Only CommandDispatcher and CommandCoordinator reach SyncCommandOperations, so every Sync Command is in the Command Log.
-const syncLayer = Layer.mergeAll(
-  CommandDispatcher.layer,
-  CommandCoordinator.layer
-).pipe(
+const syncCommandOperationsLayer = SyncCommandOperations.layer.pipe(
   Layer.provide(
     Layer.mergeAll(
-      CommandLog.layer,
-      WorkspaceTransaction.layer,
-      SyncCommandOperations.layer.pipe(
-        Layer.provide(
-          Layer.mergeAll(
-            ActivityOperations.layer,
-            BillingOperations.layer,
-            BudgetOperations.layer,
-            ClientOperations.layer,
-            ProjectOperations.layer,
-            SpendOperations.layer,
-            TimeEntryOperations.layer,
-            WorkspaceOperations.layer,
-            WorkspaceMemberOperations.layer
-          )
-        )
-      )
+      ActivityOperations.layer,
+      BillingOperations.layer,
+      BudgetOperations.layer,
+      ClientOperations.layer,
+      ProjectOperations.layer,
+      SpendOperations.layer,
+      TimeEntryOperations.layer,
+      WorkspaceOperations.layer,
+      WorkspaceMemberOperations.layer
     )
-  ),
-  Layer.provide(repositoriesLayer)
+  )
 );
 
 const connectorLayer = Connectors.layer.pipe(
@@ -154,54 +140,45 @@ export const statelessCapabilitiesLayer = Layer.mergeAll(
   ImportReader.layer.pipe(Layer.provide(connectorLayer))
 );
 
-const serverOnlyOperationsLayer = Layer.mergeAll(
+const actionOperationsLayer = Layer.mergeAll(
   WorkspaceMemberManagementOperations.layer,
   WorkspaceInvitationManagementOperations.layer,
-  FileOperations.layer
-).pipe(
-  Layer.provide(repositoriesLayer),
-  Layer.provide(WorkspaceTransaction.layer)
-);
-
-const integrationOperationsLayer = IntegrationOperations.layer.pipe(
-  Layer.provide(IntegrationRepository.layer),
-  Layer.provide(WorkspaceTransaction.layer)
-);
-
-const importOperationsLayer = ImportOperations.layer.pipe(
-  Layer.provide(
-    Layer.mergeAll(
-      IntegrationLookupRepository.layer,
-      LinkLookupRepository.layer,
-      LinkOperations.layer.pipe(
-        Layer.provide(
-          Layer.mergeAll(
-            ClientLinkRepository.layer,
-            ProjectLinkRepository.layer
+  FileOperations.layer,
+  IntegrationOperations.layer.pipe(Layer.provide(IntegrationRepository.layer)),
+  ImportOperations.layer.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        IntegrationLookupRepository.layer,
+        LinkLookupRepository.layer,
+        LinkOperations.layer.pipe(
+          Layer.provide(
+            Layer.mergeAll(
+              ClientLinkRepository.layer,
+              ProjectLinkRepository.layer
+            )
           )
         )
       )
     )
   ),
-  Layer.provide(syncLayer),
-  Layer.provide(clientLookupRepositoryPgLayer)
+  SupportOperations.layer
 );
 
-// Only ActionCommandOperations reaches the Action Operations, so every Action runs through its entry.
-const actionLayer = ActionCommandOperations.layer.pipe(
+// Only CommandDispatcher reaches the Sync and Action Operations, so every Workspace Command runs through it and enters the Command Log.
+const commandLayer = CommandDispatcher.layer.pipe(
   Layer.provide(
     Layer.mergeAll(
-      serverOnlyOperationsLayer,
-      integrationOperationsLayer,
-      importOperationsLayer,
-      SupportOperations.layer.pipe(Layer.provide(repositoriesLayer))
+      CommandLog.layer,
+      WorkspaceTransaction.layer,
+      syncCommandOperationsLayer,
+      actionOperationsLayer
     )
-  )
+  ),
+  Layer.provide(repositoriesLayer)
 );
 
 export const workspaceExecutionLayer = Layer.mergeAll(
-  actionLayer,
-  syncLayer,
+  commandLayer,
   ImportQueries.layer,
   IntegrationQueries.layer,
   ActivityQueries.layer,

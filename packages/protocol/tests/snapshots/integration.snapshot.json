@@ -10,25 +10,40 @@
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "integration/ConnectIntegration"
-                  ]
-                },
-                "integrationId": {
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "credentials": {
-                  "$ref": "#/$defs/LinearCredentials"
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "integration/ConnectIntegration"
+                      ]
+                    },
+                    "integrationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "credentials": {
+                      "$ref": "#/$defs/LinearCredentials"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "integrationId",
+                    "credentials"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "_tag",
-                "integrationId",
-                "credentials"
+                "commandId",
+                "command"
               ],
               "additionalProperties": true
             },
@@ -51,6 +66,9 @@
                 },
                 {
                   "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -80,21 +98,36 @@
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "integration/DisconnectIntegration"
-                  ]
-                },
-                "integrationId": {
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
+                },
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "integration/DisconnectIntegration"
+                      ]
+                    },
+                    "integrationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "integrationId"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "_tag",
-                "integrationId"
+                "commandId",
+                "command"
               ],
               "additionalProperties": true
             },
@@ -114,6 +147,9 @@
                 },
                 {
                   "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -356,6 +392,27 @@
         ],
         "additionalProperties": true
       },
+      "command/CommandConflictErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "command/CommandConflictError"
+            ]
+          },
+          "commandId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "commandId"
+        ],
+        "additionalProperties": true
+      },
       "effect/HttpApiError/BadRequestEncoded": {
         "type": "object",
         "properties": {
@@ -435,25 +492,40 @@
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "integration/ConnectIntegration"
-                  ]
-                },
-                "integrationId": {
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "credentials": {
-                  "$ref": "#/$defs/LinearCredentials"
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "integration/ConnectIntegration"
+                      ]
+                    },
+                    "integrationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "credentials": {
+                      "$ref": "#/$defs/LinearCredentials"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "integrationId",
+                    "credentials"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "_tag",
-                "integrationId",
-                "credentials"
+                "commandId",
+                "command"
               ],
               "additionalProperties": true
             },
@@ -476,6 +548,9 @@
                 },
                 {
                   "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -505,21 +580,36 @@
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "integration/DisconnectIntegration"
-                  ]
-                },
-                "integrationId": {
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
+                },
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "integration/DisconnectIntegration"
+                      ]
+                    },
+                    "integrationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "integrationId"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "_tag",
-                "integrationId"
+                "commandId",
+                "command"
               ],
               "additionalProperties": true
             },
@@ -539,6 +629,9 @@
                 },
                 {
                   "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -780,6 +873,27 @@
         },
         "required": [
           "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "command/CommandConflictErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "command/CommandConflictError"
+            ]
+          },
+          "commandId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "commandId"
         ],
         "additionalProperties": true
       },
