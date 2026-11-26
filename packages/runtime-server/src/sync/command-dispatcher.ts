@@ -1,6 +1,6 @@
 import type {
   SyncCommand,
-  SyncCommandEnvelope,
+  SyncCommandEnvelopeOf,
   SyncCommandRejection,
 } from "@recount/domain/sync";
 import { SyncCommandOperations } from "@recount/domain/sync/operations";
@@ -18,7 +18,7 @@ export const makeLogAndApply = Effect.gen(function* () {
   const syncCommandOperations = yield* SyncCommandOperations;
 
   return Effect.fnUntraced(function* <Command extends SyncCommand>(
-    envelope: SyncCommandEnvelope & { readonly command: Command }
+    envelope: SyncCommandEnvelopeOf<Command>
   ): Effect.fn.Return<CommandReceipt, SyncCommandRejection<Command>> {
     const status = yield* commandLog.append(envelope);
 
@@ -34,7 +34,7 @@ export const makeLogAndApply = Effect.gen(function* () {
 
 interface CommandDispatcherShape {
   readonly dispatch: <Command extends SyncCommand>(
-    envelope: SyncCommandEnvelope & { readonly command: Command }
+    envelope: SyncCommandEnvelopeOf<Command>
   ) => Effect.Effect<
     CommandReceipt,
     SyncCommandRejection<Command> | WorkspaceTransactionError

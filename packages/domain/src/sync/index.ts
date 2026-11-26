@@ -4,4 +4,8 @@ export {
   SyncCommandEnvelope,
 } from "./sync-command.ts";
 
-export type { SyncCommandRejection, SyncCommands } from "./sync-command.ts";
+export type {
+  SyncCommandEnvelopeOf,
+  SyncCommandRejection,
+  SyncCommands,
+} from "./sync-command.ts";
