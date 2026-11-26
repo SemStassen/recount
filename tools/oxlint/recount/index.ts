@@ -26,9 +26,9 @@ import { noModuleLevelMutableStateRule } from "./rules/no-module-level-mutable-s
 import { noProtocolErrorsRule } from "./rules/no-protocol-errors.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
 import { noTaggedUnionGuardsRule } from "./rules/no-tagged-union-guards.ts";
+import { oneActorPerFileRule } from "./rules/one-actor-per-file.ts";
 import { oneAwaitPerCallRule } from "./rules/one-await-per-call.ts";
 import { operationTagCaseRule } from "./rules/operation-tag-case.ts";
-import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
 import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferRunMainRule } from "./rules/prefer-run-main.ts";
@@ -59,6 +59,7 @@ export default eslintCompatPlugin({
     "no-direct-env": noDirectEnvRule,
     "effect-fn-wrapper-pipeable": effectFnWrapperPipeableRule,
     "directive-reason": directiveReasonRule,
+    "one-actor-per-file": oneActorPerFileRule,
     "one-await-per-call": oneAwaitPerCallRule,
     "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTestsRule,
     "no-module-level-mutable-state": noModuleLevelMutableStateRule,
@@ -72,7 +73,6 @@ export default eslintCompatPlugin({
     "no-service-params": noServiceParamsRule,
     "no-tagged-union-guards": noTaggedUnionGuardsRule,
     "operation-tag-case": operationTagCaseRule,
-    "operation-takes-command": operationTakesCommandRule,
     "prefer-effect-fn": preferEffectFnRule,
     "prefer-effect-gen": preferEffectGenRule,
     "repository-verbs": repositoryVerbsRule,

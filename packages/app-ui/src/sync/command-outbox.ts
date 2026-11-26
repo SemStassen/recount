@@ -7,7 +7,6 @@ import { isDeclaredSyncCommandRejection } from "@recount/domain/sync";
 import type { SyncCommand } from "@recount/domain/sync";
 import { CommandConflictError } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
-import type { AppRpcs } from "@recount/protocol/rpc";
 import {
   CommandOutcome,
   maxSyncPushBatchSize,
@@ -24,23 +23,19 @@ import {
 } from "effect";
 import type { Cause } from "effect";
 import { AtomRegistry } from "effect/reactivity";
-import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
 import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
-import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
 import { isRetryableCommandFailure } from "./is-retryable-command-failure.ts";
 import { retryUnlessDesktopOutdated } from "./retry-unless-desktop-outdated.ts";
-
-type SyncPushTransportFailure =
-  | Rpc.Error<Rpc.ExtractTag<RpcGroup.Rpcs<typeof AppRpcs>, "sync/push">>
-  | RpcClientError.RpcClientError;
+import { SyncPushClient } from "./sync-push-client.ts";
+import type { SyncPushFailure } from "./sync-push-client.ts";
 
 export type PushCommandFailure<Command extends SyncCommand> =
   | CommandRejectionOf<Command>
   | UnknownRejection
   | CommandConflictError
-  | SyncPushTransportFailure
+  | SyncPushFailure
   | Cause.TimeoutError;
 
 const pushTimeout = Duration.seconds(10);
@@ -65,7 +60,7 @@ export class CommandOutbox extends Context.Service<
   static readonly layer = Layer.effect(
     CommandOutbox,
     Effect.gen(function* () {
-      const appRpcClient = yield* AppRpcClient;
+      const syncPushClient = yield* SyncPushClient;
       const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
       const workspaceLocks = new Map<WorkspaceId, Semaphore.Semaphore>();
@@ -91,8 +86,7 @@ export class CommandOutbox extends Context.Service<
         workspaceId: WorkspaceId,
         batch: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<Command>>
       ): Effect.fn.Return<void, PushCommandFailure<Command>> {
-        const outcomes = yield* appRpcClient(
-          "sync/push",
+        const outcomes = yield* syncPushClient.push(
           { commands: batch },
           { headers: workspaceHeaders(workspaceId) }
         );

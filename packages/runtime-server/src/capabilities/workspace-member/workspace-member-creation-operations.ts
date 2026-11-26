@@ -4,21 +4,29 @@ import {
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
 import { generateUuid, WorkspaceMemberId } from "@recount/kernel";
+import type { UserId, WorkspaceId, WorkspaceRole } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
-import type {
-  AdmitWorkspaceMemberCommand,
-  CreateWorkspaceMemberCommand,
-} from "./commands.ts";
 import { WorkspaceMemberCreationRepository } from "./workspace-member-creation-repository.ts";
+
+interface NewWorkspaceMember {
+  readonly workspaceId: WorkspaceId;
+  readonly userId: UserId;
+  readonly fullName: string;
+  readonly role: WorkspaceRole;
+}
+
+interface WorkspaceMemberAdmission extends NewWorkspaceMember {
+  readonly inactiveWorkspaceMemberId: WorkspaceMemberId | null;
+}
 
 interface WorkspaceMemberCreationOperationsShape {
   readonly create: (
-    command: CreateWorkspaceMemberCommand
+    member: NewWorkspaceMember
   ) => Effect.Effect<ActiveWorkspaceMember>;
-  /** Claims the Inactive Workspace Member of the Command while it is still Inactive. Otherwise creates a Member. */
+  /** Claims the Inactive Workspace Member of the admission while it is still Inactive. Otherwise creates a Member. */
   readonly admit: (
-    command: AdmitWorkspaceMemberCommand
+    admission: WorkspaceMemberAdmission
   ) => Effect.Effect<ActiveWorkspaceMember>;
 }
 
@@ -36,21 +44,21 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
         yield* WorkspaceMemberCreationRepository;
 
       const create = Effect.fn("WorkspaceMemberCreationOperations.create")(
-        function* (command: CreateWorkspaceMemberCommand) {
-          const firstToken = command.fullName.trim().split(/\s+/u)[0] ?? "";
+        function* (member: NewWorkspaceMember) {
+          const firstToken = member.fullName.trim().split(/\s+/u)[0] ?? "";
 
           const username = WorkspaceMemberUsername.make(
             firstToken.length > 0 ? firstToken : "Member"
           );
 
           return yield* workspaceMemberCreationRepository.insert({
-            workspaceId: command.workspaceId,
+            workspaceId: member.workspaceId,
             workspaceMember: ActiveWorkspaceMember.make({
               avatarFileId: null,
               status: "active",
               id: WorkspaceMemberId.make(generateUuid()),
-              userId: command.userId,
-              role: command.role,
+              userId: member.userId,
+              role: member.role,
               username,
             }),
           });
@@ -60,30 +68,30 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
       return WorkspaceMemberCreationOperations.of({
         create,
         admit: Effect.fn("WorkspaceMemberCreationOperations.admit")(
-          function* (command) {
-            if (command.inactiveWorkspaceMemberId === null) {
-              return yield* create(command);
+          function* (admission) {
+            if (admission.inactiveWorkspaceMemberId === null) {
+              return yield* create(admission);
             }
 
             const workspaceMember =
               yield* workspaceMemberCreationRepository.getById({
-                workspaceId: command.workspaceId,
-                workspaceMemberId: command.inactiveWorkspaceMemberId,
+                workspaceId: admission.workspaceId,
+                workspaceMemberId: admission.inactiveWorkspaceMemberId,
               });
 
             const activeWorkspaceMember = claimWorkspaceMember(
               workspaceMember,
-              command.userId,
-              command.role
+              admission.userId,
+              admission.role
             );
 
             // Another invitation for the same Workspace Member claimed it first.
             if (Option.isNone(activeWorkspaceMember)) {
-              return yield* create(command);
+              return yield* create(admission);
             }
 
             return yield* workspaceMemberCreationRepository.update({
-              workspaceId: command.workspaceId,
+              workspaceId: admission.workspaceId,
               workspaceMember: activeWorkspaceMember.value,
             });
           }

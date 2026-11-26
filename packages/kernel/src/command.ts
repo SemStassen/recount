@@ -225,3 +225,46 @@ export type CommandOperations<Commands extends Record<string, CommandSchema>> =
       Name in keyof Commands as Commands[Name]["tag"]
     ]: CommandOperation<Commands[Name]>;
   };
+
+const UserCommandOperationTypeId: unique symbol = Symbol.for(
+  "@recount/kernel/UserCommandOperation"
+);
+
+/**
+ * The Operation that runs one User Command. Only `makeUserCommandOperation` builds one, so it
+ * traces a span named by the Command's tag. A User Command has no access rule: the User is the
+ * authority.
+ */
+export interface UserCommandOperation<Command extends UserCommandSchema> {
+  (
+    command: Command["Type"]
+  ): Effect.Effect<Command["success"]["Type"], Command["error"]["Type"]>;
+  readonly [UserCommandOperationTypeId]: Command;
+}
+
+/** `Rejects` is inferred next to `Command`, as in `makeCommandOperation`. */
+export const makeUserCommandOperation = <
+  Rejects extends ReadonlyArray<Schema.Top>,
+  Command extends UserCommandSchema<Rejects>,
+>(
+  command: Command & UserCommandSchema<Rejects>,
+  run: (
+    command: Command["Type"]
+  ) => Effect.Effect<Command["success"]["Type"], Rejects[number]["Type"]>
+): UserCommandOperation<Command> =>
+  Object.assign(
+    (
+      input: Command["Type"]
+    ): Effect.Effect<Command["success"]["Type"], Rejects[number]["Type"]> =>
+      run(input).pipe(Effect.withSpan(command.tag)),
+    { [UserCommandOperationTypeId]: command }
+  );
+
+/** The Operations of one module of User Commands, each under its Command's tag. */
+export type UserCommandOperations<
+  Commands extends Record<string, UserCommandSchema>,
+> = {
+  readonly [
+    Name in keyof Commands as Commands[Name]["tag"]
+  ]: UserCommandOperation<Commands[Name]>;
+};

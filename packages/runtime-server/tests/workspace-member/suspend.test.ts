@@ -34,10 +34,9 @@ import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { WorkspaceInvitationRecipientOperations } from "../../src/capabilities/workspace-invitation/index.ts";
 import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/index.ts";
 import {
-  asUser,
+  dispatchAsUser,
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
   dispatchAs,
@@ -387,15 +386,10 @@ describe("suspending a Workspace Member", () => {
           formerAdmin.activeWorkspaceMember.id
         );
 
-        yield* WorkspaceInvitationRecipientOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.accept(
-              AcceptWorkspaceInvitationCommand.make({
-                workspaceInvitationId: invitation.id,
-              })
-            )
-          ),
-          asUser(formerAdmin.user)
+        yield* dispatchAsUser(formerAdmin.user)(
+          AcceptWorkspaceInvitationCommand.make({
+            workspaceInvitationId: invitation.id,
+          })
         );
 
         const stored = yield* storedWorkspaceMember(
@@ -410,17 +404,11 @@ describe("suspending a Workspace Member", () => {
 
         yield* suspend(owner, formerAdmin.activeWorkspaceMember.id);
 
-        const reuse = yield* WorkspaceInvitationRecipientOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.accept(
-              AcceptWorkspaceInvitationCommand.make({
-                workspaceInvitationId: invitation.id,
-              })
-            )
-          ),
-          asUser(formerAdmin.user),
-          Effect.flip
-        );
+        const reuse = yield* dispatchAsUser(formerAdmin.user)(
+          AcceptWorkspaceInvitationCommand.make({
+            workspaceInvitationId: invitation.id,
+          })
+        ).pipe(Effect.flip);
 
         expect(reuse._tag).toBe(
           "workspace-invitation/WorkspaceInvitationNotPendingError"

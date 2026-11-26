@@ -5,6 +5,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 ## Names and types
 
 - Name things for what they are, not their origin or a sample value. One function does one thing.
+- A Command is what a surface sends. A step that runs only inside another Command's Operation is not a Command. It takes the value it writes, such as a `ClientLink`, or a parameter type whose name does not end in `Command`, such as `NewWorkspaceMember`.
 - Use the terms of [CONTEXT.md](../../CONTEXT.md) in every name: modules, Commands, Operations, RPC paths, tables, errors, variables, comments and UI copy. A term in an _Avoid_ list does not appear in a name.
 - When the glossary has a verb for an action, use it for the Command, the Operation, the RPC path and the UI, such as `SuspendWorkspaceMember` or `integration/ConnectIntegration`. Use `create`, `update` and `delete` only where the domain has no other verb.
 - "Member" alone names the Workspace Role. Name the person `workspaceMember`, also in tests and comments. UI copy can say "member".
@@ -33,7 +34,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 
 ## Effect execution
 
-- Use `Effect.fn` for service methods, Operations, RPC handlers, jobs and script entry points. Use `Effect.fnUntraced` for internal helpers, including seeds and harnesses, and for the body of a Command Operation: `makeCommandOperation` names its span by the Command's tag, such as `project/CreateProject`, and `makeActionOperation` names the spans of an Action's phases `<tag>.prepare` and `<tag>.apply`. An `apply` written with `Effect.fnUntraced` that reads `prepared` annotates its context as `PreparedActionContext<typeof Command, Prepared>`, because TypeScript cannot infer `Prepared` through it. A helper that sends only one HTTP request or SQL query is untraced because the client already adds a span. Inline callbacks, such as `it.effect(() => Effect.gen(...))`, remain arrows.
+- Use `Effect.fn` for service methods, Operations, RPC handlers, jobs and script entry points. Use `Effect.fnUntraced` for internal helpers, including seeds and harnesses, and for the body of a Command Operation: `makeCommandOperation` and `makeUserCommandOperation` name its span by the Command's tag, such as `project/CreateProject`, and `makeActionOperation` names the spans of an Action's phases `<tag>.prepare` and `<tag>.apply`. An `apply` written with `Effect.fnUntraced` that reads `prepared` annotates its context as `PreparedActionContext<typeof Command, Prepared>`, because TypeScript cannot infer `Prepared` through it. A helper that sends only one HTTP request or SQL query is untraced because the client already adds a span. Inline callbacks, such as `it.effect(() => Effect.gen(...))`, remain arrows.
 
 ## Failures and schemas
 

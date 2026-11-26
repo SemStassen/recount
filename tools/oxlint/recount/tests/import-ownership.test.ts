@@ -5,6 +5,8 @@ import { Schema } from "effect";
 
 import {
   appUiRpcSeam,
+  commandOperationServices,
+  importedNamesViolation,
   importOwnershipViolation,
   importOwnershipRule,
   workspaceImports,
@@ -131,6 +133,15 @@ describe("import ownership", () => {
     ["packages/deployment/src/database.ts", "./local-database.ts"],
     ["packages/domain/src/sync/sync-command.ts", "#project/sync-commands"],
     ["packages/domain/src/action/action-command.ts", "#file/action-commands"],
+    [
+      "packages/runtime-server/src/command/command-dispatcher.ts",
+      "#workspace-transaction",
+    ],
+    [
+      "packages/runtime-server/src/execution/workspace-execution-layer.ts",
+      "#workspace-transaction",
+    ],
+    ["packages/domain/src/user/user-command.ts", "#workspace/user-commands"],
     ["packages/domain/src/command/command.ts", "#sync"],
     ["packages/domain/src/command/command.ts", "#action"],
     ["packages/domain/src/project/project-operations.ts", "#client/operations"],
@@ -232,6 +243,20 @@ describe("import ownership", () => {
     ["apps/landing/worker.ts", "@recount/db"],
     ["packages/domain/src/project/project-operations.ts", "#sync"],
     ["packages/domain/src/file/file.ts", "#action"],
+    [
+      "packages/runtime-server/src/capabilities/import/import-operations.ts",
+      "#workspace-transaction",
+    ],
+    [
+      "packages/runtime-server/src/rpc/sync.ts",
+      "../execution/workspace-transaction.ts",
+    ],
+    [
+      "packages/runtime-server/tests/command/command-log.test.ts",
+      "#workspace-transaction",
+    ],
+    ["packages/domain/src/workspace/workspace.ts", "#user"],
+    ["packages/domain/src/file/file-operations.ts", "#workspace/user-commands"],
     ["packages/domain/src/project/project-operations.ts", "../client/index.ts"],
     [
       "packages/runtime-server/src/execution/workspace-execution-layer.ts",
@@ -323,6 +348,112 @@ describe("import ownership", () => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
     ).toBeDefined();
+  });
+
+  it.each([
+    [
+      "packages/runtime-server/src/execution/workspace-transaction.ts",
+      "@recount/kernel",
+      ["Transaction"],
+    ],
+    [
+      "packages/runtime-server/src/capabilities/workspace/workspace-creation-operations.ts",
+      "@recount/kernel",
+      ["Transaction", "UserActor"],
+    ],
+    [
+      "packages/runtime-server/tests/workspace-invitation/concurrent-claim.test.ts",
+      "@recount/kernel",
+      ["Transaction"],
+    ],
+    [
+      "packages/runtime-server/src/execution/workspace-execution-layer.ts",
+      "@recount/domain/project/operations",
+      ["ProjectOperations"],
+    ],
+    [
+      "packages/domain/src/sync/sync-command-operations.ts",
+      "#project/operations",
+      ["ProjectOperations"],
+    ],
+    [
+      "packages/runtime-server/src/capabilities/import/import-operations.ts",
+      "@recount/domain/client/operations",
+      ["ClientLookupRepository"],
+    ],
+    [
+      "packages/runtime-server/src/command/command-dispatcher.ts",
+      "#capabilities/file",
+      ["FileOperations"],
+    ],
+    [
+      "packages/runtime-server/src/capabilities/file/index.ts",
+      "./file-operations.ts",
+      ["FileOperations"],
+    ],
+    [
+      "packages/runtime-server/tests/workspace-invitation/lifecycle.test.ts",
+      "../../src/capabilities/workspace-invitation/index.ts",
+      ["WorkspaceInvitationRecipientOperations"],
+    ],
+    [
+      "packages/runtime-server/src/capabilities/import/import-operations.ts",
+      "#capabilities/connector",
+      ["LinkOperations"],
+    ],
+  ])("allows %s to import %s naming %j", (filename, specifier, names) => {
+    expect(
+      importedNamesViolation(`/repo/${filename}`, specifier, names)
+    ).toBeUndefined();
+  });
+
+  it.each([
+    [
+      "packages/runtime-server/src/capabilities/client/client-queries.ts",
+      "@recount/kernel",
+      ["Transaction"],
+    ],
+    [
+      "packages/domain/src/project/project-operations.ts",
+      "@recount/kernel",
+      ["Transaction"],
+    ],
+    [
+      "packages/runtime-server/src/capabilities/import/import-operations.ts",
+      "@recount/domain/client/operations",
+      ["ClientOperations"],
+    ],
+    [
+      "packages/runtime-server/src/rpc/project.ts",
+      "@recount/domain/project/operations",
+      ["ProjectOperations"],
+    ],
+    [
+      "packages/domain/src/billing/billing-operations.ts",
+      "#project/operations",
+      ["ProjectOperations"],
+    ],
+    [
+      "packages/runtime-server/src/rpc/workspace.ts",
+      "#capabilities/workspace",
+      ["WorkspaceCreationOperations"],
+    ],
+    [
+      "packages/runtime-server/src/capabilities/import/import-operations.ts",
+      "#capabilities/integration",
+      ["IntegrationOperations"],
+    ],
+  ])("rejects %s importing %s naming %j", (filename, specifier, names) => {
+    expect(
+      importedNamesViolation(`/repo/${filename}`, specifier, names)
+    ).toBeDefined();
+  });
+
+  it("finds the runtime-server Operations that run Commands, and only those", () => {
+    expect(commandOperationServices).toContain("FileOperations");
+    expect(commandOperationServices).toContain("WorkspaceCreationOperations");
+    expect(commandOperationServices).not.toContain("LinkOperations");
+    expect(commandOperationServices).not.toContain("SessionOperations");
   });
 
   it.each([...appUiRpcSeam])("lists %s, a file that exists", (file) => {

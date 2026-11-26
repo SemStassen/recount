@@ -25,9 +25,8 @@ import {
   seedUserWithWorkspaceMembership,
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { WorkspaceInvitationRecipientOperations } from "../../src/capabilities/workspace-invitation/index.ts";
 import {
-  asUser,
+  dispatchAsUser,
   postgresRuntimeTestLayer,
   dispatchAs,
   unexpectedMailer,
@@ -100,25 +99,15 @@ describe("Concurrent invitation acceptance", () => {
         const acceptances = yield* Effect.forkScoped(
           Effect.all(
             [
-              WorkspaceInvitationRecipientOperations.pipe(
-                Effect.flatMap((operations) =>
-                  operations.accept(
-                    AcceptWorkspaceInvitationCommand.make({
-                      workspaceInvitationId: firstInvitation.id,
-                    })
-                  )
-                ),
-                asUser(firstUser)
+              dispatchAsUser(firstUser)(
+                AcceptWorkspaceInvitationCommand.make({
+                  workspaceInvitationId: firstInvitation.id,
+                })
               ),
-              WorkspaceInvitationRecipientOperations.pipe(
-                Effect.flatMap((operations) =>
-                  operations.accept(
-                    AcceptWorkspaceInvitationCommand.make({
-                      workspaceInvitationId: secondInvitation.id,
-                    })
-                  )
-                ),
-                asUser(secondUser)
+              dispatchAsUser(secondUser)(
+                AcceptWorkspaceInvitationCommand.make({
+                  workspaceInvitationId: secondInvitation.id,
+                })
               ),
             ],
             { concurrency: "unbounded" }

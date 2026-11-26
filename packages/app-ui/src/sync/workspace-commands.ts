@@ -7,7 +7,6 @@ import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
 import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
-import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
 import { ActionCommandClient } from "./action-command-client.ts";
 import type { ActionFailure, ActionSuccess } from "./action-command-client.ts";
@@ -15,6 +14,7 @@ import { CommandOutbox } from "./command-outbox.ts";
 import type { PushCommandFailure } from "./command-outbox.ts";
 import { isRetryableCommandFailure } from "./is-retryable-command-failure.ts";
 import { retryUnlessDesktopOutdated } from "./retry-unless-desktop-outdated.ts";
+import { SyncPushClient } from "./sync-push-client.ts";
 
 /** A write to one Workspace: one Command of either lane, or the Sync Commands of one save. */
 export type WorkspaceMutation =
@@ -109,7 +109,7 @@ export const workspaceCommandsLayer = WorkspaceCommands.layer.pipe(
   Layer.provide(
     Layer.mergeAll(
       ActionCommandClient.layer,
-      CommandOutbox.layer.pipe(Layer.provide(AppRpcClient.layer))
+      CommandOutbox.layer.pipe(Layer.provide(SyncPushClient.layer))
     )
   )
 );

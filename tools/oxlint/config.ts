@@ -282,43 +282,6 @@ export const lintConfig = {
       // The JS rule flags valid schema value/type pairs; TypeScript checks redeclarations.
       rules: { "eslint/no-redeclare": "off" },
     },
-    {
-      // Workspace writes go through WorkspaceTransaction so membership and role are verified under the lock.
-      files: ["packages/domain/src/**", "packages/runtime-server/src/**"],
-      rules: {
-        "eslint/no-restricted-imports": [
-          "error",
-          {
-            paths: [
-              ...backendRestrictedImportPaths,
-              {
-                name: "@recount/kernel",
-                importNames: ["Transaction"],
-                message:
-                  "Open Workspace transactions through WorkspaceTransaction so membership and role are verified under the lock.",
-              },
-            ],
-            patterns: restrictedImportPatterns,
-          },
-        ],
-      },
-    },
-    {
-      files: [
-        "packages/runtime-server/src/execution/workspace-transaction.ts",
-        "packages/runtime-server/src/capabilities/workspace/workspace-creation-operations.ts",
-        "packages/runtime-server/src/capabilities/workspace-invitation/workspace-invitation-recipient-operations.ts",
-      ],
-      rules: {
-        "eslint/no-restricted-imports": [
-          "error",
-          {
-            paths: backendRestrictedImportPaths,
-            patterns: restrictedImportPatterns,
-          },
-        ],
-      },
-    },
     ...scopeOverrides("packages/app-ui", ultraciteOxlintTanstack.overrides),
     {
       files: ["apps/landing/**"],

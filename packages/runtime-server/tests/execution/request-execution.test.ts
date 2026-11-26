@@ -16,8 +16,7 @@ import {
 import { Context, DateTime, Effect } from "effect";
 
 import { ClientQueries } from "#capabilities/client";
-import { WorkspaceCreationOperations } from "#capabilities/workspace";
-import { CommandDispatcher } from "#command";
+import { CommandDispatcher, UserCommandDispatcher } from "#command";
 import {
   statelessCapabilitiesLayer,
   withUserExecution,
@@ -138,9 +137,9 @@ describe(withWorkspaceExecution, () => {
 const createWorkspace = Effect.fn("test.createWorkspace")(function* (
   command: CreateWorkspaceCommand
 ) {
-  const workspaceCreationOperations = yield* WorkspaceCreationOperations;
+  const userCommandDispatcher = yield* UserCommandDispatcher;
 
-  return yield* workspaceCreationOperations.create(command);
+  return yield* userCommandDispatcher.dispatch(command);
 }, withUserExecution);
 
 describe(withUserExecution, () => {

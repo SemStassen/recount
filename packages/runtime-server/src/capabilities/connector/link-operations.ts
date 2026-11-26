@@ -1,12 +1,14 @@
 import { Context, Effect, Layer } from "effect";
 
 import { ClientLinkRepository } from "./client/client-link-repository.ts";
-import type { LinkClientCommand, LinkProjectCommand } from "./commands.ts";
+import type { ClientLink } from "./client/client-link.ts";
 import { ProjectLinkRepository } from "./project/project-link-repository.ts";
+import type { ProjectLink } from "./project/project-link.ts";
 
 interface LinkOperationsShape {
-  readonly linkClient: (command: LinkClientCommand) => Effect.Effect<void>;
-  readonly linkProject: (command: LinkProjectCommand) => Effect.Effect<void>;
+  /** A later link for the same external client replaces it. */
+  readonly linkClient: (link: ClientLink) => Effect.Effect<void>;
+  readonly linkProject: (link: ProjectLink) => Effect.Effect<void>;
 }
 
 /** Writes Client and Project Links. Only Imports call it, inside their Command's transaction. */
@@ -21,14 +23,12 @@ export class LinkOperations extends Context.Service<
       const projectLinkRepository = yield* ProjectLinkRepository;
 
       return LinkOperations.of({
-        linkClient: Effect.fn("LinkOperations.linkClient")(function* (command) {
-          yield* clientLinkRepository.upsert(command);
+        linkClient: Effect.fn("LinkOperations.linkClient")(function* (link) {
+          yield* clientLinkRepository.upsert(link);
         }),
-        linkProject: Effect.fn("LinkOperations.linkProject")(
-          function* (command) {
-            yield* projectLinkRepository.insert(command);
-          }
-        ),
+        linkProject: Effect.fn("LinkOperations.linkProject")(function* (link) {
+          yield* projectLinkRepository.insert(link);
+        }),
       });
     })
   );

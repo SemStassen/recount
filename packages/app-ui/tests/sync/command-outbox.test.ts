@@ -26,19 +26,16 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { failureMessage } from "../../src/lib/failure-message.ts";
-import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
 import { CommandOutbox } from "../../src/sync/command-outbox.ts";
+import { SyncPushClient } from "../../src/sync/sync-push-client.ts";
 import { WorkspaceCommands } from "../../src/sync/workspace-commands.ts";
 import {
   fakeActionCommandClient,
-  fakeAppRpcClient,
+  fakeSyncPushClient,
   refuseOutdatedDesktop,
 } from "../harness/app-rpc-client.ts";
-import type {
-  AppRpcClientFake,
-  AppRpcHandler,
-} from "../harness/app-rpc-client.ts";
+import type { SyncPushHandler } from "../harness/app-rpc-client.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
@@ -92,21 +89,18 @@ const countRefreshes = Effect.fnUntraced(function* <A, E, R>(
   return { exit, refreshes };
 });
 
-const outboxLayer = (appRpcClient: AppRpcClientFake) =>
+const outboxLayer = (syncPushClient: ReturnType<typeof fakeSyncPushClient>) =>
   WorkspaceCommands.layer.pipe(
     Layer.provideMerge(CommandOutbox.layer),
     Layer.provideMerge(
       Layer.mergeAll(
-        appRpcClient.layer,
+        syncPushClient.layer,
         fakeActionCommandClient({}).layer,
         Reactivity.layer,
         AtomRegistry.layer
       )
     )
   );
-
-const fakePush = (handler: AppRpcHandler<"sync/push">) =>
-  fakeAppRpcClient({ "sync/push": handler });
 
 describe(CommandOutbox, () => {
   it("sends a Command only after the Command before it has an outcome", async () => {
@@ -117,7 +111,7 @@ describe(CommandOutbox, () => {
         const releaseFirst = yield* Latch.make();
 
         const handler = vi
-          .fn<AppRpcHandler<"sync/push">>()
+          .fn<SyncPushHandler>()
           .mockImplementationOnce(({ commands }) =>
             Effect.gen(function* () {
               sent.push("first");
@@ -147,7 +141,7 @@ describe(CommandOutbox, () => {
           yield* Fiber.join(secondPush);
 
           expect(sent).toStrictEqual(["first", "second"]);
-        }).pipe(Effect.provide(outboxLayer(fakePush(handler))));
+        }).pipe(Effect.provide(outboxLayer(fakeSyncPushClient(handler))));
       })
     );
   });
@@ -156,7 +150,7 @@ describe(CommandOutbox, () => {
     const sent: Array<string> = [];
 
     const handler = vi
-      .fn<AppRpcHandler<"sync/push">>()
+      .fn<SyncPushHandler>()
       .mockReturnValueOnce(
         Effect.gen(function* () {
           sent.push("first");
@@ -200,7 +194,10 @@ describe(CommandOutbox, () => {
         expect(resent).toStrictEqual(hung);
       }).pipe(
         Effect.provide(
-          Layer.merge(outboxLayer(fakePush(handler)), TestClock.layer())
+          Layer.merge(
+            outboxLayer(fakeSyncPushClient(handler)),
+            TestClock.layer()
+          )
         )
       )
     );
@@ -213,18 +210,18 @@ describe(CommandOutbox, () => {
       activityId: deleteActivity.activityId,
     });
 
-    const appRpcClient = fakePush(({ commands }) =>
+    const syncPushClient = fakeSyncPushClient(({ commands }) =>
       Effect.succeed(commands.map(rejectedWith(rejection)))
     );
 
     const { exit, refreshes } = await Effect.runPromise(
       countRefreshes(push(deleteActivity)).pipe(
-        Effect.provide(outboxLayer(appRpcClient))
+        Effect.provide(outboxLayer(syncPushClient))
       )
     );
 
     expect(Exit.findErrorOption(exit)).toStrictEqual(Option.some(rejection));
-    expect(appRpcClient.calls).toHaveLength(1);
+    expect(syncPushClient.calls).toHaveLength(1);
     expect(refreshes).toBe(1);
   });
 
@@ -238,7 +235,7 @@ describe(CommandOutbox, () => {
 
     let pushed: ReadonlyArray<CommandEnvelopeOf<SyncCommand>> = [];
 
-    const appRpcClient = fakePush(({ commands }) =>
+    const syncPushClient = fakeSyncPushClient(({ commands }) =>
       Effect.sync(() => {
         pushed = commands;
 
@@ -263,11 +260,11 @@ describe(CommandOutbox, () => {
             deleteOtherActivity,
           ]);
         })
-      ).pipe(Effect.provide(outboxLayer(appRpcClient)))
+      ).pipe(Effect.provide(outboxLayer(syncPushClient)))
     );
 
     expect(Exit.findErrorOption(exit)).toStrictEqual(Option.some(rejection));
-    expect(appRpcClient.calls).toHaveLength(1);
+    expect(syncPushClient.calls).toHaveLength(1);
     expect(pushed.map((envelope) => envelope.command)).toStrictEqual([
       deleteActivity,
       deleteOtherActivity,
@@ -276,13 +273,13 @@ describe(CommandOutbox, () => {
   });
 
   it("refreshes the Workspace's data after an applied push", async () => {
-    const appRpcClient = fakePush(({ commands }) =>
+    const syncPushClient = fakeSyncPushClient(({ commands }) =>
       Effect.succeed(commands.flatMap(applied))
     );
 
     const { exit, refreshes } = await Effect.runPromise(
       countRefreshes(push(command())).pipe(
-        Effect.provide(outboxLayer(appRpcClient))
+        Effect.provide(outboxLayer(syncPushClient))
       )
     );
 
@@ -291,7 +288,7 @@ describe(CommandOutbox, () => {
   });
 
   it("refreshes the Workspace's data when a push's outcome stays unknown", async () => {
-    const appRpcClient = fakePush(() =>
+    const syncPushClient = fakeSyncPushClient(() =>
       Effect.fail(new HttpApiError.InternalServerError())
     );
 
@@ -306,20 +303,20 @@ describe(CommandOutbox, () => {
         return yield* Fiber.join(counted);
       }).pipe(
         Effect.provide(
-          Layer.merge(outboxLayer(appRpcClient), TestClock.layer())
+          Layer.merge(outboxLayer(syncPushClient), TestClock.layer())
         )
       )
     );
 
     expect(Exit.isFailure(exit)).toBe(true);
-    expect(appRpcClient.calls).toHaveLength(4);
+    expect(syncPushClient.calls).toHaveLength(4);
     expect(refreshes).toBe(1);
   });
 
   it("surfaces UnknownRejection when a newer server rejects a Command with an error tag the client only knew on other Commands", async () => {
     const deleteActivity = command();
 
-    const appRpcClient = fakePush(({ commands }) =>
+    const syncPushClient = fakeSyncPushClient(({ commands }) =>
       Effect.succeed(
         commands.map(
           rejectedWith(
@@ -332,7 +329,7 @@ describe(CommandOutbox, () => {
     );
 
     const exit = await Effect.runPromiseExit(
-      push(deleteActivity).pipe(Effect.provide(outboxLayer(appRpcClient)))
+      push(deleteActivity).pipe(Effect.provide(outboxLayer(syncPushClient)))
     );
 
     expect(Exit.findErrorOption(exit)).toStrictEqual(
@@ -354,7 +351,9 @@ describe(CommandOutbox, () => {
         Effect.provide(
           WorkspaceCommands.layer.pipe(
             Layer.provide(CommandOutbox.layer),
-            Layer.provide(AppRpcClient.layer.pipe(Layer.provide(server.layer))),
+            Layer.provide(
+              SyncPushClient.layer.pipe(Layer.provide(server.layer))
+            ),
             Layer.provideMerge(
               Layer.mergeAll(
                 fakeActionCommandClient({}).layer,
@@ -380,7 +379,7 @@ describe(CommandOutbox, () => {
         const enteredFirst = yield* Latch.make();
         const releaseFirst = yield* Latch.make();
 
-        const appRpcClient = fakePush(({ commands }, options) =>
+        const syncPushClient = fakeSyncPushClient(({ commands }, options) =>
           Effect.gen(function* () {
             const headers = Headers.fromInput(options.headers);
             const headerWorkspaceId = headers[workspaceIdHeader];
@@ -412,7 +411,7 @@ describe(CommandOutbox, () => {
           yield* releaseFirst.open;
           yield* Fiber.join(firstFiber);
           expect(completed).toStrictEqual([otherWorkspaceId, workspaceId]);
-        }).pipe(Effect.provide(outboxLayer(appRpcClient)));
+        }).pipe(Effect.provide(outboxLayer(syncPushClient)));
       })
     );
   });
@@ -425,7 +424,9 @@ describe(CommandOutbox, () => {
       }),
     });
 
-    const decodeFailureClient = fakePush(() => Effect.fail(nonTransportError));
+    const decodeFailureClient = fakeSyncPushClient(() =>
+      Effect.fail(nonTransportError)
+    );
 
     const { exit: decodeExit, refreshes: decodeRefreshes } =
       await Effect.runPromise(
@@ -442,7 +443,7 @@ describe(CommandOutbox, () => {
       tag: "activity/FutureActivityError",
     });
 
-    const unknownClient = fakePush(({ commands }) =>
+    const unknownClient = fakeSyncPushClient(({ commands }) =>
       Effect.succeed(
         commands.map(({ commandId }) =>
           CommandOutcome.cases.Rejected.make({
@@ -468,7 +469,7 @@ describe(CommandOutbox, () => {
       })
     ).toContain("newer version");
 
-    const conflictClient = fakePush(({ commands }) =>
+    const conflictClient = fakeSyncPushClient(({ commands }) =>
       Effect.succeed(
         commands.map(({ commandId }) =>
           CommandOutcome.cases.Conflict.make({ commandId })
@@ -495,7 +496,7 @@ describe(CommandOutbox, () => {
   it("retries WorkspaceBusyError with the same CommandId and succeeds once the lock frees", async () => {
     const sentCommandIds: Array<CommandId> = [];
 
-    const appRpcClient = fakePush(({ commands }) => {
+    const syncPushClient = fakeSyncPushClient(({ commands }) => {
       sentCommandIds.push(...commands.map(({ commandId }) => commandId));
 
       if (sentCommandIds.length === 1) {
@@ -512,7 +513,7 @@ describe(CommandOutbox, () => {
         yield* Effect.yieldNow;
         yield* TestClock.adjust("5 seconds");
         yield* Fiber.join(fiber);
-      }).pipe(Effect.provide([outboxLayer(appRpcClient), TestClock.layer()]))
+      }).pipe(Effect.provide([outboxLayer(syncPushClient), TestClock.layer()]))
     );
 
     expect(sentCommandIds).toHaveLength(2);
@@ -523,7 +524,7 @@ describe(CommandOutbox, () => {
     const firstActivityId = ActivityId.make(generateUuid());
     const secondActivityId = ActivityId.make(generateUuid());
 
-    const appRpcClient = fakePush(({ commands }) =>
+    const syncPushClient = fakeSyncPushClient(({ commands }) =>
       Effect.succeed(
         commands.map(({ commandId }, index) =>
           index === 0
@@ -546,7 +547,7 @@ describe(CommandOutbox, () => {
             DeleteActivityCommand.make({ activityId: secondActivityId }),
           ])
         ),
-        Effect.provide(outboxLayer(appRpcClient))
+        Effect.provide(outboxLayer(syncPushClient))
       )
     );
 
