@@ -13,9 +13,11 @@ import {
 } from "vite-plus/test";
 
 import { rpcQuery, rpcMutation } from "../../src/atoms/rpc.ts";
-import type { RpcPayload } from "../../src/atoms/rpc.ts";
-import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
-import { fakeAppRpcClient } from "../harness/app-rpc-client.ts";
+import {
+  AppRpcClient,
+  MutationRpcClient,
+} from "../../src/runtime/app-rpc-client.ts";
+import { fakeMutationRpcClient } from "../harness/app-rpc-client.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
@@ -65,35 +67,23 @@ describe("unscoped RPC wrappers", () => {
   });
 
   it("returns mutation results and forwards headers", async () => {
-    const rpcClientFake = fakeAppRpcClient({
+    const rpcClientFake = fakeMutationRpcClient({
       "workspace/CreateWorkspace": () => Effect.succeed(workspace),
     });
 
     const registry = AtomRegistry.make({
       initialValues: [
         Atom.initialValue(
-          AppRpcClient.runtime.layer,
+          MutationRpcClient.runtime.layer,
           Layer.mergeAll(rpcClientFake.layer, Reactivity.layer)
         ),
       ],
     });
 
-    const mutation = rpcMutation(
-      (payload: RpcPayload<"workspace/CreateWorkspace">, options) =>
-        Effect.gen(function* () {
-          const appRpcClient = yield* AppRpcClient;
-
-          return yield* appRpcClient(
-            "workspace/CreateWorkspace",
-            payload,
-            options
-          );
-        }),
-      {
-        reactivityKeys: ["workspaces"],
-        headers: { "x-test": "value" },
-      }
-    );
+    const mutation = rpcMutation("workspace/CreateWorkspace", {
+      reactivityKeys: ["workspaces"],
+      headers: { "x-test": "value" },
+    });
 
     try {
       registry.mount(mutation);
