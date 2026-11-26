@@ -1,9 +1,8 @@
 export {
   CreateTimeEntryCommand,
-  timeEntrySyncCommands,
   UpdateTimeEntryCommand,
   DeleteTimeEntryCommand,
-} from "./commands.ts";
+} from "./sync-commands.ts";
 
 export {
   canAssignActivity,

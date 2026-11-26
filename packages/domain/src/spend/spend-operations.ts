@@ -5,13 +5,13 @@ import { Context, Effect, Layer } from "effect";
 import { ProjectLookupRepository } from "#project/operations";
 import { WorkspaceMemberLookupRepository } from "#workspace-member/operations";
 
+import { SpendRepository } from "./spend-repository.ts";
+import { Spend, SpendTarget } from "./spend.ts";
 import {
   CreateSpendCommand,
   DeleteSpendCommand,
   UpdateSpendCommand,
-} from "./commands.ts";
-import { SpendRepository } from "./spend-repository.ts";
-import { Spend, SpendTarget } from "./spend.ts";
+} from "./sync-commands.ts";
 
 interface SpendOperationsShape {
   readonly create: CommandOperation<typeof CreateSpendCommand, Spend>;

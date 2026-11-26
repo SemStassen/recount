@@ -7,12 +7,12 @@ import { ProjectLookupRepository } from "#project/operations";
 
 import { BillingSettingsRepository } from "./billing-settings-repository.ts";
 import { BillingSettings } from "./billing-settings.ts";
+import { HourlyRateRepository } from "./hourly-rate-repository.ts";
+import { HourlyRate, HourlyRateTarget } from "./hourly-rate.ts";
 import {
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
-} from "./commands.ts";
-import { HourlyRateRepository } from "./hourly-rate-repository.ts";
-import { HourlyRate, HourlyRateTarget } from "./hourly-rate.ts";
+} from "./sync-commands.ts";
 
 interface BillingOperationsShape {
   readonly setHourlyRate: CommandOperation<

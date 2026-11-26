@@ -18,7 +18,7 @@ export const CreateFileCommand = WorkspaceCommand(
     ),
     contentType: File.fields.contentType,
   },
-  { access: anyWorkspaceMember, rejects: [] }
+  { lane: "action", access: anyWorkspaceMember, rejects: [] }
 );
 
 export type CreateFileCommand = typeof CreateFileCommand.Type;

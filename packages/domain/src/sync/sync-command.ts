@@ -1,57 +1,61 @@
 import { CommandId, generateUuid } from "@recount/kernel";
-import type { CommandRejection } from "@recount/kernel";
-import { Effect, Schema } from "effect";
+import type { CommandRejection, CommandSchema } from "@recount/kernel";
+import { Array, Effect, Order, Schema } from "effect";
 
-import { activitySyncCommands } from "#activity";
-import { billingSyncCommands } from "#billing";
-import { budgetSyncCommands } from "#budget";
-import { clientSyncCommands } from "#client";
-import { projectSyncCommands } from "#project";
-import { spendSyncCommands } from "#spend";
-import { timeEntrySyncCommands } from "#time-entry";
-import { workspaceSyncCommands } from "#workspace";
-import { workspaceMemberSyncCommands } from "#workspace-member";
+import * as activity from "#activity/sync-commands";
+import * as billing from "#billing/sync-commands";
+import * as budget from "#budget/sync-commands";
+import * as client from "#client/sync-commands";
+import * as project from "#project/sync-commands";
+import * as spend from "#spend/sync-commands";
+import * as timeEntry from "#time-entry/sync-commands";
+import * as workspaceMember from "#workspace-member/sync-commands";
+import * as workspace from "#workspace/sync-commands";
 
-/**
- * The Commands that a client pushes. Server-only Commands, such as invitations, imports, files and
- * Workspace creation, keep their own RPCs, because a client never queues them offline.
- */
-export const SyncCommand = Schema.Union([
-  ...activitySyncCommands,
-  ...billingSyncCommands,
-  ...budgetSyncCommands,
-  ...clientSyncCommands,
-  ...projectSyncCommands,
-  ...spendSyncCommands,
-  ...timeEntrySyncCommands,
-  ...workspaceSyncCommands,
-  ...workspaceMemberSyncCommands,
-]).pipe(Schema.toTaggedUnion("_tag"));
+const syncCommands = {
+  ...activity,
+  ...billing,
+  ...budget,
+  ...client,
+  ...project,
+  ...spend,
+  ...timeEntry,
+  ...workspace,
+  ...workspaceMember,
+} satisfies Record<string, CommandSchema & { readonly lane: "sync" }>;
+
+type RegisteredSyncCommands = typeof syncCommands;
+
+export type SyncCommands = {
+  readonly [
+    Name in keyof RegisteredSyncCommands as RegisteredSyncCommands[Name]["tag"]
+  ]: RegisteredSyncCommands[Name];
+};
+
+export type SyncCommandTag = keyof SyncCommands;
+
+const syncCommandMembers = Array.sortWith(
+  Object.values(syncCommands),
+  (command) => command.tag,
+  Order.String
+);
+
+export const SyncCommand = Schema.Union(syncCommandMembers);
 
 export type SyncCommand = typeof SyncCommand.Type;
 
-export type SyncCommandRejectionByTag = {
-  readonly [Tag in keyof typeof SyncCommand.cases]: CommandRejection<
-    (typeof SyncCommand.cases)[Tag]
-  >;
-};
-
 export type SyncCommandRejection<Command extends SyncCommand> =
-  SyncCommandRejectionByTag[Command["_tag"]];
+  CommandRejection<SyncCommands[Command["_tag"]]>;
 
-const isRejectionByTag = new Map<
-  string,
-  (error: SyncCommandRejection<SyncCommand>) => boolean
->(
-  Object.entries(SyncCommand.cases).map(([tag, command]) => [
-    tag,
-    Schema.is(command.error),
-  ])
+const isRejectionByTag = new Map(
+  syncCommandMembers.map(
+    (command) => [command.tag, Schema.is(command.error)] as const
+  )
 );
 
 export const isDeclaredSyncCommandRejection = <Command extends SyncCommand>(
   command: Command,
-  error: SyncCommandRejection<SyncCommand>
+  error: unknown
 ): error is SyncCommandRejection<Command> =>
   isRejectionByTag.get(command._tag)?.(error) ?? false;
 

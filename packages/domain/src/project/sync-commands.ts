@@ -38,6 +38,7 @@ export const CreateProjectCommand = WorkspaceCommand(
     ),
   },
   {
+    lane: "sync",
     access: workspaceMembersWith("manageProjects"),
     rejects: [ClientNotFoundError, ClientNotAssignableError],
   }
@@ -52,6 +53,7 @@ export const UpdateProjectCommand = WorkspaceCommand(
     patch: ProjectPatch,
   },
   {
+    lane: "sync",
     access: workspaceMembersWith("manageProjects"),
     rejects: [
       ClientNotFoundError,
@@ -69,6 +71,7 @@ export const DeleteProjectCommand = WorkspaceCommand(
     projectId: ProjectId,
   },
   {
+    lane: "sync",
     access: workspaceMembersWith("manageProjects"),
     rejects: [ProjectInUseError, ProjectNotFoundError],
   }
@@ -85,6 +88,7 @@ export const ArchiveProjectCommand = WorkspaceCommand(
     ),
   },
   {
+    lane: "sync",
     access: workspaceMembersWith("manageProjects"),
     rejects: [ProjectNotFoundError],
   }
@@ -96,17 +100,10 @@ export const UnarchiveProjectCommand = WorkspaceCommand(
   "project/UnarchiveProject",
   { projectId: ProjectId },
   {
+    lane: "sync",
     access: workspaceMembersWith("manageProjects"),
     rejects: [ProjectNotFoundError],
   }
 );
 
 export type UnarchiveProjectCommand = typeof UnarchiveProjectCommand.Type;
-
-export const projectSyncCommands = [
-  CreateProjectCommand,
-  UpdateProjectCommand,
-  ArchiveProjectCommand,
-  UnarchiveProjectCommand,
-  DeleteProjectCommand,
-] as const;

@@ -14,6 +14,7 @@ export const SetHourlyRateCommand = WorkspaceCommand(
     amount: Schema.NullOr(HourlyRateAmount),
   },
   {
+    lane: "sync",
     access: workspaceMembersWith("manageBilling"),
     rejects: [ClientNotFoundError, ProjectNotFoundError],
   }
@@ -26,13 +27,8 @@ export const UpdateBillingSettingsCommand = WorkspaceCommand(
   {
     patch: BillingSettingsPatch,
   },
-  { access: workspaceMembersWith("manageBilling"), rejects: [] }
+  { lane: "sync", access: workspaceMembersWith("manageBilling"), rejects: [] }
 );
 
 export type UpdateBillingSettingsCommand =
   typeof UpdateBillingSettingsCommand.Type;
-
-export const billingSyncCommands = [
-  SetHourlyRateCommand,
-  UpdateBillingSettingsCommand,
-] as const;

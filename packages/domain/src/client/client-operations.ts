@@ -10,7 +10,7 @@ import {
   DeleteClientCommand,
   UnarchiveClientCommand,
   UpdateClientCommand,
-} from "./commands.ts";
+} from "./sync-commands.ts";
 
 interface ClientOperationsShape {
   readonly create: CommandOperation<typeof CreateClientCommand, Client>;

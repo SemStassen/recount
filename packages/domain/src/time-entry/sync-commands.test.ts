@@ -3,7 +3,10 @@ import { generateUuid, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import type { TimeRange } from "@recount/kernel";
 import { DateTime, Option } from "effect";
 
-import { CreateTimeEntryCommand, UpdateTimeEntryCommand } from "./commands.ts";
+import {
+  CreateTimeEntryCommand,
+  UpdateTimeEntryCommand,
+} from "./sync-commands.ts";
 
 const nine = DateTime.makeUnsafe("2026-10-19T09:00:00Z");
 

@@ -13,7 +13,7 @@ export const actionRpc = <
   Success extends Schema.Top,
 >(
   command: Payload &
-    (CommandSchema | UserCommandSchema) & {
+    ((CommandSchema & { readonly lane: "action" }) | UserCommandSchema) & {
       readonly tag: Tag;
       readonly error: ErrorSchema;
     },
@@ -34,6 +34,7 @@ export const workspaceActionRpc = <
   command: Payload &
     CommandSchema & {
       readonly tag: Tag;
+      readonly lane: "action";
       readonly error: Schema.Union<ReadonlyArray<ErrorMember>>;
     },
   success: Success

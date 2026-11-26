@@ -129,7 +129,7 @@ describe("import ownership", () => {
     ["packages/runtime-server/tests/rpc/sync.test.ts", "@recount/protocol/rpc"],
     ["packages/deployment/src/planetscale-database.ts", "@recount/db"],
     ["packages/deployment/src/database.ts", "./local-database.ts"],
-    ["packages/domain/src/sync/sync-command.ts", "#project"],
+    ["packages/domain/src/sync/sync-command.ts", "#project/sync-commands"],
     ["packages/domain/src/project/project-operations.ts", "#client/operations"],
     ["packages/protocol/src/rpc/sync.ts", "@recount/domain/sync"],
     ["packages/protocol/src/rpc/project.ts", "@recount/domain/project"],
@@ -234,6 +234,10 @@ describe("import ownership", () => {
       "../capabilities/project/adapters.ts",
     ],
     ["packages/domain/src/billing/billing-operations.ts", "../sync/index.ts"],
+    [
+      "packages/domain/src/billing/billing-operations.ts",
+      "#project/sync-commands",
+    ],
     ["packages/protocol/src/rpc/project.ts", "@recount/domain/project/ports"],
     [
       "packages/protocol/src/rpc/project.ts",

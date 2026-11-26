@@ -4,13 +4,6 @@ import { Context, Effect, Layer } from "effect";
 
 import { ClientLookupRepository } from "#client/operations";
 
-import {
-  ArchiveProjectCommand,
-  CreateProjectCommand,
-  DeleteProjectCommand,
-  UnarchiveProjectCommand,
-  UpdateProjectCommand,
-} from "./commands.ts";
 import { ClientNotAssignableError } from "./project-errors.ts";
 import { ProjectRepository } from "./project-repository.ts";
 import {
@@ -19,6 +12,13 @@ import {
   Project,
   unarchiveProject,
 } from "./project.ts";
+import {
+  ArchiveProjectCommand,
+  CreateProjectCommand,
+  DeleteProjectCommand,
+  UnarchiveProjectCommand,
+  UpdateProjectCommand,
+} from "./sync-commands.ts";
 
 interface ProjectOperationsShape {
   readonly create: CommandOperation<typeof CreateProjectCommand, Project>;

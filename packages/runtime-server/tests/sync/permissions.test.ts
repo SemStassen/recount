@@ -101,6 +101,20 @@ const commandsMembersCannotPush = [
   UpdateWorkspaceCommand.make({ patch: {} }),
 ];
 
+const memberRefusalByTag = new Map(
+  SyncCommand.members.flatMap(({ tag, access }) => {
+    const [firstPermission] = access.permissions;
+
+    if (firstPermission === undefined) {
+      return [];
+    }
+
+    return [
+      [tag, new AuthorizationError({ permission: firstPermission })] as const,
+    ];
+  })
+);
+
 describe("Sync Command permissions", () => {
   it("covers every Sync Command that needs a permission", () => {
     expect(
@@ -132,11 +146,7 @@ describe("Sync Command permissions", () => {
           .from(commandLogTable)
           .execute();
 
-        expect(error).toStrictEqual(
-          new AuthorizationError({
-            permission: SyncCommand.cases[command._tag].access.permissions[0],
-          })
-        );
+        expect(error).toStrictEqual(memberRefusalByTag.get(command._tag));
         expect(logged).toStrictEqual([]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );

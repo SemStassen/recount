@@ -9,9 +9,8 @@ export * from "./project-errors.ts";
 
 export {
   ArchiveProjectCommand,
-  projectSyncCommands,
   UnarchiveProjectCommand,
   CreateProjectCommand,
   UpdateProjectCommand,
   DeleteProjectCommand,
-} from "./commands.ts";
+} from "./sync-commands.ts";

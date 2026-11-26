@@ -26,16 +26,19 @@ type CommandFields = Schema.Struct.Fields & {
   readonly id?: never;
 };
 
+type CommandLane = "sync" | "action";
+
 /**
  * A Command run in a Workspace. Whoever causes it makes it, so generated ids are set once and the
  * server only decodes it. The tag names the Command on the wire, as its RPC and in the Command
- * Log, so it never changes after a release. `access` says who may run the Command; `rejects`
- * lists every error the owning Operation can refuse it with. `error` is both, so an RPC declares
- * exactly these.
+ * Log, so it never changes after a release. `lane` says whether it is a Sync Command or an Action.
+ * `access` says who may run the Command; `rejects` lists every error the owning Operation can
+ * refuse it with. `error` is both, so an RPC declares exactly these.
  */
 export const WorkspaceCommand = <
   const Tag extends string,
   const Fields extends CommandFields,
+  const Lane extends CommandLane,
   const Access extends CommandAccess<
     ReadonlyArray<WorkspacePermission>,
     ReadonlyArray<Schema.Top>
@@ -44,7 +47,15 @@ export const WorkspaceCommand = <
 >(
   tag: Tag,
   fields: Fields,
-  { access, rejects }: { readonly access: Access; readonly rejects: Rejects }
+  {
+    lane,
+    access,
+    rejects,
+  }: {
+    readonly lane: Lane;
+    readonly access: Access;
+    readonly rejects: Rejects;
+  }
 ) => {
   const rejections: ReadonlyArray<Access["rejects"][number] | Rejects[number]> =
     [...new Set([...access.rejects, ...rejects])];
@@ -52,6 +63,7 @@ export const WorkspaceCommand = <
   return Object.assign(Schema.TaggedStruct(tag, fields), {
     [WorkspaceCommandTypeId]: true as const,
     tag,
+    lane,
     access,
     rejects,
     error: Schema.Union(rejections),
@@ -65,6 +77,7 @@ export interface CommandSchema<
 > {
   readonly [WorkspaceCommandTypeId]: true;
   readonly tag: string;
+  readonly lane: CommandLane;
   readonly Type: { readonly _tag: string };
   readonly access: CommandAccess<
     ReadonlyArray<WorkspacePermission>,

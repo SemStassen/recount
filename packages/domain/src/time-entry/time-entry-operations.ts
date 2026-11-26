@@ -10,7 +10,7 @@ import {
   CreateTimeEntryCommand,
   DeleteTimeEntryCommand,
   UpdateTimeEntryCommand,
-} from "./commands.ts";
+} from "./sync-commands.ts";
 import {
   ActivityNotAssignableError,
   ProjectNotAssignableError,

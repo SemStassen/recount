@@ -41,6 +41,7 @@ export const CreateTimeEntryCommand = WorkspaceCommand(
     ),
   },
   {
+    lane: "sync",
     access: anyWorkspaceMember,
     rejects: [
       AuthorizationError,
@@ -62,6 +63,7 @@ export const UpdateTimeEntryCommand = WorkspaceCommand(
     patch: TimeEntryPatch,
   },
   {
+    lane: "sync",
     access: anyWorkspaceMember,
     rejects: [
       TimeEntryNotFoundError,
@@ -80,13 +82,11 @@ export const DeleteTimeEntryCommand = WorkspaceCommand(
   {
     timeEntryId: TimeEntryId,
   },
-  { access: anyWorkspaceMember, rejects: [TimeEntryNotFoundError] }
+  {
+    lane: "sync",
+    access: anyWorkspaceMember,
+    rejects: [TimeEntryNotFoundError],
+  }
 );
 
 export type DeleteTimeEntryCommand = typeof DeleteTimeEntryCommand.Type;
-
-export const timeEntrySyncCommands = [
-  CreateTimeEntryCommand,
-  UpdateTimeEntryCommand,
-  DeleteTimeEntryCommand,
-] as const;

@@ -29,6 +29,7 @@ export const CreateSpendCommand = WorkspaceCommand(
     ),
   },
   {
+    lane: "sync",
     access: workspaceMembersWith("manageBilling"),
     rejects: [ProjectNotFoundError, WorkspaceMemberNotFoundError],
   }
@@ -43,6 +44,7 @@ export const UpdateSpendCommand = WorkspaceCommand(
     patch: SpendPatch,
   },
   {
+    lane: "sync",
     access: workspaceMembersWith("manageBilling"),
     rejects: [
       SpendNotFoundError,
@@ -60,15 +62,10 @@ export const DeleteSpendCommand = WorkspaceCommand(
     spendId: SpendId,
   },
   {
+    lane: "sync",
     access: workspaceMembersWith("manageBilling"),
     rejects: [SpendNotFoundError],
   }
 );
 
 export type DeleteSpendCommand = typeof DeleteSpendCommand.Type;
-
-export const spendSyncCommands = [
-  CreateSpendCommand,
-  UpdateSpendCommand,
-  DeleteSpendCommand,
-] as const;

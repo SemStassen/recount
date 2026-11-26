@@ -22,7 +22,11 @@ export const CreateActivityCommand = WorkspaceCommand(
     ),
     name: Activity.fields.name,
   },
-  { access: workspaceMembersWith("manageActivities"), rejects: [] }
+  {
+    lane: "sync",
+    access: workspaceMembersWith("manageActivities"),
+    rejects: [],
+  }
 );
 
 export type CreateActivityCommand = typeof CreateActivityCommand.Type;
@@ -34,6 +38,7 @@ export const UpdateActivityCommand = WorkspaceCommand(
     patch: ActivityPatch,
   },
   {
+    lane: "sync",
     access: workspaceMembersWith("manageActivities"),
     rejects: [ActivityNotFoundError],
   }
@@ -47,6 +52,7 @@ export const DeleteActivityCommand = WorkspaceCommand(
     activityId: ActivityId,
   },
   {
+    lane: "sync",
     access: workspaceMembersWith("manageActivities"),
     rejects: [ActivityInUseError, ActivityNotFoundError],
   }
@@ -63,6 +69,7 @@ export const ArchiveActivityCommand = WorkspaceCommand(
     ),
   },
   {
+    lane: "sync",
     access: workspaceMembersWith("manageActivities"),
     rejects: [ActivityNotFoundError],
   }
@@ -74,17 +81,10 @@ export const UnarchiveActivityCommand = WorkspaceCommand(
   "activity/UnarchiveActivity",
   { activityId: ActivityId },
   {
+    lane: "sync",
     access: workspaceMembersWith("manageActivities"),
     rejects: [ActivityNotFoundError],
   }
 );
 
 export type UnarchiveActivityCommand = typeof UnarchiveActivityCommand.Type;
-
-export const activitySyncCommands = [
-  CreateActivityCommand,
-  UpdateActivityCommand,
-  ArchiveActivityCommand,
-  UnarchiveActivityCommand,
-  DeleteActivityCommand,
-] as const;

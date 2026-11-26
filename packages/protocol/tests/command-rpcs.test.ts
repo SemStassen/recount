@@ -48,7 +48,10 @@ describe("Command RPCs", () => {
   it("assigns every domain Command once to either SyncCommand or an AppRpcs Action", () => {
     expect(new Set(domainCommandTags).size).toBe(domainCommandTags.length);
 
-    const syncTags = new Set<string>(Object.keys(SyncCommand.cases));
+    const syncTags = new Set<string>(
+      SyncCommand.members.map((command) => command.tag)
+    );
+
     const rpcTags = new Set<string>(commandRpcs.map(({ rpc }) => rpc._tag));
 
     const unassigned = domainCommandTags.filter(
