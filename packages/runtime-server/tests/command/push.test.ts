@@ -13,7 +13,7 @@ import {
 import { CommandConflictError, generateUuid, ProjectId } from "@recount/kernel";
 import { Effect } from "effect";
 
-import { CommandDispatcher } from "#command";
+import { WorkspaceCommandDispatcher } from "#command";
 
 import { seedClient } from "../../seed/client.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -33,7 +33,7 @@ const loggedCommands = Effect.fnUntraced(function* () {
 const createClient = (name: string) =>
   CreateClientCommand.make({ name: ClientName.make(name) });
 
-describe(CommandDispatcher, () => {
+describe(WorkspaceCommandDispatcher, () => {
   it.effect(
     "applies a Sync Command once and logs it with its actor and result",
     () =>

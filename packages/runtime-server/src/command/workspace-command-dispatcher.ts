@@ -24,14 +24,16 @@ import { WorkspaceMemberManagementOperations } from "#capabilities/workspace-mem
 import { WorkspaceTransaction } from "#workspace-transaction";
 import type { WorkspaceTransactionError } from "#workspace-transaction";
 
-import type { ActionOperation } from "./action-operation.ts";
 import { CommandLog } from "./command-log.ts";
+import type { WorkspaceActionOperation } from "./workspace-action-operation.ts";
 
 type ActionCommandTag = keyof ActionCommands;
 
 /** One Operation for each Action, under its tag. */
-type ActionOperationsByTag = {
-  readonly [Tag in ActionCommandTag]: ActionOperation<ActionCommands[Tag]>;
+type WorkspaceActionOperationsByTag = {
+  readonly [Tag in ActionCommandTag]: WorkspaceActionOperation<
+    ActionCommands[Tag]
+  >;
 };
 
 type DispatchError<Command extends CatalogueCommand> =
@@ -51,7 +53,7 @@ class GroupNotAppliedError extends Schema.TaggedError<GroupNotAppliedError>()(
   }
 ) {}
 
-interface CommandDispatcherShape {
+interface WorkspaceCommandDispatcherShape {
   /**
    * Runs a Command of either lane in its Workspace transaction and logs it with its result. A
    * replay of a logged envelope returns the stored result and runs nothing again.
@@ -72,18 +74,18 @@ interface CommandDispatcherShape {
   >;
 }
 
-export class CommandDispatcher extends Context.Service<
-  CommandDispatcher,
-  CommandDispatcherShape
->()("@recount/runtime-server/CommandDispatcher") {
+export class WorkspaceCommandDispatcher extends Context.Service<
+  WorkspaceCommandDispatcher,
+  WorkspaceCommandDispatcherShape
+>()("@recount/runtime-server/WorkspaceCommandDispatcher") {
   static readonly layer = Layer.effect(
-    CommandDispatcher,
+    WorkspaceCommandDispatcher,
     Effect.gen(function* () {
       const commandLog = yield* CommandLog;
       const syncCommandOperations = yield* SyncCommandOperations;
       const workspaceTransaction = yield* WorkspaceTransaction;
 
-      const actionOperations: ActionOperationsByTag = {
+      const actionOperations: WorkspaceActionOperationsByTag = {
         ...(yield* FileOperations),
         ...(yield* ImportOperations),
         ...(yield* IntegrationOperations),
@@ -146,7 +148,7 @@ export class CommandDispatcher extends Context.Service<
                       error,
                     })
                 ),
-                Effect.withSpan("CommandDispatcher.applySync", {
+                Effect.withSpan("WorkspaceCommandDispatcher.applySync", {
                   attributes: {
                     commandTag: envelope.command._tag,
                     commandId: envelope.commandId,
@@ -226,20 +228,20 @@ export class CommandDispatcher extends Context.Service<
         return yield* dispatchAction(envelope, command);
       });
 
-      const dispatchTraced = Effect.fn("CommandDispatcher.dispatch")(function* (
-        envelope: CommandEnvelope
-      ) {
-        yield* Effect.annotateCurrentSpan({
-          commandTag: envelope.command._tag,
-          commandId: envelope.commandId,
-        });
+      const dispatchTraced = Effect.fn("WorkspaceCommandDispatcher.dispatch")(
+        function* (envelope: CommandEnvelope) {
+          yield* Effect.annotateCurrentSpan({
+            commandTag: envelope.command._tag,
+            commandId: envelope.commandId,
+          });
 
-        const { result, isReplay } = yield* dispatchEither(envelope);
+          const { result, isReplay } = yield* dispatchEither(envelope);
 
-        yield* Effect.annotateCurrentSpan({ isReplay });
+          yield* Effect.annotateCurrentSpan({ isReplay });
 
-        return result;
-      });
+          return result;
+        }
+      );
 
       function dispatch<Command extends CatalogueCommand>(
         envelope: CommandEnvelopeOf<Command>
@@ -250,17 +252,17 @@ export class CommandDispatcher extends Context.Service<
         return dispatchTraced(envelope);
       }
 
-      const dispatchGroup = Effect.fn("CommandDispatcher.dispatchGroup")(
-        function* (
-          envelopes: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<SyncCommand>>
-        ) {
-          const applied = yield* applySyncGroup(envelopes);
+      const dispatchGroup = Effect.fn(
+        "WorkspaceCommandDispatcher.dispatchGroup"
+      )(function* (
+        envelopes: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<SyncCommand>>
+      ) {
+        const applied = yield* applySyncGroup(envelopes);
 
-          return Array.map(applied, ({ result }) => result);
-        }
-      );
+        return Array.map(applied, ({ result }) => result);
+      });
 
-      return CommandDispatcher.of({ dispatch, dispatchGroup });
+      return WorkspaceCommandDispatcher.of({ dispatch, dispatchGroup });
     })
   );
 }

@@ -22,11 +22,11 @@ import { Context, Effect, Layer } from "effect";
 
 import { LinkLookupRepository, LinkOperations } from "#capabilities/connector";
 import { IntegrationLookupRepository } from "#capabilities/integration";
-import { makeActionOperation } from "#command/action-operation";
+import { makeWorkspaceActionOperation } from "#command/workspace-action-operation";
 import type {
-  ActionOperations,
+  WorkspaceActionOperations,
   DispatchWithin,
-} from "#command/action-operation";
+} from "#command/workspace-action-operation";
 
 import { linkExternalRecords } from "./import-links.ts";
 import type { LinkedExternalProject } from "./import-links.ts";
@@ -35,7 +35,7 @@ import type { ExternalRecords } from "./import-reader.ts";
 
 export class ImportOperations extends Context.Service<
   ImportOperations,
-  ActionOperations<typeof actionCommands>
+  WorkspaceActionOperations<typeof actionCommands>
 >()("@recount/runtime-server/import/ImportOperations") {
   static readonly layer = Layer.effect(
     ImportOperations,
@@ -246,7 +246,7 @@ export class ImportOperations extends Context.Service<
       });
 
       return ImportOperations.of({
-        "import/ApplyIntegrationImport": makeActionOperation(
+        "import/ApplyIntegrationImport": makeWorkspaceActionOperation(
           actionCommands.ApplyIntegrationImportCommand,
           workspaceActor,
           {
@@ -285,7 +285,7 @@ export class ImportOperations extends Context.Service<
               }),
           }
         ),
-        "import/ApplyImport": makeActionOperation(
+        "import/ApplyImport": makeWorkspaceActionOperation(
           actionCommands.ApplyImportCommand,
           workspaceActor,
           {

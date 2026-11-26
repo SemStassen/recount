@@ -1,4 +1,4 @@
-import type { SyncOperation } from "@recount/kernel";
+import type { WorkspaceSyncOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ActivityOperations } from "#activity/operations";
@@ -19,11 +19,11 @@ import type {
 } from "./sync-command.ts";
 
 /**
- * One Operation for each Sync Command. Each is a `SyncOperation`, so it checks the Command's
- * access and fails only with the rejections its Command declares.
+ * One Operation for each Sync Command. Each is a `WorkspaceSyncOperation`, so it checks the
+ * Command's access and fails only with the rejections its Command declares.
  */
-type SyncOperationsByTag = {
-  readonly [Tag in SyncCommandTag]: SyncOperation<SyncCommands[Tag]>;
+type WorkspaceSyncOperationsByTag = {
+  readonly [Tag in SyncCommandTag]: WorkspaceSyncOperation<SyncCommands[Tag]>;
 };
 
 interface SyncCommandOperationsShape {
@@ -39,7 +39,7 @@ export class SyncCommandOperations extends Context.Service<
   static readonly layer = Layer.effect(
     SyncCommandOperations,
     Effect.gen(function* () {
-      const operations: SyncOperationsByTag = {
+      const operations: WorkspaceSyncOperationsByTag = {
         ...(yield* ActivityOperations),
         ...(yield* BillingOperations),
         ...(yield* BudgetOperations),

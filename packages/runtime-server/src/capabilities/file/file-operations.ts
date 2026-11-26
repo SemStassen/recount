@@ -2,8 +2,8 @@ import * as actionCommands from "@recount/domain/file/action-commands";
 import { WorkspaceActor } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { makeActionOperation } from "#command/action-operation";
-import type { ActionOperations } from "#command/action-operation";
+import { makeWorkspaceActionOperation } from "#command/workspace-action-operation";
+import type { WorkspaceActionOperations } from "#command/workspace-action-operation";
 import { FileStorage } from "#file-storage";
 
 import { FileRepository } from "./file-repository.ts";
@@ -11,7 +11,7 @@ import { fileKey } from "./file.ts";
 
 export class FileOperations extends Context.Service<
   FileOperations,
-  ActionOperations<typeof actionCommands>
+  WorkspaceActionOperations<typeof actionCommands>
 >()("@recount/runtime-server/file/FileOperations") {
   static readonly layer = Layer.effect(
     FileOperations,
@@ -21,7 +21,7 @@ export class FileOperations extends Context.Service<
       const fileStorage = yield* FileStorage;
 
       return FileOperations.of({
-        "file/CreateFile": makeActionOperation(
+        "file/CreateFile": makeWorkspaceActionOperation(
           actionCommands.CreateFileCommand,
           workspaceActor,
           {

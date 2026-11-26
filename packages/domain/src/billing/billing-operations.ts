@@ -1,5 +1,5 @@
-import { makeSyncOperation, WorkspaceActor } from "@recount/kernel";
-import type { SyncOperations } from "@recount/kernel";
+import { makeWorkspaceSyncOperation, WorkspaceActor } from "@recount/kernel";
+import type { WorkspaceSyncOperations } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
 import { ClientLookupRepository } from "#client/operations";
@@ -13,7 +13,7 @@ import * as syncCommands from "./sync-commands.ts";
 
 export class BillingOperations extends Context.Service<
   BillingOperations,
-  SyncOperations<typeof syncCommands>
+  WorkspaceSyncOperations<typeof syncCommands>
 >()("@recount/domain/billing/BillingOperations") {
   static readonly layer = Layer.effect(
     BillingOperations,
@@ -25,7 +25,7 @@ export class BillingOperations extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       return BillingOperations.of({
-        "billing/SetHourlyRate": makeSyncOperation(
+        "billing/SetHourlyRate": makeWorkspaceSyncOperation(
           syncCommands.SetHourlyRateCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ target, amount }) {
@@ -48,7 +48,7 @@ export class BillingOperations extends Context.Service<
             );
           })
         ),
-        "billing/UpdateBillingSettings": makeSyncOperation(
+        "billing/UpdateBillingSettings": makeWorkspaceSyncOperation(
           syncCommands.UpdateBillingSettingsCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ patch }) {

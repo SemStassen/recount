@@ -14,12 +14,12 @@ import { WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Array, Context, Effect, Layer, Option } from "effect";
 
-import { makeActionOperation } from "#command/action-operation";
-import type { ActionOperations } from "#command/action-operation";
+import { makeWorkspaceActionOperation } from "#command/workspace-action-operation";
+import type { WorkspaceActionOperations } from "#command/workspace-action-operation";
 
 export class WorkspaceMemberManagementOperations extends Context.Service<
   WorkspaceMemberManagementOperations,
-  ActionOperations<typeof actionCommands>
+  WorkspaceActionOperations<typeof actionCommands>
 >()(
   "@recount/runtime-server/workspace-member/WorkspaceMemberManagementOperations"
 ) {
@@ -55,38 +55,42 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
         );
 
       return WorkspaceMemberManagementOperations.of({
-        "workspace-member/ChangeWorkspaceMemberRole": makeActionOperation(
-          actionCommands.ChangeWorkspaceMemberRoleCommand,
-          workspaceActor,
-          {
-            apply: Effect.fnUntraced(function* ({ workspaceMemberId, role }) {
-              const activeWorkspaceMembers =
-                yield* workspaceMemberRepository.listActive;
+        "workspace-member/ChangeWorkspaceMemberRole":
+          makeWorkspaceActionOperation(
+            actionCommands.ChangeWorkspaceMemberRoleCommand,
+            workspaceActor,
+            {
+              apply: Effect.fnUntraced(function* ({ workspaceMemberId, role }) {
+                const activeWorkspaceMembers =
+                  yield* workspaceMemberRepository.listActive;
 
-              const actor = yield* findActor(activeWorkspaceMembers);
+                const actor = yield* findActor(activeWorkspaceMembers);
 
-              const workspaceMember = yield* Array.findFirst(
-                activeWorkspaceMembers,
-                ({ id }) => id === workspaceMemberId
-              ).pipe(
-                Effect.fromOption,
-                Effect.mapError(
-                  () => new WorkspaceMemberNotFoundError({ workspaceMemberId })
-                )
-              );
+                const workspaceMember = yield* Array.findFirst(
+                  activeWorkspaceMembers,
+                  ({ id }) => id === workspaceMemberId
+                ).pipe(
+                  Effect.fromOption,
+                  Effect.mapError(
+                    () =>
+                      new WorkspaceMemberNotFoundError({ workspaceMemberId })
+                  )
+                );
 
-              const changedWorkspaceMember = yield* changeWorkspaceMemberRole({
-                actor,
-                workspaceMember,
-                role,
-                activeWorkspaceMembers,
-              });
+                const changedWorkspaceMember = yield* changeWorkspaceMemberRole(
+                  {
+                    actor,
+                    workspaceMember,
+                    role,
+                    activeWorkspaceMembers,
+                  }
+                );
 
-              yield* workspaceMemberRepository.update(changedWorkspaceMember);
-            }),
-          }
-        ),
-        "workspace-member/LeaveWorkspace": makeActionOperation(
+                yield* workspaceMemberRepository.update(changedWorkspaceMember);
+              }),
+            }
+          ),
+        "workspace-member/LeaveWorkspace": makeWorkspaceActionOperation(
           actionCommands.LeaveWorkspaceCommand,
           workspaceActor,
           {
@@ -105,7 +109,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
             }),
           }
         ),
-        "workspace-member/SuspendWorkspaceMember": makeActionOperation(
+        "workspace-member/SuspendWorkspaceMember": makeWorkspaceActionOperation(
           actionCommands.SuspendWorkspaceMemberCommand,
           workspaceActor,
           {

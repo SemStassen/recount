@@ -134,7 +134,7 @@ describe("import ownership", () => {
     ["packages/domain/src/command/sync-command.ts", "#project/sync-commands"],
     ["packages/domain/src/command/action-command.ts", "#file/action-commands"],
     [
-      "packages/runtime-server/src/command/command-dispatcher.ts",
+      "packages/runtime-server/src/command/workspace-command-dispatcher.ts",
       "#workspace-transaction",
     ],
     [
@@ -394,7 +394,7 @@ describe("import ownership", () => {
       ["ClientLookupRepository"],
     ],
     [
-      "packages/runtime-server/src/command/command-dispatcher.ts",
+      "packages/runtime-server/src/command/workspace-command-dispatcher.ts",
       "#capabilities/file",
       ["FileOperations"],
     ],

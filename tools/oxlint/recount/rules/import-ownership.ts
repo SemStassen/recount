@@ -370,7 +370,7 @@ function transactionViolation(
     return undefined;
   }
 
-  return "Send a Workspace write as a Command, so CommandDispatcher opens its WorkspaceTransaction, which checks membership and role under the lock.";
+  return "Send a Workspace write as a Command, so WorkspaceCommandDispatcher opens its WorkspaceTransaction, which checks membership and role under the lock.";
 }
 
 const runtimeServerCapabilities = new URL(
@@ -378,7 +378,7 @@ const runtimeServerCapabilities = new URL(
   import.meta.url
 );
 
-/** The runtime-server services typed `ActionOperations<…>` or `UserOperations<…>`, read from their source. */
+/** The runtime-server services typed `WorkspaceActionOperations<…>` or `UserOperations<…>`, read from their source. */
 export const commandOperationServices: ReadonlySet<string> = new Set(
   readdirSync(runtimeServerCapabilities, { recursive: true, encoding: "utf-8" })
     .filter((file) => file.endsWith("-operations.ts"))
@@ -388,7 +388,7 @@ export const commandOperationServices: ReadonlySet<string> = new Set(
           new URL(file, runtimeServerCapabilities),
           "utf-8"
         ).matchAll(
-          /class (?<name>\w+Operations) extends Context\.Service<\s*\w+,\s*(?:ActionOperations|UserOperations)</gu
+          /class (?<name>\w+Operations) extends Context\.Service<\s*\w+,\s*(?:WorkspaceActionOperations|UserOperations)</gu
         ),
       ].flatMap((match) => match.groups?.name ?? [])
     )
@@ -608,7 +608,7 @@ export function importOwnershipViolation(
       /^src\/(?:command|execution)\//u.test(source.file)
     )
   ) {
-    return "Only CommandDispatcher opens a Workspace transaction. Send the write as a Command.";
+    return "Only WorkspaceCommandDispatcher opens a Workspace transaction. Send the write as a Command.";
   }
 
   const serverEdgeReason = serverEdgeViolation(source, target, specifier);

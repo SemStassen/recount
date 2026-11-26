@@ -4,11 +4,11 @@ import { Effect } from "effect";
 import { IntegrationQueries } from "#capabilities/integration";
 import { withWorkspaceExecution } from "#execution";
 
-import { actionRpcHandler } from "./action-rpc-handler.ts";
+import { workspaceActionRpcHandler } from "./workspace-action-rpc-handler.ts";
 
 export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
-  "integration/ConnectIntegration": actionRpcHandler,
-  "integration/DisconnectIntegration": actionRpcHandler,
+  "integration/ConnectIntegration": workspaceActionRpcHandler,
+  "integration/DisconnectIntegration": workspaceActionRpcHandler,
   "integration/list": Effect.fn("Rpc.Integration.list")(function* () {
     const integrationQueries = yield* IntegrationQueries;
 

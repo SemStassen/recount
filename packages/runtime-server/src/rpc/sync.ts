@@ -6,14 +6,14 @@ import {
 } from "@recount/protocol/rpc/sync";
 import { Array, Effect } from "effect";
 
-import { CommandDispatcher } from "#command";
+import { WorkspaceCommandDispatcher } from "#command";
 import { withWorkspaceExecution } from "#execution";
 
 export const syncRpcHandlersLayer = SyncRpcs.toLayer({
   "sync/push": Effect.fn("Rpc.Sync.push")(function* ({ commands }) {
-    const commandDispatcher = yield* CommandDispatcher;
+    const workspaceCommandDispatcher = yield* WorkspaceCommandDispatcher;
 
-    return yield* commandDispatcher.dispatchGroup(commands).pipe(
+    return yield* workspaceCommandDispatcher.dispatchGroup(commands).pipe(
       Effect.map((results) =>
         Array.zipWith(commands, results, ({ commandId, command }, result) =>
           makeAppliedOutcome(command._tag, commandId, result)

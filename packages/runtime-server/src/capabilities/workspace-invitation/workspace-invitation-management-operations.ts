@@ -18,14 +18,14 @@ import { Mailer } from "@recount/notifications-shared";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { makeGetActingUser } from "#capabilities/workspace-member";
-import { makeActionOperation } from "#command/action-operation";
-import type { ActionOperations } from "#command/action-operation";
+import { makeWorkspaceActionOperation } from "#command/workspace-action-operation";
+import type { WorkspaceActionOperations } from "#command/workspace-action-operation";
 
 import { WorkspaceInvitationRepository } from "./workspace-invitation-repository.ts";
 
 export class WorkspaceInvitationManagementOperations extends Context.Service<
   WorkspaceInvitationManagementOperations,
-  ActionOperations<typeof actionCommands>
+  WorkspaceActionOperations<typeof actionCommands>
 >()(
   "@recount/runtime-server/workspace-invitation/WorkspaceInvitationManagementOperations"
 ) {
@@ -65,115 +65,118 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
       });
 
       return WorkspaceInvitationManagementOperations.of({
-        "workspace-invitation/SendWorkspaceInvitation": makeActionOperation(
-          actionCommands.SendWorkspaceInvitationCommand,
-          workspaceActor,
-          {
-            apply: Effect.fnUntraced(function* (command, { afterCommit }) {
-              const matchingWorkspaceMembers =
-                yield* workspaceMemberLookupRepository.listByEmail(
-                  command.email
+        "workspace-invitation/SendWorkspaceInvitation":
+          makeWorkspaceActionOperation(
+            actionCommands.SendWorkspaceInvitationCommand,
+            workspaceActor,
+            {
+              apply: Effect.fnUntraced(function* (command, { afterCommit }) {
+                const matchingWorkspaceMembers =
+                  yield* workspaceMemberLookupRepository.listByEmail(
+                    command.email
+                  );
+
+                const workspaceMember = findWorkspaceMemberForEmail(
+                  matchingWorkspaceMembers
                 );
 
-              const workspaceMember = findWorkspaceMemberForEmail(
-                matchingWorkspaceMembers
-              );
+                if (
+                  Option.exists(
+                    workspaceMember,
+                    WorkspaceMember.isAnyOf(["active"])
+                  )
+                ) {
+                  return yield* new WorkspaceInvitationAlreadyMemberError();
+                }
 
-              if (
-                Option.exists(
-                  workspaceMember,
-                  WorkspaceMember.isAnyOf(["active"])
-                )
+                const pendingInvitations =
+                  yield* workspaceInvitationRepository.listPending({
+                    email: command.email,
+                  });
+
+                yield* Effect.forEach(
+                  pendingInvitations,
+                  (pendingInvitation) =>
+                    workspaceInvitationRepository.update(
+                      markWorkspaceInvitationRevoked(pendingInvitation)
+                    ),
+                  { concurrency: 1, discard: true }
+                );
+
+                const now = yield* DateTime.now;
+
+                const invitation = yield* workspaceInvitationRepository.insert(
+                  PendingWorkspaceInvitation.make({
+                    id: command.workspaceInvitationId,
+                    workspaceId: workspaceActor.workspaceId,
+                    email: command.email,
+                    inactiveWorkspaceMemberId: workspaceMember.pipe(
+                      Option.filter(WorkspaceMember.isAnyOf(["inactive"])),
+                      Option.map(({ id }) => id),
+                      Option.getOrNull
+                    ),
+                    status: "pending",
+                    expiresAt: workspaceInvitationExpiresAt(now),
+                  })
+                );
+
+                yield* afterCommit(sendInvitationEmail(invitation));
+
+                return invitation;
+              }),
+            }
+          ),
+        "workspace-invitation/ResendWorkspaceInvitation":
+          makeWorkspaceActionOperation(
+            actionCommands.ResendWorkspaceInvitationCommand,
+            workspaceActor,
+            {
+              apply: Effect.fnUntraced(function* (
+                { workspaceInvitationId },
+                { afterCommit }
               ) {
-                return yield* new WorkspaceInvitationAlreadyMemberError();
-              }
+                const storedInvitation =
+                  yield* workspaceInvitationRepository.getById(
+                    workspaceInvitationId
+                  );
 
-              const pendingInvitations =
-                yield* workspaceInvitationRepository.listPending({
-                  email: command.email,
-                });
+                const pendingInvitation =
+                  yield* requirePendingWorkspaceInvitation(storedInvitation);
 
-              yield* Effect.forEach(
-                pendingInvitations,
-                (pendingInvitation) =>
-                  workspaceInvitationRepository.update(
-                    markWorkspaceInvitationRevoked(pendingInvitation)
-                  ),
-                { concurrency: 1, discard: true }
-              );
+                const now = yield* DateTime.now;
 
-              const now = yield* DateTime.now;
+                const invitation = yield* workspaceInvitationRepository.update(
+                  PendingWorkspaceInvitation.make({
+                    ...pendingInvitation,
+                    expiresAt: workspaceInvitationExpiresAt(now),
+                  })
+                );
 
-              const invitation = yield* workspaceInvitationRepository.insert(
-                PendingWorkspaceInvitation.make({
-                  id: command.workspaceInvitationId,
-                  workspaceId: workspaceActor.workspaceId,
-                  email: command.email,
-                  inactiveWorkspaceMemberId: workspaceMember.pipe(
-                    Option.filter(WorkspaceMember.isAnyOf(["inactive"])),
-                    Option.map(({ id }) => id),
-                    Option.getOrNull
-                  ),
-                  status: "pending",
-                  expiresAt: workspaceInvitationExpiresAt(now),
-                })
-              );
+                yield* afterCommit(sendInvitationEmail(invitation));
 
-              yield* afterCommit(sendInvitationEmail(invitation));
-
-              return invitation;
-            }),
-          }
-        ),
-        "workspace-invitation/ResendWorkspaceInvitation": makeActionOperation(
-          actionCommands.ResendWorkspaceInvitationCommand,
-          workspaceActor,
-          {
-            apply: Effect.fnUntraced(function* (
-              { workspaceInvitationId },
-              { afterCommit }
-            ) {
-              const storedInvitation =
-                yield* workspaceInvitationRepository.getById(
+                return invitation;
+              }),
+            }
+          ),
+        "workspace-invitation/RevokeWorkspaceInvitation":
+          makeWorkspaceActionOperation(
+            actionCommands.RevokeWorkspaceInvitationCommand,
+            workspaceActor,
+            {
+              apply: Effect.fnUntraced(function* ({ workspaceInvitationId }) {
+                const invitation = yield* workspaceInvitationRepository.getById(
                   workspaceInvitationId
                 );
 
-              const pendingInvitation =
-                yield* requirePendingWorkspaceInvitation(storedInvitation);
+                const pendingInvitation =
+                  yield* requirePendingWorkspaceInvitation(invitation);
 
-              const now = yield* DateTime.now;
-
-              const invitation = yield* workspaceInvitationRepository.update(
-                PendingWorkspaceInvitation.make({
-                  ...pendingInvitation,
-                  expiresAt: workspaceInvitationExpiresAt(now),
-                })
-              );
-
-              yield* afterCommit(sendInvitationEmail(invitation));
-
-              return invitation;
-            }),
-          }
-        ),
-        "workspace-invitation/RevokeWorkspaceInvitation": makeActionOperation(
-          actionCommands.RevokeWorkspaceInvitationCommand,
-          workspaceActor,
-          {
-            apply: Effect.fnUntraced(function* ({ workspaceInvitationId }) {
-              const invitation = yield* workspaceInvitationRepository.getById(
-                workspaceInvitationId
-              );
-
-              const pendingInvitation =
-                yield* requirePendingWorkspaceInvitation(invitation);
-
-              return yield* workspaceInvitationRepository.update(
-                markWorkspaceInvitationRevoked(pendingInvitation)
-              );
-            }),
-          }
-        ),
+                return yield* workspaceInvitationRepository.update(
+                  markWorkspaceInvitationRevoked(pendingInvitation)
+                );
+              }),
+            }
+          ),
       });
     })
   );

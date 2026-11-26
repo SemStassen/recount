@@ -13,7 +13,7 @@ import { Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
 
 import { LinearApiClient } from "#capabilities/connector/adapters";
-import { CommandDispatcher, UserCommandDispatcher } from "#command";
+import { WorkspaceCommandDispatcher, UserCommandDispatcher } from "#command";
 import { Encryption } from "#encryption";
 import { FileStorage } from "#file-storage";
 import { RateLimits } from "#rate-limits";
@@ -134,9 +134,9 @@ export const deliverAs = (member: SeededWorkspaceMember) =>
   Effect.fnUntraced(function* <Command extends CatalogueCommand>(
     envelope: CommandEnvelopeOf<Command>
   ) {
-    const commandDispatcher = yield* CommandDispatcher;
+    const workspaceCommandDispatcher = yield* WorkspaceCommandDispatcher;
 
-    return yield* commandDispatcher.dispatch(envelope);
+    return yield* workspaceCommandDispatcher.dispatch(envelope);
   }, asWorkspaceMember(member));
 
 /** Runs a Command of either lane in a new envelope, as its RPC does, and returns its result. */

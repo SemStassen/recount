@@ -16,7 +16,7 @@ import {
 import { Context, DateTime, Effect } from "effect";
 
 import { ClientQueries } from "#capabilities/client";
-import { CommandDispatcher, UserCommandDispatcher } from "#command";
+import { WorkspaceCommandDispatcher, UserCommandDispatcher } from "#command";
 import {
   statelessCapabilitiesLayer,
   withUserExecution,
@@ -34,14 +34,14 @@ class RequestLabel extends Context.Service<RequestLabel, string>()(
 ) {}
 
 const createClient = Effect.fn("test.createClient")(function* (name: string) {
-  const commandDispatcher = yield* CommandDispatcher;
+  const workspaceCommandDispatcher = yield* WorkspaceCommandDispatcher;
   const clientQueries = yield* ClientQueries;
 
   const command = yield* CreateClientCommand.makeEffect({
     name: ClientName.make(name),
   });
 
-  yield* commandDispatcher.dispatch(makeCommandEnvelope(command));
+  yield* workspaceCommandDispatcher.dispatch(makeCommandEnvelope(command));
 
   return yield* clientQueries.getById(command.clientId);
 }, withWorkspaceExecution);
