@@ -1,7 +1,7 @@
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { postgresDatabaseLayer } from "@recount/db/tests/harness/postgres";
 import type { User } from "@recount/domain/identity";
-import type { SyncCommand } from "@recount/domain/sync";
+import type { SyncCommand, SyncCommandEnvelopeOf } from "@recount/domain/sync";
 import {
   CommandId,
   generateUuid,
@@ -131,10 +131,9 @@ export const asWorkspaceMember = ({ user, actor }: SeededWorkspaceMember) => {
 
 /** Delivers a Sync envelope as `sync/push` does. A retry delivers the same envelope again. */
 export const deliverAs = (member: SeededWorkspaceMember) =>
-  Effect.fnUntraced(function* <Command extends SyncCommand>(envelope: {
-    readonly commandId: CommandId;
-    readonly command: Command;
-  }) {
+  Effect.fnUntraced(function* <Command extends SyncCommand>(
+    envelope: SyncCommandEnvelopeOf<Command>
+  ) {
     const commandDispatcher = yield* CommandDispatcher;
 
     return yield* commandDispatcher.dispatch(envelope);

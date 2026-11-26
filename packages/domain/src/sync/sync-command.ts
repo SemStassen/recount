@@ -69,3 +69,8 @@ export const SyncCommandEnvelope = Schema.Struct({
 });
 
 export type SyncCommandEnvelope = typeof SyncCommandEnvelope.Type;
+
+export type SyncCommandEnvelopeOf<Command extends SyncCommand> = Omit<
+  SyncCommandEnvelope,
+  "command"
+> & { readonly command: Command };
