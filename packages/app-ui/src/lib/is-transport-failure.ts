@@ -7,10 +7,9 @@ export const rpcClientStatus = (
 ): number | undefined => {
   if (
     Predicate.isTagged(error.reason, "HttpError") &&
-    HttpClientError.isHttpClientError(error.reason.cause) &&
-    Predicate.isTagged(error.reason.cause.reason, "StatusCodeError")
+    error.reason.cause instanceof HttpClientError.StatusCodeError
   ) {
-    return error.reason.cause.reason.response.status;
+    return error.reason.cause.response.status;
   }
 
   return undefined;

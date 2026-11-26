@@ -223,6 +223,45 @@ describe("an Action in the Command Log", () => {
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
+  it.effect(
+    "logs a Command whose secret only a key name of its encoding also holds",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const owner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const linearLayer = Layer.succeed(
+          LinearApiClient,
+          LinearApiClient.of(() => ({
+            getOrganization: Effect.succeed({ id: "linear-org-1" }),
+            listActiveProjects: Effect.succeed([]),
+          }))
+        );
+
+        // The field name `apiKey` holds this key, and no value does.
+        yield* dispatchAs(owner)(
+          ConnectIntegrationCommand.make({
+            credentials: {
+              provider: "linear",
+              secrets: { apiKey: Redacted.make("Key") },
+            },
+          })
+        ).pipe(Effect.provide([linearLayer, testEncryptionLayer]));
+
+        const [logged] = yield* loggedCommands();
+
+        expect(logged).toMatchObject({
+          command: {
+            credentials: { secrets: { apiKey: "<redacted>" } },
+          },
+        });
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
   it.live(
     "applies one of two concurrent deliveries of an Action envelope, and the other answers its result without its mail",
     () =>

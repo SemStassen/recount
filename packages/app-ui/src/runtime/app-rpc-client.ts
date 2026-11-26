@@ -16,7 +16,9 @@ import { appAtomRuntime } from "./atom-runtime.ts";
 import { isDesktopOutdatedAtom } from "./is-desktop-outdated-atom.ts";
 
 // The protocol takes its HTTP client from the context, so the desktop version and the refusal
-// apply to every RPC request. A refusal marks the whole app outdated.
+// apply to every RPC request. A refusal marks the whole app outdated. The RPC server answers each
+// RPC with 200, so the body of a 5xx, such as a gateway page, holds no RPC responses. It fails here
+// with its status, before the protocol decodes the body, so the retry classifier can read it.
 const httpClientLayer = Layer.effect(
   HttpClient.HttpClient,
   Effect.gen(function* () {
@@ -39,7 +41,9 @@ const httpClientLayer = Layer.effect(
           }
         })
       ),
-      HttpClient.filterStatus((status) => status !== outdatedDesktopStatus)
+      HttpClient.filterStatus(
+        (status) => status !== outdatedDesktopStatus && status < 500
+      )
     );
   })
 ).pipe(

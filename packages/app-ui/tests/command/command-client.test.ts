@@ -2,6 +2,7 @@ import { DeleteActivityCommand } from "@recount/domain/activity";
 import { DisconnectIntegrationCommand } from "@recount/domain/integration";
 import {
   ActivityId,
+  CommandId,
   IntegrationId,
   WorkspaceBusyError,
   WorkspaceId,
@@ -9,7 +10,7 @@ import {
 } from "@recount/kernel";
 import { makeAppliedOutcome } from "@recount/protocol/rpc/sync";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
-import { Effect, Exit, Fiber, Layer, Option } from "effect";
+import { Effect, Exit, Fiber, Layer, Option, Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 import { TestClock } from "effect/testing";
@@ -18,8 +19,13 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { CommandClient } from "../../src/command/command-client.ts";
 import { CommandOutbox } from "../../src/command/command-outbox.ts";
+import { CommandRpcClient } from "../../src/command/command-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
-import { fakeCommandRpcClient } from "../harness/app-rpc-client.ts";
+import {
+  answerEveryRequest,
+  exitWhileTimePasses,
+  fakeCommandRpcClient,
+} from "../harness/app-rpc-client.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
@@ -88,6 +94,14 @@ const mutateWhileTimePasses = Effect.fnUntraced(function* (
   return yield* Fiber.join(fiber);
 });
 
+// An Action RPC carries the envelope as its payload.
+const decodeSentCommandId = (body: string) =>
+  Schema.decodeSync(
+    Schema.fromJsonString(
+      Schema.Struct({ payload: Schema.Struct({ commandId: CommandId }) })
+    )
+  )(body).payload.commandId;
+
 describe(CommandClient, () => {
   it("sends an Action again while its Workspace is busy, then succeeds", async () => {
     const commandRpcClient = busyOnce();
@@ -151,6 +165,49 @@ describe(CommandClient, () => {
     expect(Exit.isSuccess(exit)).toBe(true);
     expect(commandRpcClient.actionCalls).toHaveLength(2);
     expect(retry?.envelope).toStrictEqual(hung?.envelope);
+  });
+
+  it("sends an Action again in the same envelope after a gateway answers 502", async () => {
+    const server = answerEveryRequest(
+      502,
+      "<html><body><h1>Bad Gateway</h1></body></html>"
+    );
+
+    const exit = await Effect.runPromise(
+      Effect.gen(function* () {
+        const commandClient = yield* CommandClient;
+
+        return yield* exitWhileTimePasses(
+          commandClient.mutate(workspaceId, disconnect())
+        );
+      }).pipe(
+        Effect.provide(
+          CommandClient.layer.pipe(
+            Layer.provide(CommandOutbox.layer),
+            Layer.provide(
+              CommandRpcClient.layer.pipe(Layer.provide(server.layer))
+            ),
+            Layer.provideMerge(
+              Layer.mergeAll(
+                Reactivity.layer,
+                AtomRegistry.layer,
+                TestClock.layer()
+              )
+            )
+          )
+        )
+      )
+    );
+
+    const sentCommandIds = await Promise.all(
+      server.requests.map(async (request) =>
+        decodeSentCommandId(await request.text())
+      )
+    );
+
+    expect(Exit.isFailure(exit)).toBe(true);
+    expect(sentCommandIds).toHaveLength(4);
+    expect(new Set(sentCommandIds).size).toBe(1);
   });
 
   it("does not send an Action again once the server refused this desktop build", async () => {
