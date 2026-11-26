@@ -1,3 +1,4 @@
+import * as action from "@recount/domain/action";
 import * as activity from "@recount/domain/activity";
 import * as billing from "@recount/domain/billing";
 import * as budget from "@recount/domain/budget";
@@ -17,6 +18,7 @@ import * as workspaceInvitation from "@recount/domain/workspace-invitation";
 import * as workspaceMember from "@recount/domain/workspace-member";
 
 export const domainEntryPoints = {
+  "@recount/domain/action": action,
   "@recount/domain/activity": activity,
   "@recount/domain/billing": billing,
   "@recount/domain/budget": budget,

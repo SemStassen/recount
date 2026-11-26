@@ -99,6 +99,9 @@ function crossesPrivateCapability(
   const isSyncCommandRegistry =
     source.name === "domain" && sourceCapability === "sync";
 
+  const isActionCommandRegistry =
+    source.name === "domain" && sourceCapability === "action";
+
   const publicImport = specifier.startsWith("@recount/")
     ? /^@recount\/(?:domain|runtime-server)\/[^/]+(?:\/(?:operations|ports|adapters))?$/u.test(
         specifier
@@ -108,6 +111,8 @@ function crossesPrivateCapability(
         /(?:^|\/)operations(?:\.ts)?$/u.test(target.file)) ||
       (isSyncCommandRegistry &&
         /(?:^|\/)sync-commands(?:\.ts)?$/u.test(target.file)) ||
+      (isActionCommandRegistry &&
+        /(?:^|\/)action-commands(?:\.ts)?$/u.test(target.file)) ||
       /^#capabilities\/[^/]+(?:\/adapters)?$/u.test(specifier);
 
   return (
@@ -422,7 +427,7 @@ export function importOwnershipViolation(
     }
   }
 
-  // The Sync Command union sits above the capabilities that it combines.
+  // The Sync and Action Command unions sit above the capabilities that they combine.
   if (
     source.name === "domain" &&
     target?.name === "domain" &&
@@ -430,6 +435,15 @@ export function importOwnershipViolation(
     capability(source) !== "sync"
   ) {
     return "Capabilities do not import the Sync Command union.";
+  }
+
+  if (
+    source.name === "domain" &&
+    target?.name === "domain" &&
+    capability(target) === "action" &&
+    capability(source) !== "action"
+  ) {
+    return "Capabilities do not import the Action Command union.";
   }
 
   if (

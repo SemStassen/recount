@@ -1,3 +1,4 @@
+import type { ActionCommand, ActionCommands } from "@recount/domain/action";
 import { outdatedDesktopStatus } from "@recount/protocol/rpc/desktop-version";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
@@ -6,6 +7,11 @@ import type { Rpc, RpcClientError } from "effect/rpc";
 
 import type { AppRpc } from "../../src/atoms/rpc.ts";
 import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
+import { ActionCommandClient } from "../../src/sync/action-command-client.ts";
+import type {
+  ActionFailure,
+  ActionSuccess,
+} from "../../src/sync/action-command-client.ts";
 
 type AppRpcTag = Rpc.Tag<AppRpc>;
 
@@ -76,6 +82,58 @@ export function fakeAppRpcClient(handlers: AppRpcHandlers): AppRpcClientFake {
       // SAFETY: each handler is typed by its tag, so a call reaches only the handler of its own RPC.
       // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- The flat client's per-tag overloads cannot be implemented by one function.
       call as unknown as AppRpcClient["Service"]
+    ),
+  };
+}
+
+type ActionCommandTag = keyof ActionCommands;
+
+type ActionHandler<Tag extends ActionCommandTag> = (
+  command: ActionCommands[Tag]["Type"],
+  options: { readonly headers: Headers.Input }
+) => Effect.Effect<ActionSuccess<Tag>, ActionFailure<Tag>>;
+
+type ActionHandlers = {
+  readonly [Tag in ActionCommandTag]?: ActionHandler<Tag>;
+};
+
+interface ActionCall {
+  readonly command: ActionCommand;
+  readonly headers: Headers.Input;
+}
+
+/** Answers the Action Commands a test names and records every one. Any other Action dies. */
+export function fakeActionCommandClient(handlers: ActionHandlers) {
+  const calls: Array<ActionCall> = [];
+
+  const sendTagged = <Tag extends ActionCommandTag>(
+    tag: Tag,
+    command: ActionCommands[Tag]["Type"],
+    options: { readonly headers: Headers.Input }
+  ) =>
+    // Like the RPC client, each run of the returned Effect is one call.
+    Effect.suspend(() => {
+      calls.push({ command, headers: options.headers });
+
+      const handler = handlers[tag];
+
+      if (handler === undefined) {
+        return Effect.die(new Error(`Unexpected Action ${tag}`));
+      }
+
+      return handler(command, options);
+    });
+
+  return {
+    calls,
+    layer: Layer.succeed(
+      ActionCommandClient,
+      ActionCommandClient.of({
+        send: <Command extends ActionCommand>(
+          command: Command,
+          options: { readonly headers: Headers.Input }
+        ) => sendTagged<Command["_tag"]>(command._tag, command, options),
+      })
     ),
   };
 }

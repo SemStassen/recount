@@ -18,22 +18,20 @@ import {
   Duration,
   Effect,
   Layer,
-  Schedule,
   Schema,
   Semaphore,
 } from "effect";
 import { HttpApiError } from "effect/http-api";
-import { AtomRegistry, Reactivity } from "effect/reactivity";
+import { AtomRegistry } from "effect/reactivity";
 import { RpcClientError } from "effect/rpc";
 import type { Rpc, RpcGroup } from "effect/rpc";
 
-import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
 import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
 import { isRetryableRpcClientError } from "#lib/is-transport-failure.ts";
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
-import { isDesktopOutdatedAtom } from "#runtime/is-desktop-outdated-atom.ts";
 
 import { CommandConflictError } from "./command-conflict-error.ts";
+import { retryUnlessDesktopOutdated } from "./retry-unless-desktop-outdated.ts";
 
 type SyncPushTransportFailure =
   | Rpc.Error<Rpc.ExtractTag<RpcGroup.Rpcs<typeof AppRpcs>, "sync/push">>
@@ -81,7 +79,6 @@ export class CommandOutbox extends Context.Service<
     CommandOutbox,
     Effect.gen(function* () {
       const appRpcClient = yield* AppRpcClient;
-      const reactivity = yield* Reactivity.Reactivity;
       const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
       const workspaceLocks = new Map<WorkspaceId, Semaphore.Semaphore>();
@@ -100,9 +97,6 @@ export class CommandOutbox extends Context.Service<
 
         return created;
       };
-
-      const invalidateWorkspace = (workspaceId: WorkspaceId) =>
-        reactivity.invalidate(allWorkspaceReactivityKeys(workspaceId));
 
       const deliverOnce = Effect.fnUntraced(function* <
         Command extends SyncCommand,
@@ -164,17 +158,9 @@ export class CommandOutbox extends Context.Service<
         workspaceId: WorkspaceId,
         batch: Array.NonEmptyReadonlyArray<QueuedCommand<Command>>
       ): Effect.Effect<void, PushCommandFailure<Command>> =>
-        deliverOnce(workspaceId, batch).pipe(
-          Effect.timeout(pushTimeout),
-          Effect.retry({
-            schedule: Schedule.exponential(Duration.seconds(1)).pipe(
-              Schedule.jittered
-            ),
-            times: 3,
-            while: (error) =>
-              isRetryableFailure(error) &&
-              !atomRegistry.get(isDesktopOutdatedAtom),
-          })
+        retryUnlessDesktopOutdated(
+          deliverOnce(workspaceId, batch).pipe(Effect.timeout(pushTimeout)),
+          { isRetryable: isRetryableFailure, atomRegistry }
         );
 
       return CommandOutbox.of({
@@ -201,7 +187,6 @@ export class CommandOutbox extends Context.Service<
               (batch) => deliverBatchUntilKnown(workspaceId, batch),
               { concurrency: 1, discard: true }
             ).pipe(
-              Effect.ensuring(invalidateWorkspace(workspaceId)),
               Effect.tapDefect((defect) =>
                 Effect.logError(
                   "Command push failed unexpectedly",

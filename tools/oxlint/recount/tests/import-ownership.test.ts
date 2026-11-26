@@ -130,6 +130,7 @@ describe("import ownership", () => {
     ["packages/deployment/src/planetscale-database.ts", "@recount/db"],
     ["packages/deployment/src/database.ts", "./local-database.ts"],
     ["packages/domain/src/sync/sync-command.ts", "#project/sync-commands"],
+    ["packages/domain/src/action/action-command.ts", "#file/action-commands"],
     ["packages/domain/src/project/project-operations.ts", "#client/operations"],
     ["packages/protocol/src/rpc/sync.ts", "@recount/domain/sync"],
     ["packages/protocol/src/rpc/project.ts", "@recount/domain/project"],
@@ -228,6 +229,7 @@ describe("import ownership", () => {
     ["apps/web/worker.ts", "@recount/runtime-server/auth"],
     ["apps/landing/worker.ts", "@recount/db"],
     ["packages/domain/src/project/project-operations.ts", "#sync"],
+    ["packages/domain/src/file/file.ts", "#action"],
     ["packages/domain/src/project/project-operations.ts", "../client/index.ts"],
     [
       "packages/runtime-server/src/execution/workspace-execution-layer.ts",

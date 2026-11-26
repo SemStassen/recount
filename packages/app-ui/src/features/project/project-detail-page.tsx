@@ -32,7 +32,7 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
@@ -95,7 +95,7 @@ export function ProjectDetailPage() {
       projectBurnByProject.get(project.id)?.budget ?? null,
   });
 
-  const update = usePushCommands();
+  const update = useMutate();
 
   const projectArchive = useProjectArchive();
 
@@ -152,7 +152,7 @@ export function ProjectDetailPage() {
         return;
       }
 
-      const exit = await update.pushCommands(commands);
+      const exit = await update.mutate(commands);
 
       exitToast(exit, {
         success: "Project updated",

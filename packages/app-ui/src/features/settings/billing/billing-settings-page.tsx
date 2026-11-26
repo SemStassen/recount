@@ -22,7 +22,7 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const BillingForm = Schema.Struct({
@@ -47,7 +47,7 @@ export function BillingSettingsPage() {
   const exitToast = useExitToast();
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
 
-  const { pushCommands } = usePushCommands();
+  const { mutate } = useMutate();
 
   const defaultValues: typeof BillingForm.Encoded = {
     currency: billing.settings.currency,
@@ -101,7 +101,7 @@ export function BillingSettingsPage() {
         return;
       }
 
-      const exit = await pushCommands(commands);
+      const exit = await mutate(commands);
 
       exitToast(exit, {
         success: "Billing updated",

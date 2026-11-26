@@ -2,11 +2,8 @@ import type { WorkspaceId, WorkspaceRole } from "@recount/kernel";
 import { Effect } from "effect";
 import { Atom } from "effect/reactivity";
 
-import { AppRpcClient } from "#runtime/app-rpc-client.ts";
-
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import type { RpcPayload } from "./rpc.ts";
-import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
+import { workspaceQuery } from "./workspace-rpc.ts";
 
 const membersReactivityKeys = workspaceReactivityKeys("members");
 
@@ -15,51 +12,6 @@ export const listWorkspaceMembersQuery = workspaceQuery(
   {
     reactivityKeys: membersReactivityKeys,
   }
-);
-
-export const suspendWorkspaceMemberMutation = workspaceMutation(
-  (payload: RpcPayload<"workspace-member/SuspendWorkspaceMember">, options) =>
-    Effect.gen(function* () {
-      const appRpcClient = yield* AppRpcClient;
-
-      return yield* appRpcClient(
-        "workspace-member/SuspendWorkspaceMember",
-        payload,
-        options
-      );
-    }),
-  { reactivityKeys: membersReactivityKeys }
-);
-
-export const changeWorkspaceMemberRoleMutation = workspaceMutation(
-  (
-    payload: RpcPayload<"workspace-member/ChangeWorkspaceMemberRole">,
-    options
-  ) =>
-    Effect.gen(function* () {
-      const appRpcClient = yield* AppRpcClient;
-
-      return yield* appRpcClient(
-        "workspace-member/ChangeWorkspaceMemberRole",
-        payload,
-        options
-      );
-    }),
-  { reactivityKeys: membersReactivityKeys }
-);
-
-export const leaveWorkspaceMutation = workspaceMutation(
-  (payload: RpcPayload<"workspace-member/LeaveWorkspace">, options) =>
-    Effect.gen(function* () {
-      const appRpcClient = yield* AppRpcClient;
-
-      return yield* appRpcClient(
-        "workspace-member/LeaveWorkspace",
-        payload,
-        options
-      );
-    }),
-  { reactivityKeys: membersReactivityKeys }
 );
 
 export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(

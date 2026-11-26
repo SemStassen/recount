@@ -14,16 +14,16 @@ import {
 import { Exit } from "effect";
 
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { useMutate } from "#sync/use-mutate.ts";
 
 export const deleteSpendDialogHandle = createDialogHandle<SpendId>();
 
 export function DeleteSpendDialog() {
   const exitToast = useExitToast();
-  const { pushCommands, isPending } = usePushCommands();
+  const { mutate, isPending } = useMutate();
 
   const handleDelete = async (id: SpendId) => {
-    const exit = await pushCommands([DeleteSpendCommand.make({ spendId: id })]);
+    const exit = await mutate(DeleteSpendCommand.make({ spendId: id }));
 
     exitToast(exit, {
       failure: "Couldn't delete spend",

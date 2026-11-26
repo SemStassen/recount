@@ -1,12 +1,12 @@
 import { WorkspaceBusyError } from "@recount/kernel";
 import type { AppRpcs } from "@recount/protocol/rpc";
-import { Duration, Effect, Schedule, Schema } from "effect";
+import { Duration, Effect, Schema } from "effect";
 import type { Headers } from "effect/http";
 import { Atom, Reactivity } from "effect/reactivity";
 import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
-import { isDesktopOutdatedAtom } from "#runtime/is-desktop-outdated-atom.ts";
+import { retryUnlessDesktopOutdated } from "#sync/retry-unless-desktop-outdated.ts";
 
 import { withRevalidation } from "./with-revalidation.ts";
 
@@ -21,20 +21,6 @@ export interface RpcCallOptions {
 }
 
 type QueryOptions = NonNullable<Parameters<typeof AppRpcClient.query>[2]>;
-
-export const retryOnWorkspaceBusy = <A, E, R>(
-  effect: Effect.Effect<A, E, R>,
-  isOutdated: () => boolean
-) =>
-  effect.pipe(
-    Effect.retry({
-      schedule: Schedule.exponential(Duration.seconds(1)).pipe(
-        Schedule.jittered
-      ),
-      times: 3,
-      while: (error) => Schema.is(WorkspaceBusyError)(error) && !isOutdated(),
-    })
-  );
 
 export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>>(
   tag: Tag,
@@ -73,9 +59,12 @@ export const rpcMutation = <Payload, Success, Failure>(
     Effect.fnUntraced(function* (payload, get: Atom.FnContext) {
       const reactivity = yield* Reactivity.Reactivity;
 
-      const request = retryOnWorkspaceBusy(
+      const request = retryUnlessDesktopOutdated(
         call(payload, headers === undefined ? {} : { headers }),
-        () => get(isDesktopOutdatedAtom)
+        {
+          isRetryable: (error) => Schema.is(WorkspaceBusyError)(error),
+          atomRegistry: get.registry,
+        }
       );
 
       if (reactivityKeys.length === 0) {

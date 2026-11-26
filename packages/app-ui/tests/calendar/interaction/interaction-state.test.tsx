@@ -63,7 +63,7 @@ const mutations = vi.hoisted(() => ({
     >(),
 }));
 
-async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
+async function send(command: SyncCommand) {
   if (Schema.is(CreateTimeEntryCommand)(command)) {
     return await mutations.create(
       Struct.pick(command, ["interval", "projectId", "activityId"])
@@ -84,26 +84,24 @@ async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
   throw new Error(`The editor does not push ${command._tag}`);
 }
 
-// Follows the contract of `usePushCommands`: `isPending` is on while a push of this caller has no
+// Follows the contract of `useMutate`: `isPending` is on while a write of this caller has no
 // outcome.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#sync/use-push-commands.ts", () => ({
-  usePushCommands: () => {
+vi.mock("#sync/use-mutate.ts", () => ({
+  useMutate: () => {
     const [pendingCount, setPendingCount] = useState(0);
 
-    async function pushCommands(
-      commands: Array.NonEmptyReadonlyArray<SyncCommand>
-    ) {
+    async function mutate(command: SyncCommand) {
       setPendingCount((count) => count + 1);
 
-      const exit = await send(commands);
+      const exit = await send(command);
 
       setPendingCount((count) => count - 1);
 
       return exit;
     }
 
-    return { pushCommands, isPending: pendingCount > 0 };
+    return { mutate, isPending: pendingCount > 0 };
   },
 }));
 

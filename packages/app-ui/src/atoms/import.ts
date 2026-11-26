@@ -1,63 +1,39 @@
+import type { WorkspaceId } from "@recount/kernel";
 import { Effect } from "effect";
+import { Atom } from "effect/reactivity";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
-import { workspaceReactivityKeys } from "./reactivity-keys.ts";
+import { rpcMutation } from "./rpc.ts";
 import type { RpcPayload } from "./rpc.ts";
-import { workspaceMutation } from "./workspace-rpc.ts";
+import { workspaceHeaders } from "./workspace-rpc.ts";
 
-export const applyIntegrationImportMutation = workspaceMutation(
-  (payload: RpcPayload<"import/ApplyIntegrationImport">, options) =>
-    Effect.gen(function* () {
-      const appRpcClient = yield* AppRpcClient;
+// These read from a provider on request and change nothing, so they refresh no query.
+export const listExternalScopesMutation = Atom.family(
+  (workspaceId: WorkspaceId) =>
+    rpcMutation(
+      (payload: RpcPayload<"import/list-external-scopes">, options) =>
+        Effect.gen(function* () {
+          const appRpcClient = yield* AppRpcClient;
 
-      return yield* appRpcClient(
-        "import/ApplyIntegrationImport",
-        payload,
-        options
-      );
-    }),
-  {
-    reactivityKeys: workspaceReactivityKeys("clients", "projects"),
-  }
+          return yield* appRpcClient(
+            "import/list-external-scopes",
+            payload,
+            options
+          );
+        }),
+      { reactivityKeys: [], headers: workspaceHeaders(workspaceId) }
+    )
 );
 
-export const listExternalScopesMutation = workspaceMutation(
-  (payload: RpcPayload<"import/list-external-scopes">, options) =>
-    Effect.gen(function* () {
-      const appRpcClient = yield* AppRpcClient;
+export const previewImportMutation = Atom.family((workspaceId: WorkspaceId) =>
+  rpcMutation(
+    (payload: RpcPayload<"import/preview">, options) =>
+      Effect.gen(function* () {
+        const appRpcClient = yield* AppRpcClient;
 
-      return yield* appRpcClient(
-        "import/list-external-scopes",
-        payload,
-        options
-      );
-    }),
-  {
-    reactivityKeys: workspaceReactivityKeys(),
-  }
-);
-
-export const previewImportMutation = workspaceMutation(
-  (payload: RpcPayload<"import/preview">, options) =>
-    Effect.gen(function* () {
-      const appRpcClient = yield* AppRpcClient;
-
-      return yield* appRpcClient("import/preview", payload, options);
-    }),
-  {
-    reactivityKeys: workspaceReactivityKeys(),
-  }
-);
-
-export const applyImportMutation = workspaceMutation(
-  (payload: RpcPayload<"import/ApplyImport">, options) =>
-    Effect.gen(function* () {
-      const appRpcClient = yield* AppRpcClient;
-
-      return yield* appRpcClient("import/ApplyImport", payload, options);
-    }),
-  {
-    reactivityKeys: workspaceReactivityKeys("clients", "projects"),
-  }
+        return yield* appRpcClient("import/preview", payload, options);
+      }),
+    { reactivityKeys: [], headers: workspaceHeaders(workspaceId) }
+  )
 );
