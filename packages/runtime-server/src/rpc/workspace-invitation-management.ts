@@ -5,7 +5,7 @@ import {
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationManagementQueries,
 } from "#capabilities/workspace-invitation";
-import { withWorkspaceExecution, withWorkspaceUserExecution } from "#execution";
+import { withWorkspaceExecution } from "#execution";
 
 export const workspaceInvitationManagementRpcHandlersLayer =
   WorkspaceInvitationManagementRpcs.toLayer({
@@ -24,7 +24,7 @@ export const workspaceInvitationManagementRpcHandlersLayer =
         yield* WorkspaceInvitationManagementOperations;
 
       return yield* workspaceInvitationManagementOperations.send(command);
-    }, withWorkspaceUserExecution),
+    }, withWorkspaceExecution),
     "workspace-invitation/ResendWorkspaceInvitation": Effect.fn(
       "Rpc.WorkspaceInvitation.resend"
     )(function* (command) {
@@ -32,7 +32,7 @@ export const workspaceInvitationManagementRpcHandlersLayer =
         yield* WorkspaceInvitationManagementOperations;
 
       return yield* workspaceInvitationManagementOperations.resend(command);
-    }, withWorkspaceUserExecution),
+    }, withWorkspaceExecution),
     "workspace-invitation/RevokeWorkspaceInvitation": Effect.fn(
       "Rpc.WorkspaceInvitation.revoke"
     )(function* (command) {
@@ -40,5 +40,5 @@ export const workspaceInvitationManagementRpcHandlersLayer =
         yield* WorkspaceInvitationManagementOperations;
 
       return yield* workspaceInvitationManagementOperations.revoke(command);
-    }, withWorkspaceUserExecution),
+    }, withWorkspaceExecution),
   });

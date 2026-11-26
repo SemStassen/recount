@@ -16,11 +16,7 @@ import {
 } from "@recount/domain/workspace-member";
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
 import { WorkspaceLookupRepository } from "@recount/domain/workspace/operations";
-import {
-  makeCommandOperation,
-  UserActor,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
@@ -54,7 +50,6 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
   static readonly layer = Layer.effect(
     WorkspaceInvitationManagementOperations,
     Effect.gen(function* () {
-      const userActor = yield* UserActor;
       const workspaceActor = yield* WorkspaceActor;
       const workspaceTransaction = yield* WorkspaceTransaction;
 
@@ -68,6 +63,20 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
 
       const mailer = yield* Mailer;
 
+      const getActingUser = workspaceMemberLookupRepository
+        .findUser(workspaceActor.workspaceMemberId)
+        .pipe(
+          Effect.flatMap(
+            Option.match({
+              onNone: () =>
+                Effect.die(
+                  new Error("Verified active WorkspaceActor has no User.")
+                ),
+              onSome: Effect.succeed,
+            })
+          )
+        );
+
       const getWorkspace = workspaceLookupRepository
         .getById(workspaceActor.workspaceId)
         .pipe(Effect.catchTag("workspace/WorkspaceNotFoundError", Effect.die));
@@ -75,12 +84,13 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
       const sendInvitationEmail = Effect.fnUntraced(
         function* (
           invitation: WorkspaceInvitation,
-          workspace: Pick<Workspace, "id" | "name">
+          workspace: Pick<Workspace, "id" | "name">,
+          inviterName: string
         ) {
           yield* mailer.sendWorkspaceInvitation({
             email: invitation.email,
             workspace,
-            inviterName: userActor.fullName,
+            inviterName,
             invitationId: invitation.id,
           });
         },
@@ -174,7 +184,13 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
               const { invitation, workspace } =
                 yield* createPendingInvitation(command);
 
-              yield* sendInvitationEmail(invitation, workspace);
+              const inviter = yield* getActingUser;
+
+              yield* sendInvitationEmail(
+                invitation,
+                workspace,
+                inviter.fullName
+              );
 
               return invitation;
             }
@@ -188,7 +204,13 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
               const { invitation, workspace } =
                 yield* refreshPendingInvitation(command);
 
-              yield* sendInvitationEmail(invitation, workspace);
+              const inviter = yield* getActingUser;
+
+              yield* sendInvitationEmail(
+                invitation,
+                workspace,
+                inviter.fullName
+              );
 
               return invitation;
             }

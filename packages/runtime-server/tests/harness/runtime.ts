@@ -23,7 +23,6 @@ import { userExecutionLayer } from "../../src/execution/user-execution-layer.ts"
 import {
   statelessCapabilitiesLayer,
   workspaceExecutionLayer,
-  workspaceUserExecutionLayer,
 } from "../../src/execution/workspace-execution-layer.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 
@@ -109,11 +108,9 @@ export const postgresRuntimeTestLayer = Layer.mergeAll(
  */
 export const asWorkspaceMember = ({ user, actor }: SeededWorkspaceMember) => {
   const actorLayer = Layer.fresh(
-    Layer.mergeAll(
-      workspaceExecutionLayer,
-      workspaceUserExecutionLayer,
-      userExecutionLayer
-    ).pipe(Layer.provide(statelessCapabilitiesLayer))
+    Layer.mergeAll(workspaceExecutionLayer, userExecutionLayer).pipe(
+      Layer.provide(statelessCapabilitiesLayer)
+    )
   ).pipe(
     Layer.provideMerge(
       Layer.mergeAll(

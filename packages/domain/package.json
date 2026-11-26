@@ -18,6 +18,7 @@
     "#client/operations": "./src/client/operations.ts",
     "#client/sync-commands": "./src/client/sync-commands.ts",
     "#connector": "./src/connector/index.ts",
+    "#identity": "./src/identity/index.ts",
     "#integration": "./src/integration/index.ts",
     "#project": "./src/project/index.ts",
     "#project/operations": "./src/project/operations.ts",

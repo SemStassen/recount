@@ -93,12 +93,10 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
 
         yield* workspaceMemberRepository.update(inactiveWorkspaceMember);
 
-        const maybeEmail =
-          yield* workspaceMemberLookupRepository.findUserEmail(
-            workspaceMemberId
-          );
+        const maybeUser =
+          yield* workspaceMemberLookupRepository.findUser(workspaceMemberId);
 
-        if (Option.isNone(maybeEmail)) {
+        if (Option.isNone(maybeUser)) {
           return Option.none();
         }
 
@@ -109,7 +107,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           );
 
         return Option.some({
-          email: maybeEmail.value,
+          email: maybeUser.value.email,
           workspace,
         });
       }, workspaceTransaction.withTransaction);

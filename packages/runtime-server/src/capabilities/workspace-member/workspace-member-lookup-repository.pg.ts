@@ -4,6 +4,7 @@ import {
   workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
+import { User } from "@recount/domain/identity";
 import {
   WorkspaceMember,
   WorkspaceMemberNotFoundError,
@@ -23,7 +24,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { Effect, Layer, Option, Schema } from "effect";
+import { Effect, Layer, Schema, Struct } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
@@ -92,12 +93,18 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const findWorkspaceMemberUserEmail = SqlSchema.findOneOption({
+    const findWorkspaceMemberUser = SqlSchema.findOneOption({
       Request: WorkspaceMemberId,
-      Result: Schema.Struct({ email: EmailAddress }),
+      Result: Schema.Struct(
+        Struct.pick(User.fields, ["id", "fullName", "email"])
+      ),
       execute: (workspaceMemberId) =>
         database.drizzle
-          .select({ email: sql<string>`lower(${usersTable.email})` })
+          .select({
+            id: usersTable.id,
+            fullName: usersTable.fullName,
+            email: sql<string>`lower(${usersTable.email})`,
+          })
           .from(workspaceMembersTable)
           .innerJoin(
             usersTable,
@@ -134,12 +141,9 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
           return yield* listWorkspaceMembersByEmail(email).pipe(Effect.orDie);
         }
       ),
-      findUserEmail: Effect.fn("WorkspaceMemberLookupRepository.findUserEmail")(
+      findUser: Effect.fn("WorkspaceMemberLookupRepository.findUser")(
         function* (id) {
-          return yield* findWorkspaceMemberUserEmail(id).pipe(
-            Effect.map(Option.map(({ email }) => email)),
-            Effect.orDie
-          );
+          return yield* findWorkspaceMemberUser(id).pipe(Effect.orDie);
         }
       ),
     });

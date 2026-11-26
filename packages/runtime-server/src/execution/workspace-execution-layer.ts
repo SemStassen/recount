@@ -139,6 +139,8 @@ const syncLayer = Layer.mergeAll(
 
 const serverOnlyOperationsLayer = Layer.mergeAll(
   WorkspaceMemberManagementOperations.layer,
+  WorkspaceInvitationManagementOperations.layer,
+  SupportOperations.layer,
   FileOperations.layer
 ).pipe(
   Layer.provide(repositoriesLayer),
@@ -204,12 +206,4 @@ export const workspaceExecutionLayer = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(BillingQueries.layer),
   Layer.provideMerge(serverOnlyOperationsLayer)
-);
-
-export const workspaceUserExecutionLayer = Layer.mergeAll(
-  WorkspaceInvitationManagementOperations.layer,
-  SupportOperations.layer
-).pipe(
-  Layer.provide(repositoriesLayer),
-  Layer.provide(WorkspaceTransaction.layer)
 );
