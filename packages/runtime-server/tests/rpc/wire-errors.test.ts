@@ -1,7 +1,12 @@
 import { describe, expect, it } from "@effect/vitest";
 import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import { SupportMessage } from "@recount/domain/support";
-import { AuthorizationError, TooManyRequestsError } from "@recount/kernel";
+import {
+  AuthorizationError,
+  CommandId,
+  generateUuid,
+  TooManyRequestsError,
+} from "@recount/kernel";
 import { AppRpcs } from "@recount/protocol/rpc";
 import { SessionRpcMiddleware } from "@recount/protocol/rpc/middleware";
 import { Cause, Effect, Exit, Layer, Logger, Redacted, Schema } from "effect";
@@ -50,8 +55,8 @@ describe("errors on the wire", () => {
     Effect.gen(function* () {
       const { client, options } = yield* ownerClient();
 
-      const error = yield* client["support/SendSupportMessage"](
-        { command: { message: SupportMessage.make("Help") } },
+      const error = yield* client["support/send-message"](
+        { message: SupportMessage.make("Help") },
         options
       ).pipe(Effect.flip);
 
@@ -100,6 +105,7 @@ describe("errors on the wire", () => {
 
         const integration = yield* client["integration/ConnectIntegration"](
           {
+            commandId: CommandId.make(generateUuid()),
             command: {
               credentials: {
                 provider: "linear",
@@ -113,7 +119,10 @@ describe("errors on the wire", () => {
         isRevoked = true;
 
         const error = yield* client["import/ApplyIntegrationImport"](
-          { command: { integrationId: integration.id } },
+          {
+            commandId: CommandId.make(generateUuid()),
+            command: { integrationId: integration.id },
+          },
           options
         ).pipe(Effect.flip);
 
@@ -161,7 +170,10 @@ describe("errors on the wire", () => {
         const { client, options } = yield* ownerClient();
 
         const error = yield* client["file/CreateFile"](
-          { command: { contentType: "image/png" } },
+          {
+            commandId: CommandId.make(generateUuid()),
+            command: { contentType: "image/png" },
+          },
           options
         ).pipe(Effect.flip);
 
@@ -231,8 +243,8 @@ describe("errors on the wire", () => {
 
         expect(authError).toBeInstanceOf(AuthorizationError);
 
-        const rateError = yield* owner["support/SendSupportMessage"](
-          { command: { message: SupportMessage.make("Help") } },
+        const rateError = yield* owner["support/send-message"](
+          { message: SupportMessage.make("Help") },
           ownerOptions
         ).pipe(Effect.flip);
 
@@ -241,7 +253,10 @@ describe("errors on the wire", () => {
         expect(errorEntries).toStrictEqual([]);
 
         const rpcError = yield* owner["file/CreateFile"](
-          { command: { contentType: "image/png" } },
+          {
+            commandId: CommandId.make(generateUuid()),
+            command: { contentType: "image/png" },
+          },
           ownerOptions
         ).pipe(Effect.flip);
 

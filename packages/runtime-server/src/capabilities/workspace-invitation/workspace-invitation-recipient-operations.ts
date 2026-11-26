@@ -8,11 +8,11 @@ import { SelfWorkspaceMemberLookupRepository } from "@recount/domain/workspace-m
 import { WorkspaceLookupRepository } from "@recount/domain/workspace/operations";
 import {
   AuthorizationError,
-  makeUserCommandOperation,
+  makeUserOperation,
   Transaction,
   UserActor,
 } from "@recount/kernel";
-import type { UserCommandOperations } from "@recount/kernel";
+import type { UserOperations } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
@@ -21,7 +21,7 @@ import { WorkspaceInvitationRecipientRepository } from "./workspace-invitation-r
 
 export class WorkspaceInvitationRecipientOperations extends Context.Service<
   WorkspaceInvitationRecipientOperations,
-  UserCommandOperations<typeof userCommands>
+  UserOperations<typeof userCommands>
 >()(
   "@recount/runtime-server/workspace-invitation/WorkspaceInvitationRecipientOperations"
 ) {
@@ -43,98 +43,97 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
       const transaction = yield* Transaction;
 
       return WorkspaceInvitationRecipientOperations.of({
-        "workspace-invitation/AcceptWorkspaceInvitation":
-          makeUserCommandOperation(
-            userCommands.AcceptWorkspaceInvitationCommand,
-            Effect.fnUntraced(function* ({ workspaceInvitationId }) {
-              if (!userActor.emailVerified) {
-                return yield* new AuthorizationError();
-              }
+        "workspace-invitation/AcceptWorkspaceInvitation": makeUserOperation(
+          userCommands.AcceptWorkspaceInvitationCommand,
+          Effect.fnUntraced(function* ({ workspaceInvitationId }) {
+            if (!userActor.emailVerified) {
+              return yield* new AuthorizationError();
+            }
 
-              const storedInvitation =
-                yield* workspaceInvitationRecipientRepository.getById(
-                  workspaceInvitationId
+            const storedInvitation =
+              yield* workspaceInvitationRecipientRepository.getById(
+                workspaceInvitationId
+              );
+
+            // Authorize before acquiring the target Workspace's advisory lock.
+            if (userActor.email !== storedInvitation.email) {
+              return yield* new AuthorizationError();
+            }
+
+            return yield* transaction.withTransaction(
+              storedInvitation.workspaceId
+            )(
+              Effect.gen(function* () {
+                const invitation =
+                  yield* workspaceInvitationRecipientRepository.getById(
+                    workspaceInvitationId
+                  );
+
+                if (userActor.email !== invitation.email) {
+                  return yield* new AuthorizationError();
+                }
+
+                const workspace = yield* workspaceLookupRepository.getById(
+                  invitation.workspaceId
                 );
 
-              // Authorize before acquiring the target Workspace's advisory lock.
-              if (userActor.email !== storedInvitation.email) {
-                return yield* new AuthorizationError();
-              }
-
-              return yield* transaction.withTransaction(
-                storedInvitation.workspaceId
-              )(
-                Effect.gen(function* () {
-                  const invitation =
-                    yield* workspaceInvitationRecipientRepository.getById(
-                      workspaceInvitationId
-                    );
-
-                  if (userActor.email !== invitation.email) {
-                    return yield* new AuthorizationError();
-                  }
-
-                  const workspace = yield* workspaceLookupRepository.getById(
+                const workspaceMember =
+                  yield* selfWorkspaceMemberLookupRepository.findByWorkspace(
                     invitation.workspaceId
                   );
 
-                  const workspaceMember =
-                    yield* selfWorkspaceMemberLookupRepository.findByWorkspace(
-                      invitation.workspaceId
-                    );
+                const isActiveWorkspaceMember = Option.exists(
+                  workspaceMember,
+                  WorkspaceMember.isAnyOf(["active"])
+                );
 
-                  const isActiveWorkspaceMember = Option.exists(
-                    workspaceMember,
-                    WorkspaceMember.isAnyOf(["active"])
-                  );
-
-                  if (
-                    invitation.status === "accepted" &&
-                    isActiveWorkspaceMember
-                  ) {
-                    return {
-                      workspaceId: invitation.workspaceId,
-                      workspaceSlug: workspace.slug,
-                    };
-                  }
-
-                  const now = yield* DateTime.now;
-
-                  const pendingInvitation =
-                    yield* requirePendingWorkspaceInvitation(invitation);
-
-                  const acceptedInvitation =
-                    yield* markWorkspaceInvitationAccepted(
-                      pendingInvitation,
-                      now
-                    );
-
-                  yield* workspaceInvitationRecipientRepository.update(
-                    acceptedInvitation
-                  );
-
-                  if (!isActiveWorkspaceMember) {
-                    yield* workspaceMemberCreationOperations.admit({
-                      workspaceId: invitation.workspaceId,
-                      userId: userActor.userId,
-                      fullName: userActor.fullName,
-                      role: "member",
-                      // An Inactive Workspace Member keeps its User, so the User's own Workspace Member wins over the recorded one.
-                      inactiveWorkspaceMemberId: Option.match(workspaceMember, {
-                        onNone: () => invitation.inactiveWorkspaceMemberId,
-                        onSome: (ownWorkspaceMember) => ownWorkspaceMember.id,
-                      }),
-                    });
-                  }
-
+                if (
+                  invitation.status === "accepted" &&
+                  isActiveWorkspaceMember
+                ) {
                   return {
                     workspaceId: invitation.workspaceId,
                     workspaceSlug: workspace.slug,
                   };
-                })
-              );
-            })
-          ),
+                }
+
+                const now = yield* DateTime.now;
+
+                const pendingInvitation =
+                  yield* requirePendingWorkspaceInvitation(invitation);
+
+                const acceptedInvitation =
+                  yield* markWorkspaceInvitationAccepted(
+                    pendingInvitation,
+                    now
+                  );
+
+                yield* workspaceInvitationRecipientRepository.update(
+                  acceptedInvitation
+                );
+
+                if (!isActiveWorkspaceMember) {
+                  yield* workspaceMemberCreationOperations.admit({
+                    workspaceId: invitation.workspaceId,
+                    userId: userActor.userId,
+                    fullName: userActor.fullName,
+                    role: "member",
+                    // An Inactive Workspace Member keeps its User, so the User's own Workspace Member wins over the recorded one.
+                    inactiveWorkspaceMemberId: Option.match(workspaceMember, {
+                      onNone: () => invitation.inactiveWorkspaceMemberId,
+                      onSome: (ownWorkspaceMember) => ownWorkspaceMember.id,
+                    }),
+                  });
+                }
+
+                return {
+                  workspaceId: invitation.workspaceId,
+                  workspaceSlug: workspace.slug,
+                };
+              })
+            );
+          })
+        ),
       });
     })
   );

@@ -1,6 +1,6 @@
 import { UserPreferencesOperations } from "@recount/domain/identity/operations";
 import type { UserCommand, UserCommands } from "@recount/domain/user";
-import type { UserCommandOperation } from "@recount/kernel";
+import type { UserOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { WorkspaceCreationOperations } from "#capabilities/workspace";
@@ -10,7 +10,7 @@ type UserCommandTag = keyof UserCommands;
 
 /** One Operation for each User Command, under its tag. */
 type UserCommandHandlers = {
-  readonly [Tag in UserCommandTag]: UserCommandOperation<UserCommands[Tag]>;
+  readonly [Tag in UserCommandTag]: UserOperation<UserCommands[Tag]>;
 };
 
 interface UserCommandDispatcherShape {

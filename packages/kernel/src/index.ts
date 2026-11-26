@@ -10,19 +10,19 @@ export {
   CommandConflictError,
   isUserCommand,
   isWorkspaceCommand,
-  makeCommandOperation,
-  makeUserCommandOperation,
+  makeSyncOperation,
+  makeUserOperation,
   WorkspaceCommand,
   UserCommand,
 } from "./command.ts";
 
 export type {
-  CommandOperation,
-  CommandOperations,
+  SyncOperation,
+  SyncOperations,
   CommandRejection,
   CommandSchema,
-  UserCommandOperation,
-  UserCommandOperations,
+  UserOperation,
+  UserOperations,
   UserCommandSchema,
 } from "./command.ts";
 

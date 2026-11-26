@@ -372,7 +372,7 @@ const runtimeServerCapabilities = new URL(
   import.meta.url
 );
 
-/** The runtime-server services typed `ActionOperations<…>` or `UserCommandOperations<…>`, read from their source. */
+/** The runtime-server services typed `ActionOperations<…>` or `UserOperations<…>`, read from their source. */
 export const commandOperationServices: ReadonlySet<string> = new Set(
   readdirSync(runtimeServerCapabilities, { recursive: true, encoding: "utf-8" })
     .filter((file) => file.endsWith("-operations.ts"))
@@ -382,7 +382,7 @@ export const commandOperationServices: ReadonlySet<string> = new Set(
           new URL(file, runtimeServerCapabilities),
           "utf-8"
         ).matchAll(
-          /class (?<name>\w+Operations) extends Context\.Service<\s*\w+,\s*(?:ActionOperations|UserCommandOperations)</gu
+          /class (?<name>\w+Operations) extends Context\.Service<\s*\w+,\s*(?:ActionOperations|UserOperations)</gu
         ),
       ].flatMap((match) => match.groups?.name ?? [])
     )

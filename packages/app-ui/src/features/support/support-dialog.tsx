@@ -1,7 +1,4 @@
-import {
-  SendSupportMessageCommand,
-  SupportMessage,
-} from "@recount/domain/support";
+import { SupportMessage } from "@recount/domain/support";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -17,10 +14,11 @@ import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
+import { sendSupportMessageMutation } from "#atoms/support.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { useMutate } from "#sync/use-mutate.ts";
 
 export const supportDialogHandle = createDialogHandle();
 
@@ -29,7 +27,9 @@ const SupportMessageForm = Schema.Struct({ message: SupportMessage });
 export function SupportDialog() {
   const exitToast = useExitToast();
 
-  const { mutate } = useMutate();
+  const sendSupportMessage = useWorkspaceAtomSet(sendSupportMessageMutation, {
+    mode: "promiseExit",
+  });
 
   const defaultValues: typeof SupportMessageForm.Encoded = { message: "" };
 
@@ -45,7 +45,7 @@ export function SupportDialog() {
         Schema.decodeEffect(SupportMessageForm)(value)
       );
 
-      const exit = await mutate(SendSupportMessageCommand.make(input));
+      const exit = await sendSupportMessage(input);
 
       exitToast(exit, {
         success: "Message sent",

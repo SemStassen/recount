@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, filesTable, workspaceMembersTable } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
+import { makeCommandEnvelope } from "@recount/domain/command";
 import { CreateFileCommand } from "@recount/domain/file";
 import { Transaction, WorkspaceAccessDeniedError } from "@recount/kernel";
 import { eq } from "drizzle-orm";
@@ -98,7 +99,9 @@ describe("Workspace access", () => {
 
         const inFlightAction = yield* Effect.forkScoped(
           client["file/CreateFile"](
-            { command: CreateFileCommand.make({ contentType: "image/png" }) },
+            makeCommandEnvelope(
+              CreateFileCommand.make({ contentType: "image/png" })
+            ),
             inWorkspace(workspace.id)
           )
         );

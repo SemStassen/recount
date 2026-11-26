@@ -20,8 +20,9 @@ import {
   Layer,
   Option,
   Predicate,
+  Record,
+  Redacted,
   Schema,
-  SchemaAST,
 } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -29,42 +30,46 @@ const CommandJson = Schema.toCodecJson(CatalogueCommand);
 
 const redactedSecret = "<redacted>";
 
-const isSecret = (ast: SchemaAST.AST) => {
-  const representation = ast.annotations?.representation;
+/**
+ * The plaintext of every `Redacted` value in a decoded Command, wherever it sits. A decoded value
+ * can refer to itself, as a normalized `BigDecimal` does, so each object is visited once.
+ */
+const secretsOf = (command: CatalogueCommand): ReadonlyArray<unknown> => {
+  const secrets: Array<unknown> = [];
+  const pending: Array<unknown> = [command];
+  const visited = new Set<unknown>();
 
-  return (
-    SchemaAST.isDeclaration(ast) &&
-    Predicate.hasProperty(representation, "id") &&
-    representation.id === "effect/schema/Redacted"
-  );
+  while (pending.length > 0) {
+    const value = pending.pop();
+
+    if (Redacted.isRedacted(value)) {
+      secrets.push(Redacted.value(value));
+    } else if (Predicate.isObjectOrArray(value) && !visited.has(value)) {
+      visited.add(value);
+
+      pending.push(
+        ...(Predicate.isIterable(value) ? value : Object.values(value))
+      );
+    }
+  }
+
+  return secrets;
 };
 
-/** Replaces every value that the schema declares `Redacted`. A union redacts what any member does. */
 const redactSecrets = (
-  ast: SchemaAST.AST,
+  secrets: ReadonlyArray<string>,
   encoded: Schema.Json
 ): Schema.Json => {
-  if (isSecret(ast)) {
-    return redactedSecret;
-  }
-
-  if (SchemaAST.isUnion(ast)) {
-    let redacted = encoded;
-
-    for (const member of ast.types) {
-      redacted = redactSecrets(member, redacted);
+  if (Predicate.isString(encoded)) {
+    if (secrets.includes(encoded)) {
+      return redactedSecret;
     }
 
-    return redacted;
-  }
-
-  if (SchemaAST.isSuspend(ast)) {
-    return redactSecrets(ast.thunk(), encoded);
+    return encoded;
   }
 
   if (
     encoded === null ||
-    Predicate.isString(encoded) ||
     Predicate.isNumber(encoded) ||
     Predicate.isBoolean(encoded)
   ) {
@@ -72,40 +77,42 @@ const redactSecrets = (
   }
 
   if (Array.isArray<Schema.Json>(encoded)) {
-    if (!SchemaAST.isArrays(ast)) {
-      return encoded;
-    }
-
-    return encoded.map((item, index) => {
-      const element = ast.elements[index] ?? ast.rest[0];
-
-      if (element === undefined) {
-        return item;
-      }
-
-      return redactSecrets(element, item);
-    });
+    return encoded.map((item) => redactSecrets(secrets, item));
   }
 
-  if (!SchemaAST.isObjects(ast)) {
-    return encoded;
+  return Record.map(encoded, (item) => redactSecrets(secrets, item));
+};
+
+/**
+ * Replaces every encoded value that is a secret of the Command, and dies when a secret is left in
+ * what the log would store, such as one that the Command's encoding folds into a longer string.
+ */
+const redactedCommand = (
+  command: CatalogueCommand,
+  encoded: Schema.Json
+): Effect.Effect<Schema.Json> => {
+  const secrets = secretsOf(command);
+
+  if (!secrets.every(Predicate.isString)) {
+    return Effect.die(
+      new Error(`${command._tag} holds a secret that is not a string`)
+    );
   }
 
-  const fields = new Map(
-    ast.propertySignatures.map(({ name, type }) => [name, type])
-  );
+  const redacted = redactSecrets(secrets, encoded);
+  const stored = JSON.stringify(redacted);
 
-  return Object.fromEntries(
-    Object.entries(encoded).map(([key, value]) => {
-      const field = fields.get(key);
+  if (
+    secrets.some((secret) =>
+      stored.includes(JSON.stringify(secret).slice(1, -1))
+    )
+  ) {
+    return Effect.die(
+      new Error(`A secret of ${command._tag} would enter the Command Log`)
+    );
+  }
 
-      if (field === undefined) {
-        return [key, value];
-      }
-
-      return [key, redactSecrets(field, value)];
-    })
-  );
+  return Effect.succeed(redacted);
 };
 
 const resultJson = (command: CatalogueCommand) =>
@@ -197,7 +204,7 @@ export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
       ) {
         const encoded = yield* Schema.encodeEffect(CommandJson)(command);
 
-        return redactSecrets(commandCatalogue[command._tag].ast, encoded);
+        return yield* redactedCommand(command, encoded);
       }, Effect.orDie);
 
       const findLogged = Effect.fn("CommandLog.find")(function* ({

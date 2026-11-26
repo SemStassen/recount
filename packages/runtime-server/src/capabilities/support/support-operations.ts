@@ -1,16 +1,21 @@
-import * as actionCommands from "@recount/domain/support/action-commands";
+import type { SupportMessage } from "@recount/domain/support";
 import { TooManyRequestsError, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, Effect, Layer } from "effect";
 
 import { makeGetActingUser } from "#capabilities/workspace-member";
-import { makeActionOperation } from "#command/action-operation";
-import type { ActionOperations } from "#command/action-operation";
 import { RateLimits } from "#rate-limits";
+
+interface SupportOperationsShape {
+  /** Mails the message from the acting member's User. It writes no Workspace data, so it is not a Command. */
+  readonly sendMessage: (
+    message: SupportMessage
+  ) => Effect.Effect<void, TooManyRequestsError>;
+}
 
 export class SupportOperations extends Context.Service<
   SupportOperations,
-  ActionOperations<typeof actionCommands>
+  SupportOperationsShape
 >()("@recount/runtime-server/support/SupportOperations") {
   static readonly layer = Layer.effect(
     SupportOperations,
@@ -23,24 +28,19 @@ export class SupportOperations extends Context.Service<
       const getActingUser = yield* makeGetActingUser;
 
       return SupportOperations.of({
-        "support/SendSupportMessage": makeActionOperation(
-          actionCommands.SendSupportMessageCommand,
-          workspaceActor,
-          {
-            prepare: Effect.fnUntraced(function* ({ message }) {
-              const user = yield* getActingUser();
+        sendMessage: Effect.fn("SupportOperations.sendMessage")(
+          function* (message) {
+            const user = yield* getActingUser();
 
-              if (!(yield* rateLimits.allows("supportMessage", user.id))) {
-                return yield* new TooManyRequestsError();
-              }
+            if (!(yield* rateLimits.allows("supportMessage", user.id))) {
+              return yield* new TooManyRequestsError();
+            }
 
-              return yield* mailer.sendSupportMessage({
-                message,
-                sender: user,
-                workspaceId: workspaceActor.workspaceId,
-              });
-            }),
-            apply: () => Effect.void,
+            return yield* mailer.sendSupportMessage({
+              message,
+              sender: user,
+              workspaceId: workspaceActor.workspaceId,
+            });
           }
         ),
       });

@@ -3,6 +3,7 @@ export {
   CommandEnvelope,
   commandCatalogue,
   commandEnvelopeOf,
+  isSyncCommand,
   makeCommandEnvelope,
 } from "./command.ts";
 

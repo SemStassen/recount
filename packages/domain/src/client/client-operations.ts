@@ -1,5 +1,5 @@
-import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { CommandOperations } from "@recount/kernel";
+import { makeSyncOperation, WorkspaceActor } from "@recount/kernel";
+import type { SyncOperations } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ClientRepository } from "./client-repository.ts";
@@ -8,7 +8,7 @@ import * as syncCommands from "./sync-commands.ts";
 
 export class ClientOperations extends Context.Service<
   ClientOperations,
-  CommandOperations<typeof syncCommands>
+  SyncOperations<typeof syncCommands>
 >()("@recount/domain/client/ClientOperations") {
   static readonly layer = Layer.effect(
     ClientOperations,
@@ -17,7 +17,7 @@ export class ClientOperations extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       return ClientOperations.of({
-        "client/CreateClient": makeCommandOperation(
+        "client/CreateClient": makeSyncOperation(
           syncCommands.CreateClientCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ clientId, ...fields }) {
@@ -26,7 +26,7 @@ export class ClientOperations extends Context.Service<
             );
           })
         ),
-        "client/UpdateClient": makeCommandOperation(
+        "client/UpdateClient": makeSyncOperation(
           syncCommands.UpdateClientCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ clientId, patch }) {
@@ -37,7 +37,7 @@ export class ClientOperations extends Context.Service<
             return yield* clientRepository.update(updated);
           })
         ),
-        "client/ArchiveClient": makeCommandOperation(
+        "client/ArchiveClient": makeSyncOperation(
           syncCommands.ArchiveClientCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ clientId, archivedAt }) {
@@ -48,7 +48,7 @@ export class ClientOperations extends Context.Service<
             return yield* clientRepository.update(archived);
           })
         ),
-        "client/UnarchiveClient": makeCommandOperation(
+        "client/UnarchiveClient": makeSyncOperation(
           syncCommands.UnarchiveClientCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ clientId }) {
@@ -59,7 +59,7 @@ export class ClientOperations extends Context.Service<
             return yield* clientRepository.update(unarchived);
           })
         ),
-        "client/DeleteClient": makeCommandOperation(
+        "client/DeleteClient": makeSyncOperation(
           syncCommands.DeleteClientCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ clientId }) {

@@ -1,11 +1,10 @@
-import type { CommandOperation } from "@recount/kernel";
+import type { SyncOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ActivityOperations } from "#activity/operations";
 import { BillingOperations } from "#billing/operations";
 import { BudgetOperations } from "#budget/operations";
 import { ClientOperations } from "#client/operations";
-import type { CommandRejectionOf, CommandResult } from "#command";
 import { ProjectOperations } from "#project/operations";
 import { SpendOperations } from "#spend/operations";
 import { TimeEntryOperations } from "#time-entry/operations";
@@ -14,22 +13,24 @@ import { WorkspaceOperations } from "#workspace/operations";
 
 import type {
   SyncCommand,
+  SyncCommandRejection,
+  SyncCommandResult,
   SyncCommands,
   SyncCommandTag,
 } from "./sync-command.ts";
 
 /**
- * One Operation for each Sync Command. Each is a `CommandOperation`, so it checks the Command's
+ * One Operation for each Sync Command. Each is a `SyncOperation`, so it checks the Command's
  * access and fails only with the rejections its Command declares.
  */
 type CommandHandlers = {
-  readonly [Tag in SyncCommandTag]: CommandOperation<SyncCommands[Tag]>;
+  readonly [Tag in SyncCommandTag]: SyncOperation<SyncCommands[Tag]>;
 };
 
 interface SyncCommandOperationsShape {
   readonly apply: <Command extends SyncCommand>(
     command: Command
-  ) => Effect.Effect<CommandResult<Command>, CommandRejectionOf<Command>>;
+  ) => Effect.Effect<SyncCommandResult<Command>, SyncCommandRejection<Command>>;
 }
 
 export class SyncCommandOperations extends Context.Service<

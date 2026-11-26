@@ -160,8 +160,7 @@ const actionOperationsLayer = Layer.mergeAll(
         )
       )
     )
-  ),
-  SupportOperations.layer
+  )
 );
 
 // Only CommandDispatcher reaches the Sync and Action Operations, so every Workspace Command runs through it and enters the Command Log.
@@ -179,6 +178,9 @@ const commandLayer = CommandDispatcher.layer.pipe(
 
 export const workspaceExecutionLayer = Layer.mergeAll(
   commandLayer,
+  SupportOperations.layer.pipe(
+    Layer.provide(workspaceMemberLookupRepositoryPgLayer)
+  ),
   ImportQueries.layer,
   IntegrationQueries.layer,
   ActivityQueries.layer,

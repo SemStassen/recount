@@ -1,5 +1,5 @@
-import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { CommandOperations } from "@recount/kernel";
+import { makeSyncOperation, WorkspaceActor } from "@recount/kernel";
+import type { SyncOperations } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ProjectLookupRepository } from "#project/operations";
@@ -11,7 +11,7 @@ import * as syncCommands from "./sync-commands.ts";
 
 export class SpendOperations extends Context.Service<
   SpendOperations,
-  CommandOperations<typeof syncCommands>
+  SyncOperations<typeof syncCommands>
 >()("@recount/domain/spend/SpendOperations") {
   static readonly layer = Layer.effect(
     SpendOperations,
@@ -36,7 +36,7 @@ export class SpendOperations extends Context.Service<
       });
 
       return SpendOperations.of({
-        "spend/CreateSpend": makeCommandOperation(
+        "spend/CreateSpend": makeSyncOperation(
           syncCommands.CreateSpendCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ spendId, ...fields }) {
@@ -47,7 +47,7 @@ export class SpendOperations extends Context.Service<
             );
           })
         ),
-        "spend/UpdateSpend": makeCommandOperation(
+        "spend/UpdateSpend": makeSyncOperation(
           syncCommands.UpdateSpendCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ spendId, patch }) {
@@ -62,7 +62,7 @@ export class SpendOperations extends Context.Service<
             );
           })
         ),
-        "spend/DeleteSpend": makeCommandOperation(
+        "spend/DeleteSpend": makeSyncOperation(
           syncCommands.DeleteSpendCommand,
           workspaceActor,
           Effect.fnUntraced(function* ({ spendId }) {

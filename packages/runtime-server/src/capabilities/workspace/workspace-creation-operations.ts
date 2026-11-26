@@ -1,11 +1,7 @@
 import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
 import * as userCommands from "@recount/domain/workspace/user-commands";
-import {
-  makeUserCommandOperation,
-  Transaction,
-  UserActor,
-} from "@recount/kernel";
-import type { UserCommandOperations } from "@recount/kernel";
+import { makeUserOperation, Transaction, UserActor } from "@recount/kernel";
+import type { UserOperations } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { SessionOperations } from "#capabilities/identity";
@@ -23,7 +19,7 @@ const reservedWorkspaceSlugs = new Set([
 
 export class WorkspaceCreationOperations extends Context.Service<
   WorkspaceCreationOperations,
-  UserCommandOperations<typeof userCommands>
+  UserOperations<typeof userCommands>
 >()("@recount/runtime-server/workspace/WorkspaceCreationOperations") {
   static readonly layer = Layer.effect(
     WorkspaceCreationOperations,
@@ -39,7 +35,7 @@ export class WorkspaceCreationOperations extends Context.Service<
       const sessionOperations = yield* SessionOperations;
 
       return WorkspaceCreationOperations.of({
-        "workspace/CreateWorkspace": makeUserCommandOperation(
+        "workspace/CreateWorkspace": makeUserOperation(
           userCommands.CreateWorkspaceCommand,
           Effect.fnUntraced(function* ({ workspaceId, ...fields }) {
             const workspace = Workspace.make({
