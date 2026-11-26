@@ -2,22 +2,21 @@ import { makeCommandEnvelope } from "@recount/domain/command";
 import type {
   CommandEnvelopeOf,
   CommandRejectionOf,
+  CommandResult,
 } from "@recount/domain/command";
 import { isDeclaredSyncCommandRejection } from "@recount/domain/sync";
 import type { SyncCommand } from "@recount/domain/sync";
 import { CommandConflictError } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
-import {
-  CommandOutcome,
-  maxSyncPushBatchSize,
-  UnknownRejection,
-} from "@recount/protocol/rpc/sync";
+import { UnappliedOutcome, UnknownRejection } from "@recount/protocol/rpc/sync";
+import type { CommandOutcome } from "@recount/protocol/rpc/sync";
 import {
   Array,
   Context,
   Duration,
   Effect,
   Layer,
+  Predicate,
   Schema,
   Semaphore,
 } from "effect";
@@ -38,19 +37,38 @@ export type PushCommandFailure<Command extends SyncCommand> =
   | SyncPushFailure
   | Cause.TimeoutError;
 
+/** The result of each Command of a group, at the Command's position. */
+export type SyncCommandResults<
+  Commands extends Array.NonEmptyReadonlyArray<SyncCommand>,
+> = {
+  readonly [Index in keyof Commands]: CommandResult<Commands[Index]>;
+};
+
 const pushTimeout = Duration.seconds(10);
+
+// The server answers each pushed Command at its position, and `Applied` under the Command's tag.
+const answers = (
+  { commandId, command }: CommandEnvelopeOf<SyncCommand>,
+  outcome: CommandOutcome
+) =>
+  outcome.commandId === commandId &&
+  (Schema.is(UnappliedOutcome)(outcome) ||
+    Predicate.isTagged(command, outcome.tag));
 
 interface CommandOutboxShape {
   /**
-   * Pushes Commands in order, after the earlier Commands of their Workspace, and fails with the
-   * error of the first rejected Command. The server applies each Command on its own, so the
-   * others still apply. A push whose outcome is unknown or whose Workspace was busy goes again
-   * with the same Commands before the next Commands of that Workspace go.
+   * Pushes the Commands as one group, after the earlier groups of their Workspace, and answers
+   * with the result of each Command. The group applies all or none, and fails with the failure of
+   * the Command that stopped it. A push whose outcome is unknown or whose Workspace was busy goes
+   * again with the same group before the next group of that Workspace goes.
    */
   readonly push: <Commands extends Array.NonEmptyReadonlyArray<SyncCommand>>(
     workspaceId: WorkspaceId,
     commands: Commands
-  ) => Effect.Effect<void, PushCommandFailure<Commands[number]>>;
+  ) => Effect.Effect<
+    SyncCommandResults<Commands>,
+    PushCommandFailure<Commands[number]>
+  >;
 }
 
 export class CommandOutbox extends Context.Service<
@@ -84,32 +102,38 @@ export class CommandOutbox extends Context.Service<
         Command extends SyncCommand,
       >(
         workspaceId: WorkspaceId,
-        batch: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<Command>>
-      ): Effect.fn.Return<void, PushCommandFailure<Command>> {
+        group: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<Command>>
+      ): Effect.fn.Return<ReadonlyArray<unknown>, PushCommandFailure<Command>> {
         const outcomes = yield* syncPushClient.push(
-          { commands: batch },
+          { groups: [group] },
           { headers: workspaceHeaders(workspaceId) }
         );
 
-        const paired = Array.zip(batch, outcomes);
+        const paired = Array.zip(group, outcomes);
 
         if (
-          outcomes.length !== batch.length ||
-          paired.some(
-            ([envelope, outcome]) => outcome.commandId !== envelope.commandId
-          )
+          outcomes.length !== group.length ||
+          paired.some(([envelope, outcome]) => !answers(envelope, outcome))
         ) {
           return yield* Effect.die(
-            new Error("Sync push response did not match pushed Command ids.")
+            new Error("Sync push response did not match the pushed Commands.")
           );
         }
 
+        const results: Array<unknown> = [];
+
         for (const [{ command }, outcome] of paired) {
-          if (CommandOutcome.isAnyOf(["Applied"])(outcome)) {
+          if (!Schema.is(UnappliedOutcome)(outcome)) {
+            results.push(outcome.result);
+
             continue;
           }
 
-          if (CommandOutcome.isAnyOf(["Conflict"])(outcome)) {
+          if (UnappliedOutcome.isAnyOf(["NotApplied"])(outcome)) {
+            continue;
+          }
+
+          if (UnappliedOutcome.isAnyOf(["Conflict"])(outcome)) {
             return yield* new CommandConflictError({
               commandId: outcome.commandId,
             });
@@ -131,51 +155,62 @@ export class CommandOutbox extends Context.Service<
           return yield* rejection;
         }
 
-        return yield* Effect.void;
+        if (results.length !== group.length) {
+          return yield* Effect.die(
+            new Error("Sync push answered a group that no Command stopped.")
+          );
+        }
+
+        return results;
       });
 
-      const deliverBatchUntilKnown = <Command extends SyncCommand>(
+      const deliverUntilKnown = <Command extends SyncCommand>(
         workspaceId: WorkspaceId,
-        batch: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<Command>>
-      ): Effect.Effect<void, PushCommandFailure<Command>> =>
+        group: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<Command>>
+      ): Effect.Effect<ReadonlyArray<unknown>, PushCommandFailure<Command>> =>
         retryUnlessDesktopOutdated(
-          deliverOnce(workspaceId, batch).pipe(Effect.timeout(pushTimeout)),
+          deliverOnce(workspaceId, group).pipe(Effect.timeout(pushTimeout)),
           { isRetryable: isRetryableCommandFailure, atomRegistry }
         );
 
-      return CommandOutbox.of({
-        push: Effect.fn("CommandOutbox.push")(function* <
-          Commands extends Array.NonEmptyReadonlyArray<SyncCommand>,
-        >(
-          workspaceId: WorkspaceId,
-          commands: Commands
-        ): Effect.fn.Return<void, PushCommandFailure<Commands[number]>> {
-          const envelopes = Array.map(commands, makeCommandEnvelope);
+      const pushGroup = Effect.fn("CommandOutbox.push")(function* <
+        Command extends SyncCommand,
+      >(
+        workspaceId: WorkspaceId,
+        commands: Array.NonEmptyReadonlyArray<Command>
+      ): Effect.fn.Return<ReadonlyArray<unknown>, PushCommandFailure<Command>> {
+        const envelopes = Array.map(commands, makeCommandEnvelope);
+        const lock = lockForWorkspace(workspaceId);
 
-          const batches = Array.chunksOf(envelopes, maxSyncPushBatchSize);
-          const lock = lockForWorkspace(workspaceId);
-
-          yield* lock.withPermits(1)(
-            Effect.forEach(
-              batches,
-              (batch) => deliverBatchUntilKnown(workspaceId, batch),
-              { concurrency: 1, discard: true }
-            ).pipe(
-              Effect.tapDefect((defect) =>
-                Effect.logError(
-                  "Command push failed unexpectedly",
-                  defect
-                ).pipe(
-                  Effect.annotateLogs({
-                    commandTags: envelopes.map(({ command }) => command._tag),
-                    commandIds: envelopes.map(({ commandId }) => commandId),
-                  })
-                )
+        return yield* lock.withPermits(1)(
+          deliverUntilKnown(workspaceId, envelopes).pipe(
+            Effect.tapDefect((defect) =>
+              Effect.logError("Command push failed unexpectedly", defect).pipe(
+                Effect.annotateLogs({
+                  commandTags: envelopes.map(({ command }) => command._tag),
+                  commandIds: envelopes.map(({ commandId }) => commandId),
+                })
               )
             )
-          );
-        }),
+          )
+        );
       });
+
+      function push<Commands extends Array.NonEmptyReadonlyArray<SyncCommand>>(
+        workspaceId: WorkspaceId,
+        commands: Commands
+      ): Effect.Effect<
+        SyncCommandResults<Commands>,
+        PushCommandFailure<Commands[number]>
+      >;
+      function push(
+        workspaceId: WorkspaceId,
+        commands: Array.NonEmptyReadonlyArray<SyncCommand>
+      ): Effect.Effect<unknown, unknown> {
+        return pushGroup(workspaceId, commands);
+      }
+
+      return CommandOutbox.of({ push });
     })
   );
 }

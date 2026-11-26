@@ -1,4 +1,5 @@
 import type { ActionCommand } from "@recount/domain/action";
+import type { CommandResult } from "@recount/domain/command";
 import type { SyncCommand } from "@recount/domain/sync";
 import { Effect } from "effect";
 import type { Array, Exit } from "effect";
@@ -8,14 +9,17 @@ import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import type { ActionFailure, ActionSuccess } from "./action-command-client.ts";
-import type { PushCommandFailure } from "./command-outbox.ts";
+import type {
+  PushCommandFailure,
+  SyncCommandResults,
+} from "./command-outbox.ts";
 import { WorkspaceCommands } from "./workspace-commands.ts";
 import type { WorkspaceMutation } from "./workspace-commands.ts";
 
 /**
- * Writes to the current Workspace: one Command of either lane, or the Sync Commands of one save in
- * one request. `isPending` is on while a write of this caller has no outcome, so each caller sees
- * only its own writes.
+ * Writes to the current Workspace: one Command of either lane, or the Sync Commands of one save as
+ * one group that applies all or none. It answers with each Command's result. `isPending` is on
+ * while a write of this caller has no outcome, so each caller sees only its own writes.
  */
 export function useMutate() {
   const workspaceId = useWorkspaceId();
@@ -30,10 +34,15 @@ export function useMutate() {
   >;
   function mutate<Command extends SyncCommand>(
     command: Command
-  ): Promise<Exit.Exit<void, PushCommandFailure<Command>>>;
+  ): Promise<Exit.Exit<CommandResult<Command>, PushCommandFailure<Command>>>;
   function mutate<Commands extends Array.NonEmptyReadonlyArray<SyncCommand>>(
     commands: Commands
-  ): Promise<Exit.Exit<void, PushCommandFailure<Commands[number]>>>;
+  ): Promise<
+    Exit.Exit<
+      SyncCommandResults<Commands>,
+      PushCommandFailure<Commands[number]>
+    >
+  >;
   async function mutate(
     mutation: WorkspaceMutation
   ): Promise<Exit.Exit<unknown, unknown>> {
