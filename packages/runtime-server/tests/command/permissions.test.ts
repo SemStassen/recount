@@ -1,135 +1,28 @@
 import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
-import {
-  ActivityName,
-  ArchiveActivityCommand,
-  CreateActivityCommand,
-  DeleteActivityCommand,
-  UnarchiveActivityCommand,
-  UpdateActivityCommand,
-} from "@recount/domain/activity";
-import {
-  HourlyRateTarget,
-  SetHourlyRateCommand,
-  UpdateBillingSettingsCommand,
-} from "@recount/domain/billing";
-import { SetProjectBudgetCommand } from "@recount/domain/budget";
-import {
-  ArchiveClientCommand,
-  ClientName,
-  CreateClientCommand,
-  DeleteClientCommand,
-  UnarchiveClientCommand,
-  UpdateClientCommand,
-} from "@recount/domain/client";
 import { SyncCommand } from "@recount/domain/command";
-import {
-  ArchiveProjectCommand,
-  CreateProjectCommand,
-  DeleteProjectCommand,
-  ProjectName,
-  UnarchiveProjectCommand,
-  UpdateProjectCommand,
-} from "@recount/domain/project";
-import {
-  CreateSpendCommand,
-  DeleteSpendCommand,
-  SpendAmountFromString,
-  SpendTarget,
-  SpendVendor,
-  UpdateSpendCommand,
-} from "@recount/domain/spend";
-import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
-import {
-  ActivityId,
-  AuthorizationError,
-  CalendarDate,
-  ClientId,
-  generateUuid,
-  ProjectId,
-  SpendId,
-} from "@recount/kernel";
-import { Effect, Schema } from "effect";
+import { AuthorizationError } from "@recount/kernel";
+import { Arbitrary, Effect } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { dispatchAs, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
-const activityId = ActivityId.make(generateUuid());
-const clientId = ClientId.make(generateUuid());
-const projectId = ProjectId.make(generateUuid());
-const spendId = SpendId.make(generateUuid());
+// Members have none of the permissions, and access is checked before the Command's fields are read.
+const permissionedCommands = SyncCommand.members.flatMap((schema) => {
+  const [permission] = schema.access.permissions;
 
-// One Command for each Sync Command that needs a permission. Members have none of them.
-const commandsMembersCannotPush = [
-  CreateActivityCommand.make({
-    name: ActivityName.make("Design"),
-  }),
-  UpdateActivityCommand.make({ activityId, patch: {} }),
-  ArchiveActivityCommand.make({ activityId }),
-  UnarchiveActivityCommand.make({ activityId }),
-  DeleteActivityCommand.make({ activityId }),
-  SetHourlyRateCommand.make({
-    target: HourlyRateTarget.cases.Workspace.make({}),
-    amount: null,
-  }),
-  SetProjectBudgetCommand.make({ projectId, amount: null }),
-  UpdateBillingSettingsCommand.make({ patch: {} }),
-  CreateClientCommand.make({ name: ClientName.make("Acme") }),
-  UpdateClientCommand.make({ clientId, patch: {} }),
-  ArchiveClientCommand.make({ clientId }),
-  UnarchiveClientCommand.make({ clientId }),
-  DeleteClientCommand.make({ clientId }),
-  CreateProjectCommand.make({
-    name: ProjectName.make("Website"),
-  }),
-  UpdateProjectCommand.make({ projectId, patch: {} }),
-  ArchiveProjectCommand.make({ projectId }),
-  UnarchiveProjectCommand.make({ projectId }),
-  DeleteProjectCommand.make({ projectId }),
-  CreateSpendCommand.make({
-    target: SpendTarget.cases.Project.make({ projectId }),
-    period: {
-      firstDay: CalendarDate.make("2026-10-01"),
-      lastDay: CalendarDate.make("2026-10-31"),
-    },
-    amount: Schema.decodeSync(SpendAmountFromString)("40"),
-    vendor: SpendVendor.make("Anthropic"),
-  }),
-  UpdateSpendCommand.make({ spendId, patch: {} }),
-  DeleteSpendCommand.make({ spendId }),
-  UpdateWorkspaceCommand.make({ patch: {} }),
-];
+  if (permission === undefined) {
+    return [];
+  }
 
-const memberRefusalByTag = new Map(
-  SyncCommand.members.flatMap(({ tag, access }) => {
-    const [firstPermission] = access.permissions;
-
-    if (firstPermission === undefined) {
-      return [];
-    }
-
-    return [
-      [tag, new AuthorizationError({ permission: firstPermission })] as const,
-    ];
-  })
-);
+  return [{ tag: schema.tag, schema, permission }];
+});
 
 describe("Sync Command permissions", () => {
-  it("covers every Sync Command that needs a permission", () => {
-    expect(
-      commandsMembersCannotPush.map((command) => command._tag).toSorted()
-    ).toStrictEqual(
-      SyncCommand.members
-        .filter((command) => command.access.permissions.length > 0)
-        .map((command) => command.fields._tag.schema.literal)
-        .toSorted()
-    );
-  });
-
-  it.effect.each(commandsMembersCannotPush)(
-    "refuses $_tag from a Member without logging it",
-    (command) =>
+  it.effect.each(permissionedCommands)(
+    "refuses $tag from a Member without logging it",
+    ({ schema, permission }) =>
       Effect.gen(function* () {
         const database = yield* Database;
         const workspace = yield* seedWorkspace();
@@ -139,6 +32,15 @@ describe("Sync Command permissions", () => {
           role: "member",
         });
 
+        const [command] = yield* Arbitrary.sampleEffect(
+          Arbitrary.schema(schema),
+          { count: 1, seed: 1 }
+        );
+
+        if (command === undefined) {
+          expect.fail("No Command was generated");
+        }
+
         const error = yield* dispatchAs(member)(command).pipe(Effect.flip);
 
         const logged = yield* database.drizzle
@@ -146,7 +48,7 @@ describe("Sync Command permissions", () => {
           .from(commandLogTable)
           .execute();
 
-        expect(error).toStrictEqual(memberRefusalByTag.get(command._tag));
+        expect(error).toStrictEqual(new AuthorizationError({ permission }));
         expect(logged).toStrictEqual([]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );

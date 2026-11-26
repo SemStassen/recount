@@ -161,6 +161,10 @@ describe("import ownership", () => {
       "#features/time-entry/work-suggestions/use-requested-review-day.ts",
     ],
     ["packages/app-ui/src/atoms/project.ts", "./workspace-rpc.ts"],
+    [
+      "packages/app-ui/src/features/project/create-project-dialog.tsx",
+      "#command/use-mutate.ts",
+    ],
     ["packages/app-ui/tests/atoms/rpc.test.ts", "../../src/atoms/rpc.ts"],
     ["packages/app-ui/src/utils/time-text.ts", "effect"],
     ["packages/app-ui/src/utils/time-text.test.ts", "#utils/time-text.ts"],
@@ -294,6 +298,10 @@ describe("import ownership", () => {
     [
       "packages/app-ui/src/features/spend/spend-page.tsx",
       "#atoms/workspace-rpc.ts",
+    ],
+    [
+      "packages/app-ui/src/features/project/delete-project-dialog.tsx",
+      "#command/command-rpc-client.ts",
     ],
     ["packages/app-ui/src/hooks/use-sign-out.ts", "#runtime/app-rpc-client.ts"],
     [

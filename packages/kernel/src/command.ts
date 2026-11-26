@@ -136,6 +136,13 @@ export interface UserCommandSchema<
   readonly error: Schema.Union<Rejects>;
 }
 
+/** The Commands of one module, each under its tag instead of its export name. */
+export type CommandsByTag<
+  Commands extends Record<string, { readonly tag: string }>,
+> = {
+  readonly [Name in keyof Commands as Commands[Name]["tag"]]: Commands[Name];
+};
+
 export const isWorkspaceCommand = (
   value: unknown
 ): value is WorkspaceCommandSchema =>

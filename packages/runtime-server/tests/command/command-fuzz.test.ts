@@ -42,8 +42,8 @@ type CommandTag = CatalogueCommand["_tag"];
 /** The Commands that no generated input drives to apply, each with the reason. */
 const neverApplied: { readonly [Tag in CommandTag]?: string } = {};
 
-// Every tag gets `leastRounds` Commands, a tag that makes entities gets `makingRounds`, and a tag
-// that has not applied yet gets more, up to `mostRounds`.
+// Every tag gets `leastRounds` Commands, a tag that makes entities gets `makingRounds` and goes on
+// until every tag has applied, and a tag that has not applied yet gets more, up to `mostRounds`.
 const leastRounds = 4;
 const makingRounds = 12;
 const mostRounds = 40;
@@ -217,8 +217,10 @@ describe("Command conformance", () => {
     "answers every Command of the catalogue as it declares, logs it once and keeps its secrets out",
     () =>
       Effect.gen(function* () {
+        // The gate runs one fixed seed, so only a code change turns it red. Set COMMAND_FUZZ_SEED to
+        // explore other seeds.
         const seed = yield* Config.Int("COMMAND_FUZZ_SEED").pipe(
-          Effect.catch(() => Random.nextInt)
+          Config.withDefault(7919)
         );
 
         yield* Effect.gen(function* () {
@@ -324,6 +326,18 @@ describe("Command conformance", () => {
           const exercised = new Set<CommandTag>();
           const applied = new Set<CommandTag>();
 
+          const isDone = (tag: CommandTag, round: number) => {
+            if (!applied.has(tag) || round < leastRounds) {
+              return false;
+            }
+
+            if (!makesEntities.has(tag)) {
+              return true;
+            }
+
+            return round >= makingRounds && applied.size === tags.length;
+          };
+
           // Ids, secrets and storable text replace what the generator chose.
           const prepare = Effect.fnUntraced(function* (
             generated: CatalogueCommand
@@ -387,12 +401,7 @@ describe("Command conformance", () => {
             for (const tag of tags) {
               const generated = samples.get(tag)?.[round];
 
-              if (
-                generated === undefined ||
-                (applied.has(tag) &&
-                  round >= leastRounds &&
-                  (!makesEntities.has(tag) || round >= makingRounds))
-              ) {
+              if (generated === undefined || isDone(tag, round)) {
                 continue;
               }
 

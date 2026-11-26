@@ -1,4 +1,4 @@
-import type { WorkspaceCommandSchema } from "@recount/kernel";
+import type { CommandsByTag, WorkspaceCommandSchema } from "@recount/kernel";
 import { Array, Order, Schema } from "effect";
 
 import * as activity from "#activity/sync-commands";
@@ -25,13 +25,7 @@ const syncCommands = {
   ...workspaceMember,
 } satisfies Record<string, WorkspaceCommandSchema & { readonly lane: "sync" }>;
 
-type RegisteredSyncCommands = typeof syncCommands;
-
-export type SyncCommands = {
-  readonly [
-    Name in keyof RegisteredSyncCommands as RegisteredSyncCommands[Name]["tag"]
-  ]: RegisteredSyncCommands[Name];
-};
+export type SyncCommands = CommandsByTag<typeof syncCommands>;
 
 export type SyncCommandTag = keyof SyncCommands;
 

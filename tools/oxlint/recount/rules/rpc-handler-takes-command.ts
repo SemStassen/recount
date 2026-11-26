@@ -14,7 +14,7 @@ export const rpcHandlerTakesCommandRule = defineRule({
     schema: [],
     messages: {
       handlerMakesCommand:
-        "The client makes the Command and the RPC decodes it whole. Pass the decoded Command to its Operation instead of making one here.",
+        "The client makes the Command and the RPC decodes it whole. Pass the decoded Command to its dispatcher instead of making one here.",
     },
   },
   createOnce(context) {
