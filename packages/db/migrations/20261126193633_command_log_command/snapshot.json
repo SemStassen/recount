@@ -1,8 +1,11 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "ce000dc5-0dd1-4fe8-8b8b-ca651412115a",
-  "prevIds": ["3fadf4d4-9913-4362-8e98-e74d9d516578"],
+  "id": "11c641fc-d541-4f87-bea7-8c5d2c743362",
+  "prevIds": [
+    "0cc782fc-5f5e-4d6c-8f2f-5abd84616a52",
+    "95e4761e-07af-4ea4-bbeb-a1458033be22"
+  ],
   "ddl": [
     {
       "values": ["12h", "24h"],
@@ -3722,5 +3725,5 @@
       "table": "workspace_members"
     }
   ],
-  "renames": []
+  "renames": ["public.command_log.input->public.command_log.command"]
 }
