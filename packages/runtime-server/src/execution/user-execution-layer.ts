@@ -1,7 +1,7 @@
-import { IdentityUserOperations } from "@recount/domain/identity/operations";
 import { Layer } from "effect";
 
 import {
+  IdentityUserOperations,
   SessionOperations,
   UserPreferencesQueries,
 } from "#capabilities/identity";

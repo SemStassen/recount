@@ -1,14 +1,13 @@
+import { UserPreferencesRepository } from "@recount/domain/identity/ports";
+import * as userCommands from "@recount/domain/identity/user-commands";
 import { makeUserOperation } from "@recount/kernel";
 import type { UserOperationsOf } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import * as userCommands from "./user-commands.ts";
-import { UserPreferencesRepository } from "./user-preferences-repository.ts";
-
 export class IdentityUserOperations extends Context.Service<
   IdentityUserOperations,
   UserOperationsOf<typeof userCommands>
->()("@recount/domain/identity/IdentityUserOperations") {
+>()("@recount/runtime-server/identity/IdentityUserOperations") {
   static readonly layer = Layer.effect(
     IdentityUserOperations,
     Effect.gen(function* () {
