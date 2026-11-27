@@ -44,12 +44,12 @@ export type SyncPushFailure =
   | Rpc.Error<SyncPushRpc>
   | RpcClientError.RpcClientError;
 
-interface CommandRpcOptions {
+export interface CommandRpcOptions {
   readonly headers: Headers.Input;
 }
 
 /** One RPC call for each Action, under its tag. */
-type ActionRpcCalls = {
+export type ActionRpcCalls = {
   readonly [Tag in ActionCommandTag]: (
     envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
     options: CommandRpcOptions
