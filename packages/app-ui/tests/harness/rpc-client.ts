@@ -10,26 +10,15 @@ import { TestClock } from "effect/testing";
 
 import { CommandRpcClient } from "../../src/command/command-rpc-client.ts";
 import type {
-  ActionFailure,
-  ActionResult,
+  ActionRpcCalls,
+  CommandRpcOptions,
 } from "../../src/command/command-rpc-client.ts";
 import { AtomRpcClient } from "../../src/runtime/atom-rpc-client.ts";
 import type {
-  AtomRpcFailure,
+  AtomRpcCalls,
   AtomRpcOptions,
-  AtomRpcPayload,
-  AtomRpcResult,
   AtomRpcTag,
 } from "../../src/runtime/atom-rpc-client.ts";
-
-type AtomRpcHandler<Tag extends AtomRpcTag> = (
-  payload: AtomRpcPayload<Tag>,
-  options: AtomRpcOptions
-) => Effect.Effect<AtomRpcResult<Tag>, AtomRpcFailure<Tag>>;
-
-type AtomRpcHandlers = {
-  readonly [Tag in AtomRpcTag]?: AtomRpcHandler<Tag>;
-};
 
 interface AtomRpcCall {
   readonly tag: AtomRpcTag;
@@ -41,7 +30,7 @@ interface AtomRpcCall {
  * Answers the RPCs a test names and records every call. An RPC without a handler dies, so a
  * test fails when the code under test reaches the server in a way the test did not expect.
  */
-export function fakeAtomRpcClient(handlers: AtomRpcHandlers) {
+export function fakeAtomRpcClient(handlers: Partial<AtomRpcCalls>) {
   const calls: Array<AtomRpcCall> = [];
 
   return {
@@ -68,19 +57,6 @@ export function fakeAtomRpcClient(handlers: AtomRpcHandlers) {
 
 type ActionCommandTag = keyof ActionCommands;
 
-interface CommandRpcOptions {
-  readonly headers: Headers.Input;
-}
-
-type ActionRpcHandler<Tag extends ActionCommandTag> = (
-  envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
-  options: CommandRpcOptions
-) => Effect.Effect<ActionResult<Tag>, ActionFailure<Tag>>;
-
-type ActionRpcHandlers = {
-  readonly [Tag in ActionCommandTag]?: ActionRpcHandler<Tag>;
-};
-
 export type SyncPushHandler = CommandRpcClient["Service"]["push"];
 
 interface ActionCall {
@@ -97,7 +73,7 @@ export function fakeCommandRpcClient({
   actions = {},
 }: {
   readonly push?: SyncPushHandler;
-  readonly actions?: ActionRpcHandlers;
+  readonly actions?: Partial<ActionRpcCalls>;
 }) {
   const pushes: Array<Parameters<SyncPushHandler>[0]> = [];
   const actionCalls: Array<ActionCall> = [];

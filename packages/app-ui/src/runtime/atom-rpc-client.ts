@@ -26,11 +26,9 @@ export type AtomRpcPayload<Tag extends AtomRpcTag> = Rpc.PayloadConstructor<
   AtomRpcsByTag[Tag]
 >;
 
-export type AtomRpcResult<Tag extends AtomRpcTag> = Rpc.Success<
-  AtomRpcsByTag[Tag]
->;
+type AtomRpcResult<Tag extends AtomRpcTag> = Rpc.Success<AtomRpcsByTag[Tag]>;
 
-export type AtomRpcFailure<Tag extends AtomRpcTag> =
+type AtomRpcFailure<Tag extends AtomRpcTag> =
   | Rpc.Error<AtomRpcsByTag[Tag]>
   | RpcClientError.RpcClientError;
 
@@ -39,7 +37,7 @@ export interface AtomRpcOptions {
 }
 
 /** One RPC call for each RPC that atoms call, under its tag. */
-type AtomRpcCalls = {
+export type AtomRpcCalls = {
   readonly [Tag in AtomRpcTag]: (
     payload: AtomRpcPayload<Tag>,
     options: AtomRpcOptions
