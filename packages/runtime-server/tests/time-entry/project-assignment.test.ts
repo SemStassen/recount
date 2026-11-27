@@ -15,7 +15,7 @@ import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-q
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 const missingProjectId = ProjectId.make(generateUuid());
@@ -50,7 +50,7 @@ describe("Time Entry project assignment", () => {
 
         const database = yield* Database;
 
-        const dispatch = dispatchAs(member);
+        const dispatch = dispatchAsWorkspaceMember(member);
 
         const timeEntryQueries = yield* TimeEntryQueries.pipe(
           asWorkspaceMember(member)
@@ -106,7 +106,7 @@ describe("Time Entry project assignment", () => {
 
         const database = yield* Database;
 
-        const dispatch = dispatchAs(member);
+        const dispatch = dispatchAsWorkspaceMember(member);
 
         const timeEntryQueries = yield* TimeEntryQueries.pipe(
           asWorkspaceMember(member)

@@ -10,7 +10,10 @@ import { WorkspaceRow } from "#capabilities/workspace/adapters";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { dispatchAs, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  dispatchAsWorkspaceMember,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 describe("renaming a Workspace", () => {
   it.effect.each(["owner", "admin"] as const)(
@@ -27,7 +30,7 @@ describe("renaming a Workspace", () => {
         });
 
         for (const patch of [{ name: WorkspaceName.make("Renamed") }, {}]) {
-          yield* dispatchAs(selfWorkspaceMember)(
+          yield* dispatchAsWorkspaceMember(selfWorkspaceMember)(
             UpdateWorkspaceCommand.make({ patch })
           );
         }
@@ -63,7 +66,7 @@ describe("renaming a Workspace", () => {
         role: "member",
       });
 
-      const error = yield* dispatchAs(member)(
+      const error = yield* dispatchAsWorkspaceMember(member)(
         UpdateWorkspaceCommand.make({
           patch: { name: WorkspaceName.make("Renamed") },
         })

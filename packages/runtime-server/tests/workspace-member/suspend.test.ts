@@ -39,7 +39,7 @@ import {
   dispatchAsUser,
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
@@ -50,7 +50,7 @@ const suspend = Effect.fnUntraced(function* (
 ) {
   const suspensionEmails = yield* Ref.make<ReadonlyArray<EmailAddress>>([]);
 
-  yield* dispatchAs(by)(
+  yield* dispatchAsWorkspaceMember(by)(
     SuspendWorkspaceMemberCommand.make({ workspaceMemberId })
   ).pipe(
     Effect.provideService(
@@ -67,7 +67,7 @@ const suspend = Effect.fnUntraced(function* (
 });
 
 const leave = (member: SeededWorkspaceMember) =>
-  dispatchAs(member)(LeaveWorkspaceCommand.make({}));
+  dispatchAsWorkspaceMember(member)(LeaveWorkspaceCommand.make({}));
 
 const storedWorkspaceMember = Effect.fnUntraced(function* (
   workspaceMemberId: WorkspaceMemberId
@@ -221,7 +221,7 @@ describe("suspending a Workspace Member", () => {
         ).toMatchObject({ emails: [suspended.user.email] });
 
         // Only its own User claims a suspended Workspace Member, so its source email finds nobody.
-        const invitation = yield* dispatchAs(admin)(
+        const invitation = yield* dispatchAsWorkspaceMember(admin)(
           SendWorkspaceInvitationCommand.make({
             workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
             email: sourceEmail,
@@ -375,7 +375,7 @@ describe("suspending a Workspace Member", () => {
 
         yield* suspend(owner, formerAdmin.activeWorkspaceMember.id);
 
-        const invitation = yield* dispatchAs(owner)(
+        const invitation = yield* dispatchAsWorkspaceMember(owner)(
           SendWorkspaceInvitationCommand.make({
             workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
             email: formerAdmin.user.email,

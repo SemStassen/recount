@@ -12,7 +12,7 @@ import { IntegrationQueries } from "../../src/capabilities/integration/integrati
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 // A Member is refused before any request reaches a provider.
@@ -47,7 +47,7 @@ describe("Import and Integration permissions", () => {
     () =>
       Effect.gen(function* () {
         const refusal = yield* memberRefusal((member) =>
-          dispatchAs(member)(
+          dispatchAsWorkspaceMember(member)(
             ApplyImportCommand.make({
               credentials: {
                 provider: "toggl",

@@ -13,7 +13,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asWorkspaceMember,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
@@ -36,7 +36,7 @@ describe("project budgets", () => {
         role: "owner",
       });
 
-      const dispatch = dispatchAs(owner);
+      const dispatch = dispatchAsWorkspaceMember(owner);
 
       yield* dispatch(
         SetProjectBudgetCommand.make({
@@ -96,7 +96,7 @@ describe("project budgets", () => {
         role: "owner",
       });
 
-      const error = yield* dispatchAs(owner)(
+      const error = yield* dispatchAsWorkspaceMember(owner)(
         SetProjectBudgetCommand.make({
           projectId: otherProject.id,
           amount: budget("100"),

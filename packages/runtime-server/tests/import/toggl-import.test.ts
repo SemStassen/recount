@@ -19,7 +19,7 @@ import { ProjectQueries } from "../../src/capabilities/project/project-queries.t
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 const togglHttpClientLayer = (bodies: {
@@ -79,7 +79,7 @@ describe("Toggl project import", () => {
         asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const result = yield* dispatchAs(ownerWorkspaceMember)(
+      const result = yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(
         ApplyImportCommand.make({
           credentials: {
             provider: "toggl",

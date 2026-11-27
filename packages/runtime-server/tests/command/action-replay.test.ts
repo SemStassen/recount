@@ -32,8 +32,8 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { loggedCommands } from "../harness/command-log.ts";
 import {
-  deliverAs,
-  dispatchAs,
+  deliverAsWorkspaceMember,
+  dispatchAsWorkspaceMember,
   pgliteRuntimeTestLayer,
   postgresRuntimeTestLayer,
   unexpectedMailer,
@@ -83,9 +83,9 @@ describe("an Action in the Command Log", () => {
         );
 
         // Its apply returns the whole Integration, which has more fields than `success`.
-        const first = yield* dispatchAs(owner)(connectLinear).pipe(
-          Effect.provide([linearLayer, testEncryptionLayer])
-        );
+        const first = yield* dispatchAsWorkspaceMember(owner)(
+          connectLinear
+        ).pipe(Effect.provide([linearLayer, testEncryptionLayer]));
 
         expect(first).toStrictEqual({
           id: connectLinear.integrationId,
@@ -114,11 +114,11 @@ describe("an Action in the Command Log", () => {
           })
         );
 
-        const first = yield* deliverAs(owner)(envelope).pipe(
+        const first = yield* deliverAsWorkspaceMember(owner)(envelope).pipe(
           Effect.provideService(Mailer, mailer)
         );
 
-        const replay = yield* deliverAs(owner)(envelope).pipe(
+        const replay = yield* deliverAsWorkspaceMember(owner)(envelope).pipe(
           Effect.provideService(Mailer, mailer)
         );
 
@@ -155,8 +155,8 @@ describe("an Action in the Command Log", () => {
         const envelope = makeCommandEnvelope(connectLinear);
 
         const [first, replay] = yield* Effect.all([
-          deliverAs(owner)(envelope),
-          deliverAs(owner)(envelope),
+          deliverAsWorkspaceMember(owner)(envelope),
+          deliverAsWorkspaceMember(owner)(envelope),
         ]).pipe(Effect.provide([linearLayer, testEncryptionLayer]));
 
         expect(replay).toStrictEqual(first);
@@ -198,7 +198,7 @@ describe("an Action in the Command Log", () => {
         );
 
         // The provider's name holds this key, so redacting the key's own field leaves it in the log.
-        const exit = yield* dispatchAs(owner)(
+        const exit = yield* dispatchAsWorkspaceMember(owner)(
           ConnectIntegrationCommand.make({
             credentials: {
               provider: "linear",
@@ -247,9 +247,15 @@ describe("an Action in the Command Log", () => {
         );
 
         const deliveries = yield* Effect.forkScoped(
-          Effect.all([deliverAs(owner)(envelope), deliverAs(owner)(envelope)], {
-            concurrency: 2,
-          }).pipe(Effect.provideService(Mailer, mailer))
+          Effect.all(
+            [
+              deliverAsWorkspaceMember(owner)(envelope),
+              deliverAsWorkspaceMember(owner)(envelope),
+            ],
+            {
+              concurrency: 2,
+            }
+          ).pipe(Effect.provideService(Mailer, mailer))
         );
 
         yield* untilAdvisoryLockWaiters(2);
@@ -278,7 +284,7 @@ describe("an Action in the Command Log", () => {
         role: "member",
       });
 
-      yield* dispatchAs(owner)(
+      yield* dispatchAsWorkspaceMember(owner)(
         SuspendWorkspaceMemberCommand.make({
           workspaceMemberId: member.activeWorkspaceMember.id,
         })
@@ -356,7 +362,7 @@ describe("an Action in the Command Log", () => {
 
         const { sent, mailer } = yield* countingMailer();
 
-        const error = yield* deliverAs(owner)(envelope).pipe(
+        const error = yield* deliverAsWorkspaceMember(owner)(envelope).pipe(
           Effect.provideService(Mailer, mailer),
           Effect.flip
         );

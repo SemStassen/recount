@@ -7,7 +7,7 @@ import type { Schema } from "effect";
 import { Rpc } from "effect/rpc";
 
 /** The RPC of one Action. Its payload is the envelope that carries the Command. */
-export const actionRpc = <
+export const workspaceActionRpc = <
   const Tag extends string,
   Command extends Schema.Top,
   ErrorSchema extends Schema.Top,
@@ -28,7 +28,7 @@ export const actionRpc = <
   });
 
 /** The RPC of one User Command. A User Command has no Command Log, so its payload is the Command. */
-export const userRpc = <
+export const userCommandRpc = <
   const Tag extends string,
   Command extends Schema.Top,
   ErrorSchema extends Schema.Top,

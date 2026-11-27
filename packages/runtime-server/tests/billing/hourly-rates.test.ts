@@ -19,7 +19,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asWorkspaceMember,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
@@ -49,7 +49,7 @@ describe("hourly rates", () => {
       });
 
       const setHourlyRate = (target: HourlyRateTarget, value: string | null) =>
-        dispatchAs(owner)(
+        dispatchAsWorkspaceMember(owner)(
           SetHourlyRateCommand.make({
             target,
             amount: value === null ? null : amount(value),
@@ -102,7 +102,7 @@ describe("hourly rates", () => {
         role: "owner",
       });
 
-      const error = yield* dispatchAs(owner)(
+      const error = yield* dispatchAsWorkspaceMember(owner)(
         SetHourlyRateCommand.make({
           target: HourlyRateTarget.cases.Project.make({
             projectId: otherProject.id,
@@ -128,7 +128,7 @@ describe("hourly rates", () => {
         role: "owner",
       });
 
-      const error = yield* dispatchAs(owner)(
+      const error = yield* dispatchAsWorkspaceMember(owner)(
         SetHourlyRateCommand.make({
           target: HourlyRateTarget.cases.Client.make({
             clientId: otherClient.id,
@@ -152,7 +152,7 @@ describe("hourly rates", () => {
         role: "owner",
       });
 
-      const dispatch = dispatchAs(owner);
+      const dispatch = dispatchAsWorkspaceMember(owner);
 
       yield* dispatch(
         SetHourlyRateCommand.make({
@@ -182,7 +182,7 @@ describe("hourly rates", () => {
         role: "owner",
       });
 
-      const dispatch = dispatchAs(owner);
+      const dispatch = dispatchAsWorkspaceMember(owner);
 
       yield* dispatch(
         SetHourlyRateCommand.make({
@@ -220,13 +220,13 @@ describe("billing reads", () => {
         role: "owner",
       });
 
-      yield* dispatchAs(otherOwner)(
+      yield* dispatchAsWorkspaceMember(otherOwner)(
         SetHourlyRateCommand.make({
           target: workspaceTarget,
           amount: amount("90"),
         })
       );
-      yield* dispatchAs(otherOwner)(
+      yield* dispatchAsWorkspaceMember(otherOwner)(
         UpdateBillingSettingsCommand.make({
           patch: { currency: CurrencyCode.make("USD") },
         })
@@ -264,7 +264,7 @@ describe("billing settings", () => {
 
       const initial = yield* getCurrency;
 
-      yield* dispatchAs(owner)(
+      yield* dispatchAsWorkspaceMember(owner)(
         UpdateBillingSettingsCommand.make({
           patch: { currency: CurrencyCode.make("USD") },
         })

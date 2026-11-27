@@ -13,7 +13,7 @@ export const syncRpcHandlersLayer = SyncRpcs.toLayer({
   "sync/push": Effect.fn("Rpc.Sync.push")(function* ({ commands }) {
     const workspaceCommandDispatcher = yield* WorkspaceCommandDispatcher;
 
-    return yield* workspaceCommandDispatcher.dispatchGroup(commands).pipe(
+    return yield* workspaceCommandDispatcher.dispatchSyncGroup(commands).pipe(
       Effect.map((results) =>
         Array.zipWith(commands, results, ({ commandId, command }, result) =>
           makeAppliedOutcome(command._tag, commandId, result)

@@ -13,8 +13,8 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { loggedCommands } from "../harness/command-log.ts";
 import {
-  deliverAs,
-  dispatchAs,
+  deliverAsWorkspaceMember,
+  dispatchAsWorkspaceMember,
   postgresRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
@@ -59,7 +59,7 @@ describe("Command Log order", () => {
       );
 
       const first = yield* Effect.forkScoped(
-        dispatchAs(owner)(
+        dispatchAsWorkspaceMember(owner)(
           ConnectIntegrationCommand.make({
             credentials: {
               provider: "linear",
@@ -72,7 +72,7 @@ describe("Command Log order", () => {
       yield* firstApplying.await;
 
       const second = yield* Effect.forkScoped(
-        dispatchAs(owner)(createClient("Globex"))
+        dispatchAsWorkspaceMember(owner)(createClient("Globex"))
       );
 
       yield* untilAdvisoryLockWaiters(1);
@@ -115,9 +115,15 @@ describe("Command Log order", () => {
       const envelope = makeCommandEnvelope(createClient("Acme"));
 
       const pushes = yield* Effect.forkScoped(
-        Effect.all([deliverAs(owner)(envelope), deliverAs(owner)(envelope)], {
-          concurrency: 2,
-        })
+        Effect.all(
+          [
+            deliverAsWorkspaceMember(owner)(envelope),
+            deliverAsWorkspaceMember(owner)(envelope),
+          ],
+          {
+            concurrency: 2,
+          }
+        )
       );
 
       yield* untilAdvisoryLockWaiters(2);
