@@ -154,15 +154,14 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
         Schema.decodeEffect(SpendForm)(value)
       );
 
-      const command =
+      const exit = await mutate(
         payload.kind === "edit"
           ? UpdateSpendCommand.make({
               spendId: payload.spend.id,
               patch: input,
             })
-          : CreateSpendCommand.make(input);
-
-      const exit = await mutate(command);
+          : CreateSpendCommand.make(input)
+      );
 
       exitToast(exit, {
         success: payload.kind === "edit" ? "Spend updated" : "Spend added",

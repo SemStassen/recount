@@ -54,8 +54,7 @@ export function CreateProjectDialog() {
         Schema.decodeEffect(CreateProjectForm)(value)
       );
 
-      const command = CreateProjectCommand.make(input);
-      const exit = await mutate(command);
+      const exit = await mutate(CreateProjectCommand.make(input));
 
       exitToast(exit, {
         failure: "Couldn't create project",
@@ -71,7 +70,7 @@ export function CreateProjectDialog() {
         void navigate({
           to: "/$workspaceSlug/projects/$projectId",
           params: {
-            projectId: command.projectId,
+            projectId: exit.value.id,
           },
         });
       }

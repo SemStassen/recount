@@ -52,7 +52,7 @@ export function ActivityDetailPage() {
     getActivityQuery(workspaceId, { id: activityId })
   );
 
-  const update = useMutate();
+  const { mutate } = useMutate();
 
   const activityArchive = useActivityArchive();
 
@@ -78,7 +78,7 @@ export function ActivityDetailPage() {
         return;
       }
 
-      const exit = await update.mutate(
+      const exit = await mutate(
         UpdateActivityCommand.make({ activityId: activity.id, patch })
       );
 

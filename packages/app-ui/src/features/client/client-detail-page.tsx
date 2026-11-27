@@ -77,7 +77,7 @@ export function ClientDetailPage() {
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
 
-  const update = useMutate();
+  const { mutate } = useMutate();
 
   const clientArchive = useClientArchive();
 
@@ -121,7 +121,7 @@ export function ClientDetailPage() {
         return;
       }
 
-      const exit = await update.mutate(commands);
+      const exit = await mutate(commands);
 
       exitToast(exit, {
         success: "Client updated",
