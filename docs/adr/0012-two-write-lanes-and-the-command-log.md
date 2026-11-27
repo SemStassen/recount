@@ -10,7 +10,9 @@ Recount uses two write lanes, decided by one rule: **a Sync Command is one a cli
 - **Action RPCs** run server-only workflows that change Workspace data: external provider calls, secrets, mail delivery, signed upload URLs, and Workspace membership and invitation authority (which owns active access and user accounts). Each Action RPC takes one Command in an envelope and returns its typed result or domain error directly. The server logs and applies each Action in one locked transaction, as it does a Sync Command.
 - **User Command RPCs** run `UserActor` Commands outside a Workspace. They take the bare Command and are not logged.
 
-A Command changes Workspace data. A Workspace RPC that changes none, such as `support/send-message`, which mails a support message, is not a Command: it has no envelope, enters no log, and the client does not retry it.
+A lane belongs to a Workspace Command. A User Command has no Workspace, so it has no lane: it is a third kind of Command, not a third lane.
+
+A Workspace Command changes Workspace data. A Workspace RPC that changes none, such as `support/send-message`, which mails a support message, is not a Command: it has no envelope, enters no log, and the client does not retry it.
 
 The log records intent, not previous state. It is neither the current-data source of truth nor sufficient for undo or field history. The log holds every Workspace Command of both lanes, including data some roles must not see, such as rates. It holds no User Command. Accepting an invitation changes the invitation and membership of an existing Workspace, but it is a User Command, so it leaves no log entry. A reader of the log shows each entry only to roles that may see its data ([ADR-0013](0013-workspace-permissions.md)).
 

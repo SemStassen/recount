@@ -1,0 +1,136 @@
+# How a write works
+
+This guide is for an engineer who knows CRUD over REST or RPC and reads a Recount write for the first time. After it, you can follow any write in the repo and judge if it looks right. [Architecture](../architecture.md#write-path) names every module, and [ADR-0012](../adr/0012-two-write-lanes-and-the-command-log.md) gives the reasons and the rules.
+
+In CRUD, each resource has its own endpoints, and each endpoint opens its own transaction and checks its own access. Here, every write is a named Command that the client makes whole, ids included, so a retry sends the same request again and the server applies it once. Every Workspace Command passes one door, the dispatcher, which locks the Workspace, runs the Command's access check and Operation, and records the Command in the Command Log.
+
+## If you know CRUD
+
+| In CRUD | Here | Where |
+| --- | --- | --- |
+| Request DTO and route | A Command: a tagged schema with its fields, plus `lane`, `access`, `rejects` and `success` | A capability's `sync-commands.ts`, `action-commands.ts` or `user-commands.ts` in domain, such as [project/sync-commands.ts](../../packages/domain/src/project/sync-commands.ts) |
+| One mutation endpoint for each resource | `sync/push` for every Sync Command. One RPC for each Action Command and each User Command. | [rpc/sync.ts](../../packages/protocol/src/rpc/sync.ts), [rpc/command-rpc.ts](../../packages/protocol/src/rpc/command-rpc.ts) |
+| Controller | A one-line handler that calls the dispatcher | [rpc/sync.ts](../../packages/runtime-server/src/rpc/sync.ts), [workspace-action-rpc-handler.ts](../../packages/runtime-server/src/rpc/workspace-action-rpc-handler.ts), [user-rpc-handler.ts](../../packages/runtime-server/src/rpc/user-rpc-handler.ts) |
+| Service method | An Operation, keyed by the Command's tag | [project-operations.ts](../../packages/domain/src/project/project-operations.ts) |
+| Auth guard | `access` on the Command. The Operation builder runs it, so no Operation can skip it. | `makeWorkspaceSyncOperation` in [kernel command.ts](../../packages/kernel/src/command.ts), `makeWorkspaceActionOperation` in [workspace-action-operation.ts](../../packages/runtime-server/src/command/workspace-action-operation.ts) |
+| `db.transaction` | `WorkspaceTransaction`. Only the dispatcher opens it. | [workspace-transaction.ts](../../packages/runtime-server/src/execution/workspace-transaction.ts) |
+| Idempotency key | `commandId` in the envelope, checked against the Command Log | `makeCommandEnvelope` in [domain command.ts](../../packages/domain/src/command/command.ts), [command-log.ts](../../packages/runtime-server/src/command/command-log.ts) |
+| Repository | A port in domain and a `.pg.ts` adapter in runtime-server | [project-repository.ts](../../packages/domain/src/project/project-repository.ts), [project-repository.pg.ts](../../packages/runtime-server/src/capabilities/project/project-repository.pg.ts) |
+| GET endpoints | Queries: plain RPCs that a Query service answers | [protocol rpc/project.ts](../../packages/protocol/src/rpc/project.ts), [project-queries.ts](../../packages/runtime-server/src/capabilities/project/project-queries.ts) |
+| A mutation hook | `useMutate()` | [use-mutate.ts](../../packages/app-ui/src/command/use-mutate.ts) |
+| Error response | Typed domain errors that the Command lists in `rejects` | The Command definition |
+
+## The path
+
+```mermaid
+sequenceDiagram
+    participant Screen
+    participant Client as useMutate and CommandClient
+    participant Handler as RPC handler
+    participant Dispatcher as WorkspaceCommandDispatcher
+    participant Operation
+    participant DB as Repository and PostgreSQL
+    Screen->>Client: mutate(command)
+    Client->>Handler: sync/push or the Action RPC, with the envelope
+    Handler->>Dispatcher: dispatchGroup or dispatch
+    Note over Dispatcher,DB: WorkspaceTransaction: Workspace lock, then membership and role check
+    Dispatcher->>DB: CommandLog.find(commandId)
+    Dispatcher->>Operation: run by tag, skipped on a replay
+    Operation->>DB: access check, repository reads and writes
+    Dispatcher->>DB: CommandLog.append(envelope, result)
+    Dispatcher-->>Handler: result or rejection
+    Handler-->>Client: outcomes, or the Action's result or error
+    Client-->>Screen: Exit, then the Workspace's queries refresh
+```
+
+## Example 1: rename a Project (a Sync Command)
+
+1. [project-detail-page.tsx](../../packages/app-ui/src/features/project/project-detail-page.tsx): `onSubmit` decodes the form, and `changedValues` makes a sparse `patch` that holds only `name`. The page builds `UpdateProjectCommand.make({ projectId, patch })`, adds `SetHourlyRate` or `SetProjectBudget` only if those fields changed, and calls `mutate(commands)`.
+2. [use-mutate.ts](../../packages/app-ui/src/command/use-mutate.ts) runs `CommandClient.mutate` for the current Workspace and returns an `Exit`.
+3. [command-client.ts](../../packages/app-ui/src/command/command-client.ts) sees Sync Commands and hands them to the outbox. Whatever the outcome, it then refreshes every mounted query of the Workspace.
+4. [command-outbox.ts](../../packages/app-ui/src/command/command-outbox.ts) wraps each Command in an envelope (`makeCommandEnvelope`: this is where the `commandId` is made, once). It waits for the earlier push of the same Workspace, then calls `deliverUntilKnown`, which sends the same envelopes again after a timeout, a lost connection, a `5xx` or `WorkspaceBusyError`.
+5. [CommandRpcClient](../../packages/app-ui/src/command/command-rpc-client.ts) sends `sync/push` with the Workspace header.
+6. [protocol rpc/sync.ts](../../packages/protocol/src/rpc/sync.ts) decodes the payload: 1 to 100 envelopes, each `commandId` once, each Command a registered Sync Command. The middleware resolves the caller's `WorkspaceActor` (Workspace, membership, role).
+7. [runtime-server rpc/sync.ts](../../packages/runtime-server/src/rpc/sync.ts) builds the request's services (`withWorkspaceExecution`) and calls `dispatchGroup`.
+8. [workspace-command-dispatcher.ts](../../packages/runtime-server/src/command/workspace-command-dispatcher.ts) opens `WorkspaceTransaction`, which takes the Workspace's lock and checks the member is still active with the same role. For each envelope, in order, it looks up the `commandId` in the log. A logged one is a replay: it takes the stored result and runs nothing. Otherwise it runs the Operation, then appends the Command and its result to the log.
+9. [sync-command-operations.ts](../../packages/domain/src/command/sync-command-operations.ts) finds the Operation under the tag `project/UpdateProject`.
+10. [project-operations.ts](../../packages/domain/src/project/project-operations.ts): the Operation was built with `makeWorkspaceSyncOperation`, so it first checks `access` (`manageProjects`). Then it loads the Project, merges the patch, validates the result with `Project.make`, checks a new Client, and saves.
+11. [project-repository.pg.ts](../../packages/runtime-server/src/capabilities/project/project-repository.pg.ts) runs the `UPDATE`, filtered on the Workspace.
+12. [command-log.ts](../../packages/runtime-server/src/command/command-log.ts) encodes the result with the Command's `success` (`Project`) and stores it with the Command, so the first answer and every replay are the same value.
+13. The transaction commits. The handler turns the results into `Applied` outcomes. If a Command was rejected, the transaction rolls back and the handler answers `Rejected` for that Command and `NotApplied` for every other one.
+14. The outbox checks that each outcome matches its envelope. It returns the results, or fails with the rejection. The page shows a toast, with a message for each rejection it expects.
+
+Per feature, you write about five files: the Command ([sync-commands.ts](../../packages/domain/src/project/sync-commands.ts)), the Operation ([project-operations.ts](../../packages/domain/src/project/project-operations.ts)), the repository port and adapter ([project-repository.ts](../../packages/domain/src/project/project-repository.ts), [project-repository.pg.ts](../../packages/runtime-server/src/capabilities/project/project-repository.pg.ts)) and the screen. The entity ([project.ts](../../packages/domain/src/project/project.ts)) exists for reads anyway. Everything else in the steps above is written once and serves every Sync Command.
+
+## Example 2: upload an avatar (an Action Command)
+
+Only the differences from example 1:
+
+1. [avatar-upload.tsx](../../packages/app-ui/src/features/settings/avatar-upload.tsx) calls `uploadAvatarMutation` in [atoms/file.ts](../../packages/app-ui/src/atoms/file.ts). The atom crops the image and builds `CreateFileCommand.make({ contentType })`, which makes the `fileId` on the client.
+2. The atom calls `CommandClient.mutate`. An Action Command does not go through the outbox: `CommandClient` wraps it in an envelope and sends it as its own RPC, `file/CreateFile`, through `deliverUntilKnown` with a longer timeout.
+3. [protocol rpc/file.ts](../../packages/protocol/src/rpc/file.ts) defines the RPC with `actionRpc(CreateFileCommand)`: the payload is the envelope, the success is the Command's `success`, the error is the Command's `error`. There are no outcomes.
+4. [runtime-server rpc/file.ts](../../packages/runtime-server/src/rpc/file.ts) maps the tag to `workspaceActionRpcHandler`, which calls `dispatch`.
+5. The dispatcher looks up the `commandId` before it takes the lock. A replay answers with the stored result and runs nothing, not even `prepare`.
+6. [file-operations.ts](../../packages/runtime-server/src/capabilities/file/file-operations.ts) is built with `makeWorkspaceActionOperation`. It checks `access`, then runs `prepare` outside the transaction: it asks file storage for a signed upload URL. Then the dispatcher opens the transaction and runs `apply`, which inserts the File row and returns the URL. The log stores it like any result.
+7. The RPC answers with the result or the domain error directly. The atom uploads the bytes to the URL, and the profile page then sets the avatar with a Sync Command, `UpdateSelfWorkspaceMember`.
+
+An Action Command can also dispatch Sync Commands from its `apply` (an Import creates Clients and Projects this way, see [import-operations.ts](../../packages/runtime-server/src/capabilities/import/import-operations.ts)), and schedule work such as mail that runs only after the commit (`AfterCommit`).
+
+## Example 3: create a Workspace (a User Command)
+
+[create-workspace-page.tsx](../../packages/app-ui/src/features/onboarding/create-workspace-page.tsx) calls `createWorkspaceMutation` in [atoms/workspace.ts](../../packages/app-ui/src/atoms/workspace.ts), an atom built with `rpcMutation`. It sends the bare Command as the RPC `workspace/CreateWorkspace`: no envelope, no outbox, no Command Log. The handler [rpc/workspace.ts](../../packages/runtime-server/src/rpc/workspace.ts) calls `userRpcHandler`, then `UserCommandDispatcher` runs the Operation by tag. [workspace-creation-operations.ts](../../packages/runtime-server/src/capabilities/workspace/workspace-creation-operations.ts) opens its own `Transaction` on the new Workspace, because no Workspace exists yet for `WorkspaceTransaction` to check.
+
+There are three client write styles today:
+
+- `useMutate()` in a screen sends a Workspace Command of either lane. Use it by default.
+- `CommandClient.mutate` inside an atom sends a Workspace Command as one step of a longer flow, such as the avatar upload.
+- `rpcMutation` in an atom sends a User Command, or a Workspace RPC that changes no Workspace data, such as `support/send-message`. Its client cannot send `sync/push` or an Action RPC.
+
+## Why each piece exists
+
+- **Command.** A write is data with a name, so it can be retried, logged and later applied on a client. It holds no caller or role: the server reads those from the session.
+- **Ids and times made by the client.** A retry carries the same ids, and a future client applies the same input as the server. A Sync Operation never invents a value that belongs to the Command.
+- **Envelope and `commandId`.** The server can tell a retry from a new write. The client makes the envelope once and reuses it.
+- **Two lanes.** A Sync Command is one a client can later apply to its own rows offline. An Action Command needs the server: secrets, external calls, mail, signed URLs or membership authority.
+- **User Command.** It runs outside a Workspace. It goes through a dispatcher and a tag-keyed Operation for uniformity with the other kinds. It protects no invariant of its own.
+- **Registries** (`SyncCommand`, `ActionCommand`, `UserCommands`). Every Command a client can send has an Operation: the compiler demands one for each registered tag.
+- **Operation builders.** The access check cannot be forgotten, and each Operation takes exactly one parameter, its Command.
+- **Dispatcher.** One door: lock, log lookup, Operation and log append always happen in this order, in one transaction.
+- **Group push, all or none.** A save that changes several owners, such as a Project, its rate and its budget, applies completely or not at all.
+- **Nested dispatch.** An Action that creates records of other capabilities runs their own Sync Commands, so their rules run and each one is logged. A nested rejection is a defect, so the Action cannot commit half of its work.
+- **`prepare`, `apply` and after-commit work.** Slow external reads do not hold the Workspace lock. Mail is sent only after a commit, and never on a replay.
+- **Command Log.** Today it deduplicates: it answers a replay with the stored result. It also stores the Command body and `via` (how the actor reached the server). Nothing reads those yet. They are kept because they cannot be filled in later for past writes.
+- **Outcomes** `Applied`, `Rejected`, `NotApplied`. In an all-or-none push, the client learns which Command stopped it and that the others did not apply.
+- **`rejects`, `rejection`, `error`.** `rejects` lists what the Operation can refuse. `rejection` adds what `access` can refuse, and is what a `Rejected` outcome carries. `error` adds the dispatcher's refusals (`WorkspaceAccessDeniedError`, `WorkspaceBusyError`, `CommandConflictError`), and is what an RPC declares.
+- **`WorkspaceTransaction`.** The writes of one Workspace run one at a time, so no write changes a row between another write's read and its save. It also refuses a member who lost access or changed role during the request.
+- **`CommandOutbox`.** Sends one push at a time per Workspace, in order. It is an in-memory queue today, not a persistent one: a reload loses a push that has no outcome yet.
+- **`CommandRpcClient` and `AtomRpcClient`.** Only `CommandRpcClient` can send `sync/push` and Action RPCs, so a Workspace Command always gets an envelope and safe retries.
+- **`deliverUntilKnown`.** Sends the same envelope again while the outcome is unknown or the Workspace is busy. This is safe because the server answers a replay without applying it again.
+
+## Vocabulary
+
+Each verb has one meaning in this code:
+
+| Verb | Means |
+| --- | --- |
+| `mutate` | A screen or atom sends Commands (`useMutate`, `CommandClient.mutate`). |
+| `deliver` | Send with retries, with the same envelope each time (`deliverUntilKnown`). |
+| `push` | The `sync/push` request, which carries a group of Sync Commands. |
+| `send` | One RPC call (`CommandRpcClient.send`, `AtomRpcClient.send`). |
+| `dispatch` | The server door that runs a Command (`dispatch`, `dispatchGroup`), and an Action's call to run a nested Sync Command. |
+| `apply` | Change rows inside the transaction. |
+| `prepare` | Read before the transaction, outside the lock. |
+
+"Sync" means that the Command will sync to a local copy on the client later. It does not mean synchronous. The nouns are Sync Command, Action Command and User Command; the [glossary](../../CONTEXT.md) defines them.
+
+## Where things live
+
+A file's path tells you which rules apply to it:
+
+- Sync Operations live in `packages/domain`. They read no clock and do no IO of their own, because a client will run them later. They reach data only through repository ports.
+- Action and User Operations live in `packages/runtime-server/src/capabilities`. They may call external systems and read the clock. The one exception is the User Preferences Operation, which lives in [domain identity](../../packages/domain/src/identity/user-preferences-operations.ts).
+- The `rpc/<capability>.ts` files in protocol and runtime-server hold reads and the RPCs of Action and User Commands. They never hold a Sync Command, because every Sync Command goes through `sync/push` and has no RPC of its own. So `rpc/project.ts` holds only reads. To find "update project", read domain [project/sync-commands.ts](../../packages/domain/src/project/sync-commands.ts) and [project-operations.ts](../../packages/domain/src/project/project-operations.ts).
+
+## Adding a write
+
+Follow [Adding a Command](../architecture.md#adding-a-command) in the architecture.

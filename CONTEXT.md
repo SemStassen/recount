@@ -84,10 +84,24 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Correction**: A change to a Time Entry made by an authorized Workspace Member other than its owner. It runs the same Command as the owner's change, and the Command Log records who made it. _Avoid_: Manager Update
 
-**Sync Command**: A Command that a client can apply to its own rows offline and pushes through `sync/push` to change the data of a Workspace. The server applies it once and records it in the Command Log. _Avoid_: Mutation
+**Command**: A named request to change data, such as `project/UpdateProject`. It is its tag and its own fields, and whoever causes it makes it whole, ids and times included. It declares the refusals it can meet and what it returns. A Workspace Command also declares its Lane and who may run it. There are three kinds: Sync Command, Action Command and User Command. `mutate` is the verb for a screen that sends Commands (`useMutate`). `rpcMutation` and the `*Mutation` atoms are UI names for atoms that send an RPC on demand. Outside the UI, the thing is a Command. _Avoid_: Mutation
 
-**Action**: A Command that only the server can run — such as external provider calls, secrets, mail delivery, signed upload URLs, Workspace membership and invitation authority, or User-scoped writes outside a Workspace. Each Action has its own RPC and returns its typed result or domain error directly. An Action in a Workspace enters the Command Log like a Sync Command; a User-scoped write does not.
+**Lane**: How a Workspace Command reaches the server: `sync` (a Sync Command) or `action` (an Action Command). A User Command has no Workspace and no Lane.
 
-**Command Log**: The ordered record of every Workspace Command, Sync Command or Action, that the server applied in a Workspace, with the Workspace Member who sent it and its result. Each Command appears once, with its tag and its Command ID, and without its secrets. It records intent, not the state before a change, so it is neither the source of truth for current data nor enough for undo. _Avoid_: Event log, Sync feed
+**Sync Command**: A Workspace Command that a client can apply to its own rows offline. Clients push it through `sync/push`. The server applies it once and records it in the Command Log. "Sync" means that it will sync to a local copy later, not that it runs synchronously.
+
+**Action Command**: A Workspace Command that only the server can run, such as external provider calls, secrets, mail delivery, signed upload URLs, and Workspace membership and invitation authority. Each has its own RPC, which takes it in an Envelope and returns its typed result or domain error directly. It enters the Command Log like a Sync Command. Short form: Action.
+
+**User Command**: A Command that a User runs outside a Workspace or before they belong to it: creating a Workspace, accepting a Workspace Invitation, changing User Preferences. Each has its own RPC, which takes the bare Command. It has no Envelope and no Lane, and it does not enter the Command Log.
+
+**Operation**: The server code that runs one Command. It takes one parameter, its Command. Nothing calls it by name: a dispatcher runs it by the Command's tag.
+
+**Envelope**: What carries a Workspace Command to the server: the Command and its Command ID. Whoever delivers the Command makes its Envelope once, and every retry sends the same Envelope.
+
+**Push**: One `sync/push` request: an ordered group of up to 100 Sync Commands, each in its Envelope. The group applies all or none.
+
+**Replay**: A delivery of an Envelope whose Command ID the Command Log of the Workspace already holds from the same Workspace Member and tag. The server answers with the stored result and runs nothing again.
+
+**Command Log**: The ordered record of every Workspace Command, Sync Command or Action Command, that the server applied in a Workspace, with the Workspace Member who sent it and its result. Each Command appears once, with its tag and its Command ID, and without its secrets. It records intent, not the state before a change, so it is neither the source of truth for current data nor enough for undo. _Avoid_: Event log, Sync feed
 
 **Sync**: How a client and the server keep the data of a Workspace the same. It has two directions. A push sends Sync Commands to the server. A pull, which comes with the row feed, gets the changed rows from the server. Only this meaning uses the word. _Avoid_: Sync for an Integration or an Import

@@ -68,6 +68,7 @@ interface CommandOutboxShape {
   >;
 }
 
+/** An in-memory queue, so a reload or crash loses every push that has no outcome yet. */
 export class CommandOutbox extends Context.Service<
   CommandOutbox,
   CommandOutboxShape
