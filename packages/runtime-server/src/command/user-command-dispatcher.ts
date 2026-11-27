@@ -1,8 +1,8 @@
 import type { UserCommand, UserCommands } from "@recount/domain/command";
-import { IdentityUserOperations } from "@recount/domain/identity/operations";
 import type { UserOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
+import { IdentityUserOperations } from "#capabilities/identity";
 import { WorkspaceUserOperations } from "#capabilities/workspace";
 import { WorkspaceInvitationUserOperations } from "#capabilities/workspace-invitation";
 

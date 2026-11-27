@@ -484,6 +484,7 @@ describe("import ownership", () => {
   it("finds the runtime-server Operations that run Commands, and only those", () => {
     expect(commandOperationServices).toContain("FileActionOperations");
     expect(commandOperationServices).toContain("WorkspaceUserOperations");
+    expect(commandOperationServices).toContain("IdentityUserOperations");
     expect(commandOperationServices).not.toContain("LinkOperations");
     expect(commandOperationServices).not.toContain("SessionOperations");
   });
