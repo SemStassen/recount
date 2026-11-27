@@ -1,34 +1,20 @@
 import { describe, expect, it } from "@effect/vitest";
-import { commandLogTable, Database } from "@recount/db";
-import {
-  ClientName,
-  CreateClientCommand,
-  DeleteClientCommand,
-} from "@recount/domain/client";
+import { ClientName, CreateClientCommand } from "@recount/domain/client";
 import { CommandEnvelope, makeCommandEnvelope } from "@recount/domain/command";
-import {
-  DeleteProjectCommand,
-  ProjectNotFoundError,
-} from "@recount/domain/project";
-import { CommandConflictError, generateUuid, ProjectId } from "@recount/kernel";
+import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
+import { AuthorizationError, EmailAddress } from "@recount/kernel";
 import { Effect } from "effect";
 
 import { WorkspaceCommandDispatcher } from "#command";
 
-import { seedClient } from "../../seed/client.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { loggedCommands } from "../harness/command-log.ts";
 import {
   deliverAs,
   dispatchAs,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
-
-const loggedCommands = Effect.fnUntraced(function* () {
-  const database = yield* Database;
-
-  return yield* database.drizzle.select().from(commandLogTable).execute();
-});
 
 const createClient = (name: string) =>
   CreateClientCommand.make({ name: ClientName.make(name) });
@@ -107,47 +93,6 @@ describe(WorkspaceCommandDispatcher, () => {
   );
 
   it.effect(
-    "refuses a Command id that the Workspace used under a different tag or member",
-    () =>
-      Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
-
-        const owner = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "owner",
-        });
-
-        const admin = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "admin",
-        });
-
-        const envelope = makeCommandEnvelope(createClient("Acme"));
-
-        yield* deliverAs(owner)(envelope);
-
-        const { commandId } = envelope;
-
-        const otherTag = yield* deliverAs(owner)(
-          CommandEnvelope.make({
-            commandId,
-            command: DeleteProjectCommand.make({
-              projectId: ProjectId.make(generateUuid()),
-            }),
-          })
-        ).pipe(Effect.flip);
-
-        const otherMember = yield* deliverAs(admin)(envelope).pipe(Effect.flip);
-
-        expect([otherTag, otherMember]).toStrictEqual([
-          new CommandConflictError({ commandId }),
-          new CommandConflictError({ commandId }),
-        ]);
-        expect(yield* loggedCommands()).toHaveLength(1);
-      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-
-  it.effect(
     "answers the stored result for the same id, member and tag even when the payload differs",
     () =>
       Effect.gen(function* () {
@@ -174,47 +119,45 @@ describe(WorkspaceCommandDispatcher, () => {
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
-  it.effect("replays a Command that answers with no result", () =>
-    Effect.gen(function* () {
-      const workspace = yield* seedWorkspace();
+  it.effect(
+    "refuses a Sync Command that the role may not run and logs nothing",
+    () =>
+      Effect.gen(function* () {
+        const member = yield* seedUserWithWorkspaceMembership({
+          workspace: yield* seedWorkspace(),
+          role: "member",
+        });
 
-      const owner = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "owner",
-      });
+        const error = yield* dispatchAs(member)(createClient("Acme")).pipe(
+          Effect.flip
+        );
 
-      const client = yield* seedClient({ workspace });
-
-      const envelope = makeCommandEnvelope(
-        DeleteClientCommand.make({ clientId: client.id })
-      );
-
-      const [first, replay] = yield* Effect.all([
-        deliverAs(owner)(envelope),
-        deliverAs(owner)(envelope),
-      ]);
-
-      expect([first, replay]).toStrictEqual([undefined, undefined]);
-      expect(yield* loggedCommands()).toHaveLength(1);
-    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+        expect(error).toStrictEqual(
+          new AuthorizationError({ permission: "manageClients" })
+        );
+        expect(yield* loggedCommands()).toStrictEqual([]);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
-  it.effect("logs nothing for a rejected Command", () =>
-    Effect.gen(function* () {
-      const workspace = yield* seedWorkspace();
+  it.effect(
+    "refuses an Action that the role may not run and logs nothing",
+    () =>
+      Effect.gen(function* () {
+        const member = yield* seedUserWithWorkspaceMembership({
+          workspace: yield* seedWorkspace(),
+          role: "member",
+        });
 
-      const owner = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "owner",
-      });
+        const error = yield* dispatchAs(member)(
+          SendWorkspaceInvitationCommand.make({
+            email: EmailAddress.make("invitee@example.com"),
+          })
+        ).pipe(Effect.flip);
 
-      const error = yield* dispatchAs(owner)(
-        DeleteProjectCommand.make({ projectId: ProjectId.make(generateUuid()) })
-      ).pipe(Effect.flip);
-
-      expect(error).toBeInstanceOf(ProjectNotFoundError);
-      const logged = yield* loggedCommands();
-      expect(logged).toStrictEqual([]);
-    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+        expect(error).toStrictEqual(
+          new AuthorizationError({ permission: "manageWorkspaceMembers" })
+        );
+        expect(yield* loggedCommands()).toStrictEqual([]);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

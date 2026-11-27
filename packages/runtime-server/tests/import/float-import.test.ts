@@ -1,5 +1,4 @@
 import { describe, expect, it } from "@effect/vitest";
-import { commandLogTable, Database } from "@recount/db";
 import { ArchiveClientCommand } from "@recount/domain/client";
 import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import {
@@ -20,6 +19,7 @@ import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
+import { loggedCommands } from "../harness/command-log.ts";
 import {
   asWorkspaceMember,
   dispatchAs,
@@ -133,12 +133,9 @@ describe("Float project import", () => {
         imported: 3,
       });
 
-      const database = yield* Database;
-
-      const logged = (yield* database.drizzle
-        .select()
-        .from(commandLogTable)
-        .execute()).find(({ tag }) => tag === "import/ApplyImport");
+      const logged = (yield* loggedCommands()).find(
+        ({ tag }) => tag === "import/ApplyImport"
+      );
 
       expect(logged?.command).toMatchObject({
         credentials: { provider: "float", secrets: { apiKey: "<redacted>" } },
@@ -363,12 +360,8 @@ describe("Float project import", () => {
         imported: 2,
       });
 
-      const database = yield* Database;
-
       expect(
-        (yield* database.drizzle.select().from(commandLogTable).execute())
-          .map((row) => row.tag)
-          .toSorted()
+        (yield* loggedCommands()).map((row) => row.tag).toSorted()
       ).toStrictEqual([
         "client/CreateClient",
         "import/ApplyImport",

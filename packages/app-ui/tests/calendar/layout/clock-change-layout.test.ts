@@ -1,6 +1,6 @@
 import { DateTime } from "effect";
 import { AtomRegistry } from "effect/reactivity";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { calendarDayCountAtom } from "../../../src/atoms/device-settings.ts";
 import { calendarScaleAtom } from "../../../src/features/time-entry/calendar-state.ts";
@@ -10,10 +10,6 @@ import {
 } from "../../../src/features/time-entry/calendar/layout/calendar-time-scale.ts";
 import type { CalendarIntervalLayoutPiece } from "../../../src/features/time-entry/calendar/layout/layout-calendar-intervals.ts";
 import { startOfDayInZone } from "../../../src/lib/date-time.ts";
-
-vi.mock(import("../../../src/env.ts"), () => ({
-  env: { VITE_BACKEND_URL: "http://localhost:3001" },
-}));
 
 const zone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
 

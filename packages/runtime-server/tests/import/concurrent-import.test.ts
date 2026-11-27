@@ -1,5 +1,4 @@
 import { describe, expect, it } from "@effect/vitest";
-import { commandLogTable, Database } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import { ApplyImportCommand, ClientImport } from "@recount/domain/import";
 import {
@@ -14,6 +13,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
+import { loggedCommands } from "../harness/command-log.ts";
 import {
   asWorkspaceMember,
   postgresRuntimeTestLayer,
@@ -48,7 +48,6 @@ describe("Concurrent Float imports", () => {
     "wait for each other and import shared Clients and overlapping Projects once",
     () =>
       Effect.gen(function* () {
-        const database = yield* Database;
         const workspace = yield* seedWorkspace();
 
         const ownerWorkspaceMember = yield* seedUserWithWorkspaceMembership({
@@ -119,10 +118,7 @@ describe("Concurrent Float imports", () => {
           (yield* projectQueries.list).map((project) => project.name).toSorted()
         ).toStrictEqual(["Acme app", "Acme docs", "Acme website"]);
 
-        const loggedTags = (yield* database.drizzle
-          .select()
-          .from(commandLogTable)
-          .execute())
+        const loggedTags = (yield* loggedCommands())
           .map((row) => row.tag)
           .toSorted();
 

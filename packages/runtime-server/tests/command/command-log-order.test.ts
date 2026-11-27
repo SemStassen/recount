@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
-import { commandLogTable, Database } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import { CreateClientCommand, ClientName } from "@recount/domain/client";
 import { makeCommandEnvelope } from "@recount/domain/command";
 import { ConnectIntegrationCommand } from "@recount/domain/integration";
+import { Transaction } from "@recount/kernel";
 import { Effect, Fiber, Latch, Layer, Redacted } from "effect";
 
 import { LinearApiClient } from "#capabilities/connector/adapters";
@@ -11,6 +11,7 @@ import { EncryptedValue, Encryption } from "#encryption";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { loggedCommands } from "../harness/command-log.ts";
 import {
   deliverAs,
   dispatchAs,
@@ -81,45 +82,52 @@ describe("Command Log order", () => {
       yield* Fiber.join(first);
       yield* Fiber.join(second);
 
-      const database = yield* Database;
+      const logged = yield* loggedCommands();
 
-      const logged = yield* database.drizzle
-        .select({ tag: commandLogTable.tag })
-        .from(commandLogTable)
-        .orderBy(commandLogTable.seq)
-        .execute();
-
-      expect(logged).toStrictEqual([
-        { tag: "integration/ConnectIntegration" },
-        { tag: "client/CreateClient" },
+      expect(logged.map(({ tag }) => tag)).toStrictEqual([
+        "integration/ConnectIntegration",
+        "client/CreateClient",
       ]);
     }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 
   it.live("applies one of two concurrent pushes of the same Command", () =>
     Effect.gen(function* () {
+      const transaction = yield* Transaction;
+      const workspace = yield* seedWorkspace();
+
       const owner = yield* seedUserWithWorkspaceMembership({
-        workspace: yield* seedWorkspace(),
+        workspace,
         role: "owner",
       });
 
-      const envelope = makeCommandEnvelope(createClient("Acme"));
+      const lockHeld = yield* Latch.make();
+      const releaseLock = yield* Latch.make();
 
-      const [first, second] = yield* Effect.all(
-        [deliverAs(owner)(envelope), deliverAs(owner)(envelope)],
-        { concurrency: 2 }
+      const lockHolder = yield* Effect.forkScoped(
+        transaction.withTransaction(workspace.id)(
+          lockHeld.open.pipe(Effect.andThen(releaseLock.await))
+        )
       );
 
-      const database = yield* Database;
+      yield* lockHeld.await;
+
+      const envelope = makeCommandEnvelope(createClient("Acme"));
+
+      const pushes = yield* Effect.forkScoped(
+        Effect.all([deliverAs(owner)(envelope), deliverAs(owner)(envelope)], {
+          concurrency: 2,
+        })
+      );
+
+      yield* untilAdvisoryLockWaiters(2);
+      yield* releaseLock.open;
+      yield* Fiber.join(lockHolder);
+
+      const [first, second] = yield* Fiber.join(pushes);
 
       expect(second).toStrictEqual(first);
-
-      const rows = yield* database.drizzle
-        .select()
-        .from(commandLogTable)
-        .execute();
-
-      expect(rows).toHaveLength(1);
+      expect(yield* loggedCommands()).toHaveLength(1);
     }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 });

@@ -41,7 +41,6 @@ import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { CommandClient } from "../../src/command/command-client.ts";
 import { CommandOutbox } from "../../src/command/command-outbox.ts";
 import { CommandRpcClient } from "../../src/command/command-rpc-client.ts";
-import { failureMessage } from "../../src/lib/failure-message.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
 import {
   answerEveryRequest,
@@ -49,14 +48,6 @@ import {
   fakeCommandRpcClient,
 } from "../harness/rpc-client.ts";
 import type { SyncPushHandler } from "../harness/rpc-client.ts";
-
-vi.mock(import("../../src/env.ts"), () => ({
-  env: {
-    VITE_BACKEND_URL: "http://localhost:3001",
-    VITE_POSTHOG_KEY: "test-key",
-    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
-  },
-}));
 
 const workspaceId = WorkspaceId.make(generateUuid());
 
@@ -423,24 +414,18 @@ describe(CommandOutbox, () => {
   it("does not send a Command again after the server refuses an outdated build", async () => {
     const server = answerEveryRequest(outdatedDesktopStatus);
 
-    const { exit, isDesktopOutdated } = await Effect.runPromise(
+    const isDesktopOutdated = await Effect.runPromise(
       Effect.gen(function* () {
-        const pushExit = yield* Effect.exit(push(command()));
+        yield* Effect.exit(push(command()));
 
         const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-        return {
-          exit: pushExit,
-          isDesktopOutdated: atomRegistry.get(isDesktopOutdatedAtom),
-        };
+        return atomRegistry.get(isDesktopOutdatedAtom);
       }).pipe(Effect.provide(httpOutboxLayer(server)))
     );
 
     expect(server.requests).toHaveLength(1);
     expect(isDesktopOutdated).toBe(true);
-    expect(
-      Exit.match(exit, { onSuccess: () => "", onFailure: failureMessage })
-    ).toContain("newer version");
   });
 
   it("sends the same Command again after a gateway answers 502", async () => {
@@ -514,7 +499,7 @@ describe(CommandOutbox, () => {
     );
   });
 
-  it("does not retry a non-transport RpcClientError, UnknownRejection, or CommandConflictError", async () => {
+  it("does not send a Command again after a non-transport RpcClientError, and refreshes the Workspace's data", async () => {
     const nonTransportError = new RpcClientError.RpcClientError({
       reason: new RpcClientError.RpcClientDefect({
         message: "Response decode failure",
@@ -522,53 +507,45 @@ describe(CommandOutbox, () => {
       }),
     });
 
-    const decodeFailureClient = fakeCommandRpcClient({
+    const commandRpcClient = fakeCommandRpcClient({
       push: () => Effect.fail(nonTransportError),
     });
 
-    const { exit: decodeExit, refreshes: decodeRefreshes } =
-      await Effect.runPromise(
-        countRefreshes(push(command())).pipe(
-          Effect.provide(outboxLayer(decodeFailureClient))
-        )
-      );
+    const { exit, refreshes } = await Effect.runPromise(
+      countRefreshes(push(command())).pipe(
+        Effect.provide(outboxLayer(commandRpcClient))
+      )
+    );
 
-    expect(decodeFailureClient.pushes).toHaveLength(1);
-    expect(Exit.isFailure(decodeExit)).toBe(true);
-    expect(decodeRefreshes).toBe(1);
+    expect(commandRpcClient.pushes).toHaveLength(1);
+    expect(Exit.findErrorOption(exit)).toStrictEqual(
+      Option.some(nonTransportError)
+    );
+    expect(refreshes).toBe(1);
+  });
 
+  it("does not send a Command again after an UnknownRejection", async () => {
     const unknownRejection = new UnknownRejection({
       tag: "activity/FutureActivityError",
     });
 
-    const unknownClient = fakeCommandRpcClient({
+    const commandRpcClient = fakeCommandRpcClient({
       push: ({ commands }) =>
-        Effect.succeed(
-          commands.map(({ commandId }) =>
-            RejectedOutcome.make({
-              commandId,
-              error: unknownRejection,
-            })
-          )
-        ),
+        Effect.succeed(commands.map(rejectedWith(unknownRejection))),
     });
 
-    const unknownExit = await Effect.runPromiseExit(
-      push(command()).pipe(Effect.provide(outboxLayer(unknownClient)))
+    const exit = await Effect.runPromiseExit(
+      push(command()).pipe(Effect.provide(outboxLayer(commandRpcClient)))
     );
 
-    expect(unknownClient.pushes).toHaveLength(1);
-    expect(Exit.findErrorOption(unknownExit)).toStrictEqual(
+    expect(commandRpcClient.pushes).toHaveLength(1);
+    expect(Exit.findErrorOption(exit)).toStrictEqual(
       Option.some(unknownRejection)
     );
-    expect(
-      Exit.match(unknownExit, {
-        onSuccess: () => "",
-        onFailure: failureMessage,
-      })
-    ).toContain("newer version");
+  });
 
-    const conflictClient = fakeCommandRpcClient({
+  it("does not send a Command again after CommandConflictError", async () => {
+    const commandRpcClient = fakeCommandRpcClient({
       push: ({ commands }) =>
         Effect.succeed(
           commands.map(({ commandId }) =>
@@ -580,20 +557,14 @@ describe(CommandOutbox, () => {
         ),
     });
 
-    const conflictExit = await Effect.runPromiseExit(
-      push(command()).pipe(Effect.provide(outboxLayer(conflictClient)))
+    const exit = await Effect.runPromiseExit(
+      push(command()).pipe(Effect.provide(outboxLayer(commandRpcClient)))
     );
 
-    expect(conflictClient.pushes).toHaveLength(1);
-    expect(
-      Option.getOrThrow(Exit.findErrorOption(conflictExit))
-    ).toBeInstanceOf(CommandConflictError);
-    expect(
-      Exit.match(conflictExit, {
-        onSuccess: () => "",
-        onFailure: failureMessage,
-      })
-    ).toContain("having trouble");
+    expect(commandRpcClient.pushes).toHaveLength(1);
+    expect(Option.getOrThrow(Exit.findErrorOption(exit))).toBeInstanceOf(
+      CommandConflictError
+    );
   });
 
   it("retries WorkspaceBusyError with the same CommandId and succeeds once the lock frees", async () => {
@@ -667,6 +638,17 @@ describe(CommandOutbox, () => {
       }),
     ],
     [
+      "NotApplied with no Command that stopped the push",
+      fakeCommandRpcClient({
+        push: ({ commands }) =>
+          Effect.succeed(
+            commands.map(({ commandId }) =>
+              NotAppliedOutcome.make({ commandId })
+            )
+          ),
+      }),
+    ],
+    [
       "another Command's tag",
       fakeCommandRpcClient({
         push: ({ commands }) =>
@@ -679,7 +661,7 @@ describe(CommandOutbox, () => {
     ],
   ])(
     "dies without sending again when the response answers under %s",
-    async (_answer, commandRpcClient) => {
+    async (_, commandRpcClient) => {
       const exit = await Effect.runPromiseExit(
         push(command()).pipe(Effect.provide(outboxLayer(commandRpcClient)))
       );

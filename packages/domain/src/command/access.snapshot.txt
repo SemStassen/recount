@@ -1,0 +1,37 @@
+activity/ArchiveActivity: owner, admin
+activity/CreateActivity: owner, admin
+activity/DeleteActivity: owner, admin
+activity/UnarchiveActivity: owner, admin
+activity/UpdateActivity: owner, admin
+billing/SetHourlyRate: owner, admin
+billing/UpdateBillingSettings: owner, admin
+budget/SetProjectBudget: owner, admin
+client/ArchiveClient: owner, admin
+client/CreateClient: owner, admin
+client/DeleteClient: owner, admin
+client/UnarchiveClient: owner, admin
+client/UpdateClient: owner, admin
+file/CreateFile: owner, admin, member
+import/ApplyImport: owner, admin
+import/ApplyIntegrationImport: owner, admin
+integration/ConnectIntegration: owner, admin
+integration/DisconnectIntegration: owner, admin
+project/ArchiveProject: owner, admin
+project/CreateProject: owner, admin
+project/DeleteProject: owner, admin
+project/UnarchiveProject: owner, admin
+project/UpdateProject: owner, admin
+spend/CreateSpend: owner, admin
+spend/DeleteSpend: owner, admin
+spend/UpdateSpend: owner, admin
+time-entry/CreateTimeEntry: owner, admin, member
+time-entry/DeleteTimeEntry: owner, admin, member
+time-entry/UpdateTimeEntry: owner, admin, member
+workspace-invitation/ResendWorkspaceInvitation: owner, admin
+workspace-invitation/RevokeWorkspaceInvitation: owner, admin
+workspace-invitation/SendWorkspaceInvitation: owner, admin
+workspace-member/ChangeWorkspaceMemberRole: owner, admin
+workspace-member/LeaveWorkspace: owner, admin, member
+workspace-member/SuspendWorkspaceMember: owner, admin
+workspace-member/UpdateSelfWorkspaceMember: owner, admin, member
+workspace/UpdateWorkspace: owner, admin

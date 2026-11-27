@@ -2,12 +2,10 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   clientLinksTable,
   clientsTable,
-  commandLogTable,
   Database,
   projectLinksTable,
   projectsTable,
 } from "@recount/db";
-import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import {
   ApplyImportCommand,
   ApplyIntegrationImportCommand,
@@ -28,6 +26,7 @@ import { Encryption } from "#encryption";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
+import { loggedCommands } from "../harness/command-log.ts";
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
@@ -117,16 +116,11 @@ describe("Atomic imports", () => {
           .from(projectLinksTable)
           .execute();
 
-        const storedLogs = yield* database.drizzle
-          .select()
-          .from(commandLogTable)
-          .execute();
-
         expect(storedClients).toStrictEqual([]);
         expect(storedClientLinks).toStrictEqual([]);
         expect(storedProjects).toStrictEqual([]);
         expect(storedProjectLinks).toStrictEqual([]);
-        expect(storedLogs).toStrictEqual([]);
+        expect(yield* loggedCommands()).toStrictEqual([]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -194,7 +188,6 @@ describe("Atomic imports", () => {
             })
           );
 
-          yield* untilAdvisoryLockWaiters(0);
           yield* allowReadFinish.open;
 
           const error = yield* Fiber.join(inFlightImport).pipe(Effect.flip);

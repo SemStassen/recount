@@ -133,10 +133,6 @@ vi.mock("@recount/ui/toast", () => ({
   useToastManager: () => ({ add: mutations.toast }),
 }));
 
-vi.mock(import("../../../src/env.ts"), () => ({
-  env: { VITE_BACKEND_URL: "http://localhost:3001" },
-}));
-
 const chosenProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
 
 const suggestedProjectId = ProjectId.make(

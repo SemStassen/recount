@@ -123,6 +123,15 @@ export const lintConfig = {
     "landmines-structure/colocated-tests": "off",
     // Fakes sit at Effect Layers and the typed app-ui RPC client, not MSW (docs/guides/testing.md).
     "landmines-testing/no-test-doubles": "off",
+    // The Command conformance check runs every Command of the catalogue in one test, 3 to 4 seconds when idle.
+    "landmines-testing/no-flake-masking": [
+      "error",
+      {
+        allow: {
+          "packages/runtime-server/tests/command/command-fuzz.test.ts": 1,
+        },
+      },
+    ],
     // A service's `XShape` interface is the repository convention.
     "anti-slop/no-shape-in-symbol-names": "off",
     "vite-plus/prefer-vite-plus-imports": "error",

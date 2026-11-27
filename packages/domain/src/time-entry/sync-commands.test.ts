@@ -35,7 +35,7 @@ describe("Time Entry interval", () => {
   it.each([
     ["a stop after the start", { start: nine, end: ten }],
     ["a zero-length interval", { start: nine, end: nine }],
-  ] as const)("Commands take %s", (_name, interval) => {
+  ] as const)("Commands take %s", (_, interval) => {
     expect(commandsTake(interval)).toStrictEqual({
       create: true,
       update: true,

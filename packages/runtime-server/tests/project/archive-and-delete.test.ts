@@ -3,9 +3,12 @@ import { Database, projectsTable } from "@recount/db";
 import { ArchiveClientCommand } from "@recount/domain/client";
 import {
   ProjectInUseError,
+  ProjectName,
+  ProjectNotFoundError,
   ArchiveProjectCommand,
   DeleteProjectCommand,
   UnarchiveProjectCommand,
+  UpdateProjectCommand,
 } from "@recount/domain/project";
 import {
   ProjectNotAssignableError,
@@ -13,6 +16,7 @@ import {
   UpdateTimeEntryCommand,
 } from "@recount/domain/time-entry";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
+import { eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
 
 import { seedClient } from "../../seed/client.ts";
@@ -198,5 +202,51 @@ describe("project archive and delete", () => {
         )
       ).toStrictEqual([project.id]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "an owner of another Workspace cannot update, archive or delete a Project by its id",
+    () =>
+      Effect.gen(function* () {
+        const { project } = yield* setup;
+
+        const database = yield* Database;
+
+        const otherWorkspaceOwner = yield* seedUserWithWorkspaceMembership({
+          workspace: yield* seedWorkspace(),
+          role: "owner",
+        });
+
+        const projectId = project.id;
+
+        const errors = yield* Effect.forEach(
+          [
+            UpdateProjectCommand.make({
+              projectId,
+              patch: { name: ProjectName.make("Taken over") },
+            }),
+            ArchiveProjectCommand.make({ projectId }),
+            DeleteProjectCommand.make({ projectId }),
+          ],
+          (command) =>
+            dispatchAs(otherWorkspaceOwner)(command).pipe(Effect.flip)
+        );
+
+        expect(errors).toStrictEqual([
+          new ProjectNotFoundError({ projectId }),
+          new ProjectNotFoundError({ projectId }),
+          new ProjectNotFoundError({ projectId }),
+        ]);
+        expect(
+          yield* database.drizzle
+            .select({
+              name: projectsTable.name,
+              archivedAt: projectsTable.archivedAt,
+            })
+            .from(projectsTable)
+            .where(eq(projectsTable.id, projectId))
+            .execute()
+        ).toStrictEqual([{ name: project.name, archivedAt: null }]);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

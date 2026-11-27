@@ -213,7 +213,7 @@ const loggedEntries = Effect.fnUntraced(function* (commandId: CommandId) {
 
 describe("Command conformance", () => {
   it.effect(
-    "answers every Command of the catalogue as it declares, logs it once and keeps its secrets out",
+    "answers every Command of the catalogue as it declares, refuses it as its access does and to an owner of another Workspace, logs it once and keeps its secrets out",
     () =>
       Effect.gen(function* () {
         // The gate runs one fixed seed, so only a code change turns it red. Set COMMAND_FUZZ_SEED to
@@ -230,6 +230,44 @@ describe("Command conformance", () => {
           const actors = yield* Effect.forEach(roles, (role) =>
             seedActor(workspace, role)
           );
+
+          const intruder = yield* seedActor(yield* seedWorkspace(), "owner");
+
+          // A reference that the Command does not need, such as an Import's link to a Client that
+          // the account no longer has, may stay unread.
+          const sendAsIntruder = Effect.fnUntraced(function* (
+            command: CatalogueCommand,
+            referenced: ReadonlyArray<string>,
+            replay: string
+          ) {
+            const tag = command._tag;
+
+            const exit = yield* Effect.exit(
+              intruder.dispatcher.dispatch({
+                commandId: CommandId.make(generateUuid()),
+                command,
+              })
+            );
+
+            const isRefused = Option.exists(
+              Exit.findErrorOption(exit),
+              Schema.is(commandCatalogue[tag].error)
+            );
+
+            if (referenced.includes(entityOf(tag.split("/")[0] ?? ""))) {
+              expect(
+                isRefused,
+                `${tag} changed another Workspace's record. ${replay}`
+              ).toBe(true);
+
+              return;
+            }
+
+            expect(
+              isRefused || Exit.isSuccess(exit),
+              `${tag} died on another Workspace's record. ${replay}`
+            ).toBe(true);
+          });
 
           const knownIds = new Map<string, ReadonlyArray<string>>([
             [
@@ -324,6 +362,8 @@ describe("Command conformance", () => {
 
           const exercised = new Set<CommandTag>();
           const applied = new Set<CommandTag>();
+          let otherTagConflicts = 0;
+          let otherMemberConflicts = 0;
 
           const isDone = (tag: CommandTag, round: number) => {
             if (!applied.has(tag) || round < leastRounds) {
@@ -343,6 +383,7 @@ describe("Command conformance", () => {
           ) {
             const madeFields = madeIdFields(generated._tag);
             const made: Array<readonly [string, string]> = [];
+            const referenced: Array<string> = [];
 
             const secrets = new Map(
               plaintextsOf(generated).map((plaintext) => [
@@ -381,11 +422,16 @@ describe("Command conformance", () => {
                 const ids = knownIds.get(fieldEntity) ?? [];
 
                 // One reference in six keeps its generated id, which points at nothing.
-                return (
-                  ids[
-                    Math.floor(random.nextDoubleUnsafe() * ids.length * 1.2)
-                  ] ?? text
-                );
+                const known =
+                  ids[Math.floor(random.nextDoubleUnsafe() * ids.length * 1.2)];
+
+                if (known === undefined) {
+                  return text;
+                }
+
+                referenced.push(fieldEntity);
+
+                return known;
               }
             );
 
@@ -393,6 +439,7 @@ describe("Command conformance", () => {
               command: yield* Schema.decodeEffect(CommandJson)(json),
               json,
               made,
+              referenced,
             };
           });
 
@@ -404,7 +451,9 @@ describe("Command conformance", () => {
                 continue;
               }
 
-              const { command, json, made } = yield* prepare(generated);
+              const { command, json, made, referenced } =
+                yield* prepare(generated);
+
               const schema = commandCatalogue[tag];
 
               const envelope: CommandEnvelope = {
@@ -423,9 +472,25 @@ describe("Command conformance", () => {
 
               exercised.add(tag);
 
+              // The intruder goes first, so a Command it is refused leaves the id it makes free.
+              if (referenced.length > 0) {
+                yield* sendAsIntruder(command, referenced, replay);
+              }
+
+              const refusal = yield* schema.access
+                .authorize(actor.member.actor)
+                .pipe(Effect.flip, Effect.option);
+
               const exit = yield* Effect.exit(
                 actor.dispatcher.dispatch(envelope)
               );
+
+              if (Option.isSome(refusal)) {
+                expect(
+                  Exit.findErrorOption(exit),
+                  `${tag} is not refused as its access refuses the ${actor.member.actor.role}. ${replay}`
+                ).toStrictEqual(refusal);
+              }
 
               if (Exit.isFailure(exit)) {
                 const error = Cause.findErrorOption(exit.cause);
@@ -438,6 +503,11 @@ describe("Command conformance", () => {
                     `${tag} failed outside its declared errors. ${replay}\n${Cause.pretty(exit.cause)}`
                   );
                 }
+
+                expect(
+                  yield* loggedEntries(envelope.commandId),
+                  `${tag} logged a Command that failed. ${replay}`
+                ).toStrictEqual([]);
 
                 continue;
               }
@@ -483,6 +553,8 @@ describe("Command conformance", () => {
 
               // An actor without access is refused before its Command id is read.
               if (!lost.has(actorIndex) && other !== undefined) {
+                otherTagConflicts += 1;
+
                 expect(
                   yield* actor.dispatcher
                     .dispatch({ commandId: envelope.commandId, command: other })
@@ -496,6 +568,8 @@ describe("Command conformance", () => {
               );
 
               if (otherActor !== undefined) {
+                otherMemberConflicts += 1;
+
                 expect(
                   yield* otherActor.dispatcher
                     .dispatch(envelope)
@@ -514,10 +588,14 @@ describe("Command conformance", () => {
             tags.filter((tag) => !applied.has(tag)),
             `Every Command applies once or more. Replay with COMMAND_FUZZ_SEED=${seed}.`
           ).toStrictEqual([]);
+
+          expect(otherTagConflicts).toBeGreaterThan(0);
+          expect(otherMemberConflicts).toBeGreaterThan(0);
         }).pipe(
           Random.withSeed(seed),
           Effect.provide([pgliteRuntimeTestLayer, externalServicesLayer])
         );
-      })
+      }),
+    20_000
   );
 });

@@ -1,15 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
-import { commandLogTable, Database, workspaceMembersTable } from "@recount/db";
+import { Database, workspaceMembersTable } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
-import { makeCommandEnvelope, CommandEnvelope } from "@recount/domain/command";
+import { makeCommandEnvelope } from "@recount/domain/command";
 import { ConnectIntegrationCommand } from "@recount/domain/integration";
-import {
-  RevokeWorkspaceInvitationCommand,
-  SendWorkspaceInvitationCommand,
-} from "@recount/domain/workspace-invitation";
+import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
 import { SuspendWorkspaceMemberCommand } from "@recount/domain/workspace-member";
 import {
-  CommandConflictError,
   EmailAddress,
   generateUuid,
   Transaction,
@@ -34,6 +30,7 @@ import { Encryption } from "#encryption";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { loggedCommands } from "../harness/command-log.ts";
 import {
   deliverAs,
   dispatchAs,
@@ -41,12 +38,6 @@ import {
   postgresRuntimeTestLayer,
   unexpectedMailer,
 } from "../harness/runtime.ts";
-
-const loggedCommands = Effect.fnUntraced(function* () {
-  const database = yield* Database;
-
-  return yield* database.drizzle.select().from(commandLogTable).execute();
-});
 
 const countingMailer = Effect.fnUntraced(function* () {
   const sent = yield* Ref.make(0);
@@ -223,45 +214,6 @@ describe("an Action in the Command Log", () => {
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
-  it.effect(
-    "logs a Command whose secret only a key name of its encoding also holds",
-    () =>
-      Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
-
-        const owner = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "owner",
-        });
-
-        const linearLayer = Layer.succeed(
-          LinearApiClient,
-          LinearApiClient.of(() => ({
-            getOrganization: Effect.succeed({ id: "linear-org-1" }),
-            listActiveProjects: Effect.succeed([]),
-          }))
-        );
-
-        // The field name `apiKey` holds this key, and no value does.
-        yield* dispatchAs(owner)(
-          ConnectIntegrationCommand.make({
-            credentials: {
-              provider: "linear",
-              secrets: { apiKey: Redacted.make("Key") },
-            },
-          })
-        ).pipe(Effect.provide([linearLayer, testEncryptionLayer]));
-
-        const [logged] = yield* loggedCommands();
-
-        expect(logged).toMatchObject({
-          command: {
-            credentials: { secrets: { apiKey: "<redacted>" } },
-          },
-        });
-      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-
   it.live(
     "applies one of two concurrent deliveries of an Action envelope, and the other answers its result without its mail",
     () =>
@@ -310,56 +262,6 @@ describe("an Action in the Command Log", () => {
         expect(yield* Ref.get(sent)).toBe(1);
         expect(yield* loggedCommands()).toHaveLength(1);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
-  );
-
-  it.effect(
-    "refuses an Action's Command id under a different tag or member",
-    () =>
-      Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
-
-        const owner = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "owner",
-        });
-
-        const admin = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "admin",
-        });
-
-        const linearLayer = Layer.succeed(
-          LinearApiClient,
-          LinearApiClient.of(() => ({
-            getOrganization: Effect.succeed({ id: "linear-org-1" }),
-            listActiveProjects: Effect.succeed([]),
-          }))
-        );
-
-        const envelope = makeCommandEnvelope(connectLinear);
-        const { commandId } = envelope;
-
-        yield* deliverAs(owner)(envelope).pipe(
-          Effect.provide([linearLayer, testEncryptionLayer])
-        );
-
-        const otherTag = yield* deliverAs(owner)(
-          CommandEnvelope.make({
-            commandId,
-            command: RevokeWorkspaceInvitationCommand.make({
-              workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
-            }),
-          })
-        ).pipe(Effect.flip);
-
-        const otherMember = yield* deliverAs(admin)(envelope).pipe(Effect.flip);
-
-        expect([otherTag, otherMember]).toStrictEqual([
-          new CommandConflictError({ commandId }),
-          new CommandConflictError({ commandId }),
-        ]);
-        expect(yield* loggedCommands()).toHaveLength(1);
-      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("keeps a Command whose work after commit fails", () =>
