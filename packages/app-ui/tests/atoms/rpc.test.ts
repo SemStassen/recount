@@ -98,7 +98,7 @@ describe("unscoped RPC wrappers", () => {
   it("reads a mounted query again after a mutation with one of its keys", async () => {
     const atomRpcClient = fakeAtomRpcClient({
       "workspace/list": () => Effect.succeed([]),
-      "workspace/CreateWorkspace": () => Effect.succeed(workspace),
+      "workspace/create": () => Effect.succeed(workspace),
     });
 
     const registry = testAtomRegistry(atomRpcClient);
@@ -107,7 +107,7 @@ describe("unscoped RPC wrappers", () => {
       reactivityKeys: ["workspaces"],
     })();
 
-    const mutation = rpcMutation("workspace/CreateWorkspace", {
+    const mutation = rpcMutation("workspace/create", {
       reactivityKeys: ["workspaces"],
     });
 
@@ -128,7 +128,7 @@ describe("unscoped RPC wrappers", () => {
 
       expect(atomRpcClient.calls.map((call) => call.tag)).toStrictEqual([
         "workspace/list",
-        "workspace/CreateWorkspace",
+        "workspace/create",
         "workspace/list",
       ]);
     } finally {
@@ -138,12 +138,12 @@ describe("unscoped RPC wrappers", () => {
 
   it("returns mutation results and forwards headers", async () => {
     const atomRpcClient = fakeAtomRpcClient({
-      "workspace/CreateWorkspace": () => Effect.succeed(workspace),
+      "workspace/create": () => Effect.succeed(workspace),
     });
 
     const registry = testAtomRegistry(atomRpcClient);
 
-    const mutation = rpcMutation("workspace/CreateWorkspace", {
+    const mutation = rpcMutation("workspace/create", {
       reactivityKeys: ["workspaces"],
       headers: { "x-test": "value" },
     });
@@ -161,7 +161,7 @@ describe("unscoped RPC wrappers", () => {
       ).resolves.toStrictEqual(workspace);
       expect(atomRpcClient.calls).toStrictEqual([
         {
-          tag: "workspace/CreateWorkspace",
+          tag: "workspace/create",
           payload: {
             name: "Design",
             slug: workspace.slug,
@@ -176,7 +176,7 @@ describe("unscoped RPC wrappers", () => {
   });
 });
 
-describe("a User Command sent by rpcMutation", () => {
+describe("a write sent by rpcMutation", () => {
   const createWorkspace = {
     name: WorkspaceName.make("Design"),
     slug: workspace.slug,
@@ -190,13 +190,13 @@ describe("a User Command sent by rpcMutation", () => {
     ];
 
     const atomRpcClient = fakeAtomRpcClient({
-      "workspace/CreateWorkspace": () =>
+      "workspace/create": () =>
         answers.shift() ?? Effect.die(new Error("Sent too often")),
     });
 
     const registry = testAtomRegistry(atomRpcClient);
 
-    const mutation = rpcMutation("workspace/CreateWorkspace", {
+    const mutation = rpcMutation("workspace/create", {
       reactivityKeys: ["workspaces"],
     });
 
@@ -221,12 +221,12 @@ describe("a User Command sent by rpcMutation", () => {
     const failure = new HttpApiError.InternalServerError();
 
     const atomRpcClient = fakeAtomRpcClient({
-      "workspace/CreateWorkspace": () => Effect.fail(failure),
+      "workspace/create": () => Effect.fail(failure),
     });
 
     const registry = testAtomRegistry(atomRpcClient);
 
-    const mutation = rpcMutation("workspace/CreateWorkspace", {
+    const mutation = rpcMutation("workspace/create", {
       reactivityKeys: ["workspaces"],
     });
 

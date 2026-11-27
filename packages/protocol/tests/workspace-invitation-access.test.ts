@@ -14,10 +14,7 @@ const accessKeys = new Set<string>([
 describe("invitation RPC access", () => {
   it.each([
     ["workspace-invitation/get", []],
-    [
-      "workspace-invitation/AcceptWorkspaceInvitation",
-      [SessionRpcMiddleware.key],
-    ],
+    ["workspace-invitation/accept", [SessionRpcMiddleware.key]],
     [
       "workspace-invitation/RevokeWorkspaceInvitation",
       [SessionRpcMiddleware.key, WorkspaceRpcMiddleware.key],

@@ -2,10 +2,7 @@ import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
 import { ClientName, CreateClientCommand } from "@recount/domain/client";
 import { makeCommandEnvelope } from "@recount/domain/command";
-import {
-  CreateWorkspaceCommand,
-  WorkspaceName,
-} from "@recount/domain/workspace";
+import { WorkspaceName } from "@recount/domain/workspace";
 import {
   generateUuid,
   SessionId,
@@ -16,7 +13,8 @@ import {
 import { Context, DateTime, Effect } from "effect";
 
 import { ClientQueries } from "#capabilities/client";
-import { WorkspaceCommandDispatcher, UserCommandDispatcher } from "#command";
+import { WorkspaceCreationOperations } from "#capabilities/workspace";
+import { WorkspaceCommandDispatcher } from "#command";
 import {
   statelessCapabilitiesLayer,
   withUserExecution,
@@ -135,11 +133,15 @@ describe(withWorkspaceExecution, () => {
 });
 
 const createWorkspace = Effect.fn("test.createWorkspace")(function* (
-  command: CreateWorkspaceCommand
+  slug: Slug
 ) {
-  const userCommandDispatcher = yield* UserCommandDispatcher;
+  const workspaceCreationOperations = yield* WorkspaceCreationOperations;
 
-  return yield* userCommandDispatcher.dispatch(command);
+  return yield* workspaceCreationOperations.createWorkspace({
+    name: WorkspaceName.make("Workspace"),
+    slug,
+    timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
+  });
 }, withUserExecution);
 
 describe(withUserExecution, () => {
@@ -149,18 +151,6 @@ describe(withUserExecution, () => {
       Effect.gen(function* () {
         const firstSessionId = SessionId.make(generateUuid());
         const secondSessionId = SessionId.make(generateUuid());
-
-        const firstWorkspace = CreateWorkspaceCommand.make({
-          name: WorkspaceName.make("First workspace"),
-          slug: Slug.make("first-workspace"),
-          timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
-        });
-
-        const secondWorkspace = CreateWorkspaceCommand.make({
-          name: WorkspaceName.make("Second workspace"),
-          slug: Slug.make("second-workspace"),
-          timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
-        });
 
         const database = yield* Database;
         const firstCreator = yield* seedUser({ fullName: "Alice First" });
@@ -182,14 +172,23 @@ describe(withUserExecution, () => {
           )
           .execute();
 
-        for (const [user, sessionId, workspace] of [
-          [firstCreator, firstSessionId, firstWorkspace],
-          [secondCreator, secondSessionId, secondWorkspace],
-        ] as const) {
-          yield* createWorkspace(workspace).pipe(
-            Effect.provideService(UserActor, makeUserActor(user, { sessionId }))
-          );
-        }
+        const firstWorkspace = yield* createWorkspace(
+          Slug.make("first-workspace")
+        ).pipe(
+          Effect.provideService(
+            UserActor,
+            makeUserActor(firstCreator, { sessionId: firstSessionId })
+          )
+        );
+
+        const secondWorkspace = yield* createWorkspace(
+          Slug.make("second-workspace")
+        ).pipe(
+          Effect.provideService(
+            UserActor,
+            makeUserActor(secondCreator, { sessionId: secondSessionId })
+          )
+        );
 
         const members = yield* database.drizzle
           .select()
@@ -200,13 +199,13 @@ describe(withUserExecution, () => {
         expect(members).toStrictEqual(
           expect.arrayContaining([
             expect.objectContaining({
-              workspaceId: firstWorkspace.workspaceId,
+              workspaceId: firstWorkspace.id,
               userId: firstCreator.id,
               username: "Alice",
               role: "owner",
             }),
             expect.objectContaining({
-              workspaceId: secondWorkspace.workspaceId,
+              workspaceId: secondWorkspace.id,
               userId: secondCreator.id,
               username: "Bob",
               role: "owner",
@@ -223,11 +222,11 @@ describe(withUserExecution, () => {
           expect.arrayContaining([
             expect.objectContaining({
               id: firstSessionId,
-              lastActiveWorkspaceId: firstWorkspace.workspaceId,
+              lastActiveWorkspaceId: firstWorkspace.id,
             }),
             expect.objectContaining({
               id: secondSessionId,
-              lastActiveWorkspaceId: secondWorkspace.workspaceId,
+              lastActiveWorkspaceId: secondWorkspace.id,
             }),
           ])
         );

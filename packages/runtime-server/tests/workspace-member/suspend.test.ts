@@ -6,10 +6,7 @@ import {
   workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
-import {
-  AcceptWorkspaceInvitationCommand,
-  SendWorkspaceInvitationCommand,
-} from "@recount/domain/workspace-invitation";
+import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
 import {
   LastWorkspaceOwnerError,
   LeaveWorkspaceCommand,
@@ -29,6 +26,7 @@ import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Ref } from "effect";
 
 import { WorkspaceActorResolver } from "#auth";
+import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-invitation";
 
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -36,7 +34,7 @@ import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/index.ts";
 import {
-  dispatchAsUser,
+  asUser,
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
   dispatchAsWorkspaceMember,
@@ -386,11 +384,16 @@ describe("suspending a Workspace Member", () => {
           formerAdmin.activeWorkspaceMember.id
         );
 
-        yield* dispatchAsUser(formerAdmin.user)(
-          AcceptWorkspaceInvitationCommand.make({
-            workspaceInvitationId: invitation.id,
-          })
+        const acceptInvitation = WorkspaceInvitationRecipientOperations.pipe(
+          Effect.flatMap((workspaceInvitationRecipientOperations) =>
+            workspaceInvitationRecipientOperations.acceptWorkspaceInvitation(
+              invitation.id
+            )
+          ),
+          asUser(formerAdmin.user)
         );
+
+        yield* acceptInvitation;
 
         const stored = yield* storedWorkspaceMember(
           formerAdmin.activeWorkspaceMember.id
@@ -404,11 +407,7 @@ describe("suspending a Workspace Member", () => {
 
         yield* suspend(owner, formerAdmin.activeWorkspaceMember.id);
 
-        const reuse = yield* dispatchAsUser(formerAdmin.user)(
-          AcceptWorkspaceInvitationCommand.make({
-            workspaceInvitationId: invitation.id,
-          })
-        ).pipe(Effect.flip);
+        const reuse = yield* acceptInvitation.pipe(Effect.flip);
 
         expect(reuse._tag).toBe(
           "workspace-invitation/WorkspaceInvitationNotPendingError"

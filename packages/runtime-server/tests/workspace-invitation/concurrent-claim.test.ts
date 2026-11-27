@@ -5,10 +5,8 @@ import {
   workspaceMembersTable,
 } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
-import {
-  AcceptWorkspaceInvitationCommand,
-  SendWorkspaceInvitationCommand,
-} from "@recount/domain/workspace-invitation";
+import type { User } from "@recount/domain/identity";
+import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
 import {
   EmailAddress,
   generateUuid,
@@ -19,6 +17,8 @@ import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Effect, Fiber, Latch } from "effect";
 
+import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-invitation";
+
 import { seedUser } from "../../seed/user.ts";
 import {
   seedInactiveWorkspaceMember,
@@ -26,11 +26,19 @@ import {
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
-  dispatchAsUser,
+  asUser,
   postgresRuntimeTestLayer,
   dispatchAsWorkspaceMember,
   unexpectedMailer,
 } from "../harness/runtime.ts";
+
+const accept = (user: User, id: WorkspaceInvitationId) =>
+  WorkspaceInvitationRecipientOperations.pipe(
+    Effect.flatMap((workspaceInvitationRecipientOperations) =>
+      workspaceInvitationRecipientOperations.acceptWorkspaceInvitation(id)
+    ),
+    asUser(user)
+  );
 
 describe("Concurrent invitation acceptance", () => {
   // Live clock: the lock check below polls Postgres on a real schedule.
@@ -99,16 +107,8 @@ describe("Concurrent invitation acceptance", () => {
         const acceptances = yield* Effect.forkScoped(
           Effect.all(
             [
-              dispatchAsUser(firstUser)(
-                AcceptWorkspaceInvitationCommand.make({
-                  workspaceInvitationId: firstInvitation.id,
-                })
-              ),
-              dispatchAsUser(secondUser)(
-                AcceptWorkspaceInvitationCommand.make({
-                  workspaceInvitationId: secondInvitation.id,
-                })
-              ),
+              accept(firstUser, firstInvitation.id),
+              accept(secondUser, secondInvitation.id),
             ],
             { concurrency: "unbounded" }
           )

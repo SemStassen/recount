@@ -23,7 +23,7 @@ const actorWithRole = (role: WorkspaceRole) => ({
 
 describe("Command access", () => {
   it.effect(
-    "records which Workspace Roles may run each Workspace Command; User Commands have no role and are not listed",
+    "records which Workspace Roles may run each Workspace Command",
     () =>
       Effect.gen(function* () {
         const lines = yield* Effect.forEach(

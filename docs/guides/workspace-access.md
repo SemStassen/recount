@@ -15,7 +15,7 @@ This guide covers Workspace creation, membership self-updates, invitations, susp
 | Change a role | Admin or Owner (`manageWorkspaceMembers`), up to its own role, for a Workspace Member whose role is not above its own | Workspace Member Action Operations |
 | List Workspace Members | Every Workspace role | Workspace Member queries |
 | Preview invitation | Public, by invitation ID | Recipient queries via the preview RPC group |
-| Accept invitation | User with a verified matching email. No membership is necessary. | [Invitation User Operations](../../packages/runtime-server/src/capabilities/workspace-invitation/workspace-invitation-user-operations.ts) via `withUserExecution` |
+| Accept invitation | User with a verified matching email. No membership is necessary. | [Invitation Recipient Operations](../../packages/runtime-server/src/capabilities/workspace-invitation/workspace-invitation-recipient-operations.ts) via `withUserExecution` |
 
 Workspace Permissions restrict actions by role ([ADR-0013](../adr/0013-workspace-permissions.md)). Query services check no action policy, except for rates, Project Budgets and Spend (`viewRates`), pending invitations (`manageWorkspaceMembers`), Integrations (`manageIntegrations`) and Import previews (`manageImports`).
 

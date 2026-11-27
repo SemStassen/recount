@@ -34,18 +34,12 @@
           ],
           "additionalProperties": true
         },
-        "identity/UpdateUserPreferences": {
+        "identity/update-user-preferences": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "identity/UpdateUserPreferences"
-                  ]
-                },
                 "patch": {
                   "type": "object",
                   "properties": {
@@ -73,7 +67,6 @@
                 }
               },
               "required": [
-                "_tag",
                 "patch"
               ],
               "additionalProperties": true
@@ -105,7 +98,7 @@
       },
       "required": [
         "identity/get-user-preferences",
-        "identity/UpdateUserPreferences"
+        "identity/update-user-preferences"
       ],
       "additionalProperties": true
     },
@@ -206,18 +199,12 @@
           ],
           "additionalProperties": true
         },
-        "identity/UpdateUserPreferences": {
+        "identity/update-user-preferences": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "identity/UpdateUserPreferences"
-                  ]
-                },
                 "patch": {
                   "type": "object",
                   "properties": {
@@ -245,7 +232,6 @@
                 }
               },
               "required": [
-                "_tag",
                 "patch"
               ],
               "additionalProperties": true
@@ -277,7 +263,7 @@
       },
       "required": [
         "identity/get-user-preferences",
-        "identity/UpdateUserPreferences"
+        "identity/update-user-preferences"
       ],
       "additionalProperties": true
     },

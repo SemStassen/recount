@@ -4,7 +4,7 @@ import type { ESTree } from "vite-plus/lint/plugins";
 import { capability, owner } from "./import-ownership.ts";
 
 const tagPattern = /^(?<capability>[a-z][a-z-]*)\/(?<name>[A-Z][A-Za-z]*)$/u;
-const commandBuilders = new Set(["WorkspaceCommand", "UserCommand"]);
+const commandBuilders = new Set(["WorkspaceCommand"]);
 
 function isCommandBuilderCall(
   callee: ESTree.Expression,
@@ -28,7 +28,7 @@ export const commandTagMatchesBindingRule = defineRule({
     type: "problem",
     docs: {
       description:
-        "Name a WorkspaceCommand or UserCommand `<capability>/<Name>` after its capability folder, and bind it to `<Name>Command`.",
+        "Name a WorkspaceCommand `<capability>/<Name>` after its capability folder, and bind it to `<Name>Command`.",
     },
     schema: [],
     messages: {

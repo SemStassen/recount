@@ -141,7 +141,6 @@ describe("import ownership", () => {
       "packages/runtime-server/src/execution/workspace-execution-layer.ts",
       "#workspace-transaction",
     ],
-    ["packages/domain/src/command/user-command.ts", "#workspace/user-commands"],
     ["packages/domain/src/command/workspace-command.ts", "./sync-command.ts"],
     ["packages/domain/src/command/workspace-command.ts", "./action-command.ts"],
     [
@@ -270,7 +269,7 @@ describe("import ownership", () => {
 
     [
       "packages/domain/src/file/file-action-operations.ts",
-      "#workspace/user-commands",
+      "#workspace/sync-commands",
     ],
     [
       "packages/domain/src/project/project-sync-operations.ts",
@@ -389,7 +388,7 @@ describe("import ownership", () => {
       ["Transaction"],
     ],
     [
-      "packages/runtime-server/src/capabilities/workspace/workspace-user-operations.ts",
+      "packages/runtime-server/src/capabilities/workspace/workspace-creation-operations.ts",
       "@recount/kernel",
       ["Transaction", "UserActor"],
     ],
@@ -426,12 +425,17 @@ describe("import ownership", () => {
     [
       "packages/runtime-server/tests/workspace-invitation/lifecycle.test.ts",
       "../../src/capabilities/workspace-invitation/index.ts",
-      ["WorkspaceInvitationUserOperations"],
+      ["WorkspaceInvitationRecipientOperations"],
     ],
     [
       "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
       "#capabilities/connector",
       ["LinkOperations"],
+    ],
+    [
+      "packages/runtime-server/src/rpc/workspace.ts",
+      "#capabilities/workspace",
+      ["WorkspaceCreationOperations"],
     ],
   ])("allows %s to import %s naming %j", (filename, specifier, names) => {
     expect(
@@ -466,9 +470,9 @@ describe("import ownership", () => {
       ["ProjectSyncOperations"],
     ],
     [
-      "packages/runtime-server/src/rpc/workspace.ts",
-      "#capabilities/workspace",
-      ["WorkspaceUserOperations"],
+      "packages/runtime-server/src/rpc/file.ts",
+      "#capabilities/file",
+      ["FileActionOperations"],
     ],
     [
       "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
@@ -483,8 +487,9 @@ describe("import ownership", () => {
 
   it("finds the runtime-server Operations that run Commands, and only those", () => {
     expect(commandOperationServices).toContain("FileActionOperations");
-    expect(commandOperationServices).toContain("WorkspaceUserOperations");
-    expect(commandOperationServices).toContain("IdentityUserOperations");
+    expect(commandOperationServices).not.toContain(
+      "WorkspaceCreationOperations"
+    );
     expect(commandOperationServices).not.toContain("LinkOperations");
     expect(commandOperationServices).not.toContain("SessionOperations");
   });

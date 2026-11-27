@@ -8,12 +8,9 @@ export { TooManyRequestsError } from "./rate-limits.ts";
 
 export {
   CommandConflictError,
-  isUserCommand,
   isWorkspaceCommand,
   makeWorkspaceSyncOperation,
-  makeUserOperation,
   WorkspaceCommand,
-  UserCommand,
 } from "./command.ts";
 
 export type {
@@ -22,9 +19,6 @@ export type {
   WorkspaceSyncOperationsOf,
   CommandRejection,
   WorkspaceCommandSchema,
-  UserOperation,
-  UserOperationsOf,
-  UserCommandSchema,
 } from "./command.ts";
 
 export {

@@ -15,6 +15,6 @@ export const listPendingWorkspaceInvitationsQuery = workspaceQuery(
 export const getWorkspaceInvitationQuery = rpcQuery("workspace-invitation/get");
 
 export const acceptWorkspaceInvitationMutation = rpcMutation(
-  "workspace-invitation/AcceptWorkspaceInvitation",
+  "workspace-invitation/accept",
   { reactivityKeys: workspacesReactivityKeys() }
 );

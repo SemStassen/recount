@@ -1,11 +1,10 @@
 import {
-  UpdateUserPreferencesCommand,
   UserPreferences,
+  UserPreferencesPatch,
 } from "@recount/domain/identity";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { userCommandRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware } from "./middleware.ts";
 
 export class IdentityRpcs extends RpcGroup.make(
@@ -13,5 +12,8 @@ export class IdentityRpcs extends RpcGroup.make(
     payload: Schema.Void,
     success: UserPreferences,
   }),
-  userCommandRpc(UpdateUserPreferencesCommand)
+  Rpc.make("identity/update-user-preferences", {
+    payload: Schema.Struct({ patch: UserPreferencesPatch }),
+    success: UserPreferences,
+  })
 ).middleware(SessionRpcMiddleware) {}

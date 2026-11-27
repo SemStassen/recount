@@ -5,7 +5,6 @@ export const listWorkspacesQuery = rpcQuery("workspace/list", {
   reactivityKeys: workspacesReactivityKeys(),
 })();
 
-export const createWorkspaceMutation = rpcMutation(
-  "workspace/CreateWorkspace",
-  { reactivityKeys: workspacesReactivityKeys() }
-);
+export const createWorkspaceMutation = rpcMutation("workspace/create", {
+  reactivityKeys: workspacesReactivityKeys(),
+});
