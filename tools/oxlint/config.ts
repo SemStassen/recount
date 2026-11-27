@@ -123,7 +123,7 @@ export const lintConfig = {
     "landmines-structure/colocated-tests": "off",
     // Fakes sit at Effect Layers and the typed app-ui RPC client, not MSW (docs/guides/testing.md).
     "landmines-testing/no-test-doubles": "off",
-    // The Command conformance check runs every Command of the catalogue in one test, 3 to 4 seconds when idle.
+    // The Command conformance check runs every Workspace Command in one test, 3 to 4 seconds when idle.
     "landmines-testing/no-flake-masking": [
       "error",
       {

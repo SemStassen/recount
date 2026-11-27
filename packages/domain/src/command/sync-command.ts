@@ -11,7 +11,7 @@ import * as timeEntry from "#time-entry/sync-commands";
 import * as workspaceMember from "#workspace-member/sync-commands";
 import * as workspace from "#workspace/sync-commands";
 
-import type { CommandRejectionOf } from "./command.ts";
+import type { CommandRejectionOf } from "./workspace-command.ts";
 
 const syncCommands = {
   ...activity,

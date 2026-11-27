@@ -1,5 +1,8 @@
 import { commandLogTable, Database } from "@recount/db";
-import { CatalogueCommand, commandCatalogue } from "@recount/domain/command";
+import {
+  WorkspaceCommand,
+  workspaceCommandsByTag,
+} from "@recount/domain/command";
 import type {
   CommandEnvelopeOf,
   CommandResultOf,
@@ -25,13 +28,13 @@ import { SqlSchema } from "effect/sql";
 
 import { redactSecrets } from "./redact-secrets.ts";
 
-const CommandJson = Schema.toCodecJson(CatalogueCommand);
+const CommandJson = Schema.toCodecJson(WorkspaceCommand);
 
 /**
  * The plaintext of every `Redacted` value in a decoded Command, wherever it sits. A decoded value
  * can refer to itself, as a normalized `BigDecimal` does, so each object is visited once.
  */
-const secretsOf = (command: CatalogueCommand): ReadonlyArray<unknown> => {
+const secretsOf = (command: WorkspaceCommand): ReadonlyArray<unknown> => {
   const secrets: Array<unknown> = [];
   const pending: Array<unknown> = [command];
   const visited = new Set<unknown>();
@@ -58,7 +61,7 @@ const secretsOf = (command: CatalogueCommand): ReadonlyArray<unknown> => {
  * string value that the log would store.
  */
 const redactedCommand = (
-  command: CatalogueCommand,
+  command: WorkspaceCommand,
   encoded: Schema.Json
 ): Effect.Effect<Schema.Json> => {
   const secrets = secretsOf(command);
@@ -78,15 +81,15 @@ const redactedCommand = (
   });
 };
 
-const resultJson = (command: CatalogueCommand) =>
-  Schema.toCodecJson(commandCatalogue[command._tag].success);
+const resultJson = (command: WorkspaceCommand) =>
+  Schema.toCodecJson(workspaceCommandsByTag[command._tag].success);
 
-function decodeResult<Command extends CatalogueCommand>(
+function decodeResult<Command extends WorkspaceCommand>(
   command: Command,
   encoded: Schema.Json | null
 ): Effect.Effect<CommandResultOf<Command>>;
 function decodeResult(
-  command: CatalogueCommand,
+  command: WorkspaceCommand,
   encoded: Schema.Json | null
 ): Effect.Effect<unknown> {
   return Schema.decodeEffect(resultJson(command))(encoded).pipe(Effect.orDie);
@@ -111,7 +114,7 @@ interface CommandLogShape {
    * The stored result of the Command that the envelope's id names, if the same member sent it
    * under the same tag. The id under another tag or member fails with `CommandConflictError`.
    */
-  readonly find: <Command extends CatalogueCommand>(
+  readonly find: <Command extends WorkspaceCommand>(
     envelope: CommandEnvelopeOf<Command>
   ) => Effect.Effect<
     Option.Option<CommandResultOf<Command>>,
@@ -121,7 +124,7 @@ interface CommandLogShape {
    * Logs the Command with its result and returns the result as the log holds it, so the first
    * call answers with the value that a replay answers with.
    */
-  readonly append: <Command extends CatalogueCommand>(
+  readonly append: <Command extends WorkspaceCommand>(
     envelope: CommandEnvelopeOf<Command>,
     result: CommandResultOf<Command>
   ) => Effect.Effect<CommandResultOf<Command>>;
@@ -171,7 +174,7 @@ export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
       });
 
       const encodeCommand = Effect.fnUntraced(function* (
-        command: CatalogueCommand
+        command: WorkspaceCommand
       ) {
         const encoded = yield* Schema.encodeEffect(CommandJson)(command);
 
@@ -179,7 +182,7 @@ export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
       }, Effect.orDie);
 
       const find = Effect.fn("CommandLog.find")(function* <
-        Command extends CatalogueCommand,
+        Command extends WorkspaceCommand,
       >({ commandId, command }: CommandEnvelopeOf<Command>) {
         const maybeEntry = yield* findEntry(commandId).pipe(Effect.orDie);
 
@@ -204,7 +207,7 @@ export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
       });
 
       const append = Effect.fn("CommandLog.append")(function* <
-        Command extends CatalogueCommand,
+        Command extends WorkspaceCommand,
       >(
         { commandId, command }: CommandEnvelopeOf<Command>,
         result: CommandResultOf<Command>

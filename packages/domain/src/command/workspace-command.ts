@@ -6,15 +6,15 @@ import { ActionCommand } from "./action-command.ts";
 import { SyncCommand } from "./sync-command.ts";
 
 /** Every registered Workspace Command of both lanes. */
-export const CatalogueCommand = Schema.Union([
+export const WorkspaceCommand = Schema.Union([
   ...SyncCommand.members,
   ...ActionCommand.members,
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
-export type CatalogueCommand = typeof CatalogueCommand.Type;
+export type WorkspaceCommand = typeof WorkspaceCommand.Type;
 
 /** Tells a Sync Command by its tag alone, because the Command was already decoded. */
-export const isSyncCommand = CatalogueCommand.isAnyOf(
+export const isSyncCommand = WorkspaceCommand.isAnyOf(
   SyncCommand.members.map(({ tag }) => tag)
 );
 
@@ -28,15 +28,15 @@ function indexByTag(
 }
 
 /** The schema of every registered Workspace Command, under its tag. */
-export const commandCatalogue = indexByTag(CatalogueCommand.members);
+export const workspaceCommandsByTag = indexByTag(WorkspaceCommand.members);
 
-export type CommandCatalogue = typeof commandCatalogue;
+export type WorkspaceCommands = typeof workspaceCommandsByTag;
 
-export type CommandResultOf<Command extends CatalogueCommand> =
-  CommandCatalogue[Command["_tag"]]["success"]["Type"];
+export type CommandResultOf<Command extends WorkspaceCommand> =
+  WorkspaceCommands[Command["_tag"]]["success"]["Type"];
 
-export type CommandRejectionOf<Command extends CatalogueCommand> =
-  CommandRejection<CommandCatalogue[Command["_tag"]]>;
+export type CommandRejectionOf<Command extends WorkspaceCommand> =
+  CommandRejection<WorkspaceCommands[Command["_tag"]]>;
 
 /**
  * The envelope that carries a Command of `command`. Whoever delivers a Command makes its envelope
@@ -51,16 +51,16 @@ export const commandEnvelopeOf = <Command extends Schema.Top>(
   });
 
 /** A Workspace Command of either lane as its client delivers it. */
-export const CommandEnvelope = commandEnvelopeOf(CatalogueCommand);
+export const CommandEnvelope = commandEnvelopeOf(WorkspaceCommand);
 
 export type CommandEnvelope = typeof CommandEnvelope.Type;
 
-export type CommandEnvelopeOf<Command extends CatalogueCommand> = Omit<
+export type CommandEnvelopeOf<Command extends WorkspaceCommand> = Omit<
   CommandEnvelope,
   "command"
 > & { readonly command: Command };
 
-export const makeCommandEnvelope = <Command extends CatalogueCommand>(
+export const makeCommandEnvelope = <Command extends WorkspaceCommand>(
   command: Command
 ): CommandEnvelopeOf<Command> => ({
   commandId: CommandId.make(generateUuid()),

@@ -14,7 +14,7 @@ In CRUD, each resource has its own endpoints, and each endpoint opens its own tr
 | Service method | An Operation, keyed by the Command's tag | [project-sync-operations.ts](../../packages/domain/src/project/project-sync-operations.ts) |
 | Auth guard | `access` on the Command. The Operation builder runs it, so no Operation can skip it. | `makeWorkspaceSyncOperation` in [kernel command.ts](../../packages/kernel/src/command.ts), `makeWorkspaceActionOperation` in [workspace-action-operation.ts](../../packages/runtime-server/src/command/workspace-action-operation.ts) |
 | `db.transaction` | `WorkspaceTransaction`. Only the dispatcher opens it. | [workspace-transaction.ts](../../packages/runtime-server/src/execution/workspace-transaction.ts) |
-| Idempotency key | `commandId` in the envelope, checked against the Command Log | `makeCommandEnvelope` in [domain command.ts](../../packages/domain/src/command/command.ts), [command-log.ts](../../packages/runtime-server/src/command/command-log.ts) |
+| Idempotency key | `commandId` in the envelope, checked against the Command Log | `makeCommandEnvelope` in [workspace-command.ts](../../packages/domain/src/command/workspace-command.ts), [command-log.ts](../../packages/runtime-server/src/command/command-log.ts) |
 | Repository | A port in domain and a `.pg.ts` adapter in runtime-server | [project-repository.ts](../../packages/domain/src/project/project-repository.ts), [project-repository.pg.ts](../../packages/runtime-server/src/capabilities/project/project-repository.pg.ts) |
 | GET endpoints | Queries: plain RPCs that a Query service answers | [protocol rpc/project.ts](../../packages/protocol/src/rpc/project.ts), [project-queries.ts](../../packages/runtime-server/src/capabilities/project/project-queries.ts) |
 | A mutation hook | `useMutate()` | [use-mutate.ts](../../packages/app-ui/src/command/use-mutate.ts) |
@@ -93,7 +93,7 @@ There are three client write styles today:
 - **Envelope and `commandId`.** The server can tell a retry from a new write. The client makes the envelope once and reuses it.
 - **Two lanes.** A Sync Command is one a client can later apply to its own rows offline. An Action Command needs the server: secrets, external calls, mail, signed URLs or membership authority.
 - **User Command.** It runs outside a Workspace. It goes through a dispatcher and a tag-keyed Operation for uniformity with the other kinds. It protects no invariant of its own.
-- **Registries** (`SyncCommand`, `ActionCommand`, `UserCommands`). Every Command a client can send has an Operation: the compiler demands one for each registered tag.
+- **Registries** (`SyncCommand`, `ActionCommand`, `UserCommands`, and `WorkspaceCommand` for both lanes). Every Command a client can send has an Operation: the compiler demands one for each registered tag.
 - **Operation builders.** The access check cannot be forgotten, and each Operation takes exactly one parameter, its Command.
 - **Dispatcher.** One door: lock, log lookup, Operation and log append always happen in this order, in one transaction.
 - **Group push, all or none.** A save that changes several owners, such as a Project, its rate and its budget, applies completely or not at all.

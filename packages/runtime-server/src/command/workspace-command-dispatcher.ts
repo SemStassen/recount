@@ -6,7 +6,7 @@ import {
 import type {
   ActionCommand,
   ActionCommands,
-  CatalogueCommand,
+  WorkspaceCommand,
   CommandEnvelope,
   CommandEnvelopeOf,
   CommandRejectionOf,
@@ -36,7 +36,7 @@ type WorkspaceActionOperationsByTag = {
   >;
 };
 
-type DispatchError<Command extends CatalogueCommand> =
+type DispatchError<Command extends WorkspaceCommand> =
   | CommandRejectionOf<Command>
   | WorkspaceTransactionError
   | CommandConflictError;
@@ -58,7 +58,7 @@ interface WorkspaceCommandDispatcherShape {
    * Runs a Command of either lane in its Workspace transaction and logs it with its result. A
    * replay of a logged envelope returns the stored result and runs nothing again.
    */
-  readonly dispatch: <Command extends CatalogueCommand>(
+  readonly dispatch: <Command extends WorkspaceCommand>(
     envelope: CommandEnvelopeOf<Command>
   ) => Effect.Effect<CommandResultOf<Command>, DispatchError<Command>>;
   /**
@@ -100,7 +100,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
 
       // Runs under the Workspace lock, so a concurrent delivery of the same envelope finds the row.
       const logged = Effect.fnUntraced(function* <
-        Command extends CatalogueCommand,
+        Command extends WorkspaceCommand,
         E,
       >(
         envelope: CommandEnvelopeOf<Command>,
@@ -226,12 +226,12 @@ export class WorkspaceCommandDispatcher extends Context.Service<
         }
       );
 
-      function dispatch<Command extends CatalogueCommand>(
+      function dispatch<Command extends WorkspaceCommand>(
         envelope: CommandEnvelopeOf<Command>
       ): Effect.Effect<CommandResultOf<Command>, DispatchError<Command>>;
       function dispatch(
         envelope: CommandEnvelope
-      ): Effect.Effect<unknown, DispatchError<CatalogueCommand>> {
+      ): Effect.Effect<unknown, DispatchError<WorkspaceCommand>> {
         return dispatchTraced(envelope);
       }
 

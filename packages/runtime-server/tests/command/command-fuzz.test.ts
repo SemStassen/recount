@@ -1,6 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database, workspaceMembersTable } from "@recount/db";
-import { CatalogueCommand, commandCatalogue } from "@recount/domain/command";
+import {
+  WorkspaceCommand,
+  workspaceCommandsByTag,
+} from "@recount/domain/command";
 import type { CommandEnvelope } from "@recount/domain/command";
 import type { Workspace } from "@recount/domain/workspace";
 import { CommandConflictError, CommandId, generateUuid } from "@recount/kernel";
@@ -37,7 +40,7 @@ import {
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
-type CommandTag = CatalogueCommand["_tag"];
+type CommandTag = WorkspaceCommand["_tag"];
 
 // Every tag gets `leastRounds` Commands, a tag that makes entities gets `makingRounds` and goes on
 // until every tag has applied, and a tag that has not applied yet gets more, up to `mostRounds`.
@@ -45,7 +48,7 @@ const leastRounds = 4;
 const makingRounds = 12;
 const mostRounds = 40;
 
-const CommandJson = Schema.toCodecJson(CatalogueCommand);
+const CommandJson = Schema.toCodecJson(WorkspaceCommand);
 
 // Float answers with an empty account and every other Import Source refuses the key, so an
 // Import either applies with nothing to import or is rejected.
@@ -144,7 +147,7 @@ const mapStrings = (
 };
 
 /** The plaintext of every `Redacted` value in a Command. */
-const plaintextsOf = (command: CatalogueCommand): ReadonlyArray<unknown> => {
+const plaintextsOf = (command: WorkspaceCommand): ReadonlyArray<unknown> => {
   const plaintexts: Array<unknown> = [];
   const pending: Array<unknown> = [command];
   const visited = new Set<unknown>();
@@ -170,18 +173,20 @@ const madeIdFields = (tag: CommandTag) => {
   const [tagEntity = ""] = tag.split("/");
 
   return new Set(
-    commandCatalogue[tag].ast.propertySignatures.flatMap(({ name, type }) => {
-      if (
-        !Predicate.isString(name) ||
-        !name.endsWith("Id") ||
-        entityOf(name.slice(0, -2)) !== entityOf(tagEntity) ||
-        type.context?.constructorDefault === undefined
-      ) {
-        return [];
-      }
+    workspaceCommandsByTag[tag].ast.propertySignatures.flatMap(
+      ({ name, type }) => {
+        if (
+          !Predicate.isString(name) ||
+          !name.endsWith("Id") ||
+          entityOf(name.slice(0, -2)) !== entityOf(tagEntity) ||
+          type.context?.constructorDefault === undefined
+        ) {
+          return [];
+        }
 
-      return [name];
-    })
+        return [name];
+      }
+    )
   );
 };
 
@@ -213,7 +218,7 @@ const loggedEntries = Effect.fnUntraced(function* (commandId: CommandId) {
 
 describe("Command conformance", () => {
   it.effect(
-    "answers every Command of the catalogue as it declares, refuses it as its access does and to an owner of another Workspace, logs it once and keeps its secrets out",
+    "answers every Workspace Command as it declares, refuses it as its access does and to an owner of another Workspace, logs it once and keeps its secrets out",
     () =>
       Effect.gen(function* () {
         // The gate runs one fixed seed, so only a code change turns it red. Set COMMAND_FUZZ_SEED to
@@ -236,7 +241,7 @@ describe("Command conformance", () => {
           // A reference that the Command does not need, such as an Import's link to a Client that
           // the account no longer has, may stay unread.
           const sendAsIntruder = Effect.fnUntraced(function* (
-            command: CatalogueCommand,
+            command: WorkspaceCommand,
             referenced: ReadonlyArray<string>,
             replay: string
           ) {
@@ -251,7 +256,7 @@ describe("Command conformance", () => {
 
             const isRefused = Option.exists(
               Exit.findErrorOption(exit),
-              Schema.is(commandCatalogue[tag].error)
+              Schema.is(workspaceCommandsByTag[tag].error)
             );
 
             if (referenced.includes(entityOf(tag.split("/")[0] ?? ""))) {
@@ -339,14 +344,17 @@ describe("Command conformance", () => {
             return 2;
           };
 
-          const tags = Record.keys(commandCatalogue);
+          const tags = Record.keys(workspaceCommandsByTag);
 
           const samples = new Map(
             yield* Effect.forEach(tags, (tag, index) =>
-              Arbitrary.sampleEffect(Arbitrary.schema(commandCatalogue[tag]), {
-                count: mostRounds,
-                seed: seed + index,
-              }).pipe(Effect.map((commands) => [tag, commands] as const))
+              Arbitrary.sampleEffect(
+                Arbitrary.schema(workspaceCommandsByTag[tag]),
+                {
+                  count: mostRounds,
+                  seed: seed + index,
+                }
+              ).pipe(Effect.map((commands) => [tag, commands] as const))
             )
           );
 
@@ -379,7 +387,7 @@ describe("Command conformance", () => {
 
           // Ids, secrets and storable text replace what the generator chose.
           const prepare = Effect.fnUntraced(function* (
-            generated: CatalogueCommand
+            generated: WorkspaceCommand
           ) {
             const madeFields = madeIdFields(generated._tag);
             const made: Array<readonly [string, string]> = [];
@@ -454,7 +462,7 @@ describe("Command conformance", () => {
               const { command, json, made, referenced } =
                 yield* prepare(generated);
 
-              const schema = commandCatalogue[tag];
+              const schema = workspaceCommandsByTag[tag];
 
               const envelope: CommandEnvelope = {
                 commandId: CommandId.make(generateUuid()),
