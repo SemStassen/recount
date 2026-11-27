@@ -70,7 +70,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
             actionCommands.SendWorkspaceInvitationCommand,
             workspaceActor,
             {
-              apply: Effect.fnUntraced(function* (command, { afterCommit }) {
+              *apply(command, { afterCommit }) {
                 const matchingWorkspaceMembers =
                   yield* workspaceMemberLookupRepository.listByEmail(
                     command.email
@@ -123,7 +123,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                 yield* afterCommit(sendInvitationEmail(invitation));
 
                 return invitation;
-              }),
+              },
             }
           ),
         "workspace-invitation/ResendWorkspaceInvitation":
@@ -131,10 +131,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
             actionCommands.ResendWorkspaceInvitationCommand,
             workspaceActor,
             {
-              apply: Effect.fnUntraced(function* (
-                { workspaceInvitationId },
-                { afterCommit }
-              ) {
+              *apply({ workspaceInvitationId }, { afterCommit }) {
                 const storedInvitation =
                   yield* workspaceInvitationRepository.getById(
                     workspaceInvitationId
@@ -155,7 +152,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                 yield* afterCommit(sendInvitationEmail(invitation));
 
                 return invitation;
-              }),
+              },
             }
           ),
         "workspace-invitation/RevokeWorkspaceInvitation":
@@ -163,7 +160,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
             actionCommands.RevokeWorkspaceInvitationCommand,
             workspaceActor,
             {
-              apply: Effect.fnUntraced(function* ({ workspaceInvitationId }) {
+              *apply({ workspaceInvitationId }) {
                 const invitation = yield* workspaceInvitationRepository.getById(
                   workspaceInvitationId
                 );
@@ -174,7 +171,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                 return yield* workspaceInvitationRepository.update(
                   markWorkspaceInvitationRevoked(pendingInvitation)
                 );
-              }),
+              },
             }
           ),
       });

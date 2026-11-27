@@ -185,7 +185,7 @@ const WorkspaceSyncOperationTypeId: unique symbol = Symbol.for(
 /**
  * The Operation that runs one Sync Command inside the dispatcher's transaction. Only
  * `makeWorkspaceSyncOperation` builds one, so an Operation typed with it always checks the
- * Command's access, whoever calls it, and traces a span named by the Command's tag.
+ * Command's access, whoever calls it, and traces a span named `Operation.<tag>`.
  */
 export interface WorkspaceSyncOperation<
   Command extends WorkspaceCommandSchema,
@@ -209,23 +209,17 @@ export const makeWorkspaceSyncOperation = <
   actor: WorkspaceActorShape,
   run: (
     command: Command["Type"]
-  ) => Effect.Effect<
+  ) => Effect.fn.Return<
     Command["success"]["Type"],
     AccessRejects[number]["Type"] | Rejects[number]["Type"]
   >
 ): WorkspaceSyncOperation<Command> =>
   Object.assign(
-    (
-      input: Command["Type"]
-    ): Effect.Effect<
-      Command["success"]["Type"],
-      AccessRejects[number]["Type"] | Rejects[number]["Type"]
-    > =>
-      Effect.gen(function* () {
-        yield* command.access.authorize(actor);
+    Effect.fn(`Operation.${command.tag}`)(function* (input: Command["Type"]) {
+      yield* command.access.authorize(actor);
 
-        return yield* run(input);
-      }).pipe(Effect.withSpan(command.tag)),
+      return yield* run(input);
+    }),
     { [WorkspaceSyncOperationTypeId]: command }
   );
 
@@ -244,7 +238,7 @@ const UserOperationTypeId: unique symbol = Symbol.for(
 
 /**
  * The Operation that runs one User Command. Only `makeUserOperation` builds one, so it
- * traces a span named by the Command's tag. A User Command has no access rule: the User is the
+ * traces a span named `Operation.<tag>`. A User Command has no access rule: the User is the
  * authority.
  */
 export interface UserOperation<Command extends UserCommandSchema> {
@@ -262,15 +256,11 @@ export const makeUserOperation = <
   command: Command & UserCommandSchema<Rejects>,
   run: (
     command: Command["Type"]
-  ) => Effect.Effect<Command["success"]["Type"], Rejects[number]["Type"]>
+  ) => Effect.fn.Return<Command["success"]["Type"], Rejects[number]["Type"]>
 ): UserOperation<Command> =>
-  Object.assign(
-    (
-      input: Command["Type"]
-    ): Effect.Effect<Command["success"]["Type"], Rejects[number]["Type"]> =>
-      run(input).pipe(Effect.withSpan(command.tag)),
-    { [UserOperationTypeId]: command }
-  );
+  Object.assign(Effect.fn(`Operation.${command.tag}`)(run), {
+    [UserOperationTypeId]: command,
+  });
 
 /** The Operations of one module of User Commands, each under its Command's tag. */
 export type UserOperations<Commands extends Record<string, UserCommandSchema>> =

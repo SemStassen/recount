@@ -30,11 +30,13 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 ## Services and Layers
 
 - Keep each service in its own file, with its Shape and implementation together. Shared PostgreSQL adapters use `<service>.pg.ts` beside their contract's `<service>.ts` in runtime-server.
+- Pass the Shape as the second type argument of `Context.Service`: a named `<Service>Shape` interface or a derived type. Use the `{ make }` form, which infers the Shape, only for a service that wraps a vendor client whose type the vendor defines, such as the authentication clients and the Integration Provider API clients.
 - Name adapter constants and factories `<token>[Implementation]Layer`. PostgreSQL adapters use `PgLayer`.
 
 ## Effect execution
 
-- Use `Effect.fn` for service methods, Operations, RPC handlers, jobs and script entry points. Use `Effect.fnUntraced` for internal helpers, including seeds and harnesses, and for the body of a Command Operation: `makeWorkspaceSyncOperation` and `makeUserOperation` name its span by the Command's tag, such as `project/CreateProject`, and `makeWorkspaceActionOperation` names the spans of an Action's phases `<tag>.prepare`, when the Action has one, and `<tag>.apply`; the access check runs under the dispatcher's span. An `apply` that reads `prepared` is an arrow that returns `Effect.gen`, so it infers `prepared` from `prepare`; `recount/prefer-effect-fn` allows an arrow in an Action phase. A helper that sends only one HTTP request or SQL query is untraced because the client already adds a span. Inline callbacks, such as `it.effect(() => Effect.gen(...))`, remain arrows.
+- Use `Effect.fn` for service methods, RPC handlers, jobs and script entry points. Use `Effect.fnUntraced` for internal helpers, including seeds and harnesses. A helper that sends only one HTTP request or SQL query is untraced because the client already adds a span. Inline callbacks, such as `it.effect(() => Effect.gen(...))`, remain arrows.
+- The body of a Command Operation is a plain generator function, and its builder traces it. `makeWorkspaceSyncOperation` and `makeUserOperation` name its span `Operation.<tag>`, such as `Operation.project/CreateProject`. `makeWorkspaceActionOperation` takes generator methods, `*prepare(command)` when the Action has one and `*apply(command, context)`, and names their spans `Operation.<tag>.prepare` and `Operation.<tag>.apply`. The access check of an Action runs under the dispatcher's span. The `Operation.` prefix keeps an Operation span apart from the RPC span of the same tag.
 
 ## Failures and schemas
 

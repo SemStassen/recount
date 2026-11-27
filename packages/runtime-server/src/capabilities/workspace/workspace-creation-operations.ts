@@ -37,7 +37,7 @@ export class WorkspaceCreationOperations extends Context.Service<
       return WorkspaceCreationOperations.of({
         "workspace/CreateWorkspace": makeUserOperation(
           userCommands.CreateWorkspaceCommand,
-          Effect.fnUntraced(function* ({ workspaceId, ...fields }) {
+          function* ({ workspaceId, ...fields }) {
             const workspace = Workspace.make({
               ...fields,
               id: workspaceId,
@@ -69,7 +69,7 @@ export class WorkspaceCreationOperations extends Context.Service<
                 return createdWorkspace;
               })
             );
-          })
+          }
         ),
       });
     })

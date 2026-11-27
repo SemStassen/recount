@@ -45,7 +45,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
       return WorkspaceInvitationRecipientOperations.of({
         "workspace-invitation/AcceptWorkspaceInvitation": makeUserOperation(
           userCommands.AcceptWorkspaceInvitationCommand,
-          Effect.fnUntraced(function* ({ workspaceInvitationId }) {
+          function* ({ workspaceInvitationId }) {
             if (!userActor.emailVerified) {
               return yield* new AuthorizationError();
             }
@@ -132,7 +132,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                 };
               })
             );
-          })
+          }
         ),
       });
     })

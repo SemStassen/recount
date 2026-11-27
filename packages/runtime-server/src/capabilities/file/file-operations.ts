@@ -25,18 +25,20 @@ export class FileOperations extends Context.Service<
           actionCommands.CreateFileCommand,
           workspaceActor,
           {
-            prepare: ({ fileId, contentType }) =>
-              fileStorage.createSignedUploadUrl({
+            *prepare({ fileId, contentType }) {
+              return yield* fileStorage.createSignedUploadUrl({
                 key: fileKey({
                   workspaceId: workspaceActor.workspaceId,
                   fileId,
                 }),
                 contentType,
-              }),
-            apply: ({ fileId, contentType }, { prepared: signedUploadUrl }) =>
-              fileRepository
-                .insert({ id: fileId, contentType })
-                .pipe(Effect.as({ signedUploadUrl })),
+              });
+            },
+            *apply({ fileId, contentType }, { prepared: signedUploadUrl }) {
+              yield* fileRepository.insert({ id: fileId, contentType });
+
+              return { signedUploadUrl };
+            },
           }
         ),
       });

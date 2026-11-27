@@ -17,9 +17,9 @@ export class UserPreferencesOperations extends Context.Service<
       return UserPreferencesOperations.of({
         "identity/UpdateUserPreferences": makeUserOperation(
           userCommands.UpdateUserPreferencesCommand,
-          Effect.fnUntraced(function* ({ patch }) {
+          function* ({ patch }) {
             return yield* userPreferencesRepository.upsert(patch);
-          })
+          }
         ),
       });
     })

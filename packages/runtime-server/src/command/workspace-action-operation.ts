@@ -78,12 +78,12 @@ interface PreparingPhases<
    */
   readonly prepare: (
     command: Command["Type"]
-  ) => Effect.Effect<Prepared, Rejection>;
+  ) => Effect.fn.Return<Prepared, Rejection>;
   /** Runs inside the transaction. Its result is the Command's `success`, which the log stores. */
   readonly apply: (
     command: Command["Type"],
     context: PreparedWorkspaceActionContext<Command, Prepared>
-  ) => Effect.Effect<Command["success"]["Type"], Rejection>;
+  ) => Effect.fn.Return<Command["success"]["Type"], Rejection>;
 }
 
 interface ApplyingPhase<Command extends WorkspaceCommandSchema, Rejection> {
@@ -91,7 +91,7 @@ interface ApplyingPhase<Command extends WorkspaceCommandSchema, Rejection> {
   readonly apply: (
     command: Command["Type"],
     context: WorkspaceActionContext<Command>
-  ) => Effect.Effect<Command["success"]["Type"], Rejection>;
+  ) => Effect.fn.Return<Command["success"]["Type"], Rejection>;
 }
 
 type ActionCommandSchema<
@@ -150,29 +150,34 @@ export function makeWorkspaceActionOperation<
         AccessRejects[number]["Type"] | Rejects[number]["Type"]
       >
 ): WorkspaceActionOperation<Command> {
-  return Object.assign(
-    (input: Command["Type"]) =>
-      Effect.gen(function* () {
+  const applySpan = `Operation.${command.tag}.apply`;
+
+  if (phases.prepare === undefined) {
+    const apply = Effect.fn(applySpan)(phases.apply);
+
+    return Object.assign(
+      Effect.fnUntraced(function* (input: Command["Type"]) {
         yield* command.access.authorize(actor);
 
-        if (phases.prepare === undefined) {
-          const { apply } = phases;
-
-          return (context: WorkspaceActionContext<Command>) =>
-            apply(input, context).pipe(Effect.withSpan(`${command.tag}.apply`));
-        }
-
-        const { apply } = phases;
-
-        const prepared = yield* phases
-          .prepare(input)
-          .pipe(Effect.withSpan(`${command.tag}.prepare`));
-
         return (context: WorkspaceActionContext<Command>) =>
-          apply(input, { ...context, prepared }).pipe(
-            Effect.withSpan(`${command.tag}.apply`)
-          );
+          apply(input, context);
       }),
+      { [WorkspaceActionOperationTypeId]: command }
+    );
+  }
+
+  const prepare = Effect.fn(`Operation.${command.tag}.prepare`)(phases.prepare);
+  const apply = Effect.fn(applySpan)(phases.apply);
+
+  return Object.assign(
+    Effect.fnUntraced(function* (input: Command["Type"]) {
+      yield* command.access.authorize(actor);
+
+      const prepared = yield* prepare(input);
+
+      return (context: WorkspaceActionContext<Command>) =>
+        apply(input, { ...context, prepared });
+    }),
     { [WorkspaceActionOperationTypeId]: command }
   );
 }

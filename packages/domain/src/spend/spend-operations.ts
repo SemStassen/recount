@@ -39,18 +39,18 @@ export class SpendOperations extends Context.Service<
         "spend/CreateSpend": makeWorkspaceSyncOperation(
           syncCommands.CreateSpendCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ spendId, ...fields }) {
+          function* ({ spendId, ...fields }) {
             yield* checkSpendTarget(fields.target);
 
             return yield* spendRepository.insert(
               Spend.make({ ...fields, id: spendId })
             );
-          })
+          }
         ),
         "spend/UpdateSpend": makeWorkspaceSyncOperation(
           syncCommands.UpdateSpendCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ spendId, patch }) {
+          function* ({ spendId, patch }) {
             const spend = yield* spendRepository.getById(spendId);
 
             if (patch.target !== undefined) {
@@ -60,16 +60,16 @@ export class SpendOperations extends Context.Service<
             return yield* spendRepository.update(
               Spend.make({ ...spend, ...patch })
             );
-          })
+          }
         ),
         "spend/DeleteSpend": makeWorkspaceSyncOperation(
           syncCommands.DeleteSpendCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ spendId }) {
+          function* ({ spendId }) {
             const spend = yield* spendRepository.getById(spendId);
 
             return yield* spendRepository.delete(spend);
-          })
+          }
         ),
       });
     })

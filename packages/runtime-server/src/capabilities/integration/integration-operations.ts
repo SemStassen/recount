@@ -25,18 +25,16 @@ export class IntegrationOperations extends Context.Service<
           actionCommands.ConnectIntegrationCommand,
           workspaceActor,
           {
-            prepare: ({ credentials }) =>
-              Effect.scoped(
+            *prepare({ credentials }) {
+              yield* Effect.scoped(
                 Effect.gen(function* () {
                   const connectorApi = yield* connectors.open(credentials);
 
                   yield* connectorApi.getExternalScopeId;
                 })
-              ),
-            apply: Effect.fnUntraced(function* ({
-              integrationId,
-              credentials,
-            }) {
+              );
+            },
+            *apply({ integrationId, credentials }) {
               const integration =
                 yield* integrationRepository.insertIntegration(
                   Integration.make({
@@ -53,19 +51,19 @@ export class IntegrationOperations extends Context.Service<
               });
 
               return integration;
-            }),
+            },
           }
         ),
         "integration/DisconnectIntegration": makeWorkspaceActionOperation(
           actionCommands.DisconnectIntegrationCommand,
           workspaceActor,
           {
-            apply: Effect.fnUntraced(function* ({ integrationId }) {
+            *apply({ integrationId }) {
               const integration =
                 yield* integrationRepository.getById(integrationId);
 
               yield* integrationRepository.delete(integration);
-            }),
+            },
           }
         ),
       });

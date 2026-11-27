@@ -14,7 +14,6 @@ describe("prefer-effect-fn", () => {
         `it.effect("archives", () => Effect.gen(function* () { yield* archive(id); }));`,
         `const program = Effect.gen(function* () { yield* archive(id); });`,
         `const archive = (id) => store.archive(id).pipe(Effect.orDie);`,
-        `const operation = makeWorkspaceActionOperation(command, actor, { prepare: read, apply: (command, { prepared }) => Effect.gen(function* () { yield* store.save(prepared); }) });`,
       ],
       invalid: [
         {

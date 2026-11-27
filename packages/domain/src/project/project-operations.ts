@@ -41,7 +41,7 @@ export class ProjectOperations extends Context.Service<
         "project/CreateProject": makeWorkspaceSyncOperation(
           syncCommands.CreateProjectCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ projectId, ...fields }) {
+          function* ({ projectId, ...fields }) {
             const project = Project.make({ ...fields, id: projectId });
 
             if (project.clientId !== null) {
@@ -49,12 +49,12 @@ export class ProjectOperations extends Context.Service<
             }
 
             return yield* projectRepository.insert(project);
-          })
+          }
         ),
         "project/UpdateProject": makeWorkspaceSyncOperation(
           syncCommands.UpdateProjectCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ projectId, patch }) {
+          function* ({ projectId, patch }) {
             const project = yield* projectRepository.getById(projectId);
 
             const updated = Project.make({ ...project, ...patch });
@@ -68,38 +68,38 @@ export class ProjectOperations extends Context.Service<
             }
 
             return yield* projectRepository.update(updated);
-          })
+          }
         ),
         "project/ArchiveProject": makeWorkspaceSyncOperation(
           syncCommands.ArchiveProjectCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ projectId, archivedAt }) {
+          function* ({ projectId, archivedAt }) {
             const project = yield* projectRepository.getById(projectId);
 
             const archived = archiveProject(project, archivedAt);
 
             return yield* projectRepository.update(archived);
-          })
+          }
         ),
         "project/UnarchiveProject": makeWorkspaceSyncOperation(
           syncCommands.UnarchiveProjectCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ projectId }) {
+          function* ({ projectId }) {
             const project = yield* projectRepository.getById(projectId);
 
             const unarchived = unarchiveProject(project);
 
             return yield* projectRepository.update(unarchived);
-          })
+          }
         ),
         "project/DeleteProject": makeWorkspaceSyncOperation(
           syncCommands.DeleteProjectCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ projectId }) {
+          function* ({ projectId }) {
             const project = yield* projectRepository.getById(projectId);
 
             return yield* projectRepository.delete(project);
-          })
+          }
         ),
       });
     })

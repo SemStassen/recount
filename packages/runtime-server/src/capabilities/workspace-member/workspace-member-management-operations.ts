@@ -60,7 +60,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
             actionCommands.ChangeWorkspaceMemberRoleCommand,
             workspaceActor,
             {
-              apply: Effect.fnUntraced(function* ({ workspaceMemberId, role }) {
+              *apply({ workspaceMemberId, role }) {
                 const activeWorkspaceMembers =
                   yield* workspaceMemberRepository.listActive;
 
@@ -87,14 +87,14 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
                 );
 
                 yield* workspaceMemberRepository.update(changedWorkspaceMember);
-              }),
+              },
             }
           ),
         "workspace-member/LeaveWorkspace": makeWorkspaceActionOperation(
           actionCommands.LeaveWorkspaceCommand,
           workspaceActor,
           {
-            apply: Effect.fnUntraced(function* () {
+            *apply() {
               const activeWorkspaceMembers =
                 yield* workspaceMemberRepository.listActive;
 
@@ -106,17 +106,14 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
               });
 
               yield* workspaceMemberRepository.update(inactiveWorkspaceMember);
-            }),
+            },
           }
         ),
         "workspace-member/SuspendWorkspaceMember": makeWorkspaceActionOperation(
           actionCommands.SuspendWorkspaceMemberCommand,
           workspaceActor,
           {
-            apply: Effect.fnUntraced(function* (
-              { workspaceMemberId },
-              { afterCommit }
-            ) {
+            *apply({ workspaceMemberId }, { afterCommit }) {
               const workspaceMember =
                 yield* workspaceMemberRepository.getById(workspaceMemberId);
 
@@ -158,7 +155,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
                   workspace,
                 })
               );
-            }),
+            },
           }
         ),
       });
