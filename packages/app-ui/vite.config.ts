@@ -127,4 +127,5 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   publicDir: fileURLToPath(new URL("public", import.meta.url)),
   plugins: lazyPlugins(makePlugins) ?? [],
+  test: { env: { VITE_BACKEND_URL: "http://localhost:3001" } },
 });

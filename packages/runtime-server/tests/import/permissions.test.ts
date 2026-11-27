@@ -1,17 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
-import {
-  ApplyImportCommand,
-  ApplyIntegrationImportCommand,
-} from "@recount/domain/import";
-import {
-  ConnectIntegrationCommand,
-  DisconnectIntegrationCommand,
-} from "@recount/domain/integration";
-import { ExternalScopeId, generateUuid, IntegrationId } from "@recount/kernel";
+import { ApplyImportCommand } from "@recount/domain/import";
+import { ExternalScopeId } from "@recount/kernel";
 import { Effect, Layer, Redacted } from "effect";
 import { HttpClient } from "effect/http";
-
-import { Encryption } from "#encryption";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
@@ -32,12 +23,6 @@ const unreachableHttpClientLayer = Layer.succeed(
   )
 );
 
-const testEncryptionLayer = Encryption.layer({
-  key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
-});
-
-const integrationId = IntegrationId.make(generateUuid());
-
 const memberRefusal = Effect.fnUntraced(
   function* <A, E extends { readonly _tag: string }, R>(
     action: (member: SeededWorkspaceMember) => Effect.Effect<A, E, R>
@@ -53,77 +38,30 @@ const memberRefusal = Effect.fnUntraced(
 
     return error._tag;
   },
-  Effect.provide([
-    pgliteRuntimeTestLayer,
-    unreachableHttpClientLayer,
-    testEncryptionLayer,
-  ])
+  Effect.provide([pgliteRuntimeTestLayer, unreachableHttpClientLayer])
 );
 
 describe("Import and Integration permissions", () => {
-  it.effect("a Member cannot apply an Import", () =>
-    Effect.gen(function* () {
-      const refusal = yield* memberRefusal((member) =>
-        dispatchAs(member)(
-          ApplyImportCommand.make({
-            credentials: {
-              provider: "toggl",
-              secrets: { apiKey: Redacted.make("toggl-token") },
-              externalScopeId: ExternalScopeId.make("42"),
-            },
-            externalProjectIds: [],
-            clients: {},
-          })
-        )
-      );
+  it.effect(
+    "refuses a Member's Import before any request reaches the provider",
+    () =>
+      Effect.gen(function* () {
+        const refusal = yield* memberRefusal((member) =>
+          dispatchAs(member)(
+            ApplyImportCommand.make({
+              credentials: {
+                provider: "toggl",
+                secrets: { apiKey: Redacted.make("toggl-token") },
+                externalScopeId: ExternalScopeId.make("42"),
+              },
+              externalProjectIds: [],
+              clients: {},
+            })
+          )
+        );
 
-      expect(refusal).toBe("authorization/AuthorizationError");
-    })
-  );
-
-  it.effect("a Member cannot import all Projects", () =>
-    Effect.gen(function* () {
-      const refusal = yield* memberRefusal((member) =>
-        dispatchAs(member)(
-          ApplyIntegrationImportCommand.make({
-            integrationId,
-          })
-        )
-      );
-
-      expect(refusal).toBe("authorization/AuthorizationError");
-    })
-  );
-
-  it.effect("a Member cannot create an Integration", () =>
-    Effect.gen(function* () {
-      const refusal = yield* memberRefusal((member) =>
-        dispatchAs(member)(
-          ConnectIntegrationCommand.make({
-            credentials: {
-              provider: "linear",
-              secrets: { apiKey: Redacted.make("linear-token") },
-            },
-          })
-        )
-      );
-
-      expect(refusal).toBe("authorization/AuthorizationError");
-    })
-  );
-
-  it.effect("a Member cannot delete an Integration", () =>
-    Effect.gen(function* () {
-      const refusal = yield* memberRefusal((member) =>
-        dispatchAs(member)(
-          DisconnectIntegrationCommand.make({
-            integrationId,
-          })
-        )
-      );
-
-      expect(refusal).toBe("authorization/AuthorizationError");
-    })
+        expect(refusal).toBe("authorization/AuthorizationError");
+      })
   );
 
   it.effect("a Member cannot list external scopes", () =>

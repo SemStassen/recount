@@ -80,16 +80,7 @@ export const afterCommitPgLayer = Layer.effect(
           );
         }
 
-        return yield* database.sqlClient.afterCommit(
-          effect.pipe(
-            Effect.catchCause((cause) =>
-              Effect.logError(
-                "Work after a committed transaction failed",
-                cause
-              )
-            )
-          )
-        );
+        return yield* database.sqlClient.afterCommit(effect);
       }),
     });
   })

@@ -14,7 +14,7 @@ import { Effect, Exit, Fiber, Layer, Option, Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 import { TestClock } from "effect/testing";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { CommandClient } from "../../src/command/command-client.ts";
@@ -26,14 +26,6 @@ import {
   exitWhileTimePasses,
   fakeCommandRpcClient,
 } from "../harness/rpc-client.ts";
-
-vi.mock(import("../../src/env.ts"), () => ({
-  env: {
-    VITE_BACKEND_URL: "http://localhost:3001",
-    VITE_POSTHOG_KEY: "test-key",
-    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
-  },
-}));
 
 const workspaceId = WorkspaceId.make(generateUuid());
 

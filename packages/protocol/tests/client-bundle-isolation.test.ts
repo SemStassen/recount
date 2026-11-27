@@ -21,7 +21,7 @@ describe("client bundle module isolation", () => {
 
   it.each(Object.entries(domainEntryPoints))(
     "%s exports no Operations or Repository services",
-    (_specifier, exportedModule) => {
+    (_, exportedModule) => {
       const leakedNames = Object.keys(exportedModule).filter((name) =>
         /(?:Operations|Repository|Handlers)$/u.test(name)
       );

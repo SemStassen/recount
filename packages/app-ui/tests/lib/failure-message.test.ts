@@ -4,8 +4,14 @@ import {
   CommandId,
   generateUuid,
 } from "@recount/kernel";
+import { outdatedDesktopStatus } from "@recount/protocol/rpc/desktop-version";
+import { UnknownRejection } from "@recount/protocol/rpc/sync";
 import { Cause } from "effect";
-import { HttpClientError } from "effect/http";
+import {
+  HttpClientError,
+  HttpClientRequest,
+  HttpClientResponse,
+} from "effect/http";
 import { RpcClientError } from "effect/rpc";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -74,6 +80,37 @@ describe(sharedFailureMessage, () => {
     );
 
     expect(reportUnexpectedFailure).toHaveBeenCalledExactlyOnceWith(cause);
+  });
+
+  it("asks for a newer build when the server refuses this one or rejects with an error it does not know, and does not report either", () => {
+    const request = HttpClientRequest.post("http://localhost:3001/rpc");
+
+    const refusedBuild = Cause.fail(
+      new RpcClientError.RpcClientError({
+        reason: new HttpClientError.HttpClientErrorSchema({
+          kind: "StatusCodeError",
+          cause: new HttpClientError.StatusCodeError({
+            request,
+            response: HttpClientResponse.fromWeb(
+              request,
+              new Response(null, { status: outdatedDesktopStatus })
+            ),
+          }),
+        }),
+      })
+    );
+
+    const unknownRejection = Cause.fail(
+      new UnknownRejection({ tag: "activity/FutureActivityError" })
+    );
+
+    expect(sharedFailureMessage(refusedBuild)).toBe(
+      "A newer version of Recount is required for this action. Refresh or update the app."
+    );
+    expect(sharedFailureMessage(unknownRejection)).toBe(
+      sharedFailureMessage(refusedBuild)
+    );
+    expect(reportUnexpectedFailure).not.toHaveBeenCalled();
   });
 
   it("does not report an interrupt-only failure", () => {

@@ -4,21 +4,13 @@ import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect } from "effect";
 import { Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import type { AsyncResult } from "effect/reactivity";
-import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
+import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { workspaceQuery } from "../../src/atoms/workspace-rpc.ts";
 import { appAtomRuntime } from "../../src/runtime/runtime.ts";
 import { fakeAtomRpcClient } from "../harness/rpc-client.ts";
 import { testAppLayer } from "../harness/test-app-layer.ts";
-
-vi.mock(import("../../src/env.ts"), () => ({
-  env: {
-    VITE_BACKEND_URL: "http://localhost:3001",
-    VITE_POSTHOG_KEY: "test-key",
-    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
-  },
-}));
 
 const first = WorkspaceId.make(generateUuid());
 
@@ -56,8 +48,10 @@ describe("workspace RPC context", () => {
       Reactivity.invalidate(keys)
     );
 
+    const activityKeys = workspaceReactivityKeys("activities");
+
     const result = workspaceQuery("activity/get", {
-      reactivityKeys: workspaceReactivityKeys("activities"),
+      reactivityKeys: activityKeys,
     })(first, { id });
 
     try {
@@ -68,11 +62,11 @@ describe("workspace RPC context", () => {
         Effect.runPromise(AtomRegistry.getResult(registry, result))
       ).resolves.toStrictEqual(activity);
 
-      registry.set(invalidate, [`workspace:${second}:activities`]);
+      registry.set(invalidate, activityKeys(second));
       await Effect.runPromise(AtomRegistry.getResult(registry, invalidate));
       expect(atomRpcClient.calls).toHaveLength(1);
 
-      registry.set(invalidate, [`workspace:${first}:activities`]);
+      registry.set(invalidate, activityKeys(first));
       await Effect.runPromise(AtomRegistry.getResult(registry, invalidate));
       await Effect.runPromise(
         AtomRegistry.getResult(registry, result, { suspendOnWaiting: true })

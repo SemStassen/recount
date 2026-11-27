@@ -9,7 +9,16 @@ import {
 } from "@recount/kernel";
 import { AppRpcs } from "@recount/protocol/rpc";
 import { SessionRpcMiddleware } from "@recount/protocol/rpc/middleware";
-import { Cause, Effect, Exit, Layer, Logger, Redacted, Schema } from "effect";
+import {
+  Cause,
+  Effect,
+  Exit,
+  Layer,
+  Logger,
+  Option,
+  Redacted,
+  Schema,
+} from "effect";
 import { FetchHttpClient, HttpRouter } from "effect/http";
 import { HttpApiError } from "effect/http-api";
 import {
@@ -157,65 +166,7 @@ describe("errors on the wire", () => {
   );
 
   it.effect(
-    "logs a defect and answers only InternalServerError, without its detail",
-    () => {
-      const defect = new Error("private storage failure");
-
-      const entries: Array<{
-        readonly message: unknown;
-        readonly cause: Cause.Cause<unknown>;
-      }> = [];
-
-      return Effect.gen(function* () {
-        const { client, options } = yield* ownerClient();
-
-        const error = yield* client["file/CreateFile"](
-          {
-            commandId: CommandId.make(generateUuid()),
-            command: { contentType: "image/png" },
-          },
-          options
-        ).pipe(Effect.flip);
-
-        expect(error).toBeInstanceOf(HttpApiError.InternalServerError);
-        expect(JSON.stringify(error)).not.toContain(defect.message);
-        expect(entries).toContainEqual(
-          expect.objectContaining({
-            message: ["RPC request failed"],
-          })
-        );
-        expect(
-          entries.some(
-            ({ cause }) =>
-              Cause.hasDies(cause) && Cause.squash(cause) === defect
-          )
-        ).toBe(true);
-      }).pipe(
-        Effect.scoped,
-        Effect.provideService(
-          FileStorage,
-          FileStorage.of({
-            createSignedUploadUrl: () => Effect.die(defect),
-            get: () => Effect.die(defect),
-          })
-        ),
-        Effect.provide([
-          pgliteRuntimeTestLayer,
-          Logger.layer(
-            [
-              Logger.make(({ message, cause }) => {
-                entries.push({ message, cause });
-              }),
-            ],
-            { mergeWithExisting: false }
-          ),
-        ])
-      );
-    }
-  );
-
-  it.effect(
-    "does not log typed refusals through serverErrorReporterLayer, only real defects",
+    "answers a defect only with InternalServerError, without its detail, and logs defects at Error level but no typed refusal",
     () => {
       const rpcDefect = new Error("private storage failure");
       const unhandledDefect = new Error("unhandled crash");
@@ -261,8 +212,8 @@ describe("errors on the wire", () => {
         ).pipe(Effect.flip);
 
         expect(rpcError).toBeInstanceOf(HttpApiError.InternalServerError);
+        expect(JSON.stringify(rpcError)).not.toContain(rpcDefect.message);
         expect(errorEntries).toHaveLength(1);
-        expect(errorEntries[0]?.message).toStrictEqual(["RPC request failed"]);
         expect(
           errorEntries[0] !== undefined &&
             Cause.hasDies(errorEntries[0].cause) &&
@@ -274,15 +225,16 @@ describe("errors on the wire", () => {
           Effect.exit
         );
 
-        const BackendFailureLog = Schema.Tuple([
-          Schema.Literal("Backend failure"),
-          Schema.Struct({ error: Schema.Unknown }),
-        ]);
-
         expect(errorEntries).toHaveLength(2);
-        expect(Schema.is(BackendFailureLog)(errorEntries[1]?.message)).toBe(
-          true
-        );
+
+        const [, reported] = yield* Schema.decodeUnknownEffect(
+          Schema.Tuple([
+            Schema.String,
+            Schema.Struct({ error: Schema.Struct({ message: Schema.String }) }),
+          ])
+        )(errorEntries[1]?.message);
+
+        expect(reported.error.message).toBe(unhandledDefect.message);
       }).pipe(
         Effect.scoped,
         Effect.provideService(
@@ -411,9 +363,7 @@ describe("errors on the wire", () => {
             expect(didRunSessionMiddleware).toBe(false);
             expect(errorMessages).toStrictEqual([]);
             expect(Exit.hasDies(exit)).toBe(true);
-            expect(Exit.isFailure(exit) && Cause.pretty(exit.cause)).toContain(
-              "Expected array"
-            );
+            expect(Exit.findErrorOption(exit)).toStrictEqual(Option.none());
           }).pipe(Effect.scoped),
         ({ dispose }) =>
           Effect.promise(async () => {

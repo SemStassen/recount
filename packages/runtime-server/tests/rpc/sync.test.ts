@@ -1,10 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import {
-  clientsTable,
-  commandLogTable,
-  Database,
-  workspaceMembersTable,
-} from "@recount/db";
+import { clientsTable, Database, workspaceMembersTable } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import {
   Client,
@@ -14,7 +9,12 @@ import {
   DeleteClientCommand,
 } from "@recount/domain/client";
 import { makeCommandEnvelope } from "@recount/domain/command";
-import { CreateProjectCommand, ProjectName } from "@recount/domain/project";
+import {
+  CreateProjectCommand,
+  Project,
+  projectDefaults,
+  ProjectName,
+} from "@recount/domain/project";
 import { CreateTimeEntryCommand } from "@recount/domain/time-entry";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import {
@@ -38,6 +38,7 @@ import { DateTime, Effect, Fiber, Latch, Predicate, Schema } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { loggedCommands } from "../harness/command-log.ts";
 import { appRpcClientAs, inWorkspace } from "../harness/rpc.ts";
 import {
   pgliteRuntimeTestLayer,
@@ -94,13 +95,8 @@ describe("sync/push", () => {
           .from(clientsTable)
           .execute();
 
-        const logged = yield* database.drizzle
-          .select({ commandId: commandLogTable.commandId })
-          .from(commandLogTable)
-          .execute();
-
         expect(storedClients).toStrictEqual([]);
-        expect(logged).toStrictEqual([]);
+        expect(yield* loggedCommands()).toStrictEqual([]);
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -156,10 +152,9 @@ describe("sync/push", () => {
   );
 
   it.effect(
-    "answers a replayed push Applied with the stored results and logs nothing again",
+    "answers each Command of a push Applied with its own result in push order, and a replay with the same outcomes without logging again",
     () =>
       Effect.gen(function* () {
-        const database = yield* Database;
         const workspace = yield* seedWorkspace();
 
         const { user } = yield* seedUserWithWorkspaceMembership({
@@ -169,14 +164,15 @@ describe("sync/push", () => {
 
         const client = yield* appRpcClientAs(user);
 
-        const commands = [
-          makeCommandEnvelope(
-            CreateClientCommand.make({ name: ClientName.make("Acme") })
-          ),
-          makeCommandEnvelope(
-            CreateProjectCommand.make({ name: ProjectName.make("Website") })
-          ),
-        ] as const;
+        const createClient = makeCommandEnvelope(
+          CreateClientCommand.make({ name: ClientName.make("Acme") })
+        );
+
+        const createProject = makeCommandEnvelope(
+          CreateProjectCommand.make({ name: ProjectName.make("Website") })
+        );
+
+        const commands = [createClient, createProject] as const;
 
         const first = yield* client["sync/push"](
           { commands },
@@ -188,19 +184,30 @@ describe("sync/push", () => {
           inWorkspace(workspace.id)
         );
 
-        const logged = yield* database.drizzle
-          .select({ commandId: commandLogTable.commandId })
-          .from(commandLogTable)
-          .orderBy(commandLogTable.seq)
-          .execute();
+        const logged = yield* loggedCommands();
 
-        expect(first.map(({ _tag }) => _tag)).toStrictEqual([
-          "Applied",
-          "Applied",
+        expect(first).toStrictEqual([
+          makeAppliedOutcome(
+            "client/CreateClient",
+            createClient.commandId,
+            Client.make({
+              id: createClient.command.clientId,
+              name: createClient.command.name,
+            })
+          ),
+          makeAppliedOutcome(
+            "project/CreateProject",
+            createProject.commandId,
+            Project.make({
+              ...projectDefaults,
+              id: createProject.command.projectId,
+              name: createProject.command.name,
+            })
+          ),
         ]);
         expect(replayed).toStrictEqual(first);
-        expect(logged).toStrictEqual(
-          commands.map(({ commandId }) => ({ commandId }))
+        expect(logged.map(({ commandId }) => commandId)).toStrictEqual(
+          commands.map(({ commandId }) => commandId)
         );
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -209,7 +216,6 @@ describe("sync/push", () => {
     "logs the desktop build that pushed a Command, and null for a browser",
     () =>
       Effect.gen(function* () {
-        const database = yield* Database;
         const workspace = yield* seedWorkspace();
 
         const { user } = yield* seedUserWithWorkspaceMembership({
@@ -242,14 +248,7 @@ describe("sync/push", () => {
           inWorkspace(workspace.id)
         );
 
-        const logged = yield* database.drizzle
-          .select({
-            commandId: commandLogTable.commandId,
-            via: commandLogTable.via,
-          })
-          .from(commandLogTable)
-          .orderBy(commandLogTable.seq)
-          .execute();
+        const logged = yield* loggedCommands();
 
         const desktopVersions = yield* Effect.forEach(logged, ({ via }) =>
           Schema.decodeUnknownEffect(ActorVia)(via).pipe(
@@ -439,12 +438,7 @@ describe("sync/push", () => {
         const pushError = yield* Fiber.join(inFlightPush).pipe(Effect.flip);
         expect(pushError).toBeInstanceOf(WorkspaceAccessDeniedError);
 
-        const logged = yield* database.drizzle
-          .select()
-          .from(commandLogTable)
-          .execute();
-
-        expect(logged).toStrictEqual([]);
+        expect(yield* loggedCommands()).toStrictEqual([]);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 
@@ -524,12 +518,7 @@ describe("sync/push", () => {
         const pushError = yield* Fiber.join(inFlightPush).pipe(Effect.flip);
         expect(pushError).toBeInstanceOf(WorkspaceBusyError);
 
-        const logged = yield* database.drizzle
-          .select()
-          .from(commandLogTable)
-          .execute();
-
-        expect(logged).toStrictEqual([]);
+        expect(yield* loggedCommands()).toStrictEqual([]);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 
@@ -633,12 +622,7 @@ describe("sync/push", () => {
         yield* releaseRowLock.open;
         yield* Fiber.join(rowLockHolder);
 
-        const logged = yield* database.drizzle
-          .select()
-          .from(commandLogTable)
-          .execute();
-
-        expect(logged).toStrictEqual([]);
+        expect(yield* loggedCommands()).toStrictEqual([]);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 });

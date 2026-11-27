@@ -107,7 +107,7 @@ describe("Command RPCs", () => {
     ])
   )(
     "%s is named by its Command, matches its middleware and payload, and declares its errors",
-    (_tag, rpc, command, isEnveloped) => {
+    (_, rpc, command, isEnveloped) => {
       expect(rpc._tag).toBe(command.tag);
 
       const isWorkspace = isWorkspaceCommand(command);

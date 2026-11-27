@@ -1,25 +1,24 @@
 import { Activity, ActivityName } from "@recount/domain/activity";
 import type { ActionCommand } from "@recount/domain/command";
 import { WorkspaceName } from "@recount/domain/workspace";
-import { ActivityId, generateUuid, Slug, WorkspaceId } from "@recount/kernel";
+import {
+  ActivityId,
+  generateUuid,
+  Slug,
+  WorkspaceBusyError,
+  WorkspaceId,
+} from "@recount/kernel";
 import { DateTime, Effect } from "effect";
+import { HttpApiError } from "effect/http-api";
 import { Atom, AtomRegistry } from "effect/reactivity";
 import type { AsyncResult } from "effect/reactivity";
-import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
+import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
 import { rpcQuery, rpcMutation } from "../../src/atoms/rpc.ts";
 import type { AtomRpcTag } from "../../src/runtime/atom-rpc-client.ts";
 import { appAtomRuntime } from "../../src/runtime/runtime.ts";
 import { fakeAtomRpcClient } from "../harness/rpc-client.ts";
 import { testAppLayer } from "../harness/test-app-layer.ts";
-
-vi.mock(import("../../src/env.ts"), () => ({
-  env: {
-    VITE_BACKEND_URL: "http://localhost:3001",
-    VITE_POSTHOG_KEY: "test-key",
-    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
-  },
-}));
 
 const activity = Activity.make({
   id: ActivityId.make(generateUuid()),
@@ -171,6 +170,80 @@ describe("unscoped RPC wrappers", () => {
           options: { headers: { "x-test": "value" } },
         },
       ]);
+    } finally {
+      registry.dispose();
+    }
+  });
+});
+
+describe("a User Command sent by rpcMutation", () => {
+  const createWorkspace = {
+    name: WorkspaceName.make("Design"),
+    slug: workspace.slug,
+    timeZone: workspace.timeZone,
+  };
+
+  it("is sent again after WorkspaceBusyError, which the server answers before it applies anything", async () => {
+    const answers = [
+      Effect.fail(new WorkspaceBusyError()),
+      Effect.succeed(workspace),
+    ];
+
+    const atomRpcClient = fakeAtomRpcClient({
+      "workspace/CreateWorkspace": () =>
+        answers.shift() ?? Effect.die(new Error("Sent too often")),
+    });
+
+    const registry = testAtomRegistry(atomRpcClient);
+
+    const mutation = rpcMutation("workspace/CreateWorkspace", {
+      reactivityKeys: ["workspaces"],
+    });
+
+    try {
+      registry.mount(mutation);
+      registry.set(mutation, createWorkspace);
+
+      await expect(
+        Effect.runPromise(
+          AtomRegistry.getResult(registry, mutation, {
+            suspendOnWaiting: true,
+          })
+        )
+      ).resolves.toStrictEqual(workspace);
+      expect(atomRpcClient.calls).toHaveLength(2);
+    } finally {
+      registry.dispose();
+    }
+  });
+
+  it("is sent once when its outcome is unknown, because it carries no Command id the server could replay", async () => {
+    const failure = new HttpApiError.InternalServerError();
+
+    const atomRpcClient = fakeAtomRpcClient({
+      "workspace/CreateWorkspace": () => Effect.fail(failure),
+    });
+
+    const registry = testAtomRegistry(atomRpcClient);
+
+    const mutation = rpcMutation("workspace/CreateWorkspace", {
+      reactivityKeys: ["workspaces"],
+    });
+
+    try {
+      registry.mount(mutation);
+      registry.set(mutation, createWorkspace);
+
+      await expect(
+        Effect.runPromise(
+          Effect.flip(
+            AtomRegistry.getResult(registry, mutation, {
+              suspendOnWaiting: true,
+            })
+          )
+        )
+      ).resolves.toBe(failure);
+      expect(atomRpcClient.calls).toHaveLength(1);
     } finally {
       registry.dispose();
     }
