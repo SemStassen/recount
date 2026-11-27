@@ -14,10 +14,6 @@ describe("command-tag-matches-binding", () => {
           filename: "packages/domain/src/client/sync-commands.ts",
         },
         {
-          code: `export const CreateWorkspaceCommand = UserCommand("workspace/CreateWorkspace", {}, { rejects: [] });`,
-          filename: "packages/domain/src/workspace/user-commands.ts",
-        },
-        {
           code: `const Client = Schema.Struct({});`,
           filename: "packages/domain/src/client/sync-commands.ts",
         },
@@ -27,11 +23,6 @@ describe("command-tag-matches-binding", () => {
           code: `export const CreateClientCommand = WorkspaceCommand("project/CreateClient", {}, { rejects: [] });`,
           errors: 1,
           filename: "packages/domain/src/client/sync-commands.ts",
-        },
-        {
-          code: `export const CreateWorkspaceCommand = UserCommand("project/CreateWorkspace", {}, { rejects: [] });`,
-          errors: 1,
-          filename: "packages/domain/src/workspace/user-commands.ts",
         },
         {
           code: `export const CreateClientCommand = Kernel.WorkspaceCommand("project/CreateClient", {}, { rejects: [] });`,

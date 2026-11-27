@@ -23,7 +23,7 @@ export const oneActorPerFileRule = defineRule({
     schema: [],
     messages: {
       userActorBesideWorkspaceActor:
-        "This file reads `WorkspaceActor`, so it runs for a Workspace and does not read `UserActor`. Take what the Workspace Command needs from `WorkspaceActor`; a User Command lives in its own file.",
+        "This file reads `WorkspaceActor`, so it runs for a Workspace and does not read `UserActor`. Take what the Workspace Command needs from `WorkspaceActor`; code that runs for a User lives in its own file.",
     },
   },
   createOnce(context) {

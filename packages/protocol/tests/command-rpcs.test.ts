@@ -5,7 +5,6 @@ import {
   ActivityId,
   CommandId,
   generateUuid,
-  isUserCommand,
   isWorkspaceCommand,
 } from "@recount/kernel";
 import { Exit, Option, Predicate, Schema } from "effect";
@@ -22,32 +21,24 @@ import {
 
 import { domainEntryPoints } from "./harness/domain-entry-points.ts";
 
-// An Action RPC submits its Command in an envelope; a User Command RPC submits it bare.
-const submittedCommand = (payload: Schema.Top): Schema.Top => {
+// An Action RPC submits its Command in an envelope.
+const commandRpcs = [...AppRpcs.requests.values()].flatMap((rpc) => {
+  const payload = rpc.payloadSchema;
+
   if (
     Predicate.hasProperty(payload, "fields") &&
     Predicate.hasProperty(payload.fields, "command") &&
-    Schema.isSchema(payload.fields.command)
+    isWorkspaceCommand(payload.fields.command)
   ) {
-    return payload.fields.command;
+    return [{ rpc, command: payload.fields.command }];
   }
 
-  return payload;
-};
-
-const commandRpcs = [...AppRpcs.requests.values()].flatMap((rpc) => {
-  const command = submittedCommand(rpc.payloadSchema);
-
-  if (!isWorkspaceCommand(command) && !isUserCommand(command)) {
-    return [];
-  }
-
-  return [{ rpc, command, isEnveloped: command !== rpc.payloadSchema }];
+  return [];
 });
 
 const domainCommandTags = Object.values(domainEntryPoints).flatMap((module) =>
   Object.values(module).flatMap((exported) => {
-    if (isWorkspaceCommand(exported) || isUserCommand(exported)) {
+    if (isWorkspaceCommand(exported)) {
       return [exported.tag];
     }
 
@@ -98,27 +89,16 @@ describe("Command RPCs", () => {
     expect(duplicated).toStrictEqual([]);
   });
 
-  it.each(
-    commandRpcs.map(({ rpc, command, isEnveloped }) => [
-      rpc._tag,
-      rpc,
-      command,
-      isEnveloped,
-    ])
-  )(
-    "%s is named by its Command, matches its middleware and payload, and declares its errors",
-    (_, rpc, command, isEnveloped) => {
+  it.each(commandRpcs.map(({ rpc, command }) => [rpc._tag, rpc, command]))(
+    "%s is named by its Command, runs under the Workspace middleware, and declares its errors",
+    (_, rpc, command) => {
       expect(rpc._tag).toBe(command.tag);
-
-      const isWorkspace = isWorkspaceCommand(command);
-
-      expect(isEnveloped).toBe(isWorkspace);
 
       expect(
         [...rpc.middlewares].some(
           (middleware) => middleware.key === WorkspaceRpcMiddleware.key
         )
-      ).toBe(isWorkspace);
+      ).toBe(true);
 
       expect(new Set(errorMembers(rpc.errorSchema))).toStrictEqual(
         new Set(errorMembers(command.error))

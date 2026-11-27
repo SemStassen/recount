@@ -84,17 +84,15 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Correction**: A change to a Time Entry made by an authorized Workspace Member other than its owner. It runs the same Command as the owner's change, and the Command Log records who made it. _Avoid_: Manager Update
 
-**Command**: A named request to change data, such as `project/UpdateProject`. It is its tag and its own fields, and whoever causes it makes it whole, ids and times included. It declares the refusals it can meet and what it returns. A Workspace Command also declares its Lane and who may run it. There are three kinds: Sync Command, Action Command and User Command. `mutate` is the verb for a screen that sends Commands (`useMutate`). `rpcMutation` and the `*Mutation` atoms are UI names for atoms that send an RPC on demand. Outside the UI, the thing is a Command. _Avoid_: Mutation
+**Command**: A named request from a Workspace Member to change the data of their Workspace, such as `project/UpdateProject`. It is its tag and its own fields, and whoever causes it makes it whole, ids and times included. It declares its Lane, who may run it, the refusals it can meet and what it returns. There are two kinds: Sync Command and Action Command. Code and docs also say Workspace Command (`WorkspaceCommand`). Every other request is a plain RPC, not a Command: a read, a request that changes no Workspace data, and a request from a User who acts without a membership, such as creating a Workspace, accepting a Workspace Invitation or changing User Preferences. `mutate` is the verb for a screen that sends Commands (`useMutate`). `rpcMutation` and the `*Mutation` atoms are UI names for atoms that send a plain RPC on demand. _Avoid_: Mutation
 
-**Lane**: How a Workspace Command reaches the server: `sync` (a Sync Command) or `action` (an Action Command). A User Command has no Workspace and no Lane.
+**Lane**: How a Command reaches the server: `sync` (a Sync Command) or `action` (an Action Command).
 
 **Sync Command**: A Workspace Command that a client can apply to its own rows offline. Clients push it through `sync/push`. The server applies it once and records it in the Command Log. "Sync" means that it will sync to a local copy later, not that it runs synchronously.
 
 **Action Command**: A Workspace Command that only the server can run, such as external provider calls, secrets, mail delivery, signed upload URLs, and Workspace membership and invitation authority. Each has its own RPC, which takes it in an Envelope and returns its typed result or domain error directly. It enters the Command Log like a Sync Command. Short form: Action.
 
-**User Command**: A Command that a User runs outside a Workspace or before they belong to it: creating a Workspace, accepting a Workspace Invitation, changing User Preferences. Each has its own RPC, which takes the bare Command. It has no Envelope and no Lane, and it does not enter the Command Log.
-
-**Operation**: The server code that runs one Command. It takes one parameter, its Command. Nothing calls it by name: a dispatcher runs it by the Command's tag.
+**Operation**: The server code that runs one Command. It takes one parameter, its Command. Nothing calls it by name: the dispatcher runs it by the Command's tag.
 
 **Envelope**: What carries a Workspace Command to the server: the Command and its Command ID. Whoever delivers the Command makes its Envelope once, and every retry sends the same Envelope.
 

@@ -7,7 +7,6 @@ import {
 } from "@recount/db";
 import type { User } from "@recount/domain/identity";
 import {
-  AcceptWorkspaceInvitationCommand,
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
   SendWorkspaceInvitationCommand,
@@ -35,8 +34,8 @@ import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceInvitationRecipientRepository } from "../../src/capabilities/workspace-invitation/adapters.ts";
 import {
-  WorkspaceInvitationUserOperations,
   WorkspaceInvitationManagementQueries,
+  WorkspaceInvitationRecipientOperations,
   WorkspaceInvitationRecipientQueries,
 } from "../../src/capabilities/workspace-invitation/index.ts";
 import { selfWorkspaceMemberLookupRepositoryPgLayer } from "../../src/capabilities/workspace-member/adapters.ts";
@@ -48,8 +47,8 @@ import { WorkspaceMemberCreationRepository } from "../../src/capabilities/worksp
 import { workspaceLookupRepositoryPgLayer } from "../../src/capabilities/workspace/adapters.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 import {
+  asUser,
   asWorkspaceMember,
-  dispatchAsUser,
   pgliteRuntimeTestLayer,
   dispatchAsWorkspaceMember,
   unexpectedMailer,
@@ -111,8 +110,11 @@ const resend = (by: SeededWorkspaceMember, id: WorkspaceInvitationId) =>
   );
 
 const accept = (user: User, id: WorkspaceInvitationId) =>
-  dispatchAsUser(user)(
-    AcceptWorkspaceInvitationCommand.make({ workspaceInvitationId: id })
+  WorkspaceInvitationRecipientOperations.pipe(
+    Effect.flatMap((workspaceInvitationRecipientOperations) =>
+      workspaceInvitationRecipientOperations.acceptWorkspaceInvitation(id)
+    ),
+    asUser(user)
   );
 
 const inspect = (id: WorkspaceInvitationId) =>
@@ -459,10 +461,7 @@ describe("workspace invitation lifecycle", () => {
           (yield* acceptInvitation(oldInvitation.id).pipe(Effect.flip))._tag
         ).toBe("workspace-invitation/WorkspaceInvitationNotPendingError");
         const accepted = yield* acceptInvitation(replacement.id);
-        expect(accepted).toStrictEqual({
-          workspaceId: seeded.workspace.id,
-          workspaceSlug: seeded.workspace.slug,
-        });
+        expect(accepted).toStrictEqual(seeded.workspace);
         yield* transaction.withTransaction(seeded.workspace.id)(
           database.drizzle
             .update(workspaceInvitationsTable)
@@ -822,23 +821,22 @@ describe("workspace invitation lifecycle", () => {
         ).pipe(Layer.provide(WorkspaceInvitationRecipientRepository.layer));
 
         // Substitutes one repository, so the operations are assembled here.
-        const failingOperations = WorkspaceInvitationUserOperations.layer.pipe(
-          Layer.provide(failingRepositoryLayer),
-          Layer.provide(
-            WorkspaceMemberCreationOperations.layer.pipe(
-              Layer.provide(WorkspaceMemberCreationRepository.layer)
-            )
-          ),
-          Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer),
-          Layer.provide(workspaceLookupRepositoryPgLayer)
-        );
+        const failingOperations =
+          WorkspaceInvitationRecipientOperations.layer.pipe(
+            Layer.provide(failingRepositoryLayer),
+            Layer.provide(
+              WorkspaceMemberCreationOperations.layer.pipe(
+                Layer.provide(WorkspaceMemberCreationRepository.layer)
+              )
+            ),
+            Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer),
+            Layer.provide(workspaceLookupRepositoryPgLayer)
+          );
 
-        const exit = yield* WorkspaceInvitationUserOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations["workspace-invitation/AcceptWorkspaceInvitation"](
-              AcceptWorkspaceInvitationCommand.make({
-                workspaceInvitationId: invitation.id,
-              })
+        const exit = yield* WorkspaceInvitationRecipientOperations.pipe(
+          Effect.flatMap((workspaceInvitationRecipientOperations) =>
+            workspaceInvitationRecipientOperations.acceptWorkspaceInvitation(
+              invitation.id
             )
           ),
           Effect.provide(failingOperations),

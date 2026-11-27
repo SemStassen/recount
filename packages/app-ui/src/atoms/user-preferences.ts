@@ -9,6 +9,6 @@ export const getUserPreferencesQuery = rpcQuery(
 )();
 
 export const updateUserPreferencesMutation = rpcMutation(
-  "identity/UpdateUserPreferences",
+  "identity/update-user-preferences",
   { reactivityKeys: userPreferencesReactivityKeys() }
 );

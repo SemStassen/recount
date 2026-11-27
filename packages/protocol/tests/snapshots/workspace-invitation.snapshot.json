@@ -4,18 +4,12 @@
     "schema": {
       "type": "object",
       "properties": {
-        "workspace-invitation/AcceptWorkspaceInvitation": {
+        "workspace-invitation/accept": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "workspace-invitation/AcceptWorkspaceInvitation"
-                  ]
-                },
                 "workspaceInvitationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -23,7 +17,6 @@
                 }
               },
               "required": [
-                "_tag",
                 "workspaceInvitationId"
               ],
               "additionalProperties": true
@@ -416,7 +409,7 @@
         }
       },
       "required": [
-        "workspace-invitation/AcceptWorkspaceInvitation",
+        "workspace-invitation/accept",
         "workspace-invitation/get",
         "workspace-invitation/list-pending",
         "workspace-invitation/ResendWorkspaceInvitation",
@@ -830,18 +823,12 @@
     "schema": {
       "type": "object",
       "properties": {
-        "workspace-invitation/AcceptWorkspaceInvitation": {
+        "workspace-invitation/accept": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "workspace-invitation/AcceptWorkspaceInvitation"
-                  ]
-                },
                 "workspaceInvitationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -849,7 +836,6 @@
                 }
               },
               "required": [
-                "_tag",
                 "workspaceInvitationId"
               ],
               "additionalProperties": true
@@ -1251,7 +1237,7 @@
         }
       },
       "required": [
-        "workspace-invitation/AcceptWorkspaceInvitation",
+        "workspace-invitation/accept",
         "workspace-invitation/get",
         "workspace-invitation/list-pending",
         "workspace-invitation/ResendWorkspaceInvitation",

@@ -1,8 +1,8 @@
 import { Layer } from "effect";
 
 import {
-  IdentityUserOperations,
   SessionOperations,
+  UserPreferencesOperations,
   UserPreferencesQueries,
 } from "#capabilities/identity";
 import {
@@ -10,10 +10,10 @@ import {
   userPreferencesRepositoryPgLayer,
 } from "#capabilities/identity/adapters";
 import {
-  WorkspaceUserOperations,
+  WorkspaceCreationOperations,
   WorkspaceQueries,
 } from "#capabilities/workspace";
-import { WorkspaceInvitationUserOperations } from "#capabilities/workspace-invitation";
+import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-invitation";
 import { WorkspaceInvitationRecipientRepository } from "#capabilities/workspace-invitation/adapters";
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 import {
@@ -24,20 +24,16 @@ import {
   WorkspaceCreationRepository,
   workspaceLookupRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
-import { UserCommandDispatcher } from "#command";
 
-const userOperationsLayer = Layer.mergeAll(
-  IdentityUserOperations.layer.pipe(
-    Layer.provide(userPreferencesRepositoryPgLayer)
-  ),
-  WorkspaceUserOperations.layer.pipe(
+const workspaceAdmissionOperationsLayer = Layer.mergeAll(
+  WorkspaceCreationOperations.layer.pipe(
     Layer.provide(
       SessionOperations.layer.pipe(Layer.provide(SessionRepository.layer))
     ),
     Layer.provide(WorkspaceCreationRepository.layer),
     Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer)
   ),
-  WorkspaceInvitationUserOperations.layer.pipe(
+  WorkspaceInvitationRecipientOperations.layer.pipe(
     Layer.provide(WorkspaceInvitationRecipientRepository.layer),
     Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer),
     Layer.provide(workspaceLookupRepositoryPgLayer)
@@ -50,13 +46,11 @@ const userOperationsLayer = Layer.mergeAll(
   )
 );
 
-// Only UserCommandDispatcher reaches the User Operations, so every User Command runs through it.
-const commandLayer = UserCommandDispatcher.layer.pipe(
-  Layer.provide(userOperationsLayer)
-);
-
 export const userExecutionLayer = Layer.mergeAll(
   UserPreferencesQueries.layer,
+  UserPreferencesOperations.layer.pipe(
+    Layer.provide(userPreferencesRepositoryPgLayer)
+  ),
   WorkspaceQueries.layer,
-  commandLayer
+  workspaceAdmissionOperationsLayer
 );

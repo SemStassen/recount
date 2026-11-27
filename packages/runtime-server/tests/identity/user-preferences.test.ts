@@ -1,18 +1,14 @@
 import { describe, expect, it } from "@effect/vitest";
-import {
-  UpdateUserPreferencesCommand,
-  UserPreferencesPatch,
-} from "@recount/domain/identity";
+import { UserPreferencesPatch } from "@recount/domain/identity";
 import { Effect } from "effect";
 
-import { UserPreferencesQueries } from "#capabilities/identity";
+import {
+  UserPreferencesOperations,
+  UserPreferencesQueries,
+} from "#capabilities/identity";
 
 import { seedUser } from "../../seed/user.ts";
-import {
-  asUser,
-  dispatchAsUser,
-  pgliteRuntimeTestLayer,
-} from "../harness/runtime.ts";
+import { asUser, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 describe("user preferences", () => {
   it.effect("change only the acting user's preferences", () =>
@@ -21,8 +17,11 @@ describe("user preferences", () => {
       const otherUser = yield* seedUser();
 
       const update = (patch: UserPreferencesPatch) =>
-        dispatchAsUser(actingUser)(
-          UpdateUserPreferencesCommand.make({ patch })
+        UserPreferencesOperations.pipe(
+          Effect.flatMap((userPreferencesOperations) =>
+            userPreferencesOperations.updateUserPreferences(patch)
+          ),
+          asUser(actingUser)
         );
 
       const get = (user: typeof actingUser) =>

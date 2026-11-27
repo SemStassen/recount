@@ -19,7 +19,7 @@ describe("one-actor-per-file", () => {
         {
           code: `import { UserActor } from "@recount/kernel"; const actor = UserActor.pipe();`,
           filename:
-            "packages/runtime-server/src/capabilities/workspace/workspace-user-operations.ts",
+            "packages/runtime-server/src/capabilities/workspace/workspace-creation-operations.ts",
         },
         {
           code: `import { UserActor, WorkspaceActor } from "@recount/kernel";`,

@@ -4,23 +4,12 @@
     "schema": {
       "type": "object",
       "properties": {
-        "workspace/CreateWorkspace": {
+        "workspace/create": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "workspace/CreateWorkspace"
-                  ]
-                },
-                "workspaceId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
                 "name": {
                   "type": "string"
                 },
@@ -34,8 +23,6 @@
                 }
               },
               "required": [
-                "_tag",
-                "workspaceId",
                 "name",
                 "slug",
                 "timeZone"
@@ -104,7 +91,7 @@
         }
       },
       "required": [
-        "workspace/CreateWorkspace",
+        "workspace/create",
         "workspace/list"
       ],
       "additionalProperties": true
@@ -222,23 +209,12 @@
     "schema": {
       "type": "object",
       "properties": {
-        "workspace/CreateWorkspace": {
+        "workspace/create": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "_tag": {
-                  "type": "string",
-                  "enum": [
-                    "workspace/CreateWorkspace"
-                  ]
-                },
-                "workspaceId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
                 "name": {
                   "type": "string",
                   "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -254,8 +230,6 @@
                 }
               },
               "required": [
-                "_tag",
-                "workspaceId",
                 "name",
                 "slug",
                 "timeZone"
@@ -324,7 +298,7 @@
         }
       },
       "required": [
-        "workspace/CreateWorkspace",
+        "workspace/create",
         "workspace/list"
       ],
       "additionalProperties": true

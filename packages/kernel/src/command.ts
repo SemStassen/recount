@@ -10,12 +10,8 @@ const WorkspaceCommandTypeId: unique symbol = Symbol.for(
   "@recount/kernel/WorkspaceCommand"
 );
 
-const UserCommandTypeId: unique symbol = Symbol.for(
-  "@recount/kernel/UserCommand"
-);
-
 /**
- * A Command is its tag and its own fields. The builders refuse a field named `_tag`, which would
+ * A Command is its tag and its own fields. The builder refuses a field named `_tag`, which would
  * collide with the tag, and one named `id`: a Command names each id for its entity, such as
  * `activityId`, so it is never read as the Command's own id.
  */
@@ -126,16 +122,6 @@ export interface WorkspaceCommandSchema<
   >;
 }
 
-export interface UserCommandSchema<
-  Rejects extends ReadonlyArray<Schema.Top> = ReadonlyArray<Schema.Top>,
-> {
-  readonly [UserCommandTypeId]: true;
-  readonly tag: string;
-  readonly success: Schema.Top;
-  readonly Type: { readonly _tag: string };
-  readonly error: Schema.Union<Rejects>;
-}
-
 /** The Commands of one module, each under its tag instead of its export name. */
 export type CommandsByTag<
   Commands extends Record<string, { readonly tag: string }>,
@@ -148,35 +134,10 @@ export const isWorkspaceCommand = (
 ): value is WorkspaceCommandSchema =>
   Predicate.hasProperty(value, WorkspaceCommandTypeId);
 
-export const isUserCommand = (value: unknown): value is UserCommandSchema =>
-  Predicate.hasProperty(value, UserCommandTypeId);
-
 /** Every error a Command can be refused with: by its access, or by its Operation. */
 export type CommandRejection<Command extends WorkspaceCommandSchema> =
   | Command["access"]["rejects"][number]["Type"]
   | Command["rejects"][number]["Type"];
-
-/**
- * A Command a User runs outside any Workspace, such as creating one. It has no access rule, because
- * the User is the authority, and never enters the Command Log; `error` lists every error its
- * Operation can refuse it with, and `success` is what the Operation returns.
- */
-export const UserCommand = <
-  const Tag extends string,
-  const Fields extends CommandFields,
-  const Rejects extends ReadonlyArray<Schema.Top>,
-  Success extends Schema.Top,
->(
-  tag: Tag,
-  fields: Fields,
-  { rejects, success }: { readonly rejects: Rejects; readonly success: Success }
-) =>
-  Object.assign(Schema.TaggedStruct(tag, fields), {
-    [UserCommandTypeId]: true as const,
-    tag,
-    success,
-    error: Schema.Union(rejects),
-  });
 
 const WorkspaceSyncOperationTypeId: unique symbol = Symbol.for(
   "@recount/kernel/WorkspaceSyncOperation"
@@ -233,43 +194,4 @@ export type WorkspaceSyncOperationsOf<
   readonly [
     Name in keyof Commands as Commands[Name]["tag"]
   ]: WorkspaceSyncOperation<Commands[Name]>;
-};
-
-const UserOperationTypeId: unique symbol = Symbol.for(
-  "@recount/kernel/UserOperation"
-);
-
-/**
- * The Operation that runs one User Command. Only `makeUserOperation` builds one, so it
- * traces a span named `Operation.<tag>`. A User Command has no access rule: the User is the
- * authority.
- */
-export interface UserOperation<Command extends UserCommandSchema> {
-  (
-    command: Command["Type"]
-  ): Effect.Effect<Command["success"]["Type"], Command["error"]["Type"]>;
-  readonly [UserOperationTypeId]: Command;
-}
-
-/** `Rejects` is inferred next to `Command`, as in `makeWorkspaceSyncOperation`. */
-export const makeUserOperation = <
-  Rejects extends ReadonlyArray<Schema.Top>,
-  Command extends UserCommandSchema<Rejects>,
->(
-  command: Command & UserCommandSchema<Rejects>,
-  run: (
-    command: Command["Type"]
-  ) => Effect.fn.Return<Command["success"]["Type"], Rejects[number]["Type"]>
-): UserOperation<Command> =>
-  Object.assign(Effect.fn(`Operation.${command.tag}`)(run), {
-    [UserOperationTypeId]: command,
-  });
-
-/** The Operations of one module of User Commands, each under its Command's tag. */
-export type UserOperationsOf<
-  Commands extends Record<string, UserCommandSchema>,
-> = {
-  readonly [Name in keyof Commands as Commands[Name]["tag"]]: UserOperation<
-    Commands[Name]
-  >;
 };

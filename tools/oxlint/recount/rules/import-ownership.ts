@@ -348,12 +348,12 @@ function isCommandEntry(source: Owner): boolean {
   );
 }
 
-// Only these open a transaction with the kernel `Transaction`: `WorkspaceTransaction`, and the
-// User Operations that lock a Workspace they find or create themselves.
+// Only these open a transaction with the kernel `Transaction`: `WorkspaceTransaction`, and the two
+// Operations that run for a User and lock a Workspace they create or admit that User to.
 const transactionOpeners = new Set([
   "src/execution/workspace-transaction.ts",
-  "src/capabilities/workspace/workspace-user-operations.ts",
-  "src/capabilities/workspace-invitation/workspace-invitation-user-operations.ts",
+  "src/capabilities/workspace/workspace-creation-operations.ts",
+  "src/capabilities/workspace-invitation/workspace-invitation-recipient-operations.ts",
 ]);
 
 function transactionViolation(
@@ -379,7 +379,7 @@ const runtimeServerCapabilities = new URL(
   import.meta.url
 );
 
-/** The runtime-server services typed `WorkspaceActionOperationsOf<…>` or `UserOperationsOf<…>`, read from their source. */
+/** The runtime-server services typed `WorkspaceActionOperationsOf<…>`, read from their source. */
 export const commandOperationServices: ReadonlySet<string> = new Set(
   readdirSync(runtimeServerCapabilities, { recursive: true, encoding: "utf-8" })
     .filter((file) => file.endsWith("-operations.ts"))
@@ -389,7 +389,7 @@ export const commandOperationServices: ReadonlySet<string> = new Set(
           new URL(file, runtimeServerCapabilities),
           "utf-8"
         ).matchAll(
-          /class (?<name>\w+Operations) extends Context\.Service<\s*\w+,\s*(?:WorkspaceActionOperationsOf|UserOperationsOf)</gu
+          /class (?<name>\w+Operations) extends Context\.Service<\s*\w+,\s*WorkspaceActionOperationsOf</gu
         ),
       ].flatMap((match) => match.groups?.name ?? [])
     )

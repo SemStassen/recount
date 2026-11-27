@@ -32,7 +32,7 @@ const updatePreferencesFailure = Effect.fnUntraced(function* (
 ) {
   const exit = yield* RpcClient.make(IdentityRpcs).pipe(
     Effect.flatMap((client) =>
-      client["identity/UpdateUserPreferences"]({ patch: {} })
+      client["identity/update-user-preferences"]({ patch: {} })
     ),
     Effect.scoped,
     Effect.provide(
@@ -59,7 +59,7 @@ describe("the RPC protocol over HTTP", () => {
         const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
         yield* Effect.exit(
-          client["identity/UpdateUserPreferences"]({ patch: {} })
+          client["identity/update-user-preferences"]({ patch: {} })
         );
 
         return atomRegistry.get(isDesktopOutdatedAtom);
