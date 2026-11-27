@@ -114,6 +114,8 @@ Three kinds of port use the database. Each kind knows a different amount.
 
 ## Write path
 
+New to Commands? Read [how a write works](guides/how-a-write-works.md) first: it follows three writes from the screen to the row and back.
+
 Clients write synced Workspace data through `sync/push`, and invoke online-only workflows through Action RPCs. [ADR-0012](adr/0012-two-write-lanes-and-the-command-log.md) owns the lanes, the envelope, replay, outcomes, delivery and wire compatibility. Kernel keeps its part of the path in `command.ts`, and domain, runtime-server and app-ui in a `command/` folder. The path, by package:
 
 - **Kernel** ([command.ts](../packages/kernel/src/command.ts)): the Command builders `WorkspaceCommand` and `UserCommand`, their types `WorkspaceCommandSchema` and `UserCommandSchema`, the Operation builders `makeWorkspaceSyncOperation` (which reads the `WorkspaceActor` it checks access against from its layer, so no caller passes one) and `makeUserOperation` with their tag-keyed types `WorkspaceSyncOperations` and `UserOperations`, and `CommandConflictError`.

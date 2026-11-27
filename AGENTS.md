@@ -28,6 +28,7 @@ Each package and app has an `AGENTS.md` with its entry points, rules and gotchas
 
 - Changing code: [code conventions](docs/guides/code-conventions.md).
 - Writing Effect code: `node_modules/effect/AGENTS.md`, which matches the installed Effect version.
+- Reading or reviewing a write for the first time: [how a write works](docs/guides/how-a-write-works.md).
 - Changing ownership, Commands, ports, queries, transport, execution scope or host interfaces: [architecture](docs/architecture.md) and its [ADRs](docs/adr/README.md).
 - Adding infrastructure: the [vendor policy](docs/architecture.md#vendors).
 - Changing time fields, day bounds or display zones: [time zones](docs/guides/time-zones.md).
