@@ -8,8 +8,8 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { userCommandRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware } from "./middleware.ts";
 
-export class UserPreferencesRpcs extends RpcGroup.make(
-  Rpc.make("user-preferences/get", {
+export class IdentityRpcs extends RpcGroup.make(
+  Rpc.make("identity/get-user-preferences", {
     payload: Schema.Void,
     success: UserPreferences,
   }),
