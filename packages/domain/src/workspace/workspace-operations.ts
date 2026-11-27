@@ -20,13 +20,13 @@ export class WorkspaceOperations extends Context.Service<
         "workspace/UpdateWorkspace": makeWorkspaceSyncOperation(
           syncCommands.UpdateWorkspaceCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ patch }) {
+          function* ({ patch }) {
             const workspace = yield* workspaceRepository.getActorWorkspace;
 
             return yield* workspaceRepository.update(
               Workspace.make({ ...workspace, ...patch })
             );
-          })
+          }
         ),
       });
     })

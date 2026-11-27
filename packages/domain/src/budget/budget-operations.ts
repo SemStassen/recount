@@ -23,7 +23,7 @@ export class BudgetOperations extends Context.Service<
         "budget/SetProjectBudget": makeWorkspaceSyncOperation(
           syncCommands.SetProjectBudgetCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ projectId, amount }) {
+          function* ({ projectId, amount }) {
             yield* projectLookupRepository.getById(projectId);
 
             if (amount === null) {
@@ -35,7 +35,7 @@ export class BudgetOperations extends Context.Service<
             return yield* projectBudgetRepository.upsert(
               ProjectBudget.make({ projectId, amount })
             );
-          })
+          }
         ),
       });
     })

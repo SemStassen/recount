@@ -28,7 +28,7 @@ export class BillingOperations extends Context.Service<
         "billing/SetHourlyRate": makeWorkspaceSyncOperation(
           syncCommands.SetHourlyRateCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ target, amount }) {
+          function* ({ target, amount }) {
             yield* HourlyRateTarget.match(target, {
               Workspace: () => Effect.void,
               Client: ({ clientId }) =>
@@ -46,12 +46,12 @@ export class BillingOperations extends Context.Service<
             return yield* hourlyRateRepository.upsert(
               HourlyRate.make({ target, amount })
             );
-          })
+          }
         ),
         "billing/UpdateBillingSettings": makeWorkspaceSyncOperation(
           syncCommands.UpdateBillingSettingsCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ patch }) {
+          function* ({ patch }) {
             // A Workspace that never changed its Billing Settings has no stored row yet.
             const billingSettings = yield* billingSettingsRepository.find.pipe(
               Effect.map(Option.getOrElse(() => BillingSettings.make({})))
@@ -60,7 +60,7 @@ export class BillingOperations extends Context.Service<
             return yield* billingSettingsRepository.upsert(
               BillingSettings.make({ ...billingSettings, ...patch })
             );
-          })
+          }
         ),
       });
     })

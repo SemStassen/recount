@@ -70,7 +70,7 @@ export class TimeEntryOperations extends Context.Service<
         "time-entry/CreateTimeEntry": makeWorkspaceSyncOperation(
           syncCommands.CreateTimeEntryCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ timeEntryId, ...fields }) {
+          function* ({ timeEntryId, ...fields }) {
             const timeEntry = TimeEntry.make({ ...fields, id: timeEntryId });
 
             yield* workspaceMemberLookupRepository.getById(
@@ -86,12 +86,12 @@ export class TimeEntryOperations extends Context.Service<
             }
 
             return yield* timeEntryRepository.insert(timeEntry);
-          })
+          }
         ),
         "time-entry/UpdateTimeEntry": makeWorkspaceSyncOperation(
           syncCommands.UpdateTimeEntryCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ timeEntryId, patch }) {
+          function* ({ timeEntryId, patch }) {
             const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
             const updated = TimeEntry.make({ ...timeEntry, ...patch });
@@ -112,16 +112,16 @@ export class TimeEntryOperations extends Context.Service<
             }
 
             return yield* timeEntryRepository.update(updated);
-          })
+          }
         ),
         "time-entry/DeleteTimeEntry": makeWorkspaceSyncOperation(
           syncCommands.DeleteTimeEntryCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ timeEntryId }) {
+          function* ({ timeEntryId }) {
             const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
             return yield* timeEntryRepository.delete(timeEntry);
-          })
+          }
         ),
       });
     })

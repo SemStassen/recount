@@ -118,14 +118,21 @@ export class WorkspaceCommandDispatcher extends Context.Service<
       });
 
       // A nested Command gets a new id, so no logged entry can hold it.
-      const dispatchNested = (command: SyncCommand) =>
-        syncCommandOperations.apply(command).pipe(
-          Effect.flatMap((result) =>
-            commandLog.append(makeCommandEnvelope(command), result)
-          ),
+      const dispatchNested = (command: SyncCommand) => {
+        const envelope = makeCommandEnvelope(command);
+
+        return syncCommandOperations.apply(command).pipe(
+          Effect.flatMap((result) => commandLog.append(envelope, result)),
           Effect.asVoid,
-          Effect.orDie
+          Effect.orDie,
+          Effect.withSpan("WorkspaceCommandDispatcher.applyNested", {
+            attributes: {
+              commandTag: command._tag,
+              commandId: envelope.commandId,
+            },
+          })
         );
+      };
 
       const applySyncGroup = (
         envelopes: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<SyncCommand>>

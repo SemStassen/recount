@@ -19,30 +19,14 @@ function returnedExpression(node: FunctionNode) {
   return null;
 }
 
-/** A phase of `makeWorkspaceActionOperation(command, actor, { prepare, apply })`, which names its span by the Command's tag. */
-function isWorkspaceActionOperationPhase(property: ESTree.Node) {
-  const phases = property.parent;
-  const call = phases?.parent;
-
-  return (
-    phases?.type === "ObjectExpression" &&
-    call?.type === "CallExpression" &&
-    call.callee.type === "Identifier" &&
-    call.callee.name === "makeWorkspaceActionOperation" &&
-    call.arguments.includes(phases)
-  );
-}
-
-/** Inline callbacks, such as `it.effect(() => Effect.gen(...))`, and Action phases keep their arrow. */
+/** Inline callbacks, such as `it.effect(() => Effect.gen(...))`, keep their arrow. */
 function isNamedFunction(node: FunctionNode) {
   return (
     node.type === "FunctionDeclaration" ||
     node.parent.type === "VariableDeclarator" ||
     node.parent.type === "PropertyDefinition" ||
     node.parent.type === "MethodDefinition" ||
-    (node.parent.type === "Property" &&
-      node.parent.value === node &&
-      !isWorkspaceActionOperationPhase(node.parent))
+    (node.parent.type === "Property" && node.parent.value === node)
   );
 }
 

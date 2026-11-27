@@ -21,7 +21,7 @@ export class WorkspaceMemberOperations extends Context.Service<
           makeWorkspaceSyncOperation(
             syncCommands.UpdateSelfWorkspaceMemberCommand,
             workspaceActor,
-            Effect.fnUntraced(function* ({ patch }) {
+            function* ({ patch }) {
               const activeWorkspaceMember =
                 yield* workspaceMemberRepository.getSelf;
 
@@ -31,7 +31,7 @@ export class WorkspaceMemberOperations extends Context.Service<
                   ...patch,
                 })
               );
-            })
+            }
           ),
       });
     })

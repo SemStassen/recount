@@ -20,53 +20,53 @@ export class ActivityOperations extends Context.Service<
         "activity/CreateActivity": makeWorkspaceSyncOperation(
           syncCommands.CreateActivityCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ activityId, ...fields }) {
+          function* ({ activityId, ...fields }) {
             return yield* activityRepository.insert(
               Activity.make({ ...fields, id: activityId })
             );
-          })
+          }
         ),
         "activity/UpdateActivity": makeWorkspaceSyncOperation(
           syncCommands.UpdateActivityCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ activityId, patch }) {
+          function* ({ activityId, patch }) {
             const activity = yield* activityRepository.getById(activityId);
 
             const updated = Activity.make({ ...activity, ...patch });
 
             return yield* activityRepository.update(updated);
-          })
+          }
         ),
         "activity/ArchiveActivity": makeWorkspaceSyncOperation(
           syncCommands.ArchiveActivityCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ activityId, archivedAt }) {
+          function* ({ activityId, archivedAt }) {
             const activity = yield* activityRepository.getById(activityId);
 
             const archived = archiveActivity(activity, archivedAt);
 
             return yield* activityRepository.update(archived);
-          })
+          }
         ),
         "activity/UnarchiveActivity": makeWorkspaceSyncOperation(
           syncCommands.UnarchiveActivityCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ activityId }) {
+          function* ({ activityId }) {
             const activity = yield* activityRepository.getById(activityId);
 
             const unarchived = unarchiveActivity(activity);
 
             return yield* activityRepository.update(unarchived);
-          })
+          }
         ),
         "activity/DeleteActivity": makeWorkspaceSyncOperation(
           syncCommands.DeleteActivityCommand,
           workspaceActor,
-          Effect.fnUntraced(function* ({ activityId }) {
+          function* ({ activityId }) {
             const activity = yield* activityRepository.getById(activityId);
 
             return yield* activityRepository.delete(activity);
-          })
+          }
         ),
       });
     })
