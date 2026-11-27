@@ -1,3 +1,3 @@
 export { ActivityLookupRepository } from "./activity-lookup-repository.ts";
 
-export { ActivityOperations } from "./activity-operations.ts";
+export { ActivitySyncOperations } from "./activity-sync-operations.ts";

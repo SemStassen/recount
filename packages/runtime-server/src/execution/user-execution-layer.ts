@@ -1,4 +1,4 @@
-import { UserPreferencesOperations } from "@recount/domain/identity/operations";
+import { IdentityUserOperations } from "@recount/domain/identity/operations";
 import { Layer } from "effect";
 
 import {
@@ -10,10 +10,10 @@ import {
   userPreferencesRepositoryPgLayer,
 } from "#capabilities/identity/adapters";
 import {
-  WorkspaceCreationOperations,
+  WorkspaceUserOperations,
   WorkspaceQueries,
 } from "#capabilities/workspace";
-import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-invitation";
+import { WorkspaceInvitationUserOperations } from "#capabilities/workspace-invitation";
 import { WorkspaceInvitationRecipientRepository } from "#capabilities/workspace-invitation/adapters";
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 import {
@@ -27,17 +27,17 @@ import {
 import { UserCommandDispatcher } from "#command";
 
 const operationsLayer = Layer.mergeAll(
-  UserPreferencesOperations.layer.pipe(
+  IdentityUserOperations.layer.pipe(
     Layer.provide(userPreferencesRepositoryPgLayer)
   ),
-  WorkspaceCreationOperations.layer.pipe(
+  WorkspaceUserOperations.layer.pipe(
     Layer.provide(
       SessionOperations.layer.pipe(Layer.provide(SessionRepository.layer))
     ),
     Layer.provide(WorkspaceCreationRepository.layer),
     Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer)
   ),
-  WorkspaceInvitationRecipientOperations.layer.pipe(
+  WorkspaceInvitationUserOperations.layer.pipe(
     Layer.provide(WorkspaceInvitationRecipientRepository.layer),
     Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer),
     Layer.provide(workspaceLookupRepositoryPgLayer)

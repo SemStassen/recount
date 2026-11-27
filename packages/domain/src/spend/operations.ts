@@ -1,1 +1,1 @@
-export { SpendOperations } from "./spend-operations.ts";
+export { SpendSyncOperations } from "./spend-sync-operations.ts";

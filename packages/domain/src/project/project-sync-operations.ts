@@ -1,5 +1,5 @@
 import { makeWorkspaceSyncOperation } from "@recount/kernel";
-import type { ClientId, WorkspaceSyncOperations } from "@recount/kernel";
+import type { ClientId, WorkspaceSyncOperationsOf } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ClientLookupRepository } from "#client/operations";
@@ -14,12 +14,12 @@ import {
 } from "./project.ts";
 import * as syncCommands from "./sync-commands.ts";
 
-export class ProjectOperations extends Context.Service<
-  ProjectOperations,
-  WorkspaceSyncOperations<typeof syncCommands>
->()("@recount/domain/project/ProjectOperations") {
+export class ProjectSyncOperations extends Context.Service<
+  ProjectSyncOperations,
+  WorkspaceSyncOperationsOf<typeof syncCommands>
+>()("@recount/domain/project/ProjectSyncOperations") {
   static readonly layer = Layer.effect(
-    ProjectOperations,
+    ProjectSyncOperations,
     Effect.gen(function* () {
       const projectRepository = yield* ProjectRepository;
       const clientLookupRepository = yield* ClientLookupRepository;
@@ -36,7 +36,7 @@ export class ProjectOperations extends Context.Service<
         return yield* Effect.void;
       });
 
-      return ProjectOperations.of({
+      return ProjectSyncOperations.of({
         "project/CreateProject": yield* makeWorkspaceSyncOperation(
           syncCommands.CreateProjectCommand,
           function* ({ projectId, ...fields }) {

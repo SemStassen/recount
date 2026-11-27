@@ -1,21 +1,21 @@
 import { makeWorkspaceSyncOperation } from "@recount/kernel";
-import type { WorkspaceSyncOperations } from "@recount/kernel";
+import type { WorkspaceSyncOperationsOf } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ActivityRepository } from "./activity-repository.ts";
 import { Activity, archiveActivity, unarchiveActivity } from "./activity.ts";
 import * as syncCommands from "./sync-commands.ts";
 
-export class ActivityOperations extends Context.Service<
-  ActivityOperations,
-  WorkspaceSyncOperations<typeof syncCommands>
->()("@recount/domain/activity/ActivityOperations") {
+export class ActivitySyncOperations extends Context.Service<
+  ActivitySyncOperations,
+  WorkspaceSyncOperationsOf<typeof syncCommands>
+>()("@recount/domain/activity/ActivitySyncOperations") {
   static readonly layer = Layer.effect(
-    ActivityOperations,
+    ActivitySyncOperations,
     Effect.gen(function* () {
       const activityRepository = yield* ActivityRepository;
 
-      return ActivityOperations.of({
+      return ActivitySyncOperations.of({
         "activity/CreateActivity": yield* makeWorkspaceSyncOperation(
           syncCommands.CreateActivityCommand,
           function* ({ activityId, ...fields }) {

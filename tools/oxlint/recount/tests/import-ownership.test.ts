@@ -83,7 +83,7 @@ describe("import ownership", () => {
   it.each([
     ["packages/domain/src/project/project.ts", "@recount/kernel"],
     ["packages/domain/src/project/project.ts", "effect/sql"],
-    ["packages/domain/src/project/project-operations.ts", "#client"],
+    ["packages/domain/src/project/project-sync-operations.ts", "#client"],
     [
       "packages/runtime-server/src/capabilities/project/project-queries.ts",
       "#shared/sql-errors.ts",
@@ -144,7 +144,10 @@ describe("import ownership", () => {
     ["packages/domain/src/command/user-command.ts", "#workspace/user-commands"],
     ["packages/domain/src/command/command.ts", "./sync-command.ts"],
     ["packages/domain/src/command/command.ts", "./action-command.ts"],
-    ["packages/domain/src/project/project-operations.ts", "#client/operations"],
+    [
+      "packages/domain/src/project/project-sync-operations.ts",
+      "#client/operations",
+    ],
     ["packages/protocol/src/rpc/sync.ts", "@recount/domain/command"],
     ["packages/protocol/src/rpc/project.ts", "@recount/domain/project"],
     ["packages/protocol/src/rpc/middleware.ts", "effect/http-api"],
@@ -249,11 +252,11 @@ describe("import ownership", () => {
     ["apps/web/worker.ts", "@recount/api/worker"],
     ["apps/web/worker.ts", "@recount/runtime-server/auth"],
     ["apps/landing/worker.ts", "@recount/db"],
-    ["packages/domain/src/project/project-operations.ts", "#command"],
+    ["packages/domain/src/project/project-sync-operations.ts", "#command"],
     ["packages/domain/src/command/sync-command.ts", "#file/action-commands"],
     ["packages/domain/src/file/file.ts", "../command/index.ts"],
     [
-      "packages/runtime-server/src/capabilities/import/import-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
       "#workspace-transaction",
     ],
     [
@@ -265,18 +268,24 @@ describe("import ownership", () => {
       "#workspace-transaction",
     ],
 
-    ["packages/domain/src/file/file-operations.ts", "#workspace/user-commands"],
-    ["packages/domain/src/project/project-operations.ts", "../client/index.ts"],
+    [
+      "packages/domain/src/file/file-action-operations.ts",
+      "#workspace/user-commands",
+    ],
+    [
+      "packages/domain/src/project/project-sync-operations.ts",
+      "../client/index.ts",
+    ],
     [
       "packages/runtime-server/src/execution/workspace-execution-layer.ts",
       "../capabilities/project/adapters.ts",
     ],
     [
-      "packages/domain/src/billing/billing-operations.ts",
+      "packages/domain/src/billing/billing-sync-operations.ts",
       "../command/sync-command.ts",
     ],
     [
-      "packages/domain/src/billing/billing-operations.ts",
+      "packages/domain/src/billing/billing-sync-operations.ts",
       "#project/sync-commands",
     ],
     ["packages/protocol/src/rpc/project.ts", "@recount/domain/project/ports"],
@@ -380,7 +389,7 @@ describe("import ownership", () => {
       ["Transaction"],
     ],
     [
-      "packages/runtime-server/src/capabilities/workspace/workspace-creation-operations.ts",
+      "packages/runtime-server/src/capabilities/workspace/workspace-user-operations.ts",
       "@recount/kernel",
       ["Transaction", "UserActor"],
     ],
@@ -392,35 +401,35 @@ describe("import ownership", () => {
     [
       "packages/runtime-server/src/execution/workspace-execution-layer.ts",
       "@recount/domain/project/operations",
-      ["ProjectOperations"],
+      ["ProjectSyncOperations"],
     ],
     [
       "packages/domain/src/command/sync-command-operations.ts",
       "#project/operations",
-      ["ProjectOperations"],
+      ["ProjectSyncOperations"],
     ],
     [
-      "packages/runtime-server/src/capabilities/import/import-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
       "@recount/domain/client/operations",
       ["ClientLookupRepository"],
     ],
     [
       "packages/runtime-server/src/command/workspace-command-dispatcher.ts",
       "#capabilities/file",
-      ["FileOperations"],
+      ["FileActionOperations"],
     ],
     [
       "packages/runtime-server/src/capabilities/file/index.ts",
-      "./file-operations.ts",
-      ["FileOperations"],
+      "./file-action-operations.ts",
+      ["FileActionOperations"],
     ],
     [
       "packages/runtime-server/tests/workspace-invitation/lifecycle.test.ts",
       "../../src/capabilities/workspace-invitation/index.ts",
-      ["WorkspaceInvitationRecipientOperations"],
+      ["WorkspaceInvitationUserOperations"],
     ],
     [
-      "packages/runtime-server/src/capabilities/import/import-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
       "#capabilities/connector",
       ["LinkOperations"],
     ],
@@ -437,34 +446,34 @@ describe("import ownership", () => {
       ["Transaction"],
     ],
     [
-      "packages/domain/src/project/project-operations.ts",
+      "packages/domain/src/project/project-sync-operations.ts",
       "@recount/kernel",
       ["Transaction"],
     ],
     [
-      "packages/runtime-server/src/capabilities/import/import-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
       "@recount/domain/client/operations",
-      ["ClientOperations"],
+      ["ClientSyncOperations"],
     ],
     [
       "packages/runtime-server/src/rpc/project.ts",
       "@recount/domain/project/operations",
-      ["ProjectOperations"],
+      ["ProjectSyncOperations"],
     ],
     [
-      "packages/domain/src/billing/billing-operations.ts",
+      "packages/domain/src/billing/billing-sync-operations.ts",
       "#project/operations",
-      ["ProjectOperations"],
+      ["ProjectSyncOperations"],
     ],
     [
       "packages/runtime-server/src/rpc/workspace.ts",
       "#capabilities/workspace",
-      ["WorkspaceCreationOperations"],
+      ["WorkspaceUserOperations"],
     ],
     [
-      "packages/runtime-server/src/capabilities/import/import-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
       "#capabilities/integration",
-      ["IntegrationOperations"],
+      ["IntegrationActionOperations"],
     ],
   ])("rejects %s importing %s naming %j", (filename, specifier, names) => {
     expect(
@@ -473,8 +482,8 @@ describe("import ownership", () => {
   });
 
   it("finds the runtime-server Operations that run Commands, and only those", () => {
-    expect(commandOperationServices).toContain("FileOperations");
-    expect(commandOperationServices).toContain("WorkspaceCreationOperations");
+    expect(commandOperationServices).toContain("FileActionOperations");
+    expect(commandOperationServices).toContain("WorkspaceUserOperations");
     expect(commandOperationServices).not.toContain("LinkOperations");
     expect(commandOperationServices).not.toContain("SessionOperations");
   });

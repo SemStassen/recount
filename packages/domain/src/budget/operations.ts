@@ -1,1 +1,1 @@
-export { BudgetOperations } from "./budget-operations.ts";
+export { BudgetSyncOperations } from "./budget-sync-operations.ts";

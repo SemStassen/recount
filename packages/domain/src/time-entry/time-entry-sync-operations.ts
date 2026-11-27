@@ -1,7 +1,7 @@
 import { makeWorkspaceSyncOperation } from "@recount/kernel";
 import type {
   ActivityId,
-  WorkspaceSyncOperations,
+  WorkspaceSyncOperationsOf,
   ProjectId,
 } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
@@ -22,12 +22,12 @@ import {
   TimeEntry,
 } from "./time-entry.ts";
 
-export class TimeEntryOperations extends Context.Service<
-  TimeEntryOperations,
-  WorkspaceSyncOperations<typeof syncCommands>
->()("@recount/domain/time-entry/TimeEntryOperations") {
+export class TimeEntrySyncOperations extends Context.Service<
+  TimeEntrySyncOperations,
+  WorkspaceSyncOperationsOf<typeof syncCommands>
+>()("@recount/domain/time-entry/TimeEntrySyncOperations") {
   static readonly layer = Layer.effect(
-    TimeEntryOperations,
+    TimeEntrySyncOperations,
     Effect.gen(function* () {
       const timeEntryRepository = yield* TimeEntryRepository;
       const activityLookupRepository = yield* ActivityLookupRepository;
@@ -64,7 +64,7 @@ export class TimeEntryOperations extends Context.Service<
         return yield* Effect.void;
       });
 
-      return TimeEntryOperations.of({
+      return TimeEntrySyncOperations.of({
         "time-entry/CreateTimeEntry": yield* makeWorkspaceSyncOperation(
           syncCommands.CreateTimeEntryCommand,
           function* ({ timeEntryId, ...fields }) {

@@ -15,16 +15,16 @@ import { Mailer } from "@recount/notifications-shared";
 import { Array, Context, Effect, Layer, Option } from "effect";
 
 import { makeWorkspaceActionOperation } from "#command/workspace-action-operation";
-import type { WorkspaceActionOperations } from "#command/workspace-action-operation";
+import type { WorkspaceActionOperationsOf } from "#command/workspace-action-operation";
 
-export class WorkspaceMemberManagementOperations extends Context.Service<
-  WorkspaceMemberManagementOperations,
-  WorkspaceActionOperations<typeof actionCommands>
+export class WorkspaceMemberActionOperations extends Context.Service<
+  WorkspaceMemberActionOperations,
+  WorkspaceActionOperationsOf<typeof actionCommands>
 >()(
-  "@recount/runtime-server/workspace-member/WorkspaceMemberManagementOperations"
+  "@recount/runtime-server/workspace-member/WorkspaceMemberActionOperations"
 ) {
   static readonly layer = Layer.effect(
-    WorkspaceMemberManagementOperations,
+    WorkspaceMemberActionOperations,
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
       const workspaceMemberRepository = yield* WorkspaceMemberRepository;
@@ -56,7 +56,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           }
         );
 
-      return WorkspaceMemberManagementOperations.of({
+      return WorkspaceMemberActionOperations.of({
         "workspace-member/ChangeWorkspaceMemberRole":
           yield* makeWorkspaceActionOperation(
             actionCommands.ChangeWorkspaceMemberRoleCommand,

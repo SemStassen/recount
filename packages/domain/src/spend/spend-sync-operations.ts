@@ -1,5 +1,5 @@
 import { makeWorkspaceSyncOperation } from "@recount/kernel";
-import type { WorkspaceSyncOperations } from "@recount/kernel";
+import type { WorkspaceSyncOperationsOf } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ProjectLookupRepository } from "#project/operations";
@@ -9,12 +9,12 @@ import { SpendRepository } from "./spend-repository.ts";
 import { Spend, SpendTarget } from "./spend.ts";
 import * as syncCommands from "./sync-commands.ts";
 
-export class SpendOperations extends Context.Service<
-  SpendOperations,
-  WorkspaceSyncOperations<typeof syncCommands>
->()("@recount/domain/spend/SpendOperations") {
+export class SpendSyncOperations extends Context.Service<
+  SpendSyncOperations,
+  WorkspaceSyncOperationsOf<typeof syncCommands>
+>()("@recount/domain/spend/SpendSyncOperations") {
   static readonly layer = Layer.effect(
-    SpendOperations,
+    SpendSyncOperations,
     Effect.gen(function* () {
       const spendRepository = yield* SpendRepository;
       const projectLookupRepository = yield* ProjectLookupRepository;
@@ -33,7 +33,7 @@ export class SpendOperations extends Context.Service<
         });
       });
 
-      return SpendOperations.of({
+      return SpendSyncOperations.of({
         "spend/CreateSpend": yield* makeWorkspaceSyncOperation(
           syncCommands.CreateSpendCommand,
           function* ({ spendId, ...fields }) {

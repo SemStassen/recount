@@ -1,6 +1,6 @@
-export { WorkspaceInvitationManagementOperations } from "./workspace-invitation-management-operations.ts";
+export { WorkspaceInvitationActionOperations } from "./workspace-invitation-action-operations.ts";
 
-export { WorkspaceInvitationRecipientOperations } from "./workspace-invitation-recipient-operations.ts";
+export { WorkspaceInvitationUserOperations } from "./workspace-invitation-user-operations.ts";
 
 export { WorkspaceInvitationManagementQueries } from "./workspace-invitation-management-queries.ts";
 

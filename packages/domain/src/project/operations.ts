@@ -1,3 +1,3 @@
 export { ProjectLookupRepository } from "./project-lookup-repository.ts";
 
-export { ProjectOperations } from "./project-operations.ts";
+export { ProjectSyncOperations } from "./project-sync-operations.ts";

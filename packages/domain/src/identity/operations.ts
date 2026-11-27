@@ -1,1 +1,1 @@
-export { UserPreferencesOperations } from "./user-preferences-operations.ts";
+export { IdentityUserOperations } from "./identity-user-operations.ts";

@@ -1,7 +1,7 @@
 import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
 import * as userCommands from "@recount/domain/workspace/user-commands";
 import { makeUserOperation, Transaction, UserActor } from "@recount/kernel";
-import type { UserOperations } from "@recount/kernel";
+import type { UserOperationsOf } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { SessionOperations } from "#capabilities/identity";
@@ -17,12 +17,12 @@ const reservedWorkspaceSlugs = new Set([
   "user",
 ]);
 
-export class WorkspaceCreationOperations extends Context.Service<
-  WorkspaceCreationOperations,
-  UserOperations<typeof userCommands>
->()("@recount/runtime-server/workspace/WorkspaceCreationOperations") {
+export class WorkspaceUserOperations extends Context.Service<
+  WorkspaceUserOperations,
+  UserOperationsOf<typeof userCommands>
+>()("@recount/runtime-server/workspace/WorkspaceUserOperations") {
   static readonly layer = Layer.effect(
-    WorkspaceCreationOperations,
+    WorkspaceUserOperations,
     Effect.gen(function* () {
       const transaction = yield* Transaction;
       const userActor = yield* UserActor;
@@ -34,7 +34,7 @@ export class WorkspaceCreationOperations extends Context.Service<
 
       const sessionOperations = yield* SessionOperations;
 
-      return WorkspaceCreationOperations.of({
+      return WorkspaceUserOperations.of({
         "workspace/CreateWorkspace": makeUserOperation(
           userCommands.CreateWorkspaceCommand,
           function* ({ workspaceId, ...fields }) {

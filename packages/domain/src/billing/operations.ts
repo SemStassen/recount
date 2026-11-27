@@ -1,1 +1,1 @@
-export { BillingOperations } from "./billing-operations.ts";
+export { BillingSyncOperations } from "./billing-sync-operations.ts";

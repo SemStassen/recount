@@ -35,7 +35,7 @@ import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceInvitationRecipientRepository } from "../../src/capabilities/workspace-invitation/adapters.ts";
 import {
-  WorkspaceInvitationRecipientOperations,
+  WorkspaceInvitationUserOperations,
   WorkspaceInvitationManagementQueries,
   WorkspaceInvitationRecipientQueries,
 } from "../../src/capabilities/workspace-invitation/index.ts";
@@ -822,19 +822,18 @@ describe("workspace invitation lifecycle", () => {
         ).pipe(Layer.provide(WorkspaceInvitationRecipientRepository.layer));
 
         // Substitutes one repository, so the operations are assembled here.
-        const failingOperations =
-          WorkspaceInvitationRecipientOperations.layer.pipe(
-            Layer.provide(failingRepositoryLayer),
-            Layer.provide(
-              WorkspaceMemberCreationOperations.layer.pipe(
-                Layer.provide(WorkspaceMemberCreationRepository.layer)
-              )
-            ),
-            Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer),
-            Layer.provide(workspaceLookupRepositoryPgLayer)
-          );
+        const failingOperations = WorkspaceInvitationUserOperations.layer.pipe(
+          Layer.provide(failingRepositoryLayer),
+          Layer.provide(
+            WorkspaceMemberCreationOperations.layer.pipe(
+              Layer.provide(WorkspaceMemberCreationRepository.layer)
+            )
+          ),
+          Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer),
+          Layer.provide(workspaceLookupRepositoryPgLayer)
+        );
 
-        const exit = yield* WorkspaceInvitationRecipientOperations.pipe(
+        const exit = yield* WorkspaceInvitationUserOperations.pipe(
           Effect.flatMap((operations) =>
             operations["workspace-invitation/AcceptWorkspaceInvitation"](
               AcceptWorkspaceInvitationCommand.make({

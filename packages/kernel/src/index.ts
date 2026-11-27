@@ -19,11 +19,11 @@ export {
 export type {
   CommandsByTag,
   WorkspaceSyncOperation,
-  WorkspaceSyncOperations,
+  WorkspaceSyncOperationsOf,
   CommandRejection,
   WorkspaceCommandSchema,
   UserOperation,
-  UserOperations,
+  UserOperationsOf,
   UserCommandSchema,
 } from "./command.ts";
 

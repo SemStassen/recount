@@ -23,7 +23,7 @@ import { LinkLookupRepository, LinkOperations } from "#capabilities/connector";
 import { IntegrationLookupRepository } from "#capabilities/integration";
 import { makeWorkspaceActionOperation } from "#command/workspace-action-operation";
 import type {
-  WorkspaceActionOperations,
+  WorkspaceActionOperationsOf,
   DispatchWithin,
 } from "#command/workspace-action-operation";
 
@@ -32,12 +32,12 @@ import type { LinkedExternalProject } from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";
 import type { ExternalRecords } from "./import-reader.ts";
 
-export class ImportOperations extends Context.Service<
-  ImportOperations,
-  WorkspaceActionOperations<typeof actionCommands>
->()("@recount/runtime-server/import/ImportOperations") {
+export class ImportActionOperations extends Context.Service<
+  ImportActionOperations,
+  WorkspaceActionOperationsOf<typeof actionCommands>
+>()("@recount/runtime-server/import/ImportActionOperations") {
   static readonly layer = Layer.effect(
-    ImportOperations,
+    ImportActionOperations,
     Effect.gen(function* () {
       const integrationLookupRepository = yield* IntegrationLookupRepository;
       const linkLookupRepository = yield* LinkLookupRepository;
@@ -243,7 +243,7 @@ export class ImportOperations extends Context.Service<
         );
       });
 
-      return ImportOperations.of({
+      return ImportActionOperations.of({
         "import/ApplyIntegrationImport": yield* makeWorkspaceActionOperation(
           actionCommands.ApplyIntegrationImportCommand,
           {
