@@ -39,6 +39,7 @@ import { serviceKeyRule } from "./rules/service-key.ts";
 import { serviceLayerOfRule } from "./rules/service-layer-of.ts";
 import { serviceShapeInterfaceRule } from "./rules/service-shape-interface.ts";
 import { serviceStaticLayerRule } from "./rules/service-static-layer.ts";
+import { useMutateDestructuredRule } from "./rules/use-mutate-destructured.ts";
 
 export default eslintCompatPlugin({
   meta: { name: "recount" },
@@ -82,5 +83,6 @@ export default eslintCompatPlugin({
     "service-layer-of": serviceLayerOfRule,
     "service-shape-interface": serviceShapeInterfaceRule,
     "service-static-layer": serviceStaticLayerRule,
+    "use-mutate-destructured": useMutateDestructuredRule,
   },
 });

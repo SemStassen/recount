@@ -48,8 +48,7 @@ export function CreateActivityDialog() {
         Schema.decodeEffect(CreateActivityForm)(value)
       );
 
-      const command = CreateActivityCommand.make(input);
-      const exit = await mutate(command);
+      const exit = await mutate(CreateActivityCommand.make(input));
 
       exitToast(exit, {
         failure: "Couldn't create activity",
@@ -60,7 +59,7 @@ export function CreateActivityDialog() {
         void navigate({
           to: "/$workspaceSlug/activities/$activityId",
           params: {
-            activityId: command.activityId,
+            activityId: exit.value.id,
           },
         });
       }

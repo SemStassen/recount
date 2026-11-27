@@ -95,7 +95,7 @@ export function ProjectDetailPage() {
       projectBurnByProject.get(project.id)?.budget ?? null,
   });
 
-  const update = useMutate();
+  const { mutate } = useMutate();
 
   const projectArchive = useProjectArchive();
 
@@ -152,7 +152,7 @@ export function ProjectDetailPage() {
         return;
       }
 
-      const exit = await update.mutate(commands);
+      const exit = await mutate(commands);
 
       exitToast(exit, {
         success: "Project updated",

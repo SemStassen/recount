@@ -48,8 +48,7 @@ export function CreateClientDialog() {
         Schema.decodeEffect(CreateClientForm)(value)
       );
 
-      const command = CreateClientCommand.make(input);
-      const exit = await mutate(command);
+      const exit = await mutate(CreateClientCommand.make(input));
 
       exitToast(exit, {
         failure: "Couldn't create client",
@@ -60,7 +59,7 @@ export function CreateClientDialog() {
         void navigate({
           to: "/$workspaceSlug/clients/$clientId",
           params: {
-            clientId: command.clientId,
+            clientId: exit.value.id,
           },
         });
       }
