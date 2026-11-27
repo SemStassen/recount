@@ -5,6 +5,7 @@ import { billingRpcHandlersLayer } from "./billing.ts";
 import { budgetRpcHandlersLayer } from "./budget.ts";
 import { clientRpcHandlersLayer } from "./client.ts";
 import { fileRpcHandlersLayer } from "./file.ts";
+import { identityRpcHandlersLayer } from "./identity.ts";
 import { importRpcHandlersLayer } from "./import.ts";
 import { integrationRpcHandlersLayer } from "./integration.ts";
 import { errorBoundaryRpcMiddlewareLayer } from "./middleware/error-boundary.ts";
@@ -14,7 +15,6 @@ import { spendRpcHandlersLayer } from "./spend.ts";
 import { supportRpcHandlersLayer } from "./support.ts";
 import { syncRpcHandlersLayer } from "./sync.ts";
 import { timeEntryRpcHandlersLayer } from "./time-entry.ts";
-import { userPreferencesRpcHandlersLayer } from "./user-preferences.ts";
 import { workspaceInvitationManagementRpcHandlersLayer } from "./workspace-invitation-management.ts";
 import { workspaceInvitationPublicRpcHandlersLayer } from "./workspace-invitation-public.ts";
 import { workspaceInvitationRecipientRpcHandlersLayer } from "./workspace-invitation-recipient.ts";
@@ -35,7 +35,7 @@ export const appRpcHandlersLayer = Layer.mergeAll(
   supportRpcHandlersLayer,
   syncRpcHandlersLayer,
   timeEntryRpcHandlersLayer,
-  userPreferencesRpcHandlersLayer,
+  identityRpcHandlersLayer,
   workspaceRpcHandlersLayer,
   workspaceMemberRpcHandlersLayer,
   workspaceInvitationManagementRpcHandlersLayer,

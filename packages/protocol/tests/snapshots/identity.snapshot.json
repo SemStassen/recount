@@ -4,6 +4,36 @@
     "schema": {
       "type": "object",
       "properties": {
+        "identity/get-user-preferences": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "null"
+            },
+            "success": {
+              "$ref": "#/$defs/UserPreferences"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "not": {}
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
         "identity/UpdateUserPreferences": {
           "type": "object",
           "properties": {
@@ -74,6 +104,7 @@
         }
       },
       "required": [
+        "identity/get-user-preferences",
         "identity/UpdateUserPreferences"
       ],
       "additionalProperties": true
@@ -145,6 +176,36 @@
     "schema": {
       "type": "object",
       "properties": {
+        "identity/get-user-preferences": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "null"
+            },
+            "success": {
+              "$ref": "#/$defs/UserPreferences"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "not": {}
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
         "identity/UpdateUserPreferences": {
           "type": "object",
           "properties": {
@@ -215,6 +276,7 @@
         }
       },
       "required": [
+        "identity/get-user-preferences",
         "identity/UpdateUserPreferences"
       ],
       "additionalProperties": true

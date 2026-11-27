@@ -2,7 +2,7 @@ import {
   desktopVersionHeader,
   outdatedDesktopStatus,
 } from "@recount/protocol/rpc/desktop-version";
-import { UserPreferencesRpcs } from "@recount/protocol/rpc/user-preferences";
+import { IdentityRpcs } from "@recount/protocol/rpc/identity";
 import { Effect, Exit, Layer, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { RpcClient, RpcClientError } from "effect/rpc";
@@ -30,7 +30,7 @@ const gatewayPage = "<html><body><h1>Bad Gateway</h1></body></html>";
 const updatePreferencesFailure = Effect.fnUntraced(function* (
   server: ReturnType<typeof answerEveryRequest>
 ) {
-  const exit = yield* RpcClient.make(UserPreferencesRpcs).pipe(
+  const exit = yield* RpcClient.make(IdentityRpcs).pipe(
     Effect.flatMap((client) =>
       client["identity/UpdateUserPreferences"]({ patch: {} })
     ),
@@ -55,7 +55,7 @@ describe("the RPC protocol over HTTP", () => {
 
     const isDesktopOutdated = await Effect.runPromise(
       Effect.gen(function* () {
-        const client = yield* RpcClient.make(UserPreferencesRpcs);
+        const client = yield* RpcClient.make(IdentityRpcs);
         const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
         yield* Effect.exit(
