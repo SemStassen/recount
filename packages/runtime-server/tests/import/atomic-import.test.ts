@@ -31,7 +31,7 @@ import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
   postgresRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 const testEncryptionLayer = Encryption.layer({
@@ -81,7 +81,7 @@ describe("Atomic imports", () => {
           )
         );
 
-        const exit = yield* dispatchAs(owner)(
+        const exit = yield* dispatchAsWorkspaceMember(owner)(
           ApplyImportCommand.make({
             credentials: {
               provider: "float",
@@ -157,7 +157,7 @@ describe("Atomic imports", () => {
             role: "owner",
           });
 
-          const runAsOwner = dispatchAs(owner);
+          const runAsOwner = dispatchAsWorkspaceMember(owner);
 
           const projectQueries = yield* ProjectQueries.pipe(
             asWorkspaceMember(owner)

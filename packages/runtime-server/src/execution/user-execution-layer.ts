@@ -26,7 +26,7 @@ import {
 } from "#capabilities/workspace/adapters";
 import { UserCommandDispatcher } from "#command";
 
-const operationsLayer = Layer.mergeAll(
+const userOperationsLayer = Layer.mergeAll(
   IdentityUserOperations.layer.pipe(
     Layer.provide(userPreferencesRepositoryPgLayer)
   ),
@@ -52,7 +52,7 @@ const operationsLayer = Layer.mergeAll(
 
 // Only UserCommandDispatcher reaches the User Operations, so every User Command runs through it.
 const commandLayer = UserCommandDispatcher.layer.pipe(
-  Layer.provide(operationsLayer)
+  Layer.provide(userOperationsLayer)
 );
 
 export const userExecutionLayer = Layer.mergeAll(

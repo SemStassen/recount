@@ -29,7 +29,7 @@ import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-q
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 const archiveTime = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
@@ -65,7 +65,7 @@ describe("project archive and delete", () => {
     Effect.gen(function* () {
       const { member, client, project, clientProject } = yield* setup;
 
-      const dispatch = dispatchAs(member);
+      const dispatch = dispatchAsWorkspaceMember(member);
 
       const projectQueries = yield* ProjectQueries.pipe(
         asWorkspaceMember(member)
@@ -131,7 +131,7 @@ describe("project archive and delete", () => {
       Effect.gen(function* () {
         const { member, project } = yield* setup;
 
-        const dispatch = dispatchAs(member);
+        const dispatch = dispatchAsWorkspaceMember(member);
 
         const timeEntryQueries = yield* TimeEntryQueries.pipe(
           asWorkspaceMember(member)
@@ -176,7 +176,7 @@ describe("project archive and delete", () => {
 
       const database = yield* Database;
 
-      const dispatch = dispatchAs(member);
+      const dispatch = dispatchAsWorkspaceMember(member);
 
       yield* seedTimeEntry({
         member,
@@ -229,7 +229,9 @@ describe("project archive and delete", () => {
             DeleteProjectCommand.make({ projectId }),
           ],
           (command) =>
-            dispatchAs(otherWorkspaceOwner)(command).pipe(Effect.flip)
+            dispatchAsWorkspaceMember(otherWorkspaceOwner)(command).pipe(
+              Effect.flip
+            )
         );
 
         expect(errors).toStrictEqual([

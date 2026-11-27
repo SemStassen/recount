@@ -17,7 +17,7 @@ import { loggedCommands } from "../harness/command-log.ts";
 import {
   asWorkspaceMember,
   postgresRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 // All three Float projects belong to one Float client, and project 102 is selected by both Imports.
@@ -56,7 +56,7 @@ describe("Concurrent Float imports", () => {
         });
 
         const importProjects = (externalProjectIds: ReadonlyArray<string>) =>
-          dispatchAs(ownerWorkspaceMember)(
+          dispatchAsWorkspaceMember(ownerWorkspaceMember)(
             ApplyImportCommand.make({
               credentials: {
                 provider: "float",

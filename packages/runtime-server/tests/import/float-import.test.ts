@@ -22,7 +22,7 @@ import { ProjectQueries } from "../../src/capabilities/project/project-queries.t
 import { loggedCommands } from "../harness/command-log.ts";
 import {
   asWorkspaceMember,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
@@ -128,7 +128,9 @@ describe("Float project import", () => {
         },
       });
 
-      const result = yield* dispatchAs(ownerWorkspaceMember)(command);
+      const result =
+        yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(command);
+
       expect(result).toStrictEqual({
         imported: 3,
       });
@@ -197,7 +199,7 @@ describe("Float project import", () => {
       );
 
       // The Acme client is created before the missing Globex choice fails the import.
-      const error = yield* dispatchAs(ownerWorkspaceMember)(
+      const error = yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(
         ApplyImportCommand.make({
           credentials: {
             provider: "float",
@@ -241,7 +243,7 @@ describe("Float project import", () => {
           asWorkspaceMember(ownerWorkspaceMember)
         );
 
-        const result = yield* dispatchAs(ownerWorkspaceMember)(
+        const result = yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(
           ApplyImportCommand.make({
             credentials: {
               provider: "float",
@@ -307,7 +309,7 @@ describe("Float project import", () => {
           clients: {},
         });
 
-        return yield* dispatchAs(ownerWorkspaceMember)(command);
+        return yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(command);
       }).pipe(Effect.provide(floatStatusHttpClientLayer(401)), Effect.flip);
 
       expect(applyFailure).toBeInstanceOf(ProviderCredentialsRejectedError);
@@ -355,7 +357,9 @@ describe("Float project import", () => {
         },
       });
 
-      const result = yield* dispatchAs(ownerWorkspaceMember)(command);
+      const result =
+        yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(command);
+
       expect(result).toStrictEqual({
         imported: 2,
       });
@@ -410,7 +414,9 @@ describe("Float project import", () => {
         { externalId: "103", imported: false },
       ]);
 
-      const laterResult = yield* dispatchAs(ownerWorkspaceMember)(
+      const laterResult = yield* dispatchAsWorkspaceMember(
+        ownerWorkspaceMember
+      )(
         ApplyImportCommand.make({
           credentials: command.credentials,
           externalProjectIds: [
@@ -452,7 +458,7 @@ describe("Float project import", () => {
 
       const archivedClient = yield* seedClient({ workspace, name: "Acme" });
 
-      yield* dispatchAs(ownerWorkspaceMember)(
+      yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(
         ArchiveClientCommand.make({
           clientId: archivedClient.id,
           archivedAt: yield* DateTime.now,
@@ -463,7 +469,7 @@ describe("Float project import", () => {
         asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const error = yield* dispatchAs(ownerWorkspaceMember)(
+      const error = yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(
         ApplyImportCommand.make({
           credentials: {
             provider: "float",
@@ -498,7 +504,7 @@ describe("Float project import", () => {
 
         const acmeGroup = yield* seedClient({ workspace, name: "Acme Group" });
 
-        const dispatch = dispatchAs(ownerWorkspaceMember);
+        const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
 
         const projectQueries = yield* ProjectQueries.pipe(
           asWorkspaceMember(ownerWorkspaceMember)
@@ -527,7 +533,9 @@ describe("Float project import", () => {
           },
         });
 
-        const result = yield* dispatchAs(ownerWorkspaceMember)(command);
+        const result =
+          yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(command);
+
         expect(result).toStrictEqual({ imported: 2 });
 
         expect(
@@ -547,7 +555,9 @@ describe("Float project import", () => {
           )
         ).toStrictEqual([null, null]);
 
-        const laterResult = yield* dispatchAs(ownerWorkspaceMember)(
+        const laterResult = yield* dispatchAsWorkspaceMember(
+          ownerWorkspaceMember
+        )(
           ApplyImportCommand.make({
             credentials: command.credentials,
             externalProjectIds: [ExternalProjectId.make("105")],

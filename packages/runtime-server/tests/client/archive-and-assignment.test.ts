@@ -32,7 +32,7 @@ import { ProjectQueries } from "../../src/capabilities/project/project-queries.t
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 const setup = Effect.gen(function* () {
@@ -109,7 +109,7 @@ describe("client archival and project assignment", () => {
       Effect.gen(function* () {
         const { ownerWorkspaceMember, workspaceClient } = yield* setup;
 
-        const dispatch = dispatchAs(ownerWorkspaceMember);
+        const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
 
         const clientQueries = yield* ClientQueries.pipe(
           asWorkspaceMember(ownerWorkspaceMember)
@@ -173,7 +173,7 @@ describe("client archival and project assignment", () => {
           projectWithoutClient,
         } = yield* setup;
 
-        const dispatch = dispatchAs(ownerWorkspaceMember);
+        const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
 
         const projectQueries = yield* ProjectQueries.pipe(
           asWorkspaceMember(ownerWorkspaceMember)
@@ -300,7 +300,7 @@ describe("client archival and project assignment", () => {
 
         const database = yield* Database;
 
-        const dispatch = dispatchAs(ownerWorkspaceMember);
+        const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
 
         const missingId = ClientId.make(generateUuid());
 
@@ -352,7 +352,7 @@ describe("client archival and project assignment", () => {
     Effect.gen(function* () {
       const { workspace, ownerWorkspaceMember, workspaceClient } = yield* setup;
 
-      const dispatch = dispatchAs(ownerWorkspaceMember);
+      const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
 
       const clientQueries = yield* ClientQueries.pipe(
         asWorkspaceMember(ownerWorkspaceMember)

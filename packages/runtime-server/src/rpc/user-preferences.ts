@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import { UserPreferencesQueries } from "#capabilities/identity";
 import { withUserExecution } from "#execution";
 
-import { userRpcHandler } from "./user-rpc-handler.ts";
+import { userCommandRpcHandler } from "./user-command-rpc-handler.ts";
 
 export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
   "user-preferences/get": Effect.fn("Rpc.UserPreferences.get")(function* () {
@@ -12,5 +12,5 @@ export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
 
     return yield* userPreferencesQueries.get;
   }, withUserExecution),
-  "identity/UpdateUserPreferences": userRpcHandler,
+  "identity/UpdateUserPreferences": userCommandRpcHandler,
 });

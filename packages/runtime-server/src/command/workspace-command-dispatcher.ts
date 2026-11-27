@@ -55,8 +55,11 @@ class GroupNotAppliedError extends Schema.TaggedError<GroupNotAppliedError>()(
 
 interface WorkspaceCommandDispatcherShape {
   /**
-   * Runs a Command of either lane in its Workspace transaction and logs it with its result. A
-   * replay of a logged envelope returns the stored result and runs nothing again.
+   * Runs one Command of either lane in its Workspace transaction and logs it with its result. A
+   * replay of a logged envelope returns the stored result and runs nothing again. In production
+   * only an Action arrives here, from `workspaceActionRpcHandler`; a push arrives through
+   * `dispatchSyncGroup`. A Sync Command given here runs as a group of one, which the test helper
+   * `dispatchAsWorkspaceMember` uses.
    */
   readonly dispatch: <Command extends WorkspaceCommand>(
     envelope: CommandEnvelopeOf<Command>
@@ -66,7 +69,7 @@ interface WorkspaceCommandDispatcherShape {
    * results in that order. Each Command is logged or replayed under its own id. The first Command
    * that is rejected or conflicts stops the group and rolls the whole group back.
    */
-  readonly dispatchGroup: (
+  readonly dispatchSyncGroup: (
     envelopes: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<SyncCommand>>
   ) => Effect.Effect<
     Array.NonEmptyReadonlyArray<CommandResultOf<SyncCommand>>,
@@ -125,7 +128,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
           Effect.flatMap((result) => commandLog.append(envelope, result)),
           Effect.asVoid,
           Effect.orDie,
-          Effect.withSpan("WorkspaceCommandDispatcher.applyNested", {
+          Effect.withSpan("WorkspaceCommandDispatcher.dispatchNested", {
             attributes: {
               commandTag: command._tag,
               commandId: envelope.commandId,
@@ -235,8 +238,8 @@ export class WorkspaceCommandDispatcher extends Context.Service<
         return dispatchTraced(envelope);
       }
 
-      const dispatchGroup = Effect.fn(
-        "WorkspaceCommandDispatcher.dispatchGroup"
+      const dispatchSyncGroup = Effect.fn(
+        "WorkspaceCommandDispatcher.dispatchSyncGroup"
       )(function* (
         envelopes: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<SyncCommand>>
       ) {
@@ -245,7 +248,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
         return Array.map(applied, ({ result }) => result);
       });
 
-      return WorkspaceCommandDispatcher.of({ dispatch, dispatchGroup });
+      return WorkspaceCommandDispatcher.of({ dispatch, dispatchSyncGroup });
     })
   );
 }

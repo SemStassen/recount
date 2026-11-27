@@ -130,7 +130,7 @@ export const asWorkspaceMember = ({ user, actor }: SeededWorkspaceMember) => {
 };
 
 /** Delivers an envelope as its RPC does. A retry delivers the same envelope again. */
-export const deliverAs = (member: SeededWorkspaceMember) =>
+export const deliverAsWorkspaceMember = (member: SeededWorkspaceMember) =>
   Effect.fnUntraced(function* <Command extends WorkspaceCommand>(
     envelope: CommandEnvelopeOf<Command>
   ) {
@@ -140,10 +140,10 @@ export const deliverAs = (member: SeededWorkspaceMember) =>
   }, asWorkspaceMember(member));
 
 /** Runs a Command of either lane in a new envelope, as its RPC does, and returns its result. */
-export const dispatchAs =
+export const dispatchAsWorkspaceMember =
   (member: SeededWorkspaceMember) =>
   <Command extends WorkspaceCommand>(command: Command) =>
-    deliverAs(member)(makeCommandEnvelope(command));
+    deliverAsWorkspaceMember(member)(makeCommandEnvelope(command));
 
 /** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asWorkspaceMember` does. */
 export const asUser = (user: User) => {

@@ -26,7 +26,7 @@ import { timeEntryRepositoryPgLayer } from "../../src/capabilities/time-entry/ti
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 const startedAt = DateTime.makeUnsafe("2026-10-09T09:00:00Z");
@@ -63,7 +63,7 @@ describe("Time Entry ownership in one Workspace", () => {
         });
 
         yield* Effect.gen(function* () {
-          const dispatch = dispatchAs(otherWorkspaceMember);
+          const dispatch = dispatchAsWorkspaceMember(otherWorkspaceMember);
           const timeEntryQueries = yield* TimeEntryQueries;
           const visibleEntries = yield* timeEntryQueries.list(day);
           expect(visibleEntries).toStrictEqual([]);
@@ -97,7 +97,7 @@ describe("Time Entry ownership in one Workspace", () => {
 
         yield* Effect.gen(function* () {
           const timeEntryQueries = yield* TimeEntryQueries;
-          const dispatch = dispatchAs(entryOwner);
+          const dispatch = dispatchAsWorkspaceMember(entryOwner);
           const timeEntries = yield* timeEntryQueries.list(day);
           expect(timeEntries).toStrictEqual([entry]);
 
@@ -153,7 +153,7 @@ describe("Time Entry ownership in one Workspace", () => {
         );
 
         yield* Effect.gen(function* () {
-          const dispatch = dispatchAs(admin);
+          const dispatch = dispatchAsWorkspaceMember(admin);
           const timeEntryQueries = yield* TimeEntryQueries;
 
           yield* dispatch(
@@ -203,7 +203,7 @@ describe("Time Entry ownership in one Workspace", () => {
 
       const missingWorkspaceMemberId = WorkspaceMemberId.make(generateUuid());
 
-      const error = yield* dispatchAs(admin)(
+      const error = yield* dispatchAsWorkspaceMember(admin)(
         CreateTimeEntryCommand.make({
           workspaceMemberId: missingWorkspaceMemberId,
           interval: { start: startedAt, end: stoppedAt },

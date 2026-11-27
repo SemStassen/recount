@@ -10,7 +10,7 @@ In CRUD, each resource has its own endpoints, and each endpoint opens its own tr
 | --- | --- | --- |
 | Request DTO and route | A Command: a tagged schema with its fields, plus `lane`, `access`, `rejects` and `success` | A capability's `sync-commands.ts`, `action-commands.ts` or `user-commands.ts` in domain, such as [project/sync-commands.ts](../../packages/domain/src/project/sync-commands.ts) |
 | One mutation endpoint for each resource | `sync/push` for every Sync Command. One RPC for each Action Command and each User Command. | [rpc/sync.ts](../../packages/protocol/src/rpc/sync.ts), [rpc/command-rpc.ts](../../packages/protocol/src/rpc/command-rpc.ts) |
-| Controller | A one-line handler that calls the dispatcher | [rpc/sync.ts](../../packages/runtime-server/src/rpc/sync.ts), [workspace-action-rpc-handler.ts](../../packages/runtime-server/src/rpc/workspace-action-rpc-handler.ts), [user-rpc-handler.ts](../../packages/runtime-server/src/rpc/user-rpc-handler.ts) |
+| Controller | A one-line handler that calls the dispatcher | [rpc/sync.ts](../../packages/runtime-server/src/rpc/sync.ts), [workspace-action-rpc-handler.ts](../../packages/runtime-server/src/rpc/workspace-action-rpc-handler.ts), [user-command-rpc-handler.ts](../../packages/runtime-server/src/rpc/user-command-rpc-handler.ts) |
 | Service method | An Operation, keyed by the Command's tag | [project-sync-operations.ts](../../packages/domain/src/project/project-sync-operations.ts) |
 | Auth guard | `access` on the Command. The Operation builder runs it, so no Operation can skip it. | `makeWorkspaceSyncOperation` in [kernel command.ts](../../packages/kernel/src/command.ts), `makeWorkspaceActionOperation` in [workspace-action-operation.ts](../../packages/runtime-server/src/command/workspace-action-operation.ts) |
 | `db.transaction` | `WorkspaceTransaction`. Only the dispatcher opens it. | [workspace-transaction.ts](../../packages/runtime-server/src/execution/workspace-transaction.ts) |
@@ -32,7 +32,7 @@ sequenceDiagram
     participant DB as Repository and PostgreSQL
     Screen->>Client: mutate(command)
     Client->>Handler: sync/push or the Action RPC, with the envelope
-    Handler->>Dispatcher: dispatchGroup or dispatch
+    Handler->>Dispatcher: dispatchSyncGroup or dispatch
     Note over Dispatcher,DB: WorkspaceTransaction: Workspace lock, then membership and role check
     Dispatcher->>DB: CommandLog.find(commandId)
     Dispatcher->>Operation: run by tag, skipped on a replay
@@ -51,7 +51,7 @@ sequenceDiagram
 4. [command-outbox.ts](../../packages/app-ui/src/command/command-outbox.ts) wraps each Command in an envelope (`makeCommandEnvelope`: this is where the `commandId` is made, once). It waits for the earlier push of the same Workspace, then calls `deliverUntilKnown`, which sends the same envelopes again after a timeout, a lost connection, a `5xx` or `WorkspaceBusyError`.
 5. [CommandRpcClient](../../packages/app-ui/src/command/command-rpc-client.ts) sends `sync/push` with the Workspace header.
 6. [protocol rpc/sync.ts](../../packages/protocol/src/rpc/sync.ts) decodes the payload: 1 to 100 envelopes, each `commandId` once, each Command a registered Sync Command. The middleware resolves the caller's `WorkspaceActor` (Workspace, membership, role).
-7. [runtime-server rpc/sync.ts](../../packages/runtime-server/src/rpc/sync.ts) builds the request's services (`withWorkspaceExecution`) and calls `dispatchGroup`.
+7. [runtime-server rpc/sync.ts](../../packages/runtime-server/src/rpc/sync.ts) builds the request's services (`withWorkspaceExecution`) and calls `dispatchSyncGroup`.
 8. [workspace-command-dispatcher.ts](../../packages/runtime-server/src/command/workspace-command-dispatcher.ts) opens `WorkspaceTransaction`, which takes the Workspace's lock and checks the member is still active with the same role. For each envelope, in order, it looks up the `commandId` in the log. A logged one is a replay: it takes the stored result and runs nothing. Otherwise it runs the Operation, then appends the Command and its result to the log.
 9. [sync-command-operations.ts](../../packages/domain/src/command/sync-command-operations.ts) finds the Operation under the tag `project/UpdateProject`.
 10. [project-sync-operations.ts](../../packages/domain/src/project/project-sync-operations.ts): the Operation was built with `makeWorkspaceSyncOperation`, so it first checks `access` (`manageProjects`). Then it loads the Project, merges the patch, validates the result with `Project.make`, checks a new Client, and saves.
@@ -68,7 +68,7 @@ Only the differences from example 1:
 
 1. [avatar-upload.tsx](../../packages/app-ui/src/features/settings/avatar-upload.tsx) calls `uploadAvatarMutation` in [atoms/file.ts](../../packages/app-ui/src/atoms/file.ts). The atom crops the image and builds `CreateFileCommand.make({ contentType })`, which makes the `fileId` on the client.
 2. The atom calls `CommandClient.mutate`. An Action Command does not go through the outbox: `CommandClient` wraps it in an envelope and sends it as its own RPC, `file/CreateFile`, through `deliverUntilKnown` with a longer timeout.
-3. [protocol rpc/file.ts](../../packages/protocol/src/rpc/file.ts) defines the RPC with `actionRpc(CreateFileCommand)`: the payload is the envelope, the success is the Command's `success`, the error is the Command's `error`. There are no outcomes.
+3. [protocol rpc/file.ts](../../packages/protocol/src/rpc/file.ts) defines the RPC with `workspaceActionRpc(CreateFileCommand)`: the payload is the envelope, the success is the Command's `success`, the error is the Command's `error`. There are no outcomes.
 4. [runtime-server rpc/file.ts](../../packages/runtime-server/src/rpc/file.ts) maps the tag to `workspaceActionRpcHandler`, which calls `dispatch`.
 5. The dispatcher looks up the `commandId` before it takes the lock. A replay answers with the stored result and runs nothing, not even `prepare`.
 6. [file-action-operations.ts](../../packages/runtime-server/src/capabilities/file/file-action-operations.ts) is built with `makeWorkspaceActionOperation`. It checks `access`, then runs `prepare` outside the transaction: it asks file storage for a signed upload URL. Then the dispatcher opens the transaction and runs `apply`, which inserts the File row and returns the URL. The log stores it like any result.
@@ -78,7 +78,7 @@ An Action Command can also dispatch Sync Commands from its `apply` (an Import cr
 
 ## Example 3: create a Workspace (a User Command)
 
-[create-workspace-page.tsx](../../packages/app-ui/src/features/onboarding/create-workspace-page.tsx) calls `createWorkspaceMutation` in [atoms/workspace.ts](../../packages/app-ui/src/atoms/workspace.ts), an atom built with `rpcMutation`. It sends the bare Command as the RPC `workspace/CreateWorkspace`: no envelope, no outbox, no Command Log. The handler [rpc/workspace.ts](../../packages/runtime-server/src/rpc/workspace.ts) calls `userRpcHandler`, then `UserCommandDispatcher` runs the Operation by tag. [workspace-user-operations.ts](../../packages/runtime-server/src/capabilities/workspace/workspace-user-operations.ts) opens its own `Transaction` on the new Workspace, because no Workspace exists yet for `WorkspaceTransaction` to check.
+[create-workspace-page.tsx](../../packages/app-ui/src/features/onboarding/create-workspace-page.tsx) calls `createWorkspaceMutation` in [atoms/workspace.ts](../../packages/app-ui/src/atoms/workspace.ts), an atom built with `rpcMutation`. It sends the bare Command as the RPC `workspace/CreateWorkspace`: no envelope, no outbox, no Command Log. The handler [rpc/workspace.ts](../../packages/runtime-server/src/rpc/workspace.ts) calls `userCommandRpcHandler`, then `UserCommandDispatcher` runs the Operation by tag. [workspace-user-operations.ts](../../packages/runtime-server/src/capabilities/workspace/workspace-user-operations.ts) opens its own `Transaction` on the new Workspace, because no Workspace exists yet for `WorkspaceTransaction` to check.
 
 There are three client write styles today:
 
@@ -92,7 +92,7 @@ There are three client write styles today:
 - **Ids and times made by the client.** A retry carries the same ids, and a future client applies the same input as the server. A Sync Operation never invents a value that belongs to the Command.
 - **Envelope and `commandId`.** The server can tell a retry from a new write. The client makes the envelope once and reuses it.
 - **Two lanes.** A Sync Command is one a client can later apply to its own rows offline. An Action Command needs the server: secrets, external calls, mail, signed URLs or membership authority.
-- **User Command.** It runs outside a Workspace. It goes through a dispatcher and a tag-keyed Operation for uniformity with the other kinds. It protects no invariant of its own.
+- **User Command.** It runs outside a Workspace: no envelope, no lane, no Command Log. It still has a Command file (`user-commands.ts`), an Operations service (`<capability>-user-operations.ts`), a dispatcher (`UserCommandDispatcher`), an RPC builder (`userCommandRpc`) and a handler (`userCommandRpcHandler`), so that all three kinds of Command read the same. This protects no invariant of its own. It is kept on purpose, and a plain RPC would do the same work.
 - **Registries** (`SyncCommand`, `ActionCommand`, `UserCommands`, and `WorkspaceCommand` for both lanes). Every Command a client can send has an Operation: the compiler demands one for each registered tag.
 - **Operation builders.** The access check cannot be forgotten, and each Operation takes exactly one parameter, its Command.
 - **Dispatcher.** One door: lock, log lookup, Operation and log append always happen in this order, in one transaction.
@@ -117,7 +117,7 @@ Each verb has one meaning in this code:
 | `deliver` | Send with retries, with the same envelope each time (`deliverUntilKnown`). |
 | `push` | The `sync/push` request, which carries a group of Sync Commands. |
 | `send` | One RPC call (`CommandRpcClient.send`, `AtomRpcClient.send`). |
-| `dispatch` | The server door that runs a Command (`dispatch`, `dispatchGroup`), and an Action's call to run a nested Sync Command. |
+| `dispatch` | The server door that runs a Command (`dispatch`, `dispatchSyncGroup`), and an Action's call to run a nested Sync Command. |
 | `apply` | Change rows inside the transaction. |
 | `prepare` | Read before the transaction, outside the lock. |
 

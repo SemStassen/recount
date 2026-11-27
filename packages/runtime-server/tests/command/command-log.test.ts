@@ -11,8 +11,8 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { loggedCommands } from "../harness/command-log.ts";
 import {
-  deliverAs,
-  dispatchAs,
+  deliverAsWorkspaceMember,
+  dispatchAsWorkspaceMember,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
@@ -35,8 +35,8 @@ describe(WorkspaceCommandDispatcher, () => {
         const envelope = makeCommandEnvelope(command);
 
         const [first, retry] = yield* Effect.all([
-          deliverAs(owner)(envelope),
-          deliverAs(owner)(envelope),
+          deliverAsWorkspaceMember(owner)(envelope),
+          deliverAsWorkspaceMember(owner)(envelope),
         ]);
 
         expect(first).toMatchObject({ id: command.clientId, name: "Acme" });
@@ -77,9 +77,9 @@ describe(WorkspaceCommandDispatcher, () => {
         command: createClient("Globex"),
       });
 
-      yield* deliverAs(firstOwner)(envelope);
+      yield* deliverAsWorkspaceMember(firstOwner)(envelope);
 
-      const result = yield* deliverAs(secondOwner)(reused);
+      const result = yield* deliverAsWorkspaceMember(secondOwner)(reused);
 
       expect(result).toMatchObject({ name: "Globex" });
 
@@ -105,9 +105,9 @@ describe(WorkspaceCommandDispatcher, () => {
 
         const envelope = makeCommandEnvelope(createClient("Acme"));
 
-        const first = yield* deliverAs(owner)(envelope);
+        const first = yield* deliverAsWorkspaceMember(owner)(envelope);
 
-        const replay = yield* deliverAs(owner)(
+        const replay = yield* deliverAsWorkspaceMember(owner)(
           CommandEnvelope.make({
             commandId: envelope.commandId,
             command: createClient("Globex"),
@@ -128,9 +128,9 @@ describe(WorkspaceCommandDispatcher, () => {
           role: "member",
         });
 
-        const error = yield* dispatchAs(member)(createClient("Acme")).pipe(
-          Effect.flip
-        );
+        const error = yield* dispatchAsWorkspaceMember(member)(
+          createClient("Acme")
+        ).pipe(Effect.flip);
 
         expect(error).toStrictEqual(
           new AuthorizationError({ permission: "manageClients" })
@@ -148,7 +148,7 @@ describe(WorkspaceCommandDispatcher, () => {
           role: "member",
         });
 
-        const error = yield* dispatchAs(member)(
+        const error = yield* dispatchAsWorkspaceMember(member)(
           SendWorkspaceInvitationCommand.make({
             email: EmailAddress.make("invitee@example.com"),
           })

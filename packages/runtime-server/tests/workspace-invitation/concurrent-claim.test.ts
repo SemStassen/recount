@@ -28,7 +28,7 @@ import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   dispatchAsUser,
   postgresRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
@@ -72,7 +72,7 @@ describe("Concurrent invitation acceptance", () => {
         );
 
         const invite = (email: EmailAddress) =>
-          dispatchAs(admin)(
+          dispatchAsWorkspaceMember(admin)(
             SendWorkspaceInvitationCommand.make({
               workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
               email,

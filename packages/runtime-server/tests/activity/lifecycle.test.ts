@@ -25,7 +25,7 @@ import { ActivityQueries } from "../../src/capabilities/activity/activity-querie
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 const setup = Effect.gen(function* () {
@@ -53,7 +53,7 @@ describe("activity lifecycle and workspace isolation", () => {
       Effect.gen(function* () {
         const { ownerWorkspaceMember, workspaceActivity } = yield* setup;
 
-        const dispatch = dispatchAs(ownerWorkspaceMember);
+        const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
 
         const activityQueries = yield* ActivityQueries.pipe(
           asWorkspaceMember(ownerWorkspaceMember)
@@ -114,7 +114,7 @@ describe("activity lifecycle and workspace isolation", () => {
       Effect.gen(function* () {
         const { ownerWorkspaceMember, workspaceActivity } = yield* setup;
 
-        const dispatch = dispatchAs(ownerWorkspaceMember);
+        const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
 
         const activityQueries = yield* ActivityQueries.pipe(
           asWorkspaceMember(ownerWorkspaceMember)
@@ -179,7 +179,7 @@ describe("activity lifecycle and workspace isolation", () => {
 
         const database = yield* Database;
 
-        const dispatch = dispatchAs(ownerWorkspaceMember);
+        const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
 
         const activityQueries = yield* ActivityQueries.pipe(
           asWorkspaceMember(ownerWorkspaceMember)
@@ -251,7 +251,7 @@ describe("activity lifecycle and workspace isolation", () => {
       const { workspace, ownerWorkspaceMember, workspaceActivity } =
         yield* setup;
 
-      const dispatch = dispatchAs(ownerWorkspaceMember);
+      const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
 
       const activityQueries = yield* ActivityQueries.pipe(
         asWorkspaceMember(ownerWorkspaceMember)
@@ -290,7 +290,7 @@ describe("activity lifecycle and workspace isolation", () => {
     Effect.gen(function* () {
       const { ownerWorkspaceMember, workspaceActivity } = yield* setup;
 
-      const dispatch = dispatchAs(ownerWorkspaceMember);
+      const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
 
       yield* dispatch(
         ArchiveActivityCommand.make({

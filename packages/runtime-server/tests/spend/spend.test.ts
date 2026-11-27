@@ -23,7 +23,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asWorkspaceMember,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
@@ -55,7 +55,7 @@ describe("spend", () => {
   it.effect("is created, changed and deleted", () =>
     Effect.gen(function* () {
       const { project, owner } = yield* setup;
-      const dispatch = dispatchAs(owner);
+      const dispatch = dispatchAsWorkspaceMember(owner);
       const target = SpendTarget.cases.Project.make({ projectId: project.id });
 
       const create = CreateSpendCommand.make({
@@ -110,7 +110,7 @@ describe("spend", () => {
         lastDay: CalendarDate.make("2026-10-01"),
       };
 
-      yield* dispatchAs(owner)(
+      yield* dispatchAsWorkspaceMember(owner)(
         CreateSpendCommand.make({
           target: SpendTarget.cases.Project.make({ projectId: project.id }),
           period,
@@ -169,7 +169,7 @@ describe("spend", () => {
           },
         });
 
-        yield* dispatchAs(owner)(
+        yield* dispatchAsWorkspaceMember(owner)(
           CreateSpendCommand.make({
             target: SpendTarget.cases.WorkspaceMember.make({
               workspaceMemberId: spender.activeWorkspaceMember.id,
@@ -214,7 +214,7 @@ describe("spend", () => {
               workspaceMemberId: otherMember.activeWorkspaceMember.id,
             });
 
-      const error = yield* dispatchAs(owner)(
+      const error = yield* dispatchAsWorkspaceMember(owner)(
         CreateSpendCommand.make({
           target,
           period: october,
@@ -230,7 +230,7 @@ describe("spend", () => {
   it.effect("cannot move to a Project of another Workspace", () =>
     Effect.gen(function* () {
       const { project, owner } = yield* setup;
-      const dispatch = dispatchAs(owner);
+      const dispatch = dispatchAsWorkspaceMember(owner);
 
       const otherProject = yield* seedProject({
         workspace: yield* seedWorkspace(),
@@ -263,7 +263,7 @@ describe("spend", () => {
   it.effect("keeps its Project from being deleted", () =>
     Effect.gen(function* () {
       const { project, owner } = yield* setup;
-      const dispatch = dispatchAs(owner);
+      const dispatch = dispatchAsWorkspaceMember(owner);
 
       yield* dispatch(
         CreateSpendCommand.make({
