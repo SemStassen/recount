@@ -16,8 +16,7 @@ const atomRpcs = AppRpcs.omit(
 
 type AtomRpc = RpcGroup.Rpcs<typeof atomRpcs>;
 
-// Keyed by tag, so a generic tag indexes one RPC; `Rpc.ExtractTag` would resolve to all of them.
-type AtomRpcsByTag = { readonly [R in AtomRpc as R["_tag"]]: R };
+type AtomRpcsByTag = Rpc.ByTag<AtomRpc>;
 
 /** The tags of the RPCs that atoms call. */
 export type AtomRpcTag = keyof AtomRpcsByTag;

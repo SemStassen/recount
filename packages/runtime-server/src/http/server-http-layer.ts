@@ -1,5 +1,10 @@
 import type { DatabaseOptions } from "@recount/db";
-import { Database, transactionPgLayer, PgPool } from "@recount/db";
+import {
+  afterCommitPgLayer,
+  Database,
+  transactionPgLayer,
+  PgPool,
+} from "@recount/db";
 import { AppRpcs } from "@recount/protocol/rpc";
 import { DesktopVersion } from "@recount/protocol/rpc/desktop-version";
 import { Layer, Schema } from "effect";
@@ -83,9 +88,10 @@ export const serverHttpLayer = (config: ServerHttpConfig) => {
     PgPool.layer(config.db)
   );
 
-  const databaseServicesLayer = transactionPgLayer.pipe(
-    Layer.provideMerge(databaseLayer)
-  );
+  const databaseServicesLayer = Layer.merge(
+    transactionPgLayer,
+    afterCommitPgLayer
+  ).pipe(Layer.provideMerge(databaseLayer));
 
   const configuredServicesLayer = Layer.mergeAll(
     BetterAuth.layer(config.auth),

@@ -1,4 +1,4 @@
-import { makeWorkspaceSyncOperation, WorkspaceActor } from "@recount/kernel";
+import { makeWorkspaceSyncOperation } from "@recount/kernel";
 import type {
   ActivityId,
   WorkspaceSyncOperations,
@@ -29,8 +29,6 @@ export class TimeEntryOperations extends Context.Service<
   static readonly layer = Layer.effect(
     TimeEntryOperations,
     Effect.gen(function* () {
-      const workspaceActor = yield* WorkspaceActor;
-
       const timeEntryRepository = yield* TimeEntryRepository;
       const activityLookupRepository = yield* ActivityLookupRepository;
       const projectLookupRepository = yield* ProjectLookupRepository;
@@ -67,9 +65,8 @@ export class TimeEntryOperations extends Context.Service<
       });
 
       return TimeEntryOperations.of({
-        "time-entry/CreateTimeEntry": makeWorkspaceSyncOperation(
+        "time-entry/CreateTimeEntry": yield* makeWorkspaceSyncOperation(
           syncCommands.CreateTimeEntryCommand,
-          workspaceActor,
           function* ({ timeEntryId, ...fields }) {
             const timeEntry = TimeEntry.make({ ...fields, id: timeEntryId });
 
@@ -88,9 +85,8 @@ export class TimeEntryOperations extends Context.Service<
             return yield* timeEntryRepository.insert(timeEntry);
           }
         ),
-        "time-entry/UpdateTimeEntry": makeWorkspaceSyncOperation(
+        "time-entry/UpdateTimeEntry": yield* makeWorkspaceSyncOperation(
           syncCommands.UpdateTimeEntryCommand,
-          workspaceActor,
           function* ({ timeEntryId, patch }) {
             const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
@@ -114,9 +110,8 @@ export class TimeEntryOperations extends Context.Service<
             return yield* timeEntryRepository.update(updated);
           }
         ),
-        "time-entry/DeleteTimeEntry": makeWorkspaceSyncOperation(
+        "time-entry/DeleteTimeEntry": yield* makeWorkspaceSyncOperation(
           syncCommands.DeleteTimeEntryCommand,
-          workspaceActor,
           function* ({ timeEntryId }) {
             const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 

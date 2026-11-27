@@ -1,4 +1,4 @@
-import { makeWorkspaceSyncOperation, WorkspaceActor } from "@recount/kernel";
+import { makeWorkspaceSyncOperation } from "@recount/kernel";
 import type { WorkspaceSyncOperations } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -14,13 +14,11 @@ export class WorkspaceMemberOperations extends Context.Service<
     WorkspaceMemberOperations,
     Effect.gen(function* () {
       const workspaceMemberRepository = yield* WorkspaceMemberRepository;
-      const workspaceActor = yield* WorkspaceActor;
 
       return WorkspaceMemberOperations.of({
         "workspace-member/UpdateSelfWorkspaceMember":
-          makeWorkspaceSyncOperation(
+          yield* makeWorkspaceSyncOperation(
             syncCommands.UpdateSelfWorkspaceMemberCommand,
-            workspaceActor,
             function* ({ patch }) {
               const activeWorkspaceMember =
                 yield* workspaceMemberRepository.getSelf;

@@ -27,3 +27,21 @@ export class Transaction extends Context.Service<
   Transaction,
   TransactionShape
 >()("@recount/kernel/Transaction") {}
+
+interface AfterCommitShape {
+  /**
+   * Runs `effect` once, after the transaction it is called in commits, and never if it rolls back.
+   * A crash between the commit and `effect` loses it. Its failure is logged and fails nothing.
+   * Calling it outside a transaction is a defect.
+   */
+  readonly run: (effect: Effect.Effect<void>) => Effect.Effect<void>;
+}
+
+/**
+ * Work, such as mail, that must wait for the current transaction to commit. Separate from
+ * `Transaction`, so code that may not open a transaction can still schedule it.
+ */
+export class AfterCommit extends Context.Service<
+  AfterCommit,
+  AfterCommitShape
+>()("@recount/kernel/AfterCommit") {}

@@ -1,4 +1,4 @@
-import { makeWorkspaceSyncOperation, WorkspaceActor } from "@recount/kernel";
+import { makeWorkspaceSyncOperation } from "@recount/kernel";
 import type { WorkspaceSyncOperations } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
@@ -22,12 +22,10 @@ export class BillingOperations extends Context.Service<
       const billingSettingsRepository = yield* BillingSettingsRepository;
       const projectLookupRepository = yield* ProjectLookupRepository;
       const clientLookupRepository = yield* ClientLookupRepository;
-      const workspaceActor = yield* WorkspaceActor;
 
       return BillingOperations.of({
-        "billing/SetHourlyRate": makeWorkspaceSyncOperation(
+        "billing/SetHourlyRate": yield* makeWorkspaceSyncOperation(
           syncCommands.SetHourlyRateCommand,
-          workspaceActor,
           function* ({ target, amount }) {
             yield* HourlyRateTarget.match(target, {
               Workspace: () => Effect.void,
@@ -48,9 +46,8 @@ export class BillingOperations extends Context.Service<
             );
           }
         ),
-        "billing/UpdateBillingSettings": makeWorkspaceSyncOperation(
+        "billing/UpdateBillingSettings": yield* makeWorkspaceSyncOperation(
           syncCommands.UpdateBillingSettingsCommand,
-          workspaceActor,
           function* ({ patch }) {
             // A Workspace that never changed its Billing Settings has no stored row yet.
             const billingSettings = yield* billingSettingsRepository.find.pipe(

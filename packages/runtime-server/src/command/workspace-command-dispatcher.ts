@@ -178,41 +178,17 @@ export class WorkspaceCommandDispatcher extends Context.Service<
 
         const apply = yield* prepareTagged(command._tag, command);
 
-        const afterCommitEffects: Array<Effect.Effect<void>> = [];
-
-        const applied = yield* workspaceTransaction.withTransaction(
-          logged(
-            envelope,
-            apply({
-              dispatch: dispatchNested,
-              afterCommit: (effect) =>
-                Effect.sync(() => {
-                  afterCommitEffects.push(effect);
-                }),
-            })
+        // Work after commit, such as mail, logs its failure with these annotations.
+        return yield* workspaceTransaction
+          .withTransaction(
+            logged(envelope, apply({ dispatch: dispatchNested }))
           )
-        );
-
-        yield* Effect.forEach(
-          afterCommitEffects,
-          (effect) =>
-            effect.pipe(
-              Effect.catchCause((cause) =>
-                Effect.logError(
-                  "Work after a committed Command failed",
-                  cause
-                ).pipe(
-                  Effect.annotateLogs({
-                    commandTag: command._tag,
-                    commandId: envelope.commandId,
-                  })
-                )
-              )
-            ),
-          { concurrency: 1, discard: true }
-        ).pipe(Effect.uninterruptible);
-
-        return applied;
+          .pipe(
+            Effect.annotateLogs({
+              commandTag: command._tag,
+              commandId: envelope.commandId,
+            })
+          );
       });
 
       const dispatchEither = Effect.fnUntraced(function* (

@@ -13,7 +13,7 @@ import {
 } from "@recount/domain/workspace-member";
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
 import { WorkspaceLookupRepository } from "@recount/domain/workspace/operations";
-import { WorkspaceActor } from "@recount/kernel";
+import { AfterCommit, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
@@ -44,6 +44,8 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
 
       const mailer = yield* Mailer;
 
+      const afterCommit = yield* AfterCommit;
+
       const getActingUser = yield* makeGetActingUser;
 
       const getWorkspace = workspaceLookupRepository
@@ -66,11 +68,10 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
 
       return WorkspaceInvitationManagementOperations.of({
         "workspace-invitation/SendWorkspaceInvitation":
-          makeWorkspaceActionOperation(
+          yield* makeWorkspaceActionOperation(
             actionCommands.SendWorkspaceInvitationCommand,
-            workspaceActor,
             {
-              *apply(command, { afterCommit }) {
+              *apply(command) {
                 const matchingWorkspaceMembers =
                   yield* workspaceMemberLookupRepository.listByEmail(
                     command.email
@@ -120,18 +121,17 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                   })
                 );
 
-                yield* afterCommit(sendInvitationEmail(invitation));
+                yield* afterCommit.run(sendInvitationEmail(invitation));
 
                 return invitation;
               },
             }
           ),
         "workspace-invitation/ResendWorkspaceInvitation":
-          makeWorkspaceActionOperation(
+          yield* makeWorkspaceActionOperation(
             actionCommands.ResendWorkspaceInvitationCommand,
-            workspaceActor,
             {
-              *apply({ workspaceInvitationId }, { afterCommit }) {
+              *apply({ workspaceInvitationId }) {
                 const storedInvitation =
                   yield* workspaceInvitationRepository.getById(
                     workspaceInvitationId
@@ -149,16 +149,15 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                   })
                 );
 
-                yield* afterCommit(sendInvitationEmail(invitation));
+                yield* afterCommit.run(sendInvitationEmail(invitation));
 
                 return invitation;
               },
             }
           ),
         "workspace-invitation/RevokeWorkspaceInvitation":
-          makeWorkspaceActionOperation(
+          yield* makeWorkspaceActionOperation(
             actionCommands.RevokeWorkspaceInvitationCommand,
-            workspaceActor,
             {
               *apply({ workspaceInvitationId }) {
                 const invitation = yield* workspaceInvitationRepository.getById(

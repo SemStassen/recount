@@ -21,9 +21,8 @@ export class IntegrationOperations extends Context.Service<
       const connectors = yield* Connectors;
 
       return IntegrationOperations.of({
-        "integration/ConnectIntegration": makeWorkspaceActionOperation(
+        "integration/ConnectIntegration": yield* makeWorkspaceActionOperation(
           actionCommands.ConnectIntegrationCommand,
-          workspaceActor,
           {
             *prepare({ credentials }) {
               yield* Effect.scoped(
@@ -54,18 +53,18 @@ export class IntegrationOperations extends Context.Service<
             },
           }
         ),
-        "integration/DisconnectIntegration": makeWorkspaceActionOperation(
-          actionCommands.DisconnectIntegrationCommand,
-          workspaceActor,
-          {
-            *apply({ integrationId }) {
-              const integration =
-                yield* integrationRepository.getById(integrationId);
+        "integration/DisconnectIntegration":
+          yield* makeWorkspaceActionOperation(
+            actionCommands.DisconnectIntegrationCommand,
+            {
+              *apply({ integrationId }) {
+                const integration =
+                  yield* integrationRepository.getById(integrationId);
 
-              yield* integrationRepository.delete(integration);
-            },
-          }
-        ),
+                yield* integrationRepository.delete(integration);
+              },
+            }
+          ),
       });
     })
   );

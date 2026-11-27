@@ -21,9 +21,8 @@ export class FileOperations extends Context.Service<
       const fileStorage = yield* FileStorage;
 
       return FileOperations.of({
-        "file/CreateFile": makeWorkspaceActionOperation(
+        "file/CreateFile": yield* makeWorkspaceActionOperation(
           actionCommands.CreateFileCommand,
-          workspaceActor,
           {
             *prepare({ fileId, contentType }) {
               return yield* fileStorage.createSignedUploadUrl({

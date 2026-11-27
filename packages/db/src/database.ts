@@ -2,6 +2,7 @@ import { PgClient } from "@effect/sql-pg";
 import * as PgDrizzle from "drizzle-orm/effect-postgres";
 import type { PgEffectDatabase } from "drizzle-orm/pg-core/effect";
 import { Context, Layer, Effect, Schema } from "effect";
+import { SqlClient } from "effect/sql";
 
 const PostgresUrlString = Schema.String.check(
   Schema.makeFilter(
@@ -31,6 +32,8 @@ type DrizzleDb = PgEffectDatabase<
 
 interface DatabaseShape {
   drizzle: DrizzleDb;
+  /** The client Drizzle runs on, so its transactions are this client's. */
+  sqlClient: SqlClient.SqlClient;
 }
 
 export class Database extends Context.Service<Database, DatabaseShape>()(
@@ -43,8 +46,9 @@ export class Database extends Context.Service<Database, DatabaseShape>()(
       Database,
       Effect.gen(function* () {
         const drizzle = yield* makeDrizzle;
+        const sqlClient = yield* SqlClient.SqlClient;
 
-        return Database.of({ drizzle });
+        return Database.of({ drizzle, sqlClient });
       })
     );
 

@@ -1,4 +1,4 @@
-import { makeWorkspaceSyncOperation, WorkspaceActor } from "@recount/kernel";
+import { makeWorkspaceSyncOperation } from "@recount/kernel";
 import type { WorkspaceSyncOperations } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -14,21 +14,18 @@ export class ActivityOperations extends Context.Service<
     ActivityOperations,
     Effect.gen(function* () {
       const activityRepository = yield* ActivityRepository;
-      const workspaceActor = yield* WorkspaceActor;
 
       return ActivityOperations.of({
-        "activity/CreateActivity": makeWorkspaceSyncOperation(
+        "activity/CreateActivity": yield* makeWorkspaceSyncOperation(
           syncCommands.CreateActivityCommand,
-          workspaceActor,
           function* ({ activityId, ...fields }) {
             return yield* activityRepository.insert(
               Activity.make({ ...fields, id: activityId })
             );
           }
         ),
-        "activity/UpdateActivity": makeWorkspaceSyncOperation(
+        "activity/UpdateActivity": yield* makeWorkspaceSyncOperation(
           syncCommands.UpdateActivityCommand,
-          workspaceActor,
           function* ({ activityId, patch }) {
             const activity = yield* activityRepository.getById(activityId);
 
@@ -37,9 +34,8 @@ export class ActivityOperations extends Context.Service<
             return yield* activityRepository.update(updated);
           }
         ),
-        "activity/ArchiveActivity": makeWorkspaceSyncOperation(
+        "activity/ArchiveActivity": yield* makeWorkspaceSyncOperation(
           syncCommands.ArchiveActivityCommand,
-          workspaceActor,
           function* ({ activityId, archivedAt }) {
             const activity = yield* activityRepository.getById(activityId);
 
@@ -48,9 +44,8 @@ export class ActivityOperations extends Context.Service<
             return yield* activityRepository.update(archived);
           }
         ),
-        "activity/UnarchiveActivity": makeWorkspaceSyncOperation(
+        "activity/UnarchiveActivity": yield* makeWorkspaceSyncOperation(
           syncCommands.UnarchiveActivityCommand,
-          workspaceActor,
           function* ({ activityId }) {
             const activity = yield* activityRepository.getById(activityId);
 
@@ -59,9 +54,8 @@ export class ActivityOperations extends Context.Service<
             return yield* activityRepository.update(unarchived);
           }
         ),
-        "activity/DeleteActivity": makeWorkspaceSyncOperation(
+        "activity/DeleteActivity": yield* makeWorkspaceSyncOperation(
           syncCommands.DeleteActivityCommand,
-          workspaceActor,
           function* ({ activityId }) {
             const activity = yield* activityRepository.getById(activityId);
 

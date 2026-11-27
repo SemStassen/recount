@@ -9,7 +9,10 @@ import * as PgliteDrizzle from "drizzle-orm/effect-pglite";
 import { Context, Effect, FileSystem, Layer, Path } from "effect";
 
 import { Database } from "../../src/database.ts";
-import { transactionPgLayer } from "../../src/transaction.pg.ts";
+import {
+  afterCommitPgLayer,
+  transactionPgLayer,
+} from "../../src/transaction.pg.ts";
 
 // Read once for each test file. Each database copies these bytes into its own filesystem.
 const migratedData = await Effect.gen(function* () {
@@ -112,13 +115,16 @@ const pgliteTransactionLayer = Layer.effect(
 
 /**
  * Provides a fresh, migrated `Database` on its own PGlite, and the real SQL
- * `Transaction`. Each acquisition owns its database and closes it with the
+ * `Transaction` and `AfterCommit`. Each acquisition owns its database and closes it with the
  * surrounding scope. Tests share no state. A test that runs two transactions
  * at the same time fails.
  *
  * The package's Vitest config lists `pglite-setup.ts` as global setup.
  */
-export const pgliteDatabaseLayer = pgliteTransactionLayer.pipe(
+export const pgliteDatabaseLayer = Layer.merge(
+  pgliteTransactionLayer,
+  afterCommitPgLayer
+).pipe(
   Layer.provideMerge(
     Database.layerFromDrizzle(PgliteDrizzle.makeWithDefaults())
   ),

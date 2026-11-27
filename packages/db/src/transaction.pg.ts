@@ -1,4 +1,4 @@
-import { Transaction, WorkspaceBusyError } from "@recount/kernel";
+import { AfterCommit, Transaction, WorkspaceBusyError } from "@recount/kernel";
 import { sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { SqlError } from "effect/sql";
@@ -62,6 +62,35 @@ export const transactionPgLayer = Layer.effect(
               )
             );
         }),
+    });
+  })
+);
+
+/** Runs work after the commit of the `Transaction` above, through the SQL client Drizzle runs on. */
+export const afterCommitPgLayer = Layer.effect(
+  AfterCommit,
+  Effect.gen(function* () {
+    const database = yield* Database;
+
+    return AfterCommit.of({
+      run: Effect.fnUntraced(function* (effect: Effect.Effect<void>) {
+        if (!(yield* InWorkspaceTransaction)) {
+          return yield* Effect.die(
+            new Error("AfterCommit.run ran outside a transaction.")
+          );
+        }
+
+        return yield* database.sqlClient.afterCommit(
+          effect.pipe(
+            Effect.catchCause((cause) =>
+              Effect.logError(
+                "Work after a committed transaction failed",
+                cause
+              )
+            )
+          )
+        );
+      }),
     });
   })
 );

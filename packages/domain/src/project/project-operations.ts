@@ -1,4 +1,4 @@
-import { makeWorkspaceSyncOperation, WorkspaceActor } from "@recount/kernel";
+import { makeWorkspaceSyncOperation } from "@recount/kernel";
 import type { ClientId, WorkspaceSyncOperations } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -23,7 +23,6 @@ export class ProjectOperations extends Context.Service<
     Effect.gen(function* () {
       const projectRepository = yield* ProjectRepository;
       const clientLookupRepository = yield* ClientLookupRepository;
-      const workspaceActor = yield* WorkspaceActor;
 
       const checkClientAssignment = Effect.fnUntraced(function* (
         clientId: ClientId
@@ -38,9 +37,8 @@ export class ProjectOperations extends Context.Service<
       });
 
       return ProjectOperations.of({
-        "project/CreateProject": makeWorkspaceSyncOperation(
+        "project/CreateProject": yield* makeWorkspaceSyncOperation(
           syncCommands.CreateProjectCommand,
-          workspaceActor,
           function* ({ projectId, ...fields }) {
             const project = Project.make({ ...fields, id: projectId });
 
@@ -51,9 +49,8 @@ export class ProjectOperations extends Context.Service<
             return yield* projectRepository.insert(project);
           }
         ),
-        "project/UpdateProject": makeWorkspaceSyncOperation(
+        "project/UpdateProject": yield* makeWorkspaceSyncOperation(
           syncCommands.UpdateProjectCommand,
-          workspaceActor,
           function* ({ projectId, patch }) {
             const project = yield* projectRepository.getById(projectId);
 
@@ -70,9 +67,8 @@ export class ProjectOperations extends Context.Service<
             return yield* projectRepository.update(updated);
           }
         ),
-        "project/ArchiveProject": makeWorkspaceSyncOperation(
+        "project/ArchiveProject": yield* makeWorkspaceSyncOperation(
           syncCommands.ArchiveProjectCommand,
-          workspaceActor,
           function* ({ projectId, archivedAt }) {
             const project = yield* projectRepository.getById(projectId);
 
@@ -81,9 +77,8 @@ export class ProjectOperations extends Context.Service<
             return yield* projectRepository.update(archived);
           }
         ),
-        "project/UnarchiveProject": makeWorkspaceSyncOperation(
+        "project/UnarchiveProject": yield* makeWorkspaceSyncOperation(
           syncCommands.UnarchiveProjectCommand,
-          workspaceActor,
           function* ({ projectId }) {
             const project = yield* projectRepository.getById(projectId);
 
@@ -92,9 +87,8 @@ export class ProjectOperations extends Context.Service<
             return yield* projectRepository.update(unarchived);
           }
         ),
-        "project/DeleteProject": makeWorkspaceSyncOperation(
+        "project/DeleteProject": yield* makeWorkspaceSyncOperation(
           syncCommands.DeleteProjectCommand,
-          workspaceActor,
           function* ({ projectId }) {
             const project = yield* projectRepository.getById(projectId);
 
