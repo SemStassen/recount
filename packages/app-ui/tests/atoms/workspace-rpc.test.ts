@@ -1,4 +1,5 @@
 import { Activity, ActivityName } from "@recount/domain/activity";
+import { SupportMessage } from "@recount/domain/support";
 import { ActivityId, WorkspaceId, generateUuid } from "@recount/kernel";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect } from "effect";
@@ -7,7 +8,10 @@ import type { AsyncResult } from "effect/reactivity";
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
-import { workspaceQuery } from "../../src/atoms/workspace-rpc.ts";
+import {
+  workspaceMutation,
+  workspaceQuery,
+} from "../../src/atoms/workspace-rpc.ts";
 import { appAtomRuntime } from "../../src/runtime/runtime.ts";
 import { fakeAtomRpcClient } from "../harness/rpc-client.ts";
 import { testAppLayer } from "../harness/test-app-layer.ts";
@@ -97,5 +101,49 @@ describe("workspace RPC context", () => {
         { _tag: "activity/ActivityNotFoundError" }
       >
     >().not.toBeNever();
+  });
+
+  it("gives each Workspace its own mutation, which sends that Workspace in the headers", async () => {
+    const atomRpcClient = fakeAtomRpcClient({
+      "support/send-message": () => Effect.void,
+    });
+
+    const registry = AtomRegistry.make({
+      initialValues: [
+        Atom.initialValue(
+          appAtomRuntime.layer,
+          testAppLayer(atomRpcClient.layer)
+        ),
+      ],
+    });
+
+    const sendSupportMessage = workspaceMutation("support/send-message", {
+      reactivityKeys: () => [],
+    });
+
+    expect(sendSupportMessage(first)).toBe(sendSupportMessage(first));
+    expect(sendSupportMessage(first)).not.toBe(sendSupportMessage(second));
+
+    const mutation = sendSupportMessage(second);
+    const message = SupportMessage.make("Hello");
+
+    try {
+      registry.mount(mutation);
+      registry.set(mutation, { message });
+
+      await Effect.runPromise(
+        AtomRegistry.getResult(registry, mutation, { suspendOnWaiting: true })
+      );
+
+      expect(atomRpcClient.calls).toStrictEqual([
+        {
+          tag: "support/send-message",
+          payload: { message },
+          options: { headers: { [workspaceIdHeader]: second } },
+        },
+      ]);
+    } finally {
+      registry.dispose();
+    }
   });
 });
