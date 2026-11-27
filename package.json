@@ -36,13 +36,13 @@
     "alchemy": "catalog:alchemy",
     "knip": "^6.44.1",
     "lefthook": "^2.2.2",
-    "oxlint-tsgolint": "7.0.2007",
+    "oxlint-tsgolint": "7.0.2008",
     "typescript": "7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "overrides": {
-    "@effect/platform-node-shared": "4.1.2",
+    "@effect/platform-node-shared": "4.1.6",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
     "vitest": "5.1.0"
   },
@@ -79,15 +79,15 @@
       "alchemy": "2.0.0-beta.85"
     },
     "effect": {
-      "@effect/atom-react": "4.1.2",
-      "@effect/vitest": "4.1.2",
-      "@effect/platform-bun": "4.1.2",
-      "@effect/platform-node": "4.1.2",
-      "@effect/sql-pg": "4.1.2",
-      "@effect/sql-pglite": "4.1.2",
-      "@electric-sql/pglite": "0.5.14",
-      "@effect/tsgo": "0.70.0",
-      "effect": "4.1.2"
+      "@effect/atom-react": "4.1.6",
+      "@effect/vitest": "4.1.6",
+      "@effect/platform-bun": "4.1.6",
+      "@effect/platform-node": "4.1.6",
+      "@effect/sql-pg": "4.1.6",
+      "@effect/sql-pglite": "4.1.6",
+      "@electric-sql/pglite": "0.5.17",
+      "@effect/tsgo": "0.73.7",
+      "effect": "4.1.6"
     },
     "react": {
       "@base-ui/react": "^1.9.0",
