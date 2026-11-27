@@ -4,23 +4,23 @@ import { Context, Effect, Layer } from "effect";
 
 import { Connectors } from "#capabilities/connector";
 import { makeWorkspaceActionOperation } from "#command/workspace-action-operation";
-import type { WorkspaceActionOperations } from "#command/workspace-action-operation";
+import type { WorkspaceActionOperationsOf } from "#command/workspace-action-operation";
 
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 
-export class IntegrationOperations extends Context.Service<
-  IntegrationOperations,
-  WorkspaceActionOperations<typeof actionCommands>
->()("@recount/runtime-server/integration/IntegrationOperations") {
+export class IntegrationActionOperations extends Context.Service<
+  IntegrationActionOperations,
+  WorkspaceActionOperationsOf<typeof actionCommands>
+>()("@recount/runtime-server/integration/IntegrationActionOperations") {
   static readonly layer = Layer.effect(
-    IntegrationOperations,
+    IntegrationActionOperations,
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
       const integrationRepository = yield* IntegrationRepository;
       const connectors = yield* Connectors;
 
-      return IntegrationOperations.of({
+      return IntegrationActionOperations.of({
         "integration/ConnectIntegration": yield* makeWorkspaceActionOperation(
           actionCommands.ConnectIntegrationCommand,
           {

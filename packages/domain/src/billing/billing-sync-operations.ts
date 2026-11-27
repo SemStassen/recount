@@ -1,5 +1,5 @@
 import { makeWorkspaceSyncOperation } from "@recount/kernel";
-import type { WorkspaceSyncOperations } from "@recount/kernel";
+import type { WorkspaceSyncOperationsOf } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
 import { ClientLookupRepository } from "#client/operations";
@@ -11,19 +11,19 @@ import { HourlyRateRepository } from "./hourly-rate-repository.ts";
 import { HourlyRate, HourlyRateTarget } from "./hourly-rate.ts";
 import * as syncCommands from "./sync-commands.ts";
 
-export class BillingOperations extends Context.Service<
-  BillingOperations,
-  WorkspaceSyncOperations<typeof syncCommands>
->()("@recount/domain/billing/BillingOperations") {
+export class BillingSyncOperations extends Context.Service<
+  BillingSyncOperations,
+  WorkspaceSyncOperationsOf<typeof syncCommands>
+>()("@recount/domain/billing/BillingSyncOperations") {
   static readonly layer = Layer.effect(
-    BillingOperations,
+    BillingSyncOperations,
     Effect.gen(function* () {
       const hourlyRateRepository = yield* HourlyRateRepository;
       const billingSettingsRepository = yield* BillingSettingsRepository;
       const projectLookupRepository = yield* ProjectLookupRepository;
       const clientLookupRepository = yield* ClientLookupRepository;
 
-      return BillingOperations.of({
+      return BillingSyncOperations.of({
         "billing/SetHourlyRate": yield* makeWorkspaceSyncOperation(
           syncCommands.SetHourlyRateCommand,
           function* ({ target, amount }) {

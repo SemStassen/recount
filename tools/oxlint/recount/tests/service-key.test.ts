@@ -42,32 +42,32 @@ describe("service-key", () => {
     ruleTester.run("service-key", serviceKeyRule, {
       valid: [
         {
-          code: `class ClientOperations extends Context.Service<ClientOperations, ClientOperationsShape>()("@recount/domain/client/ClientOperations") {}`,
-          filename: "packages/domain/src/client/client-operations.ts",
+          code: `class ClientSyncOperations extends Context.Service<ClientSyncOperations, ClientSyncOperationsShape>()("@recount/domain/client/ClientSyncOperations") {}`,
+          filename: "packages/domain/src/client/client-sync-operations.ts",
         },
       ],
       invalid: [
         {
-          code: `class ClientOperations extends Context.Service<ClientOperations, ClientOperationsShape>()("@recount/domain/ClientOperations") {}`,
+          code: `class ClientSyncOperations extends Context.Service<ClientSyncOperations, ClientSyncOperationsShape>()("@recount/domain/ClientSyncOperations") {}`,
           errors: 1,
-          filename: "packages/domain/src/client/client-operations.ts",
+          filename: "packages/domain/src/client/client-sync-operations.ts",
         },
       ],
     });
     ruleTester.run("service-key", serviceKeyRule, {
       valid: [
         {
-          code: `class ImportOperations extends Context.Service<ImportOperations, ImportOperationsShape>()("@recount/runtime-server/import/ImportOperations") {}`,
+          code: `class ImportActionOperations extends Context.Service<ImportActionOperations, ImportActionOperationsShape>()("@recount/runtime-server/import/ImportActionOperations") {}`,
           filename:
-            "packages/runtime-server/src/capabilities/import/import-operations.ts",
+            "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
         },
       ],
       invalid: [
         {
-          code: `class ImportOperations extends Context.Service<ImportOperations, ImportOperationsShape>()("@recount/runtime-server/ImportOperations") {}`,
+          code: `class ImportActionOperations extends Context.Service<ImportActionOperations, ImportActionOperationsShape>()("@recount/runtime-server/ImportActionOperations") {}`,
           errors: 1,
           filename:
-            "packages/runtime-server/src/capabilities/import/import-operations.ts",
+            "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
         },
       ],
     });

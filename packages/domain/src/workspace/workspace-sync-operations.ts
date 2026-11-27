@@ -1,21 +1,21 @@
 import { makeWorkspaceSyncOperation } from "@recount/kernel";
-import type { WorkspaceSyncOperations } from "@recount/kernel";
+import type { WorkspaceSyncOperationsOf } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import * as syncCommands from "./sync-commands.ts";
 import { WorkspaceRepository } from "./workspace-repository.ts";
 import { Workspace } from "./workspace.ts";
 
-export class WorkspaceOperations extends Context.Service<
-  WorkspaceOperations,
-  WorkspaceSyncOperations<typeof syncCommands>
->()("@recount/domain/workspace/WorkspaceOperations") {
+export class WorkspaceSyncOperations extends Context.Service<
+  WorkspaceSyncOperations,
+  WorkspaceSyncOperationsOf<typeof syncCommands>
+>()("@recount/domain/workspace/WorkspaceSyncOperations") {
   static readonly layer = Layer.effect(
-    WorkspaceOperations,
+    WorkspaceSyncOperations,
     Effect.gen(function* () {
       const workspaceRepository = yield* WorkspaceRepository;
 
-      return WorkspaceOperations.of({
+      return WorkspaceSyncOperations.of({
         "workspace/UpdateWorkspace": yield* makeWorkspaceSyncOperation(
           syncCommands.UpdateWorkspaceCommand,
           function* ({ patch }) {

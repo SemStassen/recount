@@ -16,11 +16,11 @@ import { SyncCommandOperations } from "@recount/domain/command/operations";
 import { CommandConflictError, CommandId } from "@recount/kernel";
 import { Array, Context, Effect, Layer, Option, Schema } from "effect";
 
-import { FileOperations } from "#capabilities/file";
-import { ImportOperations } from "#capabilities/import";
-import { IntegrationOperations } from "#capabilities/integration";
-import { WorkspaceInvitationManagementOperations } from "#capabilities/workspace-invitation";
-import { WorkspaceMemberManagementOperations } from "#capabilities/workspace-member";
+import { FileActionOperations } from "#capabilities/file";
+import { ImportActionOperations } from "#capabilities/import";
+import { IntegrationActionOperations } from "#capabilities/integration";
+import { WorkspaceInvitationActionOperations } from "#capabilities/workspace-invitation";
+import { WorkspaceMemberActionOperations } from "#capabilities/workspace-member";
 import { WorkspaceTransaction } from "#workspace-transaction";
 import type { WorkspaceTransactionError } from "#workspace-transaction";
 
@@ -86,11 +86,11 @@ export class WorkspaceCommandDispatcher extends Context.Service<
       const workspaceTransaction = yield* WorkspaceTransaction;
 
       const actionOperations: WorkspaceActionOperationsByTag = {
-        ...(yield* FileOperations),
-        ...(yield* ImportOperations),
-        ...(yield* IntegrationOperations),
-        ...(yield* WorkspaceInvitationManagementOperations),
-        ...(yield* WorkspaceMemberManagementOperations),
+        ...(yield* FileActionOperations),
+        ...(yield* ImportActionOperations),
+        ...(yield* IntegrationActionOperations),
+        ...(yield* WorkspaceInvitationActionOperations),
+        ...(yield* WorkspaceMemberActionOperations),
       };
 
       const prepareTagged = <Tag extends ActionCommandTag>(

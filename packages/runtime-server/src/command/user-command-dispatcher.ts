@@ -1,10 +1,10 @@
 import type { UserCommand, UserCommands } from "@recount/domain/command";
-import { UserPreferencesOperations } from "@recount/domain/identity/operations";
+import { IdentityUserOperations } from "@recount/domain/identity/operations";
 import type { UserOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { WorkspaceCreationOperations } from "#capabilities/workspace";
-import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-invitation";
+import { WorkspaceUserOperations } from "#capabilities/workspace";
+import { WorkspaceInvitationUserOperations } from "#capabilities/workspace-invitation";
 
 type UserCommandTag = keyof UserCommands;
 
@@ -31,9 +31,9 @@ export class UserCommandDispatcher extends Context.Service<
     UserCommandDispatcher,
     Effect.gen(function* () {
       const operations: UserOperationsByTag = {
-        ...(yield* UserPreferencesOperations),
-        ...(yield* WorkspaceCreationOperations),
-        ...(yield* WorkspaceInvitationRecipientOperations),
+        ...(yield* IdentityUserOperations),
+        ...(yield* WorkspaceUserOperations),
+        ...(yield* WorkspaceInvitationUserOperations),
       };
 
       const dispatchTagged = <Tag extends UserCommandTag>(

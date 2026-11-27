@@ -7,15 +7,15 @@ This guide covers Workspace creation, membership self-updates, invitations, susp
 | Action | Trusted scope | Implementation |
 | --- | --- | --- |
 | Create/list Workspaces | User, without existing membership | [Workspace runtime](../../packages/runtime-server/src/capabilities/workspace/index.ts) |
-| Rename Workspace | Admin or Owner (`manageWorkspace`) | [Shared Workspace operations](../../packages/domain/src/workspace/workspace-operations.ts) |
-| Update own username | Workspace Member. The actor gives the target. | [Shared membership operations](../../packages/domain/src/workspace-member/workspace-member-operations.ts) |
+| Rename Workspace | Admin or Owner (`manageWorkspace`) | [Shared Workspace operations](../../packages/domain/src/workspace/workspace-sync-operations.ts) |
+| Update own username | Workspace Member. The actor gives the target. | [Shared membership operations](../../packages/domain/src/workspace-member/workspace-member-sync-operations.ts) |
 | Send, resend, revoke, list invitations | Admin or Owner (`manageWorkspaceMembers`) | [Invitation runtime](../../packages/runtime-server/src/capabilities/workspace-invitation/index.ts) |
-| Leave Workspace | Every Workspace role. The actor gives the target. | [Workspace Member management runtime](../../packages/runtime-server/src/capabilities/workspace-member/workspace-member-management-operations.ts) |
-| Suspend a Workspace Member | Admin or Owner (`manageWorkspaceMembers`), with a role at least as high as the target's | Workspace Member management runtime |
-| Change a role | Admin or Owner (`manageWorkspaceMembers`), up to its own role, for a Workspace Member whose role is not above its own | Workspace Member management runtime |
+| Leave Workspace | Every Workspace role. The actor gives the target. | [Workspace Member Action Operations](../../packages/runtime-server/src/capabilities/workspace-member/workspace-member-action-operations.ts) |
+| Suspend a Workspace Member | Admin or Owner (`manageWorkspaceMembers`), with a role at least as high as the target's | Workspace Member Action Operations |
+| Change a role | Admin or Owner (`manageWorkspaceMembers`), up to its own role, for a Workspace Member whose role is not above its own | Workspace Member Action Operations |
 | List Workspace Members | Every Workspace role | Workspace Member queries |
 | Preview invitation | Public, by invitation ID | Recipient queries via the preview RPC group |
-| Accept invitation | User with a verified matching email. No membership is necessary. | Recipient operations via `withUserExecution` |
+| Accept invitation | User with a verified matching email. No membership is necessary. | [Invitation User Operations](../../packages/runtime-server/src/capabilities/workspace-invitation/workspace-invitation-user-operations.ts) via `withUserExecution` |
 
 Workspace Permissions restrict actions by role ([ADR-0013](../adr/0013-workspace-permissions.md)). Query services check no action policy, except for rates, Project Budgets and Spend (`viewRates`), pending invitations (`manageWorkspaceMembers`), Integrations (`manageIntegrations`) and Import previews (`manageImports`).
 

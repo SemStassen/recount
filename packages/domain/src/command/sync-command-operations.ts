@@ -1,15 +1,15 @@
 import type { WorkspaceSyncOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { ActivityOperations } from "#activity/operations";
-import { BillingOperations } from "#billing/operations";
-import { BudgetOperations } from "#budget/operations";
-import { ClientOperations } from "#client/operations";
-import { ProjectOperations } from "#project/operations";
-import { SpendOperations } from "#spend/operations";
-import { TimeEntryOperations } from "#time-entry/operations";
-import { WorkspaceMemberOperations } from "#workspace-member/operations";
-import { WorkspaceOperations } from "#workspace/operations";
+import { ActivitySyncOperations } from "#activity/operations";
+import { BillingSyncOperations } from "#billing/operations";
+import { BudgetSyncOperations } from "#budget/operations";
+import { ClientSyncOperations } from "#client/operations";
+import { ProjectSyncOperations } from "#project/operations";
+import { SpendSyncOperations } from "#spend/operations";
+import { TimeEntrySyncOperations } from "#time-entry/operations";
+import { WorkspaceMemberSyncOperations } from "#workspace-member/operations";
+import { WorkspaceSyncOperations } from "#workspace/operations";
 
 import type { CommandRejectionOf, CommandResultOf } from "./command.ts";
 import type {
@@ -40,15 +40,15 @@ export class SyncCommandOperations extends Context.Service<
     SyncCommandOperations,
     Effect.gen(function* () {
       const operations: WorkspaceSyncOperationsByTag = {
-        ...(yield* ActivityOperations),
-        ...(yield* BillingOperations),
-        ...(yield* BudgetOperations),
-        ...(yield* ClientOperations),
-        ...(yield* ProjectOperations),
-        ...(yield* SpendOperations),
-        ...(yield* TimeEntryOperations),
-        ...(yield* WorkspaceOperations),
-        ...(yield* WorkspaceMemberOperations),
+        ...(yield* ActivitySyncOperations),
+        ...(yield* BillingSyncOperations),
+        ...(yield* BudgetSyncOperations),
+        ...(yield* ClientSyncOperations),
+        ...(yield* ProjectSyncOperations),
+        ...(yield* SpendSyncOperations),
+        ...(yield* TimeEntrySyncOperations),
+        ...(yield* WorkspaceSyncOperations),
+        ...(yield* WorkspaceMemberSyncOperations),
       };
 
       const applyTagged = <Tag extends SyncCommandTag>(

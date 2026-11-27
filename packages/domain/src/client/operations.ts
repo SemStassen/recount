@@ -1,3 +1,3 @@
 export { ClientLookupRepository } from "./client-lookup-repository.ts";
 
-export { ClientOperations } from "./client-operations.ts";
+export { ClientSyncOperations } from "./client-sync-operations.ts";

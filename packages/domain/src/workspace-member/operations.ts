@@ -1,4 +1,4 @@
-export { WorkspaceMemberOperations } from "./workspace-member-operations.ts";
+export { WorkspaceMemberSyncOperations } from "./workspace-member-sync-operations.ts";
 
 export { WorkspaceMemberLookupRepository } from "./workspace-member-lookup-repository.ts";
 

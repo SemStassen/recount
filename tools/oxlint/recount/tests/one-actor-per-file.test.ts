@@ -4,7 +4,7 @@ import { oneActorPerFileRule } from "../rules/one-actor-per-file.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 const workspaceOperations =
-  "packages/runtime-server/src/capabilities/file/file-operations.ts";
+  "packages/runtime-server/src/capabilities/file/file-action-operations.ts";
 
 describe("one-actor-per-file", () => {
   ruleTester.run(
@@ -19,7 +19,7 @@ describe("one-actor-per-file", () => {
         {
           code: `import { UserActor } from "@recount/kernel"; const actor = UserActor.pipe();`,
           filename:
-            "packages/runtime-server/src/capabilities/workspace/workspace-creation-operations.ts",
+            "packages/runtime-server/src/capabilities/workspace/workspace-user-operations.ts",
         },
         {
           code: `import { UserActor, WorkspaceActor } from "@recount/kernel";`,
@@ -39,7 +39,7 @@ describe("one-actor-per-file", () => {
         {
           code: `import * as kernel from "@recount/kernel"; const actors = [kernel.WorkspaceActor, kernel.UserActor];`,
           errors: 1,
-          filename: "packages/domain/src/project/project-operations.ts",
+          filename: "packages/domain/src/project/project-sync-operations.ts",
         },
         {
           code: `import type { UserActor } from "@recount/kernel"; import { WorkspaceActor } from "@recount/kernel"; type Actor = typeof UserActor.Service;`,

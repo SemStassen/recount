@@ -1,21 +1,21 @@
 import { makeWorkspaceSyncOperation } from "@recount/kernel";
-import type { WorkspaceSyncOperations } from "@recount/kernel";
+import type { WorkspaceSyncOperationsOf } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ClientRepository } from "./client-repository.ts";
 import { archiveClient, Client, unarchiveClient } from "./client.ts";
 import * as syncCommands from "./sync-commands.ts";
 
-export class ClientOperations extends Context.Service<
-  ClientOperations,
-  WorkspaceSyncOperations<typeof syncCommands>
->()("@recount/domain/client/ClientOperations") {
+export class ClientSyncOperations extends Context.Service<
+  ClientSyncOperations,
+  WorkspaceSyncOperationsOf<typeof syncCommands>
+>()("@recount/domain/client/ClientSyncOperations") {
   static readonly layer = Layer.effect(
-    ClientOperations,
+    ClientSyncOperations,
     Effect.gen(function* () {
       const clientRepository = yield* ClientRepository;
 
-      return ClientOperations.of({
+      return ClientSyncOperations.of({
         "client/CreateClient": yield* makeWorkspaceSyncOperation(
           syncCommands.CreateClientCommand,
           function* ({ clientId, ...fields }) {

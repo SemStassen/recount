@@ -11,27 +11,27 @@ describe("capability-roles", () => {
       valid: [
         {
           code: `import { ProjectRepository } from "./project-repository.ts";`,
-          filename: "packages/domain/src/project/project-operations.ts",
+          filename: "packages/domain/src/project/project-sync-operations.ts",
         },
         {
           code: `import { ClientLookupRepository } from "#client";`,
-          filename: "packages/domain/src/project/project-operations.ts",
+          filename: "packages/domain/src/project/project-sync-operations.ts",
         },
         {
-          code: `import { ClientOperations } from "../client/index.ts";`,
-          filename: "packages/domain/src/project/project-operations.ts",
+          code: `import { ClientSyncOperations } from "../client/index.ts";`,
+          filename: "packages/domain/src/project/project-sync-operations.ts",
         },
       ],
       invalid: [
         {
           code: `import { ClientRepository } from "#client/ports";`,
           errors: 1,
-          filename: "packages/domain/src/project/project-operations.ts",
+          filename: "packages/domain/src/project/project-sync-operations.ts",
         },
         {
           code: `import { ClientQueries } from "@recount/runtime-server/client";`,
           errors: 1,
-          filename: "packages/domain/src/project/project-operations.ts",
+          filename: "packages/domain/src/project/project-sync-operations.ts",
         },
       ],
     }
@@ -67,7 +67,7 @@ describe("capability-roles", () => {
             "packages/runtime-server/src/capabilities/import/import-queries.ts",
         },
         {
-          code: `import { ImportOperations } from "./import-operations.ts";`,
+          code: `import { ImportActionOperations } from "./import-action-operations.ts";`,
           errors: 1,
           filename:
             "packages/runtime-server/src/capabilities/import/import-queries.ts",

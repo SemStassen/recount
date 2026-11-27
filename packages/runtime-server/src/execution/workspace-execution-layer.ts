@@ -1,13 +1,13 @@
-import { ActivityOperations } from "@recount/domain/activity/operations";
-import { BillingOperations } from "@recount/domain/billing/operations";
-import { BudgetOperations } from "@recount/domain/budget/operations";
-import { ClientOperations } from "@recount/domain/client/operations";
+import { ActivitySyncOperations } from "@recount/domain/activity/operations";
+import { BillingSyncOperations } from "@recount/domain/billing/operations";
+import { BudgetSyncOperations } from "@recount/domain/budget/operations";
+import { ClientSyncOperations } from "@recount/domain/client/operations";
 import { SyncCommandOperations } from "@recount/domain/command/operations";
-import { ProjectOperations } from "@recount/domain/project/operations";
-import { SpendOperations } from "@recount/domain/spend/operations";
-import { TimeEntryOperations } from "@recount/domain/time-entry/operations";
-import { WorkspaceMemberOperations } from "@recount/domain/workspace-member/operations";
-import { WorkspaceOperations } from "@recount/domain/workspace/operations";
+import { ProjectSyncOperations } from "@recount/domain/project/operations";
+import { SpendSyncOperations } from "@recount/domain/spend/operations";
+import { TimeEntrySyncOperations } from "@recount/domain/time-entry/operations";
+import { WorkspaceMemberSyncOperations } from "@recount/domain/workspace-member/operations";
+import { WorkspaceSyncOperations } from "@recount/domain/workspace/operations";
 import { Layer } from "effect";
 
 import { ActivityQueries } from "#capabilities/activity";
@@ -45,16 +45,16 @@ import {
   TogglApiClient,
   TogglConnector,
 } from "#capabilities/connector/adapters";
-import { FileOperations } from "#capabilities/file";
+import { FileActionOperations } from "#capabilities/file";
 import { FileRepository } from "#capabilities/file/adapters";
 import {
-  ImportOperations,
+  ImportActionOperations,
   ImportQueries,
   ImportReader,
 } from "#capabilities/import";
 import {
   IntegrationLookupRepository,
-  IntegrationOperations,
+  IntegrationActionOperations,
   IntegrationQueries,
 } from "#capabilities/integration";
 import { IntegrationRepository } from "#capabilities/integration/adapters";
@@ -69,12 +69,12 @@ import { SupportOperations } from "#capabilities/support";
 import { TimeEntryQueries } from "#capabilities/time-entry";
 import { timeEntryRepositoryPgLayer } from "#capabilities/time-entry/adapters";
 import {
-  WorkspaceInvitationManagementOperations,
+  WorkspaceInvitationActionOperations,
   WorkspaceInvitationManagementQueries,
 } from "#capabilities/workspace-invitation";
 import { WorkspaceInvitationRepository } from "#capabilities/workspace-invitation/adapters";
 import {
-  WorkspaceMemberManagementOperations,
+  WorkspaceMemberActionOperations,
   WorkspaceMemberQueries,
 } from "#capabilities/workspace-member";
 import {
@@ -111,15 +111,15 @@ const repositoriesLayer = Layer.mergeAll(
 const syncCommandOperationsLayer = SyncCommandOperations.layer.pipe(
   Layer.provide(
     Layer.mergeAll(
-      ActivityOperations.layer,
-      BillingOperations.layer,
-      BudgetOperations.layer,
-      ClientOperations.layer,
-      ProjectOperations.layer,
-      SpendOperations.layer,
-      TimeEntryOperations.layer,
-      WorkspaceOperations.layer,
-      WorkspaceMemberOperations.layer
+      ActivitySyncOperations.layer,
+      BillingSyncOperations.layer,
+      BudgetSyncOperations.layer,
+      ClientSyncOperations.layer,
+      ProjectSyncOperations.layer,
+      SpendSyncOperations.layer,
+      TimeEntrySyncOperations.layer,
+      WorkspaceSyncOperations.layer,
+      WorkspaceMemberSyncOperations.layer
     )
   )
 );
@@ -141,11 +141,13 @@ export const statelessCapabilitiesLayer = Layer.mergeAll(
 );
 
 const actionOperationsLayer = Layer.mergeAll(
-  WorkspaceMemberManagementOperations.layer,
-  WorkspaceInvitationManagementOperations.layer,
-  FileOperations.layer,
-  IntegrationOperations.layer.pipe(Layer.provide(IntegrationRepository.layer)),
-  ImportOperations.layer.pipe(
+  WorkspaceMemberActionOperations.layer,
+  WorkspaceInvitationActionOperations.layer,
+  FileActionOperations.layer,
+  IntegrationActionOperations.layer.pipe(
+    Layer.provide(IntegrationRepository.layer)
+  ),
+  ImportActionOperations.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
         IntegrationLookupRepository.layer,

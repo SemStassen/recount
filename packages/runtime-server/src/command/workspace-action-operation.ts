@@ -182,7 +182,7 @@ export function makeWorkspaceActionOperation<
 }
 
 /** The Operations of one module of Actions, each under its Command's tag. */
-export type WorkspaceActionOperations<
+export type WorkspaceActionOperationsOf<
   Commands extends Record<string, WorkspaceCommandSchema>,
 > = {
   readonly [

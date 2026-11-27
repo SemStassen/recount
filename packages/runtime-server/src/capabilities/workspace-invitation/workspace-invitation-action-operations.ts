@@ -19,18 +19,18 @@ import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { makeGetActingUser } from "#capabilities/workspace-member";
 import { makeWorkspaceActionOperation } from "#command/workspace-action-operation";
-import type { WorkspaceActionOperations } from "#command/workspace-action-operation";
+import type { WorkspaceActionOperationsOf } from "#command/workspace-action-operation";
 
 import { WorkspaceInvitationRepository } from "./workspace-invitation-repository.ts";
 
-export class WorkspaceInvitationManagementOperations extends Context.Service<
-  WorkspaceInvitationManagementOperations,
-  WorkspaceActionOperations<typeof actionCommands>
+export class WorkspaceInvitationActionOperations extends Context.Service<
+  WorkspaceInvitationActionOperations,
+  WorkspaceActionOperationsOf<typeof actionCommands>
 >()(
-  "@recount/runtime-server/workspace-invitation/WorkspaceInvitationManagementOperations"
+  "@recount/runtime-server/workspace-invitation/WorkspaceInvitationActionOperations"
 ) {
   static readonly layer = Layer.effect(
-    WorkspaceInvitationManagementOperations,
+    WorkspaceInvitationActionOperations,
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
 
@@ -66,7 +66,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
         });
       });
 
-      return WorkspaceInvitationManagementOperations.of({
+      return WorkspaceInvitationActionOperations.of({
         "workspace-invitation/SendWorkspaceInvitation":
           yield* makeWorkspaceActionOperation(
             actionCommands.SendWorkspaceInvitationCommand,

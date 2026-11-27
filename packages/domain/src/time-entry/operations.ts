@@ -1,1 +1,1 @@
-export { TimeEntryOperations } from "./time-entry-operations.ts";
+export { TimeEntrySyncOperations } from "./time-entry-sync-operations.ts";

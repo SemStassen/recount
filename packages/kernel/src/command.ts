@@ -227,7 +227,7 @@ export const makeWorkspaceSyncOperation = Effect.fnUntraced(function* <
 });
 
 /** The Operations of one module of Sync Commands, each under its Command's tag. */
-export type WorkspaceSyncOperations<
+export type WorkspaceSyncOperationsOf<
   Commands extends Record<string, WorkspaceCommandSchema>,
 > = {
   readonly [
@@ -266,9 +266,10 @@ export const makeUserOperation = <
   });
 
 /** The Operations of one module of User Commands, each under its Command's tag. */
-export type UserOperations<Commands extends Record<string, UserCommandSchema>> =
-  {
-    readonly [Name in keyof Commands as Commands[Name]["tag"]]: UserOperation<
-      Commands[Name]
-    >;
-  };
+export type UserOperationsOf<
+  Commands extends Record<string, UserCommandSchema>,
+> = {
+  readonly [Name in keyof Commands as Commands[Name]["tag"]]: UserOperation<
+    Commands[Name]
+  >;
+};

@@ -1,5 +1,5 @@
 import { makeWorkspaceSyncOperation } from "@recount/kernel";
-import type { WorkspaceSyncOperations } from "@recount/kernel";
+import type { WorkspaceSyncOperationsOf } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ProjectLookupRepository } from "#project/operations";
@@ -8,17 +8,17 @@ import { ProjectBudgetRepository } from "./project-budget-repository.ts";
 import { ProjectBudget } from "./project-budget.ts";
 import * as syncCommands from "./sync-commands.ts";
 
-export class BudgetOperations extends Context.Service<
-  BudgetOperations,
-  WorkspaceSyncOperations<typeof syncCommands>
->()("@recount/domain/budget/BudgetOperations") {
+export class BudgetSyncOperations extends Context.Service<
+  BudgetSyncOperations,
+  WorkspaceSyncOperationsOf<typeof syncCommands>
+>()("@recount/domain/budget/BudgetSyncOperations") {
   static readonly layer = Layer.effect(
-    BudgetOperations,
+    BudgetSyncOperations,
     Effect.gen(function* () {
       const projectBudgetRepository = yield* ProjectBudgetRepository;
       const projectLookupRepository = yield* ProjectLookupRepository;
 
-      return BudgetOperations.of({
+      return BudgetSyncOperations.of({
         "budget/SetProjectBudget": yield* makeWorkspaceSyncOperation(
           syncCommands.SetProjectBudgetCommand,
           function* ({ projectId, amount }) {

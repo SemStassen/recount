@@ -12,21 +12,21 @@ import {
   Transaction,
   UserActor,
 } from "@recount/kernel";
-import type { UserOperations } from "@recount/kernel";
+import type { UserOperationsOf } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 
 import { WorkspaceInvitationRecipientRepository } from "./workspace-invitation-recipient-repository.ts";
 
-export class WorkspaceInvitationRecipientOperations extends Context.Service<
-  WorkspaceInvitationRecipientOperations,
-  UserOperations<typeof userCommands>
+export class WorkspaceInvitationUserOperations extends Context.Service<
+  WorkspaceInvitationUserOperations,
+  UserOperationsOf<typeof userCommands>
 >()(
-  "@recount/runtime-server/workspace-invitation/WorkspaceInvitationRecipientOperations"
+  "@recount/runtime-server/workspace-invitation/WorkspaceInvitationUserOperations"
 ) {
   static readonly layer = Layer.effect(
-    WorkspaceInvitationRecipientOperations,
+    WorkspaceInvitationUserOperations,
     Effect.gen(function* () {
       const userActor = yield* UserActor;
 
@@ -42,7 +42,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
       const workspaceLookupRepository = yield* WorkspaceLookupRepository;
       const transaction = yield* Transaction;
 
-      return WorkspaceInvitationRecipientOperations.of({
+      return WorkspaceInvitationUserOperations.of({
         "workspace-invitation/AcceptWorkspaceInvitation": makeUserOperation(
           userCommands.AcceptWorkspaceInvitationCommand,
           function* ({ workspaceInvitationId }) {
