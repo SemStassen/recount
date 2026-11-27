@@ -1,6 +1,6 @@
 import { Effect, Predicate, Schema } from "effect";
 
-import type { WorkspaceActorShape } from "./actors.ts";
+import { WorkspaceActor } from "./actors.ts";
 import { CommandId } from "./ids.ts";
 import { WorkspaceAccessDeniedError } from "./permission.ts";
 import type { CommandAccess, WorkspacePermission } from "./permission.ts";
@@ -185,7 +185,8 @@ const WorkspaceSyncOperationTypeId: unique symbol = Symbol.for(
 /**
  * The Operation that runs one Sync Command inside the dispatcher's transaction. Only
  * `makeWorkspaceSyncOperation` builds one, so an Operation typed with it always checks the
- * Command's access, whoever calls it, and traces a span named `Operation.<tag>`.
+ * Command's access against the `WorkspaceActor` of its layer, whoever calls it, and traces a span
+ * named `Operation.<tag>`.
  */
 export interface WorkspaceSyncOperation<
   Command extends WorkspaceCommandSchema,
@@ -200,28 +201,30 @@ export interface WorkspaceSyncOperation<
  * `AccessRejects` and `Rejects` are inferred next to `Command`, so the two sources of a rejection
  * keep their exact types inside the body; indexing `Command` alone would widen them to `unknown`.
  */
-export const makeWorkspaceSyncOperation = <
+export const makeWorkspaceSyncOperation = Effect.fnUntraced(function* <
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
   Command extends WorkspaceCommandSchema<AccessRejects, Rejects>,
 >(
   command: Command & WorkspaceCommandSchema<AccessRejects, Rejects>,
-  actor: WorkspaceActorShape,
   run: (
     command: Command["Type"]
   ) => Effect.fn.Return<
     Command["success"]["Type"],
     AccessRejects[number]["Type"] | Rejects[number]["Type"]
   >
-): WorkspaceSyncOperation<Command> =>
-  Object.assign(
+): Effect.fn.Return<WorkspaceSyncOperation<Command>, never, WorkspaceActor> {
+  const workspaceActor = yield* WorkspaceActor;
+
+  return Object.assign(
     Effect.fn(`Operation.${command.tag}`)(function* (input: Command["Type"]) {
-      yield* command.access.authorize(actor);
+      yield* command.access.authorize(workspaceActor);
 
       return yield* run(input);
     }),
     { [WorkspaceSyncOperationTypeId]: command }
   );
+});
 
 /** The Operations of one module of Sync Commands, each under its Command's tag. */
 export type WorkspaceSyncOperations<

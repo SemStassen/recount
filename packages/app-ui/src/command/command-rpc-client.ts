@@ -22,8 +22,7 @@ type ActionRpc = Extract<
   }
 >;
 
-// Keyed by tag, so a generic tag indexes one RPC; `Rpc.ExtractTag` would resolve to all of them.
-type ActionRpcsByTag = { readonly [R in ActionRpc as R["_tag"]]: R };
+type ActionRpcsByTag = Rpc.ByTag<ActionRpc>;
 
 /**
  * The tags of the RPCs that send an Action in its envelope. Each indexes `ActionCommands` below and

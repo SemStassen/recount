@@ -10,7 +10,7 @@ import * as actionCommands from "@recount/domain/workspace-member/action-command
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
 import { WorkspaceLookupRepository } from "@recount/domain/workspace/operations";
-import { WorkspaceActor } from "@recount/kernel";
+import { AfterCommit, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Array, Context, Effect, Layer, Option } from "effect";
 
@@ -35,6 +35,8 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
 
       const mailer = yield* Mailer;
 
+      const afterCommit = yield* AfterCommit;
+
       const findActor = (
         activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>
       ) =>
@@ -56,9 +58,8 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
 
       return WorkspaceMemberManagementOperations.of({
         "workspace-member/ChangeWorkspaceMemberRole":
-          makeWorkspaceActionOperation(
+          yield* makeWorkspaceActionOperation(
             actionCommands.ChangeWorkspaceMemberRoleCommand,
-            workspaceActor,
             {
               *apply({ workspaceMemberId, role }) {
                 const activeWorkspaceMembers =
@@ -90,9 +91,8 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
               },
             }
           ),
-        "workspace-member/LeaveWorkspace": makeWorkspaceActionOperation(
+        "workspace-member/LeaveWorkspace": yield* makeWorkspaceActionOperation(
           actionCommands.LeaveWorkspaceCommand,
-          workspaceActor,
           {
             *apply() {
               const activeWorkspaceMembers =
@@ -109,55 +109,57 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
             },
           }
         ),
-        "workspace-member/SuspendWorkspaceMember": makeWorkspaceActionOperation(
-          actionCommands.SuspendWorkspaceMemberCommand,
-          workspaceActor,
-          {
-            *apply({ workspaceMemberId }, { afterCommit }) {
-              const workspaceMember =
-                yield* workspaceMemberRepository.getById(workspaceMemberId);
+        "workspace-member/SuspendWorkspaceMember":
+          yield* makeWorkspaceActionOperation(
+            actionCommands.SuspendWorkspaceMemberCommand,
+            {
+              *apply({ workspaceMemberId }) {
+                const workspaceMember =
+                  yield* workspaceMemberRepository.getById(workspaceMemberId);
 
-              if (!WorkspaceMember.isAnyOf(["active"])(workspaceMember)) {
-                return;
-              }
+                if (!WorkspaceMember.isAnyOf(["active"])(workspaceMember)) {
+                  return;
+                }
 
-              const inactiveWorkspaceMember = yield* suspendWorkspaceMember(
-                {
-                  id: workspaceActor.workspaceMemberId,
-                  role: workspaceActor.role,
-                },
-                workspaceMember
-              );
-
-              yield* workspaceMemberRepository.update(inactiveWorkspaceMember);
-
-              const maybeUser =
-                yield* workspaceMemberLookupRepository.findUser(
-                  workspaceMemberId
+                const inactiveWorkspaceMember = yield* suspendWorkspaceMember(
+                  {
+                    id: workspaceActor.workspaceMemberId,
+                    role: workspaceActor.role,
+                  },
+                  workspaceMember
                 );
 
-              if (Option.isNone(maybeUser)) {
-                return;
-              }
-
-              const workspace = yield* workspaceLookupRepository
-                .getById(workspaceActor.workspaceId)
-                .pipe(
-                  Effect.catchTag(
-                    "workspace/WorkspaceNotFoundError",
-                    Effect.die
-                  )
+                yield* workspaceMemberRepository.update(
+                  inactiveWorkspaceMember
                 );
 
-              yield* afterCommit(
-                mailer.sendWorkspaceMemberSuspended({
-                  email: maybeUser.value.email,
-                  workspace,
-                })
-              );
-            },
-          }
-        ),
+                const maybeUser =
+                  yield* workspaceMemberLookupRepository.findUser(
+                    workspaceMemberId
+                  );
+
+                if (Option.isNone(maybeUser)) {
+                  return;
+                }
+
+                const workspace = yield* workspaceLookupRepository
+                  .getById(workspaceActor.workspaceId)
+                  .pipe(
+                    Effect.catchTag(
+                      "workspace/WorkspaceNotFoundError",
+                      Effect.die
+                    )
+                  );
+
+                yield* afterCommit.run(
+                  mailer.sendWorkspaceMemberSuspended({
+                    email: maybeUser.value.email,
+                    workspace,
+                  })
+                );
+              },
+            }
+          ),
       });
     })
   );

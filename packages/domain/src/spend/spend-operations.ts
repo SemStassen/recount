@@ -1,4 +1,4 @@
-import { makeWorkspaceSyncOperation, WorkspaceActor } from "@recount/kernel";
+import { makeWorkspaceSyncOperation } from "@recount/kernel";
 import type { WorkspaceSyncOperations } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -22,8 +22,6 @@ export class SpendOperations extends Context.Service<
       const workspaceMemberLookupRepository =
         yield* WorkspaceMemberLookupRepository;
 
-      const workspaceActor = yield* WorkspaceActor;
-
       const checkSpendTarget = Effect.fnUntraced(function* (
         target: SpendTarget
       ) {
@@ -36,9 +34,8 @@ export class SpendOperations extends Context.Service<
       });
 
       return SpendOperations.of({
-        "spend/CreateSpend": makeWorkspaceSyncOperation(
+        "spend/CreateSpend": yield* makeWorkspaceSyncOperation(
           syncCommands.CreateSpendCommand,
-          workspaceActor,
           function* ({ spendId, ...fields }) {
             yield* checkSpendTarget(fields.target);
 
@@ -47,9 +44,8 @@ export class SpendOperations extends Context.Service<
             );
           }
         ),
-        "spend/UpdateSpend": makeWorkspaceSyncOperation(
+        "spend/UpdateSpend": yield* makeWorkspaceSyncOperation(
           syncCommands.UpdateSpendCommand,
-          workspaceActor,
           function* ({ spendId, patch }) {
             const spend = yield* spendRepository.getById(spendId);
 
@@ -62,9 +58,8 @@ export class SpendOperations extends Context.Service<
             );
           }
         ),
-        "spend/DeleteSpend": makeWorkspaceSyncOperation(
+        "spend/DeleteSpend": yield* makeWorkspaceSyncOperation(
           syncCommands.DeleteSpendCommand,
-          workspaceActor,
           function* ({ spendId }) {
             const spend = yield* spendRepository.getById(spendId);
 

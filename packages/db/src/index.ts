@@ -10,4 +10,4 @@ export { migrationsTable } from "./migrations.ts";
 
 export { PgPool } from "./pg-pool.ts";
 
-export { transactionPgLayer } from "./transaction.pg.ts";
+export { afterCommitPgLayer, transactionPgLayer } from "./transaction.pg.ts";

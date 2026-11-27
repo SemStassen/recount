@@ -16,7 +16,6 @@ import {
   CreateProjectCommand,
   projectDefaults,
 } from "@recount/domain/project";
-import { WorkspaceActor } from "@recount/kernel";
 import type { ClientId, ExternalClientId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -40,7 +39,6 @@ export class ImportOperations extends Context.Service<
   static readonly layer = Layer.effect(
     ImportOperations,
     Effect.gen(function* () {
-      const workspaceActor = yield* WorkspaceActor;
       const integrationLookupRepository = yield* IntegrationLookupRepository;
       const linkLookupRepository = yield* LinkLookupRepository;
       const linkOperations = yield* LinkOperations;
@@ -246,9 +244,8 @@ export class ImportOperations extends Context.Service<
       });
 
       return ImportOperations.of({
-        "import/ApplyIntegrationImport": makeWorkspaceActionOperation(
+        "import/ApplyIntegrationImport": yield* makeWorkspaceActionOperation(
           actionCommands.ApplyIntegrationImportCommand,
-          workspaceActor,
           {
             *prepare({ integrationId }) {
               const credentials =
@@ -280,9 +277,8 @@ export class ImportOperations extends Context.Service<
             },
           }
         ),
-        "import/ApplyImport": makeWorkspaceActionOperation(
+        "import/ApplyImport": yield* makeWorkspaceActionOperation(
           actionCommands.ApplyImportCommand,
-          workspaceActor,
           {
             *prepare({ credentials }) {
               return yield* importReader.readExternalRecords(credentials);

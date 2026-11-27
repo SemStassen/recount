@@ -1,10 +1,10 @@
 import type { SyncCommands } from "@recount/domain/command";
 import type {
   CommandRejection,
-  WorkspaceActorShape,
   WorkspaceCommandSchema,
   WorkspacePermission,
 } from "@recount/kernel";
+import { WorkspaceActor } from "@recount/kernel";
 import { Effect } from "effect";
 import type { Schema } from "effect";
 
@@ -29,12 +29,6 @@ type PermittedSyncCommand<Permission extends WorkspacePermission> = {
 /** What the dispatcher gives an Action's `apply`, inside its Workspace transaction. */
 interface WorkspaceActionContext<Command extends WorkspaceCommandSchema> {
   readonly dispatch: DispatchWithin<Command["access"]["permissions"][number]>;
-  /**
-   * Runs `effect` at most once, after the transaction committed, and never on a replay: a crash
-   * between the commit and `effect` loses it, and a retry then answers the stored result. Its
-   * failure is logged and does not fail the Command.
-   */
-  readonly afterCommit: (effect: Effect.Effect<void>) => Effect.Effect<void>;
 }
 
 /** The `apply` phase of an Action whose `prepare` phase already ran. */
@@ -48,8 +42,9 @@ const WorkspaceActionOperationTypeId: unique symbol = Symbol.for(
 
 /**
  * The Operation that runs one Action. Only `makeWorkspaceActionOperation` builds one, so it always
- * checks the Command's access before `prepare`. Calling it authorizes and prepares; only the
- * dispatcher runs the `apply` it returns, inside the Workspace transaction.
+ * checks the Command's access against the `WorkspaceActor` of its layer before `prepare`. Calling
+ * it authorizes and prepares; only the dispatcher runs the `apply` it returns, inside the Workspace
+ * transaction.
  */
 export interface WorkspaceActionOperation<
   Command extends WorkspaceCommandSchema,
@@ -112,25 +107,23 @@ export function makeWorkspaceActionOperation<
   Prepared,
 >(
   command: Command & WorkspaceCommandSchema<AccessRejects, Rejects>,
-  actor: WorkspaceActorShape,
   phases: PreparingPhases<
     Command,
     Prepared,
     AccessRejects[number]["Type"] | Rejects[number]["Type"]
   >
-): WorkspaceActionOperation<Command>;
+): Effect.Effect<WorkspaceActionOperation<Command>, never, WorkspaceActor>;
 export function makeWorkspaceActionOperation<
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
   Command extends ActionCommandSchema<AccessRejects, Rejects>,
 >(
   command: Command & WorkspaceCommandSchema<AccessRejects, Rejects>,
-  actor: WorkspaceActorShape,
   phases: ApplyingPhase<
     Command,
     AccessRejects[number]["Type"] | Rejects[number]["Type"]
   >
-): WorkspaceActionOperation<Command>;
+): Effect.Effect<WorkspaceActionOperation<Command>, never, WorkspaceActor>;
 export function makeWorkspaceActionOperation<
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
@@ -138,7 +131,6 @@ export function makeWorkspaceActionOperation<
   Prepared,
 >(
   command: Command & WorkspaceCommandSchema<AccessRejects, Rejects>,
-  actor: WorkspaceActorShape,
   phases:
     | PreparingPhases<
         Command,
@@ -149,37 +141,44 @@ export function makeWorkspaceActionOperation<
         Command,
         AccessRejects[number]["Type"] | Rejects[number]["Type"]
       >
-): WorkspaceActionOperation<Command> {
+): Effect.Effect<WorkspaceActionOperation<Command>, never, WorkspaceActor> {
   const applySpan = `Operation.${command.tag}.apply`;
 
-  if (phases.prepare === undefined) {
+  return Effect.gen(function* () {
+    const workspaceActor = yield* WorkspaceActor;
+
+    if (phases.prepare === undefined) {
+      const apply = Effect.fn(applySpan)(phases.apply);
+
+      return Object.assign(
+        Effect.fnUntraced(function* (input: Command["Type"]) {
+          yield* command.access.authorize(workspaceActor);
+
+          return (context: WorkspaceActionContext<Command>) =>
+            apply(input, context);
+        }),
+        { [WorkspaceActionOperationTypeId]: command }
+      );
+    }
+
+    const prepare = Effect.fn(`Operation.${command.tag}.prepare`)(
+      phases.prepare
+    );
+
     const apply = Effect.fn(applySpan)(phases.apply);
 
     return Object.assign(
       Effect.fnUntraced(function* (input: Command["Type"]) {
-        yield* command.access.authorize(actor);
+        yield* command.access.authorize(workspaceActor);
+
+        const prepared = yield* prepare(input);
 
         return (context: WorkspaceActionContext<Command>) =>
-          apply(input, context);
+          apply(input, { ...context, prepared });
       }),
       { [WorkspaceActionOperationTypeId]: command }
     );
-  }
-
-  const prepare = Effect.fn(`Operation.${command.tag}.prepare`)(phases.prepare);
-  const apply = Effect.fn(applySpan)(phases.apply);
-
-  return Object.assign(
-    Effect.fnUntraced(function* (input: Command["Type"]) {
-      yield* command.access.authorize(actor);
-
-      const prepared = yield* prepare(input);
-
-      return (context: WorkspaceActionContext<Command>) =>
-        apply(input, { ...context, prepared });
-    }),
-    { [WorkspaceActionOperationTypeId]: command }
-  );
+  });
 }
 
 /** The Operations of one module of Actions, each under its Command's tag. */
