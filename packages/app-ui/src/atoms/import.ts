@@ -1,8 +1,8 @@
 import type { WorkspaceId } from "@recount/kernel";
+import { workspaceHeaders } from "@recount/protocol/workspace";
 import { Atom } from "effect/reactivity";
 
 import { rpcMutation } from "./rpc.ts";
-import { workspaceHeaders } from "./workspace-headers.ts";
 
 // These read from a provider on request and change nothing, so they refresh no query.
 export const listExternalScopesMutation = Atom.family(

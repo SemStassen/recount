@@ -162,8 +162,8 @@ describe("import ownership", () => {
     ],
     ["packages/app-ui/src/atoms/project.ts", "./workspace-rpc.ts"],
     [
-      "packages/app-ui/src/runtime/app-rpc-client.ts",
-      "./atom-runtime-factory.ts",
+      "packages/app-ui/src/command/command-rpc-client.ts",
+      "#runtime/protocol-http-layer.ts",
     ],
     [
       "packages/app-ui/src/features/project/create-project-dialog.tsx",
@@ -307,10 +307,13 @@ describe("import ownership", () => {
       "packages/app-ui/src/features/project/delete-project-dialog.tsx",
       "#command/command-rpc-client.ts",
     ],
-    ["packages/app-ui/src/hooks/use-sign-out.ts", "#runtime/app-rpc-client.ts"],
     [
-      "packages/app-ui/src/atoms/session.ts",
-      "#runtime/atom-runtime-factory.ts",
+      "packages/app-ui/src/hooks/use-sign-out.ts",
+      "#runtime/atom-rpc-client.ts",
+    ],
+    [
+      "packages/app-ui/src/hooks/use-sign-out.ts",
+      "#runtime/protocol-http-layer.ts",
     ],
     [
       "packages/app-ui/src/features/client/clients-page.tsx",

@@ -5,12 +5,12 @@ import type {
   SyncCommand,
 } from "@recount/domain/command";
 import type { WorkspaceId } from "@recount/kernel";
+import { workspaceHeaders } from "@recount/protocol/workspace";
 import { Array, Context, Effect, Layer } from "effect";
 import type { Cause } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
-import { workspaceHeaders } from "#atoms/workspace-headers.ts";
 
 import { actionTimeout, deliverUntilKnown } from "./command-delivery.ts";
 import { CommandOutbox } from "./command-outbox.ts";

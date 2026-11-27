@@ -14,10 +14,6 @@ describe("service-key", () => {
           filename: "packages/runtime-server/src/mail/mailer.ts",
         },
         {
-          code: `class AppRpcClient extends AtomRpc.Service<AppRpcClient>()("@recount/runtime-server/AppRpcClient", {}) {}`,
-          filename: "packages/runtime-server/src/mail/mailer.ts",
-        },
-        {
           code: `class ClientNotFoundError extends Schema.TaggedErrorClass<ClientNotFoundError>()("ClientNotFoundError", {}) {}`,
           filename: "packages/runtime-server/src/mail/mailer.ts",
         },

@@ -3,7 +3,7 @@ import type { ESTree } from "vite-plus/lint/plugins";
 
 import { capability, owner } from "./import-ownership.ts";
 
-// `Context.Service<...>()` or `AtomRpc.Service<...>()`, the call that takes the key.
+// `Context.Service<...>()`, the call that takes the key.
 function isServiceFactory(node: ESTree.Node): boolean {
   return (
     node.type === "CallExpression" &&

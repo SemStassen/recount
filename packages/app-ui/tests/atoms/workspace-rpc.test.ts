@@ -1,20 +1,16 @@
 import { Activity, ActivityName } from "@recount/domain/activity";
 import { ActivityId, WorkspaceId, generateUuid } from "@recount/kernel";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
-import { Duration } from "effect";
-import { AsyncResult, Atom } from "effect/reactivity";
-import {
-  afterEach,
-  describe,
-  expect,
-  expectTypeOf,
-  it,
-  vi,
-} from "vite-plus/test";
+import { Effect } from "effect";
+import { Atom, AtomRegistry, Reactivity } from "effect/reactivity";
+import type { AsyncResult } from "effect/reactivity";
+import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { workspaceQuery } from "../../src/atoms/workspace-rpc.ts";
-import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
+import { appAtomRuntime } from "../../src/runtime/runtime.ts";
+import { fakeAtomRpcClient } from "../harness/rpc-client.ts";
+import { testAppLayer } from "../harness/test-app-layer.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
@@ -30,47 +26,77 @@ const second = WorkspaceId.make(generateUuid());
 
 const id = ActivityId.make(generateUuid());
 
-describe("workspace RPC context", () => {
-  afterEach(() => vi.restoreAllMocks());
+const activity = Activity.make({ id, name: ActivityName.make("Design") });
 
+describe("workspace RPC context", () => {
   it("never shares a query between workspaces", () => {
     const query = workspaceQuery("activity/get", {
       reactivityKeys: workspaceReactivityKeys("activities"),
     });
 
+    expect(query(first, { id })).toBe(query(first, { id }));
     expect(query(first, { id })).not.toBe(query(second, { id }));
   });
 
-  it("forwards query headers and resolved keys while retaining endpoint types", () => {
-    const source = Atom.make(
-      AsyncResult.success(
-        Activity.make({ id, name: ActivityName.make("Design") })
-      )
-    );
-
-    const request = vi.spyOn(AppRpcClient, "query").mockReturnValue(source);
-
-    const query = workspaceQuery("activity/get", {
-      reactivityKeys: workspaceReactivityKeys("activities"),
+  it("sends the Workspace in the headers and reads again when its keys are invalidated", async () => {
+    const atomRpcClient = fakeAtomRpcClient({
+      "activity/get": () => Effect.succeed(activity),
     });
 
-    const result = query(first, { id });
+    const registry = AtomRegistry.make({
+      initialValues: [
+        Atom.initialValue(
+          appAtomRuntime.layer,
+          testAppLayer(atomRpcClient.layer)
+        ),
+      ],
+    });
 
-    expect(request).toHaveBeenCalledExactlyOnceWith(
-      "activity/get",
-      { id },
-      {
-        headers: { [workspaceIdHeader]: first },
-        reactivityKeys: [`workspace:${first}:activities`],
-        timeToLive: Duration.seconds(30),
-      }
+    const invalidate = appAtomRuntime.fn<ReadonlyArray<string>>()((keys) =>
+      Reactivity.invalidate(keys)
     );
+
+    const result = workspaceQuery("activity/get", {
+      reactivityKeys: workspaceReactivityKeys("activities"),
+    })(first, { id });
+
+    try {
+      registry.mount(result);
+      registry.mount(invalidate);
+
+      await expect(
+        Effect.runPromise(AtomRegistry.getResult(registry, result))
+      ).resolves.toStrictEqual(activity);
+
+      registry.set(invalidate, [`workspace:${second}:activities`]);
+      await Effect.runPromise(AtomRegistry.getResult(registry, invalidate));
+      expect(atomRpcClient.calls).toHaveLength(1);
+
+      registry.set(invalidate, [`workspace:${first}:activities`]);
+      await Effect.runPromise(AtomRegistry.getResult(registry, invalidate));
+      await Effect.runPromise(
+        AtomRegistry.getResult(registry, result, { suspendOnWaiting: true })
+      );
+
+      expect(atomRpcClient.calls).toStrictEqual([
+        {
+          tag: "activity/get",
+          payload: { id },
+          options: { headers: { [workspaceIdHeader]: first } },
+        },
+        {
+          tag: "activity/get",
+          payload: { id },
+          options: { headers: { [workspaceIdHeader]: first } },
+        },
+      ]);
+    } finally {
+      registry.dispose();
+    }
+
     expectTypeOf<
       AsyncResult.AsyncResult.Success<Atom.Type<typeof result>>
     >().toEqualTypeOf<Activity>();
-    expectTypeOf<Parameters<typeof query>[1]>().toEqualTypeOf<{
-      readonly id: ActivityId;
-    }>();
     expectTypeOf<
       Extract<
         Atom.Failure<typeof result>,

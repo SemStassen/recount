@@ -10,9 +10,17 @@ import {
 } from "@recount/domain/time-entry";
 import type { TimeEntryId } from "@recount/kernel";
 import { ProjectId } from "@recount/kernel";
-import { DateTime, Deferred, Effect, Exit, Schema, Struct } from "effect";
+import {
+  DateTime,
+  Deferred,
+  Effect,
+  Exit,
+  Layer,
+  Schema,
+  Struct,
+} from "effect";
 import type { Array } from "effect";
-import { AtomRegistry } from "effect/reactivity";
+import { Atom, AtomRegistry } from "effect/reactivity";
 import { act, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -34,6 +42,8 @@ import { useCalendarInteraction } from "../../../src/features/time-entry/calenda
 import { useTimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-preview.ts";
+import { appAtomRuntime } from "../../../src/runtime/runtime.ts";
+import { testAppLayer } from "../../harness/test-app-layer.ts";
 
 // Use TanStack's real form store without the styled field-control extensions.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
@@ -123,21 +133,9 @@ vi.mock("@recount/ui/toast", () => ({
   useToastManager: () => ({ add: mutations.toast }),
 }));
 
-// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#runtime/runtime.ts", async () => {
-  const effect = await import("effect");
-  const { KeyValueStore } = await import("effect/persistence");
-  const { Atom } = await import("effect/reactivity");
-
-  return {
-    appAtomRuntime: Atom.runtime(
-      KeyValueStore.layerStorage(() => localStorage)
-    ),
-    appRuntime: { runPromise: effect.Effect.runPromise },
-    track: vi.fn<() => void>(),
-    reportUnexpectedFailure: vi.fn<() => void>(),
-  };
-});
+vi.mock(import("../../../src/env.ts"), () => ({
+  env: { VITE_BACKEND_URL: "http://localhost:3001" },
+}));
 
 const chosenProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
 
@@ -202,7 +200,12 @@ function Harness({ entries, onRender }: HarnessProps) {
 }
 
 function setup() {
-  const registry = AtomRegistry.make();
+  const registry = AtomRegistry.make({
+    initialValues: [
+      Atom.initialValue(appAtomRuntime.layer, testAppLayer(Layer.empty)),
+    ],
+  });
+
   registry.set(calendarSelectionAtom, { focusedDay: day });
   const container = document.createElement("div");
   document.body.append(container);

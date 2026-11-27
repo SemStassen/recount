@@ -6,7 +6,6 @@ import type {
 import { Effect, Fiber, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { Headers } from "effect/http";
-import type { Rpc } from "effect/rpc";
 import { TestClock } from "effect/testing";
 
 import { CommandRpcClient } from "../../src/command/command-rpc-client.ts";
@@ -14,44 +13,42 @@ import type {
   ActionFailure,
   ActionResult,
 } from "../../src/command/command-rpc-client.ts";
-import { MutationRpcClient } from "../../src/runtime/app-rpc-client.ts";
+import { AtomRpcClient } from "../../src/runtime/atom-rpc-client.ts";
 import type {
-  AppRpc,
-  AppRpcCallOptions,
-  AppRpcFailure,
-  AppRpcPayload,
-  AppRpcResult,
-} from "../../src/runtime/app-rpc-client.ts";
+  AtomRpcFailure,
+  AtomRpcOptions,
+  AtomRpcPayload,
+  AtomRpcResult,
+  AtomRpcTag,
+} from "../../src/runtime/atom-rpc-client.ts";
 
-type AppRpcTag = Rpc.Tag<AppRpc>;
+type AtomRpcHandler<Tag extends AtomRpcTag> = (
+  payload: AtomRpcPayload<Tag>,
+  options: AtomRpcOptions
+) => Effect.Effect<AtomRpcResult<Tag>, AtomRpcFailure<Tag>>;
 
-type AppRpcHandler<Tag extends AppRpcTag> = (
-  payload: AppRpcPayload<Tag>,
-  options: AppRpcCallOptions
-) => Effect.Effect<AppRpcResult<Tag>, AppRpcFailure<Tag>>;
-
-type AppRpcHandlers = {
-  readonly [Tag in AppRpcTag]?: AppRpcHandler<Tag>;
+type AtomRpcHandlers = {
+  readonly [Tag in AtomRpcTag]?: AtomRpcHandler<Tag>;
 };
 
-interface AppRpcCall {
-  readonly tag: AppRpcTag;
+interface AtomRpcCall {
+  readonly tag: AtomRpcTag;
   readonly payload: unknown;
-  readonly options: AppRpcCallOptions;
+  readonly options: AtomRpcOptions;
 }
 
 /**
  * Answers the RPCs a test names and records every call. An RPC without a handler dies, so a
  * test fails when the code under test reaches the server in a way the test did not expect.
  */
-export function fakeMutationRpcClient(handlers: AppRpcHandlers) {
-  const calls: Array<AppRpcCall> = [];
+export function fakeAtomRpcClient(handlers: AtomRpcHandlers) {
+  const calls: Array<AtomRpcCall> = [];
 
   return {
     calls,
     layer: Layer.succeed(
-      MutationRpcClient,
-      MutationRpcClient.of({
+      AtomRpcClient,
+      AtomRpcClient.of({
         send: (tag, payload, options) =>
           Effect.suspend(() => {
             calls.push({ tag, payload, options });

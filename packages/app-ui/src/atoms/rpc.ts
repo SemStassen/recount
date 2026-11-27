@@ -2,42 +2,56 @@ import { WorkspaceBusyError } from "@recount/kernel";
 import { Duration, Effect, Schema } from "effect";
 import type { Headers } from "effect/http";
 import { Atom, Reactivity } from "effect/reactivity";
-import type { Rpc } from "effect/rpc";
 
-import { AppRpcClient, MutationRpcClient } from "#runtime/app-rpc-client.ts";
-import type { AppRpc, AppRpcPayload } from "#runtime/app-rpc-client.ts";
+import { AtomRpcClient } from "#runtime/atom-rpc-client.ts";
+import type { AtomRpcPayload, AtomRpcTag } from "#runtime/atom-rpc-client.ts";
 import { retryUnlessDesktopOutdated } from "#runtime/retry-unless-desktop-outdated.ts";
 import { appAtomRuntime } from "#runtime/runtime.ts";
 
 import { withRevalidation } from "./with-revalidation.ts";
 
-export type RpcPayload<Tag extends Rpc.Tag<AppRpc>> = Rpc.PayloadConstructor<
-  Rpc.ExtractTag<AppRpc, Tag>
->;
+interface RpcQueryOptions {
+  readonly reactivityKeys?: ReadonlyArray<string> | undefined;
+  readonly headers?: Headers.Input | undefined;
+}
 
-type QueryOptions = NonNullable<Parameters<typeof AppRpcClient.query>[2]>;
-
-export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>>(
+export const rpcQuery = <Tag extends AtomRpcTag>(
   tag: Tag,
-  { reactivityKeys }: { readonly reactivityKeys?: ReadonlyArray<string> } = {}
+  { reactivityKeys = [] }: Pick<RpcQueryOptions, "reactivityKeys"> = {}
 ) => {
-  type Source = ReturnType<typeof AppRpcClient.query<Tag>>;
+  // The family compares its key by value, so the same payload and options are the same atom.
+  const query = Atom.family(
+    (key: {
+      readonly payload: AtomRpcPayload<Tag>;
+      readonly reactivityKeys: ReadonlyArray<string>;
+      readonly headers: Headers.Input | undefined;
+    }) =>
+      appAtomRuntime
+        .atom(
+          Effect.gen(function* () {
+            const atomRpcClient = yield* AtomRpcClient;
 
-  const revalidated = Atom.family((source: Source) =>
-    source.pipe(withRevalidation)
+            return yield* atomRpcClient.send(tag, key.payload, {
+              headers: key.headers,
+            });
+          })
+        )
+        .pipe(
+          appAtomRuntime.factory.withReactivity(key.reactivityKeys),
+          Atom.setIdleTTL(Duration.seconds(30)),
+          withRevalidation
+        )
   );
 
-  return (payload: RpcPayload<Tag>, options: QueryOptions = {}) =>
-    revalidated(
-      AppRpcClient.query(tag, payload, {
-        reactivityKeys,
-        timeToLive: Duration.seconds(30),
-        ...options,
-      })
-    );
+  return (payload: AtomRpcPayload<Tag>, options: RpcQueryOptions = {}) =>
+    query({
+      payload,
+      reactivityKeys: options.reactivityKeys ?? reactivityKeys,
+      headers: options.headers,
+    });
 };
 
-export const rpcMutation = <Tag extends Rpc.Tag<AppRpc>>(
+export const rpcMutation = <Tag extends AtomRpcTag>(
   tag: Tag,
   {
     reactivityKeys,
@@ -47,27 +61,20 @@ export const rpcMutation = <Tag extends Rpc.Tag<AppRpc>>(
     readonly headers?: Headers.Input | undefined;
   }
 ) =>
-  appAtomRuntime.fn<AppRpcPayload<Tag>>()(
+  appAtomRuntime.fn<AtomRpcPayload<Tag>>()(
     Effect.fnUntraced(function* (payload, get: Atom.FnContext) {
-      const mutationRpcClient = yield* MutationRpcClient;
+      const atomRpcClient = yield* AtomRpcClient;
       const reactivity = yield* Reactivity.Reactivity;
 
-      const request = retryUnlessDesktopOutdated(
-        mutationRpcClient.send(
-          tag,
-          payload,
-          headers === undefined ? {} : { headers }
-        ),
-        {
-          isRetryable: (error) => Schema.is(WorkspaceBusyError)(error),
-          atomRegistry: get.registry,
-        }
+      return yield* reactivity.mutation(
+        reactivityKeys,
+        retryUnlessDesktopOutdated(
+          atomRpcClient.send(tag, payload, { headers }),
+          {
+            isRetryable: (error) => Schema.is(WorkspaceBusyError)(error),
+            atomRegistry: get.registry,
+          }
+        )
       );
-
-      if (reactivityKeys.length === 0) {
-        return yield* request;
-      }
-
-      return yield* reactivity.mutation(reactivityKeys, request);
     })
   );

@@ -9,7 +9,7 @@ import type { Headers } from "effect/http";
 import { RpcClient } from "effect/rpc";
 import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
-import { protocolHttpLayer } from "#runtime/app-rpc-client.ts";
+import { protocolHttpLayer } from "#runtime/protocol-http-layer.ts";
 
 type SyncPushRpc = Rpc.ExtractTag<RpcGroup.Rpcs<typeof AppRpcs>, "sync/push">;
 
@@ -73,8 +73,7 @@ interface CommandRpcClientShape {
 }
 
 /**
- * The RPCs that carry a Workspace Command, which the `AppRpcClient` and `MutationRpcClient` of
- * atoms leave out.
+ * The RPCs that carry a Workspace Command, which the `AtomRpcClient` of atoms leaves out.
  */
 export class CommandRpcClient extends Context.Service<
   CommandRpcClient,

@@ -1,23 +1,21 @@
 import type { WorkspaceId } from "@recount/kernel";
-import type { Rpc } from "effect/rpc";
+import { workspaceHeaders } from "@recount/protocol/workspace";
 
-import type { AppRpc } from "#runtime/app-rpc-client.ts";
+import type { AtomRpcPayload, AtomRpcTag } from "#runtime/atom-rpc-client.ts";
 
 import { rpcQuery } from "./rpc.ts";
-import type { RpcPayload } from "./rpc.ts";
-import { workspaceHeaders } from "./workspace-headers.ts";
 
 type WorkspaceReactivityKeys = (
   workspaceId: WorkspaceId
 ) => ReadonlyArray<string>;
 
-export const workspaceQuery = <Tag extends Rpc.Tag<AppRpc>>(
+export const workspaceQuery = <Tag extends AtomRpcTag>(
   tag: Tag,
   { reactivityKeys }: { readonly reactivityKeys: WorkspaceReactivityKeys }
 ) => {
   const query = rpcQuery(tag);
 
-  return (workspaceId: WorkspaceId, payload: RpcPayload<Tag>) =>
+  return (workspaceId: WorkspaceId, payload: AtomRpcPayload<Tag>) =>
     query(payload, {
       headers: workspaceHeaders(workspaceId),
       reactivityKeys: reactivityKeys(workspaceId),
