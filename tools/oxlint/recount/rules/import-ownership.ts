@@ -136,7 +136,8 @@ const appUiAreaImports = new Map([
 ]);
 
 export const appUiRpcSeam = new Set([
-  "src/runtime/app-rpc-client.ts",
+  "src/runtime/atom-rpc-client.ts",
+  "src/runtime/protocol-http-layer.ts",
   "src/atoms/rpc.ts",
   "src/atoms/workspace-rpc.ts",
   "src/atoms/reactivity-keys.ts",
@@ -256,13 +257,6 @@ function appUiFolderViolation(
     !/^src\/(?:atoms|command|runtime)\//u.test(source.file)
   ) {
     return "Only atoms/, command/ and runtime/ reach the RPC client and reactivity keys. Read data through an atom.";
-  }
-
-  if (
-    target.file === "src/runtime/atom-runtime-factory.ts" &&
-    !source.file.startsWith("src/runtime/")
-  ) {
-    return "Run an atom in appAtomRuntime from runtime/runtime.ts. Only runtime/ builds an atom runtime.";
   }
 
   if (

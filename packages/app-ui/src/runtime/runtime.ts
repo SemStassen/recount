@@ -1,7 +1,7 @@
 import { Effect, ErrorReporter, Layer, ManagedRuntime } from "effect";
 import type { Cause } from "effect";
 import { KeyValueStore } from "effect/persistence";
-import { AtomRegistry, Reactivity } from "effect/reactivity";
+import { Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { commandClientLayer } from "#command/command-client.ts";
@@ -10,8 +10,7 @@ import { env } from "#env.ts";
 import type { AnalyticsEvent } from "./analytics-event.ts";
 import { analyticsPosthogLayer } from "./analytics.posthog.ts";
 import { Analytics } from "./analytics.ts";
-import { MutationRpcClient } from "./app-rpc-client.ts";
-import { atomRuntimeFactory } from "./atom-runtime-factory.ts";
+import { AtomRpcClient } from "./atom-rpc-client.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
 
 function analyticsLayer() {
@@ -37,7 +36,7 @@ function analyticsLayer() {
 
 const appLayer = Layer.mergeAll(
   commandClientLayer,
-  MutationRpcClient.layer,
+  AtomRpcClient.layer,
   BetterAuthClient.layer,
   KeyValueStore.layerStorage(() => localStorage),
   analyticsLayer()
@@ -54,8 +53,12 @@ const appLayer = Layer.mergeAll(
   )
 );
 
+// Both runtimes build the app layer in this memo map. Thus they share one instance of each
+// service, such as the Reactivity that refreshes queries after a write.
+const memoMap = Layer.makeMemoMapUnsafe();
+
 /** Runs every atom that needs a service. */
-export const appAtomRuntime = atomRuntimeFactory(appLayer);
+export const appAtomRuntime = Atom.context({ memoMap })(appLayer);
 
 export const appRuntime = ManagedRuntime.make(
   appLayer.pipe(
@@ -63,7 +66,7 @@ export const appRuntime = ManagedRuntime.make(
       Layer.succeed(AtomRegistry.AtomRegistry, appAtomRegistry)
     )
   ),
-  { memoMap: atomRuntimeFactory.memoMap }
+  { memoMap }
 );
 
 /** Sends a product event in the background, so the caller does not wait for it. */

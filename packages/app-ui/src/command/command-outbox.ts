@@ -12,6 +12,7 @@ import { CommandConflictError } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import { UnknownRejection } from "@recount/protocol/rpc/sync";
 import type { CommandOutcome } from "@recount/protocol/rpc/sync";
+import { workspaceHeaders } from "@recount/protocol/workspace";
 import {
   Array,
   Context,
@@ -23,8 +24,6 @@ import {
 } from "effect";
 import type { Cause } from "effect";
 import { AtomRegistry } from "effect/reactivity";
-
-import { workspaceHeaders } from "#atoms/workspace-headers.ts";
 
 import { deliverUntilKnown, pushTimeout } from "./command-delivery.ts";
 import { CommandRpcClient } from "./command-rpc-client.ts";

@@ -3,7 +3,7 @@ import type { WorkspaceId } from "@recount/kernel";
 import { UserActor } from "@recount/kernel";
 import { AppRpcs } from "@recount/protocol/rpc";
 import { SessionRpcMiddleware } from "@recount/protocol/rpc/middleware";
-import { workspaceIdHeader } from "@recount/protocol/workspace";
+import { workspaceHeaders } from "@recount/protocol/workspace";
 import { Effect, Layer } from "effect";
 import { RpcTest } from "effect/rpc";
 
@@ -43,5 +43,5 @@ export const appRpcClientAs = (user: User) =>
   );
 
 export const inWorkspace = (workspaceId: WorkspaceId) => ({
-  headers: { [workspaceIdHeader]: workspaceId },
+  headers: workspaceHeaders(workspaceId),
 });

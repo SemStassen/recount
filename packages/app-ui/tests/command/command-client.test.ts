@@ -25,7 +25,7 @@ import {
   answerEveryRequest,
   exitWhileTimePasses,
   fakeCommandRpcClient,
-} from "../harness/app-rpc-client.ts";
+} from "../harness/rpc-client.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {

@@ -1,8 +1,8 @@
 import type { WorkspaceId } from "@recount/kernel";
+import { workspaceHeaders } from "@recount/protocol/workspace";
 import { Atom } from "effect/reactivity";
 
 import { rpcMutation } from "./rpc.ts";
-import { workspaceHeaders } from "./workspace-headers.ts";
 
 export const sendSupportMessageMutation = Atom.family(
   (workspaceId: WorkspaceId) =>

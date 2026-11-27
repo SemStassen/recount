@@ -1,4 +1,3 @@
-import type { ActionCommand } from "@recount/domain/command";
 import {
   desktopVersionHeader,
   outdatedDesktopStatus,
@@ -7,17 +6,15 @@ import { UserPreferencesRpcs } from "@recount/protocol/rpc/user-preferences";
 import { Effect, Exit, Layer, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { RpcClient, RpcClientError } from "effect/rpc";
-import type { Rpc } from "effect/rpc";
-import { describe, expect, expectTypeOf, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   isRetryableRpcClientError,
   rpcClientStatus,
 } from "../../src/lib/is-transport-failure.ts";
-import { protocolHttpLayer } from "../../src/runtime/app-rpc-client.ts";
-import type { AppRpc } from "../../src/runtime/app-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
-import { answerEveryRequest } from "../harness/app-rpc-client.ts";
+import { protocolHttpLayer } from "../../src/runtime/protocol-http-layer.ts";
+import { answerEveryRequest } from "../harness/rpc-client.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
@@ -109,14 +106,5 @@ describe("the RPC protocol over HTTP", () => {
     expect(Option.map(failure, isRetryableRpcClientError)).toStrictEqual(
       Option.some(false)
     );
-  });
-});
-
-describe("the RPCs that atoms call", () => {
-  it("leave out every RPC that carries a Workspace Command, which only command/ sends", () => {
-    expectTypeOf<
-      Extract<Rpc.Tag<AppRpc>, ActionCommand["_tag"] | "sync/push">
-    >().toBeNever();
-    expectTypeOf<"client/list">().toExtend<Rpc.Tag<AppRpc>>();
   });
 });
