@@ -142,8 +142,8 @@ describe("import ownership", () => {
       "#workspace-transaction",
     ],
     ["packages/domain/src/command/user-command.ts", "#workspace/user-commands"],
-    ["packages/domain/src/command/command.ts", "./sync-command.ts"],
-    ["packages/domain/src/command/command.ts", "./action-command.ts"],
+    ["packages/domain/src/command/workspace-command.ts", "./sync-command.ts"],
+    ["packages/domain/src/command/workspace-command.ts", "./action-command.ts"],
     [
       "packages/domain/src/project/project-sync-operations.ts",
       "#client/operations",

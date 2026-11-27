@@ -3,20 +3,20 @@ export { ActionCommand } from "./action-command.ts";
 export type { ActionCommands } from "./action-command.ts";
 
 export {
-  CatalogueCommand,
+  WorkspaceCommand,
   CommandEnvelope,
-  commandCatalogue,
+  workspaceCommandsByTag,
   commandEnvelopeOf,
   isSyncCommand,
   makeCommandEnvelope,
-} from "./command.ts";
+} from "./workspace-command.ts";
 
 export type {
-  CommandCatalogue,
+  WorkspaceCommands,
   CommandEnvelopeOf,
   CommandRejectionOf,
   CommandResultOf,
-} from "./command.ts";
+} from "./workspace-command.ts";
 
 export { isDeclaredSyncCommandRejection, SyncCommand } from "./sync-command.ts";
 

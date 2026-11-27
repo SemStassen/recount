@@ -2,7 +2,7 @@ import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { postgresDatabaseLayer } from "@recount/db/tests/harness/postgres";
 import { makeCommandEnvelope } from "@recount/domain/command";
 import type {
-  CatalogueCommand,
+  WorkspaceCommand,
   CommandEnvelopeOf,
   UserCommand,
 } from "@recount/domain/command";
@@ -131,7 +131,7 @@ export const asWorkspaceMember = ({ user, actor }: SeededWorkspaceMember) => {
 
 /** Delivers an envelope as its RPC does. A retry delivers the same envelope again. */
 export const deliverAs = (member: SeededWorkspaceMember) =>
-  Effect.fnUntraced(function* <Command extends CatalogueCommand>(
+  Effect.fnUntraced(function* <Command extends WorkspaceCommand>(
     envelope: CommandEnvelopeOf<Command>
   ) {
     const workspaceCommandDispatcher = yield* WorkspaceCommandDispatcher;
@@ -142,7 +142,7 @@ export const deliverAs = (member: SeededWorkspaceMember) =>
 /** Runs a Command of either lane in a new envelope, as its RPC does, and returns its result. */
 export const dispatchAs =
   (member: SeededWorkspaceMember) =>
-  <Command extends CatalogueCommand>(command: Command) =>
+  <Command extends WorkspaceCommand>(command: Command) =>
     deliverAs(member)(makeCommandEnvelope(command));
 
 /** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asWorkspaceMember` does. */

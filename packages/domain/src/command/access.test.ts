@@ -9,7 +9,7 @@ import {
 } from "@recount/kernel";
 import { Effect } from "effect";
 
-import { commandCatalogue } from "./command.ts";
+import { workspaceCommandsByTag } from "./workspace-command.ts";
 
 const actorWithRole = (role: WorkspaceRole) => ({
   workspaceId: WorkspaceId.make(generateUuid()),
@@ -27,7 +27,7 @@ describe("Command access", () => {
     () =>
       Effect.gen(function* () {
         const lines = yield* Effect.forEach(
-          Object.values(commandCatalogue),
+          Object.values(workspaceCommandsByTag),
           ({ tag, access }) =>
             Effect.filter(
               WorkspaceRole.literals,

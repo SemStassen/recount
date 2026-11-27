@@ -11,12 +11,15 @@ import { TimeEntrySyncOperations } from "#time-entry/operations";
 import { WorkspaceMemberSyncOperations } from "#workspace-member/operations";
 import { WorkspaceSyncOperations } from "#workspace/operations";
 
-import type { CommandRejectionOf, CommandResultOf } from "./command.ts";
 import type {
   SyncCommand,
   SyncCommands,
   SyncCommandTag,
 } from "./sync-command.ts";
+import type {
+  CommandRejectionOf,
+  CommandResultOf,
+} from "./workspace-command.ts";
 
 /**
  * One Operation for each Sync Command. Each is a `WorkspaceSyncOperation`, so it checks the
