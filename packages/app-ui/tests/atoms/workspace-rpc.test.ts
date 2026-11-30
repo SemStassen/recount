@@ -95,12 +95,9 @@ describe("workspace RPC context", () => {
     expectTypeOf<
       AsyncResult.AsyncResult.Success<Atom.Type<typeof result>>
     >().toEqualTypeOf<Activity>();
-    expectTypeOf<
-      Extract<
-        Atom.Failure<typeof result>,
-        { _tag: "activity/ActivityNotFoundError" }
-      >
-    >().not.toBeNever();
+    expectTypeOf<"activity/ActivityNotFoundError">().toExtend<
+      Atom.Failure<typeof result>["_tag"]
+    >();
   });
 
   it("gives each Workspace its own mutation, which sends that Workspace in the headers", async () => {

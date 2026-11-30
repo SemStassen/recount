@@ -27,7 +27,6 @@ import {
   RejectedPushOutcome,
   UnknownRejection,
 } from "@recount/protocol/rpc/sync";
-import type { SyncPushOutcome } from "@recount/protocol/rpc/sync";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect, Exit, Fiber, Latch, Layer, Option, Schema } from "effect";
 import { Headers } from "effect/http";
@@ -69,7 +68,7 @@ const appliedVoid = (commands: ReadonlyArray<SyncCommand>) =>
 
 const rejectedAt = (
   index: number,
-  error: Extract<SyncPushOutcome, { _tag: "Rejected" }>["error"]
+  error: (typeof RejectedPushOutcome.Type)["error"]
 ) => RejectedPushOutcome.make({ index, error });
 
 const countRefreshes = Effect.fnUntraced(function* <A, E, R>(

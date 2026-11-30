@@ -29,12 +29,16 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
 
         const workspaceId = yield* Schema.decodeUnknownEffect(WorkspaceId)(
           headers[workspaceIdHeader]
-        ).pipe(Effect.mapError(() => new HttpApiError.BadRequest()));
+        ).pipe(
+          // oxlint-disable-next-line anti-slop-effect/require-cause-when-narrowing -- Wire BadRequest responses intentionally omit schema parse internals.
+          Effect.mapError(() => new HttpApiError.BadRequest())
+        );
 
         // The HTTP middleware already refused a malformed or outdated build.
         const desktopVersion = yield* Schema.decodeEffect(
           Schema.UndefinedOr(DesktopVersion)
         )(headers[desktopVersionHeader]).pipe(
+          // oxlint-disable-next-line anti-slop-effect/require-cause-when-narrowing -- Wire BadRequest responses intentionally omit schema parse internals.
           Effect.mapError(() => new HttpApiError.BadRequest())
         );
 

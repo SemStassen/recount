@@ -71,9 +71,9 @@ export const effectRequiresConcurrencyRule = defineRule({
     schema: [],
     messages: {
       missing:
-        'Set concurrency on Effect.{{name}}: 1 to run in order, or a number to bound parallel work. "unbounded" is for a literal array or record.',
+        'This `Effect.{{name}}` call omits `concurrency`. Implicit sequential or unbounded defaults hide fan-out behavior. Fix: pass `{ concurrency: 1 }` for sequential work, a number to bound parallelism, or `{ concurrency: "unbounded" }` for a fixed literal collection.',
       unbounded:
-        'Effect.{{name}} runs over a collection whose size is known only at runtime, so "unbounded" can start one request for each item. Set a number.',
+        'This `Effect.{{name}}` call uses `"unbounded"` over a runtime-sized collection. Unbounded fan-out can exhaust connections or rate limits when input grows. Fix: pass a numeric `{ concurrency: N }` or `{ concurrency: 1 }`.',
     },
   },
   createOnce(context) {

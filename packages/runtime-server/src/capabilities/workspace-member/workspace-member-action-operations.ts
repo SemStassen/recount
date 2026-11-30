@@ -67,15 +67,16 @@ export class WorkspaceMemberActionOperations extends Context.Service<
 
                 const actor = yield* findActor(activeWorkspaceMembers);
 
-                const workspaceMember = yield* Array.findFirst(
-                  activeWorkspaceMembers,
-                  ({ id }) => id === workspaceMemberId
-                ).pipe(
-                  Effect.fromOption,
-                  Effect.mapError(
-                    () =>
-                      new WorkspaceMemberNotFoundError({ workspaceMemberId })
-                  )
+                const workspaceMember = yield* Option.match(
+                  Array.findFirst(
+                    activeWorkspaceMembers,
+                    ({ id }) => id === workspaceMemberId
+                  ),
+                  {
+                    onNone: () =>
+                      new WorkspaceMemberNotFoundError({ workspaceMemberId }),
+                    onSome: Effect.succeed,
+                  }
                 );
 
                 const changedWorkspaceMember = yield* changeWorkspaceMemberRole(

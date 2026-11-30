@@ -24,6 +24,7 @@ const unreachableHttpClientLayer = Layer.succeed(
 );
 
 const memberRefusal = Effect.fnUntraced(
+  // oxlint-disable-next-line anti-slop-effect/no-manual-tagged-type -- Generic helper constraint over any tagged error.
   function* <A, E extends { readonly _tag: string }, R>(
     action: (member: SeededWorkspaceMember) => Effect.Effect<A, E, R>
   ) {
