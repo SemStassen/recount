@@ -30,7 +30,7 @@ export const serviceBindingNameRule = defineRule({
     schema: [],
     messages: {
       bindingName:
-        "Bind `{{service}}` as `{{expected}}`, so the service has the same name in every file.",
+        "This binding names yielded service `{{service}}` differently from its tag. Inconsistent local names make cross-file service searches harder. Fix: bind it as `const {{expected}} = yield* {{service}};`.",
     },
   },
   createOnce(context) {

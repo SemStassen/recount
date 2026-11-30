@@ -82,12 +82,9 @@ describe("workspace RPC context", () => {
     expectTypeOf<Parameters<typeof query>[1]>().toEqualTypeOf<{
       readonly id: ActivityId;
     }>();
-    expectTypeOf<
-      Extract<
-        Atom.Failure<typeof result>,
-        { _tag: "rpc/ActivityNotFoundError" }
-      >
-    >().not.toBeNever();
+    expectTypeOf<"rpc/ActivityNotFoundError">().toExtend<
+      Atom.Failure<typeof result>["_tag"]
+    >();
   });
 
   it("binds each Workspace's mutation to its headers", async () => {

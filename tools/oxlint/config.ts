@@ -56,6 +56,7 @@ export const lintConfig = {
   ignorePatterns: [
     ...ultraciteOxlintCore.ignorePatterns,
     ".agent/**",
+    ".agent_sources/**",
     ".agents/**",
     ".claude/**",
     ".codex/**",
@@ -66,7 +67,8 @@ export const lintConfig = {
     ".pi/**",
     ".roo/**",
     ".windsurf/**",
-    "tools/oxlint/anti-slop/**",
+    "tools/oxlint/anti-slop-effect/**",
+    "tools/oxlint/ratstack/**",
     "apps/desktop/native/screenpipe/**",
   ],
   options: {
@@ -77,17 +79,20 @@ export const lintConfig = {
   },
   jsPlugins: [
     { name: "recount", specifier: "./tools/oxlint/recount/index.ts" },
-    { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+    { name: "ratstack", specifier: "./tools/oxlint/ratstack/index.ts" },
     {
       name: "anti-slop-effect",
-      specifier: "./tools/oxlint/anti-slop/effect/index.ts",
+      specifier: "./tools/oxlint/anti-slop-effect/index.ts",
     },
+    { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
     "@stylexjs/eslint-plugin",
     // Knip reads jsPlugins only from the root config.
     ...ultraciteOxlintLandmines.jsPlugins,
   ],
   rules: {
     ...recountRules,
+    "ratstack/acquire-release-constructs-in-acquire-body": "error",
+    "ratstack/retain-needs-stage-policy": "error",
     // Callback-name heuristics misclassify Effect combinators such as tapError.
     "promise/prefer-await-to-callbacks": "off",
     // @effect/vitest re-exports Vitest and adds it.effect; frontend packages override this below.
@@ -113,6 +118,10 @@ export const lintConfig = {
     "@stylexjs/valid-styles": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",
     "anti-slop-effect/no-manual-tagged-construction": "error",
+    "anti-slop-effect/no-manual-tagged-type": "error",
+    "anti-slop-effect/prefer-tagged-error-handling": "error",
+    "anti-slop-effect/require-cause-when-narrowing": "error",
+    "anti-slop-effect/require-operation-span": "error",
     // Comments that say what the code cannot stay (AGENTS.md).
     "landmines-style/no-comments": "off",
     // Return types on exported functions are contracts, and they keep type checking fast.
@@ -199,6 +208,9 @@ export const lintConfig = {
         "recount/effect-requires-concurrency": "error",
         "recount/effect-die-requires-error": "error",
         "recount/no-raw-command-dispatch": "error",
+        "ratstack/no-shared-pending-cache": "error",
+        "ratstack/no-sleep-in-loop": "error",
+        "ratstack/shared-waiters": "error",
       },
     },
     {
@@ -212,6 +224,9 @@ export const lintConfig = {
         "recount/effect-requires-concurrency": "off",
         "recount/no-dynamic-import": "off",
         "recount/no-manual-effect-runtime-in-tests": "error",
+        "ratstack/no-shared-pending-cache": "off",
+        "ratstack/no-sleep-in-loop": "off",
+        "ratstack/shared-waiters": "off",
         // Fixtures build fixed dates; tests control "now" through TestClock.
         "effecttsgo/global-date": "off",
         "effecttsgo/global-date-in-effect": "off",
@@ -229,6 +244,8 @@ export const lintConfig = {
         // React code runs outside Effect, so these globals have no Effect service to use.
         "effecttsgo/global-console": "off",
         "effecttsgo/global-timers": "off",
+        // Browser tabs serve one user, so lazy SDK initialization caches do not cross requests.
+        "ratstack/no-shared-pending-cache": "off",
         // Frontend tests exercise plain functions and components with plain Vitest.
         "recount/no-manual-effect-runtime-in-tests": "off",
         // vi.mock hoists only when vi comes from vite-plus/test. Property tests use it.prop from @effect/vitest.

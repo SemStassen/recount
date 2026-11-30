@@ -14,7 +14,7 @@ export const noBoundSchemaCodecRule = defineRule({
     schema: [],
     messages: {
       boundCodec:
-        "Call Schema.{{name}}(schema)(input) where it is used. Name the schema if it is long, not the decoder.",
+        "This binding pre-applies `Schema.{{name}}` into a helper. Bound decoder bindings add indirection when reading boundary checks. Fix: name the schema if needed and call `Schema.{{name}}(schema)(input)` at the call site.",
     },
   },
   createOnce(context) {

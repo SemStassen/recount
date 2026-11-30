@@ -26,7 +26,7 @@ export const serviceLayerOfRule = defineRule({
     schema: [],
     messages: {
       serviceOf:
-        "Return `{{service}}.of({...})` with the members written inline, so their parameters take types from the shape.",
+        "This `Layer.effect` generator returns a raw value instead of `{{service}}.of({...})`. Returning without `.of` loses contextual parameter typing from the service shape. Fix: return `{{service}}.of({ ... })` with inline members.",
     },
   },
   createOnce(context) {

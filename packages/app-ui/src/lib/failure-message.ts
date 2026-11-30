@@ -1,4 +1,5 @@
 import { Cause, Option, Predicate, Schema } from "effect";
+import type { Types } from "effect";
 import { RpcClientError } from "effect/rpc";
 
 import { reportUnexpectedFailure } from "#runtime/runtime.ts";
@@ -72,12 +73,8 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
   return sharedMessages.unexpected;
 }
 
-type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
-  ? Tag
-  : never;
-
 export type PartialFailureMessages<E> = Readonly<
-  Partial<Record<FailureTag<E>, string>>
+  Partial<Record<Types.Tags<E>, string>>
 >;
 
 /**
@@ -87,7 +84,7 @@ export type PartialFailureMessages<E> = Readonly<
  * messages are declared apart from the call.
  */
 export type FailureMessages<E, M> = M &
-  Readonly<Record<Exclude<keyof M, FailureTag<E>>, never>>;
+  Readonly<Record<Exclude<keyof M, Types.Tags<E>>, never>>;
 
 export function failureMessage<E, const M extends PartialFailureMessages<E>>(
   cause: Cause.Cause<E>,

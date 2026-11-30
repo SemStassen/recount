@@ -78,29 +78,33 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
               const activeWorkspaceMembers =
                 yield* workspaceMemberRepository.listActive;
 
-              const actor = yield* findActor(activeWorkspaceMembers).pipe(
-                Effect.fromOption,
-                Effect.mapError(() => new AuthorizationError())
-              );
+              const maybeActor = findActor(activeWorkspaceMembers);
 
-              const workspaceMember = yield* Array.findFirst(
+              if (Option.isNone(maybeActor)) {
+                return yield* new AuthorizationError();
+              }
+
+              const maybeWorkspaceMember = Array.findFirst(
                 activeWorkspaceMembers,
                 ({ id }) => id === workspaceMemberId
-              ).pipe(
-                Effect.fromOption,
-                Effect.mapError(
-                  () => new WorkspaceMemberNotFoundError({ workspaceMemberId })
-                )
               );
 
+              if (Option.isNone(maybeWorkspaceMember)) {
+                return yield* new WorkspaceMemberNotFoundError({
+                  workspaceMemberId,
+                });
+              }
+
               const changedWorkspaceMember = yield* changeWorkspaceMemberRole({
-                actor,
-                workspaceMember,
+                actor: maybeActor.value,
+                workspaceMember: maybeWorkspaceMember.value,
                 role,
                 activeWorkspaceMembers,
               });
 
               yield* workspaceMemberRepository.update(changedWorkspaceMember);
+
+              return yield* Effect.void;
             },
             withTransaction
           )

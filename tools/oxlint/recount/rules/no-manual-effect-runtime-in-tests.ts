@@ -20,7 +20,7 @@ export const noManualEffectRuntimeInTestsRule = defineRule({
     schema: [],
     messages: {
       manualRunner:
-        "Write this test as `it.effect(() => ...)` or `it.layer(layer)(...)`, so @effect/vitest runs the Effect with the test services.",
+        "This test runs an Effect with a manual runtime runner. Manual runners bypass `TestClock`, scoped finalizers and test services. Fix: use `it.effect(() => ...)` or `it.layer(layer)(...)` from `@effect/vitest`.",
     },
   },
   createOnce(context) {
