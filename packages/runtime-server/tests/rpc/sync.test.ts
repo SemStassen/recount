@@ -18,6 +18,7 @@ import {
 import { CreateTimeEntryCommand } from "@recount/domain/time-entry";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import {
+  AuthorizationError,
   ClientId,
   FileId,
   generateUuid,
@@ -256,6 +257,46 @@ describe("sync/push", () => {
           .execute();
 
         expect(storedClients.map((row) => row.name)).toStrictEqual(["Acme"]);
+      }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "refuses an unauthorized member probing an owner's idempotency key with Rejected AuthorizationError instead of IdempotencyConflictError",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const [owner, member] = yield* Effect.all([
+          seedUserWithWorkspaceMembership({ workspace, role: "owner" }),
+          seedUserWithWorkspaceMembership({ workspace, role: "member" }),
+        ]);
+
+        const ownerClient = yield* appRpcClientAs(owner.user);
+        const memberClient = yield* appRpcClientAs(member.user);
+        const idempotencyKey = makeKey();
+
+        const firstCommand = CreateClientCommand.make({
+          name: ClientName.make("Acme"),
+        });
+
+        const applied = yield* ownerClient["sync/push"](
+          { idempotencyKey, commands: [firstCommand] },
+          inWorkspace(workspace.id)
+        );
+
+        expect(applied._tag).toBe("Applied");
+
+        const probeOutcome = yield* memberClient["sync/push"](
+          { idempotencyKey, commands: [firstCommand] },
+          inWorkspace(workspace.id)
+        );
+
+        expect(probeOutcome).toStrictEqual(
+          RejectedPushOutcome.make({
+            index: 0,
+            error: new AuthorizationError({ permission: "manageClients" }),
+          })
+        );
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 

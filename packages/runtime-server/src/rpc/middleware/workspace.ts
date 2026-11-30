@@ -1,13 +1,4 @@
-import {
-  ActorVia,
-  UserActor,
-  WorkspaceActor,
-  WorkspaceId,
-} from "@recount/kernel";
-import {
-  DesktopVersion,
-  desktopVersionHeader,
-} from "@recount/protocol/rpc/desktop-version";
+import { UserActor, WorkspaceActor, WorkspaceId } from "@recount/kernel";
 import { WorkspaceRpcMiddleware } from "@recount/protocol/rpc/middleware";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect, Layer, Schema } from "effect";
@@ -34,14 +25,6 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
           Effect.mapError(() => new HttpApiError.BadRequest())
         );
 
-        // The HTTP middleware already refused a malformed or outdated build.
-        const desktopVersion = yield* Schema.decodeEffect(
-          Schema.UndefinedOr(DesktopVersion)
-        )(headers[desktopVersionHeader]).pipe(
-          // oxlint-disable-next-line anti-slop-effect/require-cause-when-narrowing -- Wire BadRequest responses intentionally omit schema parse internals.
-          Effect.mapError(() => new HttpApiError.BadRequest())
-        );
-
         const resolvedWorkspaceActor = yield* workspaceActorResolver.resolve({
           userId: userActor.userId,
           workspaceId,
@@ -50,13 +33,7 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
         return yield* Effect.provideService(
           effect,
           WorkspaceActor,
-          WorkspaceActor.of({
-            ...resolvedWorkspaceActor,
-            via: ActorVia.cases.Session.make({
-              sessionId: userActor.sessionId,
-              desktopVersion: desktopVersion ?? null,
-            }),
-          })
+          WorkspaceActor.of(resolvedWorkspaceActor)
         );
       })
     );

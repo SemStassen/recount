@@ -98,23 +98,6 @@ describe("Command RPCs", () => {
 
     expect(unassigned).toStrictEqual([]);
     expect(duplicated).toStrictEqual([]);
-
-    const invalidVersioning = [
-      ...SyncCommand.members,
-      ...commandRpcs.map(({ command: actionCommand }) => actionCommand),
-    ].flatMap((command) => {
-      if (
-        !Number.isInteger(command.resultVersion) ||
-        command.resultVersion < 1 ||
-        (command.resultVersion > 1 && command.upcastResult === undefined)
-      ) {
-        return [command.tag];
-      }
-
-      return [];
-    });
-
-    expect(invalidVersioning).toStrictEqual([]);
   });
 
   it.each(commandRpcs.map(({ rpc, command }) => [rpc._tag, rpc, command]))(

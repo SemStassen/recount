@@ -11,7 +11,7 @@ import {
 import { Effect, Option, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
-import { IdempotentResponses, makeVersionedResponseCodec } from "#command";
+import { IdempotentResponses, makeResponseCodec } from "#command";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -126,7 +126,7 @@ describe(IdempotentResponses, () => {
   );
 
   it.effect(
-    "replays v1 and v2 response schemas in both directions across a rolling deploy",
+    "replays additive response schemas in both directions across a rolling deploy",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -144,26 +144,14 @@ describe(IdempotentResponses, () => {
         const ResultV2 = Schema.Struct({
           id: Schema.String,
           name: Schema.String,
-          color: Schema.String,
-          summary: Schema.optional(Schema.String),
+          color: Schema.String.pipe(
+            Schema.withDecodingDefaultKey(Effect.succeed("#ffffff"))
+          ),
+          summary: Schema.optionalKey(Schema.String),
         });
 
-        const codecV1 = makeVersionedResponseCodec({
-          schema: ResultV1,
-          version: 1,
-        });
-
-        const codecV2 = makeVersionedResponseCodec({
-          schema: ResultV2,
-          version: 2,
-          upcast: (fromVersion, raw) => {
-            if (fromVersion === 1 && Schema.is(ResultV1)(raw)) {
-              return { id: raw.id, name: raw.name, color: "#ffffff" };
-            }
-
-            return raw;
-          },
-        });
+        const codecV1 = makeResponseCodec(ResultV1);
+        const codecV2 = makeResponseCodec(ResultV2);
 
         const keyFromV1 = IdempotencyKey.make(generateUuid());
         const keyFromV2 = IdempotencyKey.make(generateUuid());

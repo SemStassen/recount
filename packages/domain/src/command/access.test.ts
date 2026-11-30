@@ -1,8 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
-  ActorVia,
   generateUuid,
-  SessionId,
   WorkspaceId,
   WorkspaceMemberId,
   WorkspaceRole,
@@ -15,10 +13,6 @@ const actorWithRole = (role: WorkspaceRole) => ({
   workspaceId: WorkspaceId.make(generateUuid()),
   workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
   role,
-  via: ActorVia.cases.Session.make({
-    sessionId: SessionId.make(generateUuid()),
-    desktopVersion: null,
-  }),
 });
 
 describe("Command access", () => {

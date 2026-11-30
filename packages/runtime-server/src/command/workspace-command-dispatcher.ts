@@ -14,13 +14,14 @@ import type {
   WorkspaceCommand,
 } from "@recount/domain/command";
 import { SyncCommandOperations } from "@recount/domain/command/operations";
+import { WorkspaceActor } from "@recount/kernel";
 import type {
   IdempotencyConflictError,
   IdempotencyExpiredError,
   IdempotencyKey,
 } from "@recount/kernel";
 import type { Array } from "effect";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Duration, Effect, Layer, Option, Schema } from "effect";
 
 import { FileActionOperations } from "#capabilities/file";
 import { ImportActionOperations } from "#capabilities/import";
@@ -32,7 +33,7 @@ import type { WorkspaceTransactionError } from "#workspace-transaction";
 
 import {
   IdempotentResponses,
-  makeVersionedResponseCodec,
+  makeResponseCodec,
 } from "./idempotent-responses.ts";
 import type { IdempotentResponseCodec } from "./idempotent-responses.ts";
 import type { WorkspaceActionOperation } from "./workspace-action-operation.ts";
@@ -68,7 +69,6 @@ interface SyncGroupResultItem {
 
 const StoredSyncResultItem = Schema.Struct({
   tag: Schema.Literals(SyncCommand.members.map((command) => command.tag)),
-  version: Schema.Int,
   result: Schema.NullOr(Schema.Json),
 });
 
@@ -76,15 +76,8 @@ const StoredSyncGroupResponse = Schema.Array(StoredSyncResultItem);
 
 const commandCodec = <Command extends WorkspaceCommand>(
   command: Command
-): IdempotentResponseCodec<CommandResultOf<Command>> => {
-  const schema = workspaceCommandsByTag[command._tag];
-
-  return makeVersionedResponseCodec({
-    schema: schema.success,
-    version: schema.resultVersion,
-    upcast: schema.upcastResult,
-  });
-};
+): IdempotentResponseCodec<CommandResultOf<Command>> =>
+  makeResponseCodec(workspaceCommandsByTag[command._tag].success);
 
 const syncGroupOperationKey = (
   commands: Array.NonEmptyReadonlyArray<SyncCommand>
@@ -92,59 +85,18 @@ const syncGroupOperationKey = (
 
 const syncGroupCodec: IdempotentResponseCodec<
   ReadonlyArray<SyncGroupResultItem>
-> = {
-  version: 1,
-  encode: (items) =>
-    Effect.forEach(
-      items,
-      ({ tag, result }) => {
-        const schema = workspaceCommandsByTag[tag];
+> = makeResponseCodec(StoredSyncGroupResponse);
 
-        return Effect.succeed({
-          tag,
-          version: schema.resultVersion,
-          result,
-        });
-      },
-      { concurrency: 1 }
-    ),
-  decode: Effect.fnUntraced(function* (raw) {
-    const stored = yield* Schema.decodeUnknownEffect(StoredSyncGroupResponse)(
-      raw,
-      { onExcessProperty: "ignore" }
-    ).pipe(Effect.orDie);
-
-    return yield* Effect.forEach(
-      stored,
-      Effect.fnUntraced(function* ({ tag, version, result }) {
-        const schema = workspaceCommandsByTag[tag];
-
-        if (version === schema.resultVersion) {
-          return { tag, result };
-        }
-
-        const codec = makeVersionedResponseCodec({
-          schema: schema.success,
-          version: schema.resultVersion,
-          upcast: schema.upcastResult,
-        });
-
-        const decoded = yield* codec.decode(result, version);
-        const reencoded = yield* codec.encode(decoded);
-
-        return { tag, result: reencoded };
-      }),
-      { concurrency: 1 }
-    );
-  }),
-};
+const actionResponseTtl = (tag: ActionCommandTag): Duration.Input | undefined =>
+  // R2 presigned upload URLs expire after 300 seconds.
+  tag === "file/CreateFile" ? Duration.minutes(5) : undefined;
 
 interface WorkspaceCommandDispatcherShape {
   /**
    * Runs one Command of either lane in its Workspace transaction and stores its idempotent
    * response under the envelope's `idempotencyKey`. A replay returns the stored response and runs
-   * nothing again. In production only an Action arrives here, from `workspaceActionRpcHandler`; a
-   * push arrives through `dispatchSyncGroup`.
+   * nothing again. A Sync Command delegates to `dispatchSyncGroup` so both paths share one stored
+   * format.
    */
   readonly dispatch: <Command extends WorkspaceCommand>(
     envelope: CommandEnvelopeOf<Command>
@@ -173,6 +125,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
   static readonly layer = Layer.effect(
     WorkspaceCommandDispatcher,
     Effect.gen(function* () {
+      const workspaceActor = yield* WorkspaceActor;
       const idempotentResponses = yield* IdempotentResponses;
       const syncCommandOperations = yield* SyncCommandOperations;
       const workspaceTransaction = yield* WorkspaceTransaction;
@@ -191,7 +144,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
       ) => actionOperations[tag](command);
 
       const idempotent = Effect.fnUntraced(function* <
-        Command extends WorkspaceCommand,
+        Command extends ActionCommand,
         E,
       >(
         envelope: CommandEnvelopeOf<Command>,
@@ -216,9 +169,10 @@ export class WorkspaceCommandDispatcher extends Context.Service<
           operation: envelope.command._tag,
           codec,
           value: applied,
+          ttl: actionResponseTtl(envelope.command._tag),
         });
 
-        const result = yield* codec.decode(encoded, codec.version);
+        const result = yield* codec.decode(encoded);
 
         return { result, isReplay: false };
       });
@@ -245,6 +199,19 @@ export class WorkspaceCommandDispatcher extends Context.Service<
 
         return yield* workspaceTransaction.withTransaction(
           Effect.gen(function* () {
+            yield* Effect.forEach(
+              commands,
+              (command, index) =>
+                workspaceCommandsByTag[command._tag].access
+                  .authorize(workspaceActor)
+                  .pipe(
+                    Effect.mapError(
+                      (error) => new GroupNotAppliedError({ index, error })
+                    )
+                  ),
+              { concurrency: 1 }
+            );
+
             const stored = yield* idempotentResponses.find({
               idempotencyKey,
               operation,
@@ -296,23 +263,34 @@ export class WorkspaceCommandDispatcher extends Context.Service<
       });
 
       const dispatchAction = Effect.fnUntraced(function* (
-        envelope: CommandEnvelope,
-        command: ActionCommand
+        envelope: CommandEnvelopeOf<ActionCommand>
       ) {
-        const stored = yield* idempotentResponses.find({
-          idempotencyKey: envelope.idempotencyKey,
-          operation: command._tag,
-          codec: commandCodec(command),
-        });
+        const { command } = envelope;
 
-        if (Option.isSome(stored)) {
-          return { result: stored.value, isReplay: true };
+        yield* workspaceCommandsByTag[command._tag].access.authorize(
+          workspaceActor
+        );
+
+        if (yield* idempotentResponses.hasKey(envelope.idempotencyKey)) {
+          const stored = yield* workspaceTransaction.withTransaction(
+            idempotentResponses.find({
+              idempotencyKey: envelope.idempotencyKey,
+              operation: command._tag,
+              codec: commandCodec(command),
+            })
+          );
+
+          if (Option.isSome(stored)) {
+            yield* Effect.annotateCurrentSpan({ isReplay: true });
+
+            return stored.value;
+          }
         }
 
         const apply = yield* prepareTagged(command._tag, command);
 
         // Work after commit, such as mail, logs its failure with these annotations.
-        return yield* workspaceTransaction
+        const { result, isReplay } = yield* workspaceTransaction
           .withTransaction(
             idempotent(envelope, apply({ dispatch: dispatchNested }))
           )
@@ -322,6 +300,10 @@ export class WorkspaceCommandDispatcher extends Context.Service<
               idempotencyKey: envelope.idempotencyKey,
             })
           );
+
+        yield* Effect.annotateCurrentSpan({ isReplay });
+
+        return result;
       });
 
       const dispatchEither = Effect.fnUntraced(function* (
@@ -330,15 +312,30 @@ export class WorkspaceCommandDispatcher extends Context.Service<
         const { command } = envelope;
 
         if (isSyncCommand(command)) {
-          return yield* workspaceTransaction.withTransaction(
-            idempotent(
-              { idempotencyKey: envelope.idempotencyKey, command },
-              syncCommandOperations.apply(command)
+          const items = yield* dispatchSyncGroup({
+            idempotencyKey: envelope.idempotencyKey,
+            commands: [command],
+          }).pipe(
+            Effect.catchTag("command/GroupNotAppliedError", ({ error }) =>
+              Effect.fail(error)
             )
           );
+
+          const [first] = items;
+
+          if (first === undefined) {
+            return yield* Effect.die(
+              new Error("Sync group returned no result for a single Command.")
+            );
+          }
+
+          return yield* commandCodec(command).decode(first.result);
         }
 
-        return yield* dispatchAction(envelope, command);
+        return yield* dispatchAction({
+          idempotencyKey: envelope.idempotencyKey,
+          command,
+        });
       });
 
       const dispatchTraced = Effect.fn("WorkspaceCommandDispatcher.dispatch")(
@@ -348,11 +345,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
             idempotencyKey: envelope.idempotencyKey,
           });
 
-          const { result, isReplay } = yield* dispatchEither(envelope);
-
-          yield* Effect.annotateCurrentSpan({ isReplay });
-
-          return result;
+          return yield* dispatchEither(envelope);
         }
       );
 

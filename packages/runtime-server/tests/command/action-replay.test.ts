@@ -2,22 +2,28 @@ import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import { makeCommandEnvelope } from "@recount/domain/command";
+import { CreateFileCommand } from "@recount/domain/file";
 import { ConnectIntegrationCommand } from "@recount/domain/integration";
 import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
 import { SuspendWorkspaceMemberCommand } from "@recount/domain/workspace-member";
 import {
+  AuthorizationError,
   EmailAddress,
   generateUuid,
+  IdempotencyExpiredError,
   Transaction,
+  WorkspaceAccessDeniedError,
   WorkspaceBusyError,
   WorkspaceInvitationId,
 } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Fiber, Latch, Layer, Redacted, Ref } from "effect";
+import { TestClock } from "effect/testing";
 
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { Encryption } from "#encryption";
+import { FileStorage } from "#file-storage";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -329,5 +335,147 @@ describe("Action idempotent responses", () => {
         expect(yield* Ref.get(sent)).toBe(0);
         expect(yield* storedResponses()).toStrictEqual([]);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
+  );
+
+  it.effect(
+    "refuses an unauthorized member probing an owner's Action idempotency key with AuthorizationError",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const [owner, member] = yield* Effect.all([
+          seedUserWithWorkspaceMembership({ workspace, role: "owner" }),
+          seedUserWithWorkspaceMembership({ workspace, role: "member" }),
+        ]);
+
+        const { sent, mailer } = yield* countingMailer();
+
+        const envelope = makeCommandEnvelope(
+          SendWorkspaceInvitationCommand.make({
+            workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
+            email: EmailAddress.make("invitee@example.com"),
+          })
+        );
+
+        yield* deliverAsWorkspaceMember(owner)(envelope).pipe(
+          Effect.provideService(Mailer, mailer)
+        );
+
+        const error = yield* deliverAsWorkspaceMember(member)(envelope).pipe(
+          Effect.provideService(Mailer, mailer),
+          Effect.flip
+        );
+
+        expect(error).toStrictEqual(
+          new AuthorizationError({ permission: "manageWorkspaceMembers" })
+        );
+        expect(yield* Ref.get(sent)).toBe(1);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "refuses a suspended member replaying an Action with an in-flight WorkspaceActor with WorkspaceAccessDeniedError",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const [owner, admin] = yield* Effect.all([
+          seedUserWithWorkspaceMembership({ workspace, role: "owner" }),
+          seedUserWithWorkspaceMembership({ workspace, role: "admin" }),
+        ]);
+
+        const providerReads = yield* Ref.make(0);
+
+        const linearLayer = Layer.succeed(
+          LinearApiClient,
+          LinearApiClient.of(() => ({
+            getOrganization: Ref.update(
+              providerReads,
+              (count) => count + 1
+            ).pipe(Effect.as({ id: "linear-org-1" })),
+            listActiveProjects: Effect.succeed([]),
+          }))
+        );
+
+        const { mailer } = yield* countingMailer();
+        const envelope = makeCommandEnvelope(connectLinear);
+
+        yield* deliverAsWorkspaceMember(admin)(envelope).pipe(
+          Effect.provide([linearLayer, testEncryptionLayer])
+        );
+
+        yield* dispatchAsWorkspaceMember(owner)(
+          SuspendWorkspaceMemberCommand.make({
+            workspaceMemberId: admin.activeWorkspaceMember.id,
+          })
+        ).pipe(Effect.provideService(Mailer, mailer));
+
+        const error = yield* deliverAsWorkspaceMember(admin)(envelope).pipe(
+          Effect.provide([linearLayer, testEncryptionLayer]),
+          Effect.flip
+        );
+
+        expect(error).toStrictEqual(
+          new WorkspaceAccessDeniedError({ workspaceId: workspace.id })
+        );
+        expect(yield* Ref.get(providerReads)).toBe(1);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "replays file/CreateFile within 5 minutes and fails with IdempotencyExpiredError after 5 minutes",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const owner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const uploadUrlCalls = yield* Ref.make(0);
+
+        const fileStorageLayer = Layer.succeed(
+          FileStorage,
+          FileStorage.of({
+            createSignedUploadUrl: ({ key }) =>
+              Ref.update(uploadUrlCalls, (count) => count + 1).pipe(
+                Effect.as(`https://files.example.com/${key}`)
+              ),
+            get: () => Effect.succeedNone,
+          })
+        );
+
+        const envelope = makeCommandEnvelope(
+          CreateFileCommand.make({ contentType: "image/png" })
+        );
+
+        const first = yield* deliverAsWorkspaceMember(owner)(envelope).pipe(
+          Effect.provide(fileStorageLayer)
+        );
+
+        yield* TestClock.adjust("4 minutes");
+
+        const replay = yield* deliverAsWorkspaceMember(owner)(envelope).pipe(
+          Effect.provide(fileStorageLayer)
+        );
+
+        expect(replay).toStrictEqual(first);
+        expect(yield* Ref.get(uploadUrlCalls)).toBe(1);
+
+        yield* TestClock.adjust("1 minute");
+
+        const expired = yield* deliverAsWorkspaceMember(owner)(envelope).pipe(
+          Effect.provide(fileStorageLayer),
+          Effect.flip
+        );
+
+        expect(expired).toStrictEqual(
+          new IdempotencyExpiredError({
+            idempotencyKey: envelope.idempotencyKey,
+          })
+        );
+        expect(yield* Ref.get(uploadUrlCalls)).toBe(1);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });
