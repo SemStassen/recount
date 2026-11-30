@@ -15,71 +15,15 @@ import {
   WorkspaceMemberId,
 } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import {
-  Context,
-  Effect,
-  Layer,
-  Option,
-  Predicate,
-  Redacted,
-  Schema,
-} from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { redactSecrets } from "./redact-secrets.ts";
+import { toRedactedJsonCodec } from "./redact-secrets.ts";
 
-const CommandJson = Schema.toCodecJson(WorkspaceCommand);
+const CommandJson = toRedactedJsonCodec(WorkspaceCommand);
 
-/**
- * The plaintext of every `Redacted` value in a decoded Command, wherever it sits. A decoded value
- * can refer to itself, as a normalized `BigDecimal` does, so each object is visited once.
- */
-const secretsOf = (command: WorkspaceCommand): ReadonlyArray<unknown> => {
-  const secrets: Array<unknown> = [];
-  const pending: Array<unknown> = [command];
-  const visited = new Set<unknown>();
-
-  while (pending.length > 0) {
-    const value = pending.pop();
-
-    if (Redacted.isRedacted(value)) {
-      secrets.push(Redacted.value(value));
-    } else if (Predicate.isObjectOrArray(value) && !visited.has(value)) {
-      visited.add(value);
-
-      pending.push(
-        ...(Predicate.isIterable(value) ? value : Object.values(value))
-      );
-    }
-  }
-
-  return secrets;
-};
-
-/**
- * Replaces every encoded value that is a secret of the Command, and dies when a secret is left in a
- * string value that the log would store.
- */
-const redactedCommand = (
-  command: WorkspaceCommand,
-  encoded: Schema.Json
-): Effect.Effect<Schema.Json> => {
-  const secrets = secretsOf(command);
-
-  if (!secrets.every(Predicate.isString)) {
-    return Effect.die(
-      new Error(`${command._tag} holds a secret that is not a string`)
-    );
-  }
-
-  return Option.match(redactSecrets(secrets, encoded), {
-    onNone: () =>
-      Effect.die(
-        new Error(`A secret of ${command._tag} would enter the Command Log`)
-      ),
-    onSome: Effect.succeed,
-  });
-};
+const encodeCommand = (command: WorkspaceCommand) =>
+  Schema.encodeEffect(CommandJson)(command).pipe(Effect.orDie);
 
 const resultJson = (command: WorkspaceCommand) =>
   Schema.toCodecJson(workspaceCommandsByTag[command._tag].success);
@@ -172,14 +116,6 @@ export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
             .limit(1)
             .execute(),
       });
-
-      const encodeCommand = Effect.fnUntraced(function* (
-        command: WorkspaceCommand
-      ) {
-        const encoded = yield* Schema.encodeEffect(CommandJson)(command);
-
-        return yield* redactedCommand(command, encoded);
-      }, Effect.orDie);
 
       const find = Effect.fn("CommandLog.find")(function* <
         Command extends WorkspaceCommand,

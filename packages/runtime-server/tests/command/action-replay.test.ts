@@ -14,16 +14,7 @@ import {
 } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq, sql } from "drizzle-orm";
-import {
-  Cause,
-  Effect,
-  Exit,
-  Fiber,
-  Latch,
-  Layer,
-  Redacted,
-  Ref,
-} from "effect";
+import { Effect, Fiber, Latch, Layer, Redacted, Ref } from "effect";
 
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { Encryption } from "#encryption";
@@ -179,7 +170,7 @@ describe("an Action in the Command Log", () => {
   );
 
   it.effect(
-    "dies instead of logging a Command whose encoding still holds a secret",
+    "redacts a secret in the Command Log even when its plaintext is a substring of another field",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -197,20 +188,29 @@ describe("an Action in the Command Log", () => {
           }))
         );
 
-        // The provider's name holds this key, so redacting the key's own field leaves it in the log.
-        const exit = yield* dispatchAsWorkspaceMember(owner)(
-          ConnectIntegrationCommand.make({
+        const command = ConnectIntegrationCommand.make({
+          credentials: {
+            provider: "linear",
+            secrets: { apiKey: Redacted.make("line") },
+          },
+        });
+
+        yield* dispatchAsWorkspaceMember(owner)(command).pipe(
+          Effect.provide([linearLayer, testEncryptionLayer])
+        );
+
+        const [logged] = yield* loggedCommands();
+
+        expect(logged).toMatchObject({
+          tag: "integration/ConnectIntegration",
+          command: {
+            integrationId: command.integrationId,
             credentials: {
               provider: "linear",
-              secrets: { apiKey: Redacted.make("line") },
+              secrets: { apiKey: "<redacted>" },
             },
-          })
-        ).pipe(Effect.provide([linearLayer, testEncryptionLayer]), Effect.exit);
-
-        expect(Exit.isFailure(exit) && Cause.pretty(exit.cause)).toContain(
-          "would enter the Command Log"
-        );
-        expect(yield* loggedCommands()).toStrictEqual([]);
+          },
+        });
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
