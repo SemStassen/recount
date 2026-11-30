@@ -6,7 +6,7 @@ import type {
   Variable,
 } from "vite-plus/lint/plugins";
 
-export interface ImportIdentity {
+interface ImportIdentity {
   readonly module: string;
   readonly name: string | null;
 }
@@ -29,11 +29,7 @@ export function unwrapExpression(node: ESTree.Expression): ESTree.Expression {
   return current;
 }
 
-/** The property name of `<object>.<name>`, or null for any other node. */
-export function memberPropertyName(
-  node: ESTree.Node,
-  object: string
-): string | null {
+function memberPropertyName(node: ESTree.Node, object: string): string | null {
   if (
     node.type === "MemberExpression" &&
     !node.computed &&
@@ -204,28 +200,6 @@ export function isEffectModuleCall(
     (owner?.module === "effect" && owner.name === "Effect") ||
     (owner?.module === "effect/Effect" && owner.name === null)
   );
-}
-
-export function isEffectCall(
-  node: ESTree.CallExpression,
-  name: string
-): boolean {
-  return memberPropertyName(node.callee, "Effect") === name;
-}
-
-/** The call that a trailing `.pipe(...)` applies to, or the node itself if there is no pipe. */
-export function withoutPipe(node: ESTree.Node | null | undefined) {
-  if (
-    node?.type === "CallExpression" &&
-    node.callee.type === "MemberExpression" &&
-    !node.callee.computed &&
-    node.callee.property.type === "Identifier" &&
-    node.callee.property.name === "pipe"
-  ) {
-    return node.callee.object;
-  }
-
-  return node;
 }
 
 export function isModuleScopedNode(node: ESTree.Node): boolean {

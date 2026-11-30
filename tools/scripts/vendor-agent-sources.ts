@@ -1,14 +1,6 @@
 import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as BunServices from "@effect/platform-bun/BunServices";
-import {
-  Console,
-  DateTime,
-  Effect,
-  FileSystem,
-  Path,
-  Schema,
-  String,
-} from "effect";
+import { Console, Effect, FileSystem, Path, Schema } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 const RootManifest = Schema.Struct({
@@ -119,39 +111,13 @@ const vendorAgentSources = Effect.fn("vendorAgentSources")(function* () {
       );
     }
 
-    const commit = yield* childProcessSpawner
-      .string(
-        ChildProcess.make("git", ["-C", destination, "rev-parse", "HEAD"])
-      )
-      .pipe(Effect.map(String.trim));
-
-    const addedAt = DateTime.formatIso(yield* DateTime.now);
-
-    yield* fileSystem.writeFileString(
-      path.join(destination, ".agent-source.json"),
-      `${JSON.stringify(
-        {
-          owner: mirror.owner,
-          repo: mirror.repo,
-          remote: mirror.remote,
-          ref: mirror.ref,
-          commit,
-          addedAt,
-        },
-        null,
-        2
-      )}\n`
-    );
-
-    yield* Console.log(
-      `Cloned ${mirror.owner}/${mirror.repo}@${mirror.ref} (${commit.slice(0, 12)}).`
-    );
+    yield* Console.log(`Cloned ${mirror.owner}/${mirror.repo}@${mirror.ref}.`);
 
     return yield* Effect.void;
   });
 
   yield* Effect.forEach(mirrors, cloneMirror, {
-    concurrency: 1,
+    concurrency: 3,
     discard: true,
   });
 });

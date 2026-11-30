@@ -15,36 +15,9 @@ const skippedDirectories = new Set([
   "node_modules",
   "dist",
   "coverage",
-  "anti-slop-effect",
-  "ratstack",
 ]);
 
 const entryFiles = new Set(["README.md", "AGENTS.md", "CONTEXT.md"]);
-
-const sourceSuffixPattern = /\.(?:[cm]?[jt]sx?)$/u;
-
-const lintOverridePattern =
-  /^\s*(?:\/\/|\/\*)\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?\b/gmu;
-
-const effectOverridePattern =
-  /^\s*(?:\/\/|\/\*)\s*@effect-diagnostics(?:-next-line)?\b/gmu;
-
-interface OverrideCounts {
-  readonly lint: number;
-  readonly effect: number;
-}
-
-function sumOverrides(items: ReadonlyArray<OverrideCounts>): OverrideCounts {
-  let lint = 0;
-  let effect = 0;
-
-  for (const item of items) {
-    lint += item.lint;
-    effect += item.effect;
-  }
-
-  return { lint, effect };
-}
 
 /** Ignore fenced examples; they are not document navigation. */
 function withoutFencedCode(markdown: string) {
@@ -82,25 +55,6 @@ const checkDocs = Effect.gen(function* () {
     "screenpipe"
   );
 
-  const directiveRuleFiles = new Set([
-    path.join(
-      root,
-      "tools",
-      "oxlint",
-      "recount",
-      "rules",
-      "directive-reason.ts"
-    ),
-    path.join(
-      root,
-      "tools",
-      "oxlint",
-      "recount",
-      "tests",
-      "directive-reason.test.ts"
-    ),
-  ]);
-
   const collectMarkdown = Effect.fn("collectMarkdown")(function* (
     directory: string,
     shouldIncludeAllMarkdown: boolean
@@ -136,47 +90,6 @@ const checkDocs = Effect.gen(function* () {
     );
 
     return groups.flat();
-  });
-
-  const collectOverrides = Effect.fn("collectOverrides")(function* (
-    directory: string
-  ): Effect.fn.Return<OverrideCounts, PlatformError.PlatformError> {
-    const names = yield* fileSystem.readDirectory(directory);
-
-    const counts = yield* Effect.forEach(
-      names,
-      Effect.fn("collectOverrideEntry")(function* (name) {
-        const entryPath = path.join(directory, name);
-        const { type } = yield* fileSystem.stat(entryPath);
-
-        if (
-          type === "Directory" &&
-          !skippedDirectories.has(name) &&
-          entryPath !== screenpipeRoot
-        ) {
-          return yield* collectOverrides(entryPath);
-        }
-
-        if (
-          type === "File" &&
-          sourceSuffixPattern.test(name) &&
-          !name.endsWith(".gen.ts") &&
-          !directiveRuleFiles.has(entryPath)
-        ) {
-          const contents = yield* fileSystem.readFileString(entryPath);
-
-          return {
-            lint: [...contents.matchAll(lintOverridePattern)].length,
-            effect: [...contents.matchAll(effectOverridePattern)].length,
-          };
-        }
-
-        return { lint: 0, effect: 0 };
-      }),
-      { concurrency: "unbounded" }
-    );
-
-    return sumOverrides(counts);
   });
 
   const checkLink = Effect.fn("checkLink")(function* (
@@ -240,14 +153,6 @@ const checkDocs = Effect.gen(function* () {
     { concurrency: "unbounded" }
   );
 
-  const overrideCounts = yield* Effect.forEach(
-    ["apps", "packages", "stacks", "tools"],
-    (directory) => collectOverrides(path.join(root, directory)),
-    { concurrency: "unbounded" }
-  );
-
-  const totalOverrides = sumOverrides(overrideCounts);
-
   const files = [
     ...rootNames
       .filter((name) => entryFiles.has(name))
@@ -277,7 +182,7 @@ const checkDocs = Effect.gen(function* () {
     process.exitCode = 1;
   } else {
     yield* Console.log(
-      `Checked local Markdown links in ${files.length} documents. Active overrides: ${totalOverrides.lint} lint, ${totalOverrides.effect} Effect diagnostics.`
+      `Checked local Markdown links in ${files.length} documents.`
     );
   }
 });
