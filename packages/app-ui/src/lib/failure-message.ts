@@ -10,6 +10,7 @@ import {
 import { outdatedDesktopStatus } from "@recount/protocol/rpc/desktop-version";
 import { UnknownRejection } from "@recount/protocol/rpc/sync";
 import { Cause, Option, Predicate, Schema } from "effect";
+import type { Types } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { RpcClientError } from "effect/rpc";
 
@@ -19,6 +20,7 @@ import { isTransportFailure, rpcClientStatus } from "./is-transport-failure.ts";
 
 const errorTag = <Tag extends string>(schema: {
   readonly fields: {
+    // oxlint-disable-next-line anti-slop-effect/no-manual-tagged-type -- Structural constraint reading the literal _tag from any TaggedError schema.
     readonly _tag: { readonly schema: { readonly literal: Tag } };
   };
 }): Tag => schema.fields._tag.schema.literal;
@@ -113,12 +115,8 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
   return sharedMessages.unexpected;
 }
 
-type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
-  ? Tag
-  : never;
-
 export type PartialFailureMessages<E> = Readonly<
-  Partial<Record<FailureTag<E>, string>>
+  Partial<Record<Types.Tags<E>, string>>
 >;
 
 /**
@@ -128,7 +126,7 @@ export type PartialFailureMessages<E> = Readonly<
  * messages are declared apart from the call.
  */
 export type FailureMessages<E, M> = M &
-  Readonly<Record<Exclude<keyof M, FailureTag<E>>, never>>;
+  Readonly<Record<Exclude<keyof M, Types.Tags<E>>, never>>;
 
 export function failureMessage<E, const M extends PartialFailureMessages<E>>(
   cause: Cause.Cause<E>,

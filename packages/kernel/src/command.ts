@@ -16,6 +16,7 @@ const WorkspaceCommandTypeId: unique symbol = Symbol.for(
  * `activityId`, so it is never read as the Command's own id.
  */
 type CommandFields = Schema.Struct.Fields & {
+  // oxlint-disable-next-line anti-slop-effect/no-manual-tagged-type -- Forbids a caller-defined _tag field that would collide with Schema.TaggedStruct.
   readonly _tag?: never;
   readonly id?: never;
 };
@@ -130,6 +131,7 @@ export interface WorkspaceCommandSchema<
   readonly success: Schema.Top;
   readonly resultVersion: number;
   readonly upcastResult: ResultUpcaster | undefined;
+  // oxlint-disable-next-line anti-slop-effect/no-manual-tagged-type -- Structural constraint matching any WorkspaceCommand schema output.
   readonly Type: { readonly _tag: string };
   readonly access: CommandAccess<
     ReadonlyArray<WorkspacePermission>,

@@ -100,6 +100,7 @@ export const acquireAppleWorkClassifier = Effect.fn(
           response,
           Schema.decodeEffect(Schema.fromJsonString(NativeReply))(line).pipe(
             Effect.mapError(
+              // oxlint-disable-next-line anti-slop-effect/require-cause-when-narrowing -- WorkSuggestionError crosses IPC with only a reason code.
               () => new WorkSuggestionError({ reason: "invalidResult" })
             )
           )

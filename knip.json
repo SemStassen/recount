@@ -14,7 +14,8 @@
     "stacks/github/alchemy.run.ts": ["exports"],
     "packages/db/drizzle-dev.config.ts": ["exports"],
     "packages/db/src/schema/**": ["exports"],
-    "tools/oxlint/anti-slop/**": ["exports", "types"],
+    "tools/oxlint/anti-slop-effect/**": ["exports", "types"],
+    "tools/oxlint/ratstack/**": ["exports", "types"],
     "tools/oxlint/recount/index.ts": ["exports"]
   },
   "workspaces": {
@@ -67,7 +68,11 @@
       "includeEntryExports": false
     },
     "tools/oxlint": {
-      "entry": ["anti-slop/effect/index.ts", "recount/index.ts"],
+      "entry": [
+        "anti-slop-effect/index.ts",
+        "ratstack/index.ts",
+        "recount/index.ts"
+      ],
       "project": ["**/*.ts"]
     },
     "tools/scripts": {

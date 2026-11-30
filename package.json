@@ -14,6 +14,7 @@
     "docs:check": "vp run @tools/scripts#check-docs",
     "clean": "vp run @tools/scripts#clean",
     "generate-icons": "vp run @tools/scripts#generate-icons",
+    "vendor:agent-sources": "vp run @tools/scripts#vendor-agent-sources",
     "dev": "alchemy dev --config stacks/recount/alchemy.run.ts --stage local",
     "dev:all": "RECOUNT_DESKTOP=true vp run dev",
     "prepare": "lefthook install && effect-tsgo patch --typescript --oxlint",
@@ -65,7 +66,7 @@
     "drizzle-kit": "1.0.0-rc.5-5935859",
     "drizzle-orm": "1.0.0-rc.5-5935859",
     "pg": "^8.23.1",
-    "ultracite": "8.3.0",
+    "ultracite": "8.3.1",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
     "vite-plus": "1.6.0"
   },
