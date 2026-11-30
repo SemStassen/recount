@@ -19,7 +19,6 @@ import { CreateTimeEntryCommand } from "@recount/domain/time-entry";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { ChangeWorkspaceMemberRoleCommand } from "@recount/domain/workspace-member";
 import {
-  AuthorizationError,
   ClientId,
   FileId,
   generateUuid,
@@ -187,7 +186,6 @@ describe("sync/push", () => {
           idempotencyKey,
           operation:
             "sync/push:client/CreateClient,project/CreateProject,project/DeleteProject",
-          workspaceRole: "owner",
         });
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -263,7 +261,7 @@ describe("sync/push", () => {
   );
 
   it.effect(
-    "refuses a replay after the caller loses access to the result",
+    "answers a replay after a demotion with the stored outcome, because the push already applied",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -302,52 +300,8 @@ describe("sync/push", () => {
           })
         );
 
-        const replayError = yield* client["sync/push"](request, options).pipe(
-          Effect.flip
-        );
-
-        expect(replayError).toStrictEqual(
-          new WorkspaceAccessDeniedError({ workspaceId: workspace.id })
-        );
-      }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
-  );
-
-  it.effect(
-    "refuses an unauthorized member probing an owner's idempotency key with Rejected AuthorizationError instead of IdempotencyConflictError",
-    () =>
-      Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
-
-        const [owner, member] = yield* Effect.all([
-          seedUserWithWorkspaceMembership({ workspace, role: "owner" }),
-          seedUserWithWorkspaceMembership({ workspace, role: "member" }),
-        ]);
-
-        const ownerClient = yield* appRpcClientAs(owner.user);
-        const memberClient = yield* appRpcClientAs(member.user);
-        const idempotencyKey = makeKey();
-
-        const firstCommand = CreateClientCommand.make({
-          name: ClientName.make("Acme"),
-        });
-
-        const applied = yield* ownerClient["sync/push"](
-          { idempotencyKey, commands: [firstCommand] },
-          inWorkspace(workspace.id)
-        );
-
-        expect(applied._tag).toBe("Applied");
-
-        const probeOutcome = yield* memberClient["sync/push"](
-          { idempotencyKey, commands: [firstCommand] },
-          inWorkspace(workspace.id)
-        );
-
-        expect(probeOutcome).toStrictEqual(
-          RejectedPushOutcome.make({
-            index: 0,
-            error: new AuthorizationError({ permission: "manageClients" }),
-          })
+        expect(yield* client["sync/push"](request, options)).toStrictEqual(
+          first
         );
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );

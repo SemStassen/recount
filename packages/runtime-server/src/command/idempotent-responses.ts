@@ -3,13 +3,10 @@ import {
   IdempotencyConflictError,
   IdempotencyExpiredError,
   IdempotencyKey,
-  hasRoleAtLeast,
-  WorkspaceAccessDeniedError,
   WorkspaceActor,
   WorkspaceMemberId,
-  WorkspaceRole,
 } from "@recount/kernel";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import {
   Context,
   DateTime,
@@ -53,10 +50,6 @@ export function makeResponseCodec<
   };
 }
 
-const KeyPresenceRow = Schema.Struct({
-  present: Schema.Literal(1),
-});
-
 const InsertResponseRequest = Schema.Struct({
   idempotencyKey: IdempotencyKey,
   operation: Schema.String,
@@ -66,18 +59,16 @@ const InsertResponseRequest = Schema.Struct({
 
 const StoredResponse = Schema.Struct({
   workspaceMemberId: WorkspaceMemberId,
-  workspaceRole: WorkspaceRole,
   operation: Schema.String,
   response: Schema.NullOr(Schema.Json),
   expiresAt: Schema.DateTimeUtcFromDate,
 });
 
 interface IdempotentResponsesShape {
-  /** Checks whether `idempotencyKey` already exists for this Workspace via an indexed PK lookup. */
-  readonly hasKey: (idempotencyKey: IdempotencyKey) => Effect.Effect<boolean>;
   /**
    * Returns the stored response for `idempotencyKey` if the same member sent it for the same
-   * `operation` within its TTL and still has at least the role that applied it.
+   * `operation` within its TTL. Another member or operation fails with `IdempotencyConflictError`;
+   * an expired row fails with `IdempotencyExpiredError`.
    */
   readonly find: <A>(params: {
     readonly idempotencyKey: IdempotencyKey;
@@ -85,9 +76,7 @@ interface IdempotentResponsesShape {
     readonly codec: IdempotentResponseCodec<A>;
   }) => Effect.Effect<
     Option.Option<A>,
-    | IdempotencyConflictError
-    | IdempotencyExpiredError
-    | WorkspaceAccessDeniedError
+    IdempotencyConflictError | IdempotencyExpiredError
   >;
   /** Encodes and stores the response with its TTL, returning the stored JSON. */
   readonly store: <A>(params: {
@@ -109,26 +98,6 @@ export class IdempotentResponses extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
 
-      const findKeyPresence = SqlSchema.findOneOption({
-        Request: IdempotencyKey,
-        Result: KeyPresenceRow,
-        execute: (idempotencyKey) =>
-          database.drizzle
-            .select({ present: sql<1>`1` })
-            .from(idempotentResponsesTable)
-            .where(
-              and(
-                eq(
-                  idempotentResponsesTable.workspaceId,
-                  workspaceActor.workspaceId
-                ),
-                eq(idempotentResponsesTable.idempotencyKey, idempotencyKey)
-              )
-            )
-            .limit(1)
-            .execute(),
-      });
-
       const insertResponse = SqlSchema.void({
         Request: InsertResponseRequest,
         execute: (entry) =>
@@ -138,7 +107,6 @@ export class IdempotentResponses extends Context.Service<
               ...entry,
               workspaceId: workspaceActor.workspaceId,
               workspaceMemberId: workspaceActor.workspaceMemberId,
-              workspaceRole: workspaceActor.role,
             })
             .execute(),
       });
@@ -150,7 +118,6 @@ export class IdempotentResponses extends Context.Service<
           database.drizzle
             .select({
               workspaceMemberId: idempotentResponsesTable.workspaceMemberId,
-              workspaceRole: idempotentResponsesTable.workspaceRole,
               operation: idempotentResponsesTable.operation,
               response: idempotentResponsesTable.response,
               expiresAt: idempotentResponsesTable.expiresAt,
@@ -167,14 +134,6 @@ export class IdempotentResponses extends Context.Service<
             )
             .limit(1)
             .execute(),
-      });
-
-      const hasKey = Effect.fn("IdempotentResponses.hasKey")(function* (
-        idempotencyKey: IdempotencyKey
-      ) {
-        return Option.isSome(
-          yield* findKeyPresence(idempotencyKey).pipe(Effect.orDie)
-        );
       });
 
       const find = Effect.fn("IdempotentResponses.find")(function* <A>({
@@ -205,12 +164,6 @@ export class IdempotentResponses extends Context.Service<
           ).pipe(Effect.annotateLogs({ idempotencyKey, operation }));
 
           return yield* new IdempotencyConflictError({ idempotencyKey });
-        }
-
-        if (!hasRoleAtLeast(workspaceActor.role, entry.workspaceRole)) {
-          return yield* new WorkspaceAccessDeniedError({
-            workspaceId: workspaceActor.workspaceId,
-          });
         }
 
         const now = yield* DateTime.now;
@@ -248,7 +201,7 @@ export class IdempotentResponses extends Context.Service<
         return encoded;
       });
 
-      return IdempotentResponses.of({ hasKey, find, store });
+      return IdempotentResponses.of({ find, store });
     })
   );
 }

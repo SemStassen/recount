@@ -1,6 +1,6 @@
 import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { FileStorage } from "@recount/runtime-server/ports";
-import { DateTime, Effect, Layer, Option, Schema } from "effect";
+import { DateTime, Effect, Layer, Option } from "effect";
 
 type R2BucketBinding = Effect.Success<Cloudflare.R2.ReadBucketClient["raw"]>;
 
@@ -17,30 +17,17 @@ export const fileStorageR2Layer = (
     FileStorage.of({
       createSignedUploadUrl: Effect.fn("FileStorage.createSignedUploadUrl")(
         function* (params) {
+          // Read before signing, so the stored response expires no later than the URL.
+          const expiresAt = DateTime.add(yield* DateTime.now, {
+            seconds: uploadUrlLifetimeSeconds,
+          });
+
           const signedUploadUrl = yield* presignPut({
             ...params,
             expiresIn: uploadUrlLifetimeSeconds,
           });
 
-          const signatureDate = new URL(signedUploadUrl).searchParams.get(
-            "X-Amz-Date"
-          );
-
-          const signedAt = yield* Schema.decodeUnknownEffect(
-            Schema.DateTimeUtcFromString
-          )(
-            signatureDate?.replace(
-              /^(?<year>\d{4})(?<month>\d{2})(?<day>\d{2})T(?<hour>\d{2})(?<minute>\d{2})(?<second>\d{2})Z$/u,
-              "$<year>-$<month>-$<day>T$<hour>:$<minute>:$<second>Z"
-            )
-          );
-
-          return {
-            signedUploadUrl,
-            expiresAt: DateTime.add(signedAt, {
-              seconds: uploadUrlLifetimeSeconds,
-            }),
-          };
+          return { signedUploadUrl, expiresAt };
         },
         Effect.orDie
       ),
