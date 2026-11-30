@@ -8,7 +8,7 @@ import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
-import { previewImportMutation } from "#atoms/import.ts";
+import { previewImportRequest } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
@@ -48,7 +48,7 @@ function FloatCredentialsStep({
 }: FloatCredentialsStepProps) {
   const exitToast = useExitToast();
 
-  const previewImport = useWorkspaceAtomSet(previewImportMutation, {
+  const previewImport = useWorkspaceAtomSet(previewImportRequest, {
     mode: "promiseExit",
   });
 

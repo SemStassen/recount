@@ -18,7 +18,7 @@ import {
 import { Exit } from "effect";
 import { useState } from "react";
 
-import { previewImportMutation } from "#atoms/import.ts";
+import { previewImportRequest } from "#atoms/import.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
 
@@ -59,7 +59,7 @@ export function ImportExternalScopeStep<
   const exitToast = useExitToast();
 
   const [previewImportResult, previewImport] = useWorkspaceAtom(
-    previewImportMutation,
+    previewImportRequest,
     { mode: "promiseExit" }
   );
 
