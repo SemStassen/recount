@@ -38,8 +38,9 @@ interface AfterCommitShape {
 }
 
 /**
- * Work, such as mail, that must wait for the current transaction to commit. Separate from
- * `Transaction`, so code that may not open a transaction can still schedule it.
+ * Best-effort in-memory work, such as mail, that must wait for the current transaction to commit.
+ * Separate from `Transaction`, so code that may not open a transaction can still schedule it.
+ * Durable delivery needs a serializable job port instead of an `Effect`.
  */
 export class AfterCommit extends Context.Service<
   AfterCommit,
