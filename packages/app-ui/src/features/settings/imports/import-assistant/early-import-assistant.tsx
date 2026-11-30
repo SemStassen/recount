@@ -7,7 +7,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
-import { previewImportMutation } from "#atoms/import.ts";
+import { previewImportRequest } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
@@ -42,7 +42,7 @@ function EarlyCredentialsStep({
 }: EarlyCredentialsStepProps) {
   const exitToast = useExitToast();
 
-  const previewImport = useWorkspaceAtomSet(previewImportMutation, {
+  const previewImport = useWorkspaceAtomSet(previewImportRequest, {
     mode: "promiseExit",
   });
 

@@ -12,7 +12,7 @@ import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
-import { listExternalScopesMutation } from "#atoms/import.ts";
+import { listExternalScopesRequest } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
@@ -57,7 +57,7 @@ function HarvestCredentialsStep({
 }: HarvestCredentialsStepProps) {
   const exitToast = useExitToast();
 
-  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesMutation, {
+  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesRequest, {
     mode: "promiseExit",
   });
 
