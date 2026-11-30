@@ -46,6 +46,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asWorkspaceMember,
+  makeSignedUpload,
   pgliteRuntimeTestLayer,
   unexpectedMailer,
 } from "../harness/runtime.ts";
@@ -75,7 +76,7 @@ const externalServicesLayer = Layer.mergeAll(
     FileStorage,
     FileStorage.of({
       createSignedUploadUrl: ({ key }) =>
-        Effect.succeed(`https://files.example.com/${key}`),
+        makeSignedUpload(`https://files.example.com/${key}`),
       get: () => Effect.succeedNone,
     })
   ),

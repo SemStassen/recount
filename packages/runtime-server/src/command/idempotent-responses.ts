@@ -3,8 +3,11 @@ import {
   IdempotencyConflictError,
   IdempotencyExpiredError,
   IdempotencyKey,
+  hasRoleAtLeast,
+  WorkspaceAccessDeniedError,
   WorkspaceActor,
   WorkspaceMemberId,
+  WorkspaceRole,
 } from "@recount/kernel";
 import { and, eq, sql } from "drizzle-orm";
 import {
@@ -63,6 +66,7 @@ const InsertResponseRequest = Schema.Struct({
 
 const StoredResponse = Schema.Struct({
   workspaceMemberId: WorkspaceMemberId,
+  workspaceRole: WorkspaceRole,
   operation: Schema.String,
   response: Schema.NullOr(Schema.Json),
   expiresAt: Schema.DateTimeUtcFromDate,
@@ -73,8 +77,7 @@ interface IdempotentResponsesShape {
   readonly hasKey: (idempotencyKey: IdempotencyKey) => Effect.Effect<boolean>;
   /**
    * Returns the stored response for `idempotencyKey` if the same member sent it for the same
-   * `operation` within its TTL. Another member or operation fails with `IdempotencyConflictError`;
-   * an expired row fails with `IdempotencyExpiredError` without running the operation again.
+   * `operation` within its TTL and still has at least the role that applied it.
    */
   readonly find: <A>(params: {
     readonly idempotencyKey: IdempotencyKey;
@@ -82,7 +85,9 @@ interface IdempotentResponsesShape {
     readonly codec: IdempotentResponseCodec<A>;
   }) => Effect.Effect<
     Option.Option<A>,
-    IdempotencyConflictError | IdempotencyExpiredError
+    | IdempotencyConflictError
+    | IdempotencyExpiredError
+    | WorkspaceAccessDeniedError
   >;
   /** Encodes and stores the response with its TTL, returning the stored JSON. */
   readonly store: <A>(params: {
@@ -90,7 +95,7 @@ interface IdempotentResponsesShape {
     readonly operation: string;
     readonly codec: IdempotentResponseCodec<A>;
     readonly value: A;
-    readonly ttl?: Duration.Input | undefined;
+    readonly expiresAt?: DateTime.Utc | undefined;
   }) => Effect.Effect<Schema.Json | null>;
 }
 
@@ -131,9 +136,9 @@ export class IdempotentResponses extends Context.Service<
             .insert(idempotentResponsesTable)
             .values({
               ...entry,
-              responseVersion: 1,
               workspaceId: workspaceActor.workspaceId,
               workspaceMemberId: workspaceActor.workspaceMemberId,
+              workspaceRole: workspaceActor.role,
             })
             .execute(),
       });
@@ -145,6 +150,7 @@ export class IdempotentResponses extends Context.Service<
           database.drizzle
             .select({
               workspaceMemberId: idempotentResponsesTable.workspaceMemberId,
+              workspaceRole: idempotentResponsesTable.workspaceRole,
               operation: idempotentResponsesTable.operation,
               response: idempotentResponsesTable.response,
               expiresAt: idempotentResponsesTable.expiresAt,
@@ -201,6 +207,12 @@ export class IdempotentResponses extends Context.Service<
           return yield* new IdempotencyConflictError({ idempotencyKey });
         }
 
+        if (!hasRoleAtLeast(workspaceActor.role, entry.workspaceRole)) {
+          return yield* new WorkspaceAccessDeniedError({
+            workspaceId: workspaceActor.workspaceId,
+          });
+        }
+
         const now = yield* DateTime.now;
 
         if (DateTime.isLessThanOrEqualTo(entry.expiresAt, now)) {
@@ -215,13 +227,13 @@ export class IdempotentResponses extends Context.Service<
         operation,
         codec,
         value,
-        ttl,
+        expiresAt,
       }: {
         readonly idempotencyKey: IdempotencyKey;
         readonly operation: string;
         readonly codec: IdempotentResponseCodec<A>;
         readonly value: A;
-        readonly ttl?: Duration.Input | undefined;
+        readonly expiresAt?: DateTime.Utc | undefined;
       }) {
         const encoded = yield* codec.encode(value);
         const now = yield* DateTime.now;
@@ -230,7 +242,7 @@ export class IdempotentResponses extends Context.Service<
           idempotencyKey,
           operation,
           response: encoded,
-          expiresAt: DateTime.addDuration(now, ttl ?? defaultResponseTtl),
+          expiresAt: expiresAt ?? DateTime.addDuration(now, defaultResponseTtl),
         }).pipe(Effect.orDie);
 
         return encoded;

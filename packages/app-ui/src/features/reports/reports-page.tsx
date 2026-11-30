@@ -41,7 +41,7 @@ import {
 } from "#hooks/use-workspace-atom.ts";
 import { startOfDayInZone, weekdayIndex } from "#lib/date-time.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
-import { appAtomRuntime, track } from "#runtime/runtime.ts";
+import { localStorageAtomRuntime, track } from "#runtime/runtime.ts";
 
 import { formatTimeEntriesCsv } from "./format-time-entries-csv.ts";
 import { makeReportCatalog } from "./report-catalog.ts";
@@ -62,7 +62,7 @@ const ReportView = Schema.Struct({
 });
 
 const reportViewAtom = Atom.kvs({
-  runtime: appAtomRuntime,
+  runtime: localStorageAtomRuntime,
   key: "recount.reports",
   schema: ReportView,
   defaultValue: () => Schema.decodeSync(ReportView)({}),

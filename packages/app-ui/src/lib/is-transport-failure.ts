@@ -15,23 +15,27 @@ export const rpcClientStatus = (
   return undefined;
 };
 
-export const isTransportFailure = (
-  error: RpcClientError.RpcClientError
-): boolean =>
-  Predicate.isTagged(error.reason, "HttpError") &&
-  error.reason.kind === "TransportError";
+export const isTransportFailure = ({
+  reason,
+}: RpcClientError.RpcClientError): boolean => {
+  if (Predicate.isTagged(reason, "HttpError")) {
+    return reason.kind === "TransportError" || reason.kind === "EmptyBodyError";
+  }
+
+  if (Predicate.isTagged(reason, "RpcClientDefect")) {
+    return (
+      reason.message === "Received empty HTTP response from RPC server" ||
+      reason.message === "HTTP response ended before RPC request completed"
+    );
+  }
+
+  return false;
+};
 
 export const isRetryableRpcClientError = (
   error: RpcClientError.RpcClientError
 ): boolean => {
   if (isTransportFailure(error)) {
-    return true;
-  }
-
-  if (
-    Predicate.isTagged(error.reason, "HttpError") &&
-    error.reason.kind === "EmptyBodyError"
-  ) {
     return true;
   }
 

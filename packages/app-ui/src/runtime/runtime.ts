@@ -38,7 +38,6 @@ const appLayer = Layer.mergeAll(
   commandClientLayer,
   AtomRpcClient.layer,
   BetterAuthClient.layer,
-  KeyValueStore.layerStorage(() => localStorage),
   analyticsLayer()
 ).pipe(
   Layer.provideMerge(
@@ -56,9 +55,20 @@ const appLayer = Layer.mergeAll(
 // Both runtimes build the app layer in this memo map. Thus they share one instance of each
 // service, such as the Reactivity that refreshes queries after a write.
 const memoMap = Layer.makeMemoMapUnsafe();
+const atomContext = Atom.context({ memoMap });
 
-/** Runs every atom that needs a service. */
-export const appAtomRuntime = Atom.context({ memoMap })(appLayer);
+export const appAtomRuntime = atomContext(appLayer);
+
+export const localStorageAtomRuntime = atomContext(
+  Layer.unwrap(
+    Effect.try(() => localStorage).pipe(
+      Effect.match({
+        onFailure: () => KeyValueStore.layerMemory,
+        onSuccess: (storage) => KeyValueStore.layerStorage(() => storage),
+      })
+    )
+  )
+);
 
 export const appRuntime = ManagedRuntime.make(
   appLayer.pipe(

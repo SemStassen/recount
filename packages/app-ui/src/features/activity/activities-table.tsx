@@ -1,9 +1,11 @@
 import type { Activity } from "@recount/domain/activity";
+import type { ActivityId } from "@recount/kernel";
 import { MenuItem } from "@recount/ui/menu";
 import { Link } from "@tanstack/react-router";
 import type { Array } from "effect";
 
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
+import { usePendingRows } from "#hooks/use-pending-rows.ts";
 
 import { deleteActivityDialogHandle } from "./delete-activity-dialog.tsx";
 import { useActivityArchive } from "./use-activity-archive.ts";
@@ -15,7 +17,8 @@ interface ActivitiesTableProps {
 }
 
 export function ActivitiesTable({ activities }: ActivitiesTableProps) {
-  const activityArchive = useActivityArchive();
+  const { archive, unarchive } = useActivityArchive();
+  const { isRowPending, runForRow } = usePendingRows<ActivityId>();
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {
@@ -29,16 +32,18 @@ export function ActivitiesTable({ activities }: ActivitiesTableProps) {
         <cell.MenuCell label={`Actions for ${row.original.name}`}>
           {row.original.archivedAt == null ? (
             <MenuItem
+              disabled={isRowPending(row.original.id)}
               onClick={() => {
-                void activityArchive.archive(row.original.id);
+                void runForRow(row.original.id, archive);
               }}
             >
               Archive
             </MenuItem>
           ) : (
             <MenuItem
+              disabled={isRowPending(row.original.id)}
               onClick={() => {
-                void activityArchive.unarchive(row.original.id);
+                void runForRow(row.original.id, unarchive);
               }}
             >
               Unarchive

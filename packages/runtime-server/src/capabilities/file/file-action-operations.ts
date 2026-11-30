@@ -33,7 +33,8 @@ export class FileActionOperations extends Context.Service<
                 contentType,
               });
             },
-            *apply({ fileId, contentType }, { prepared: signedUploadUrl }) {
+            responseExpiresAt: ({ expiresAt }) => expiresAt,
+            *apply({ fileId, contentType }, { prepared: { signedUploadUrl } }) {
               yield* fileRepository.insert({ id: fileId, contentType });
 
               return { signedUploadUrl };

@@ -37,9 +37,7 @@ const httpClientLayer = Layer.effect(
           }
         })
       ),
-      HttpClient.filterStatus(
-        (status) => status !== outdatedDesktopStatus && status < 500
-      )
+      HttpClient.filterStatusOk
     );
   })
 ).pipe(

@@ -14,6 +14,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { appRpcClientAs, inWorkspace } from "../harness/rpc.ts";
 import {
+  makeSignedUpload,
   pgliteRuntimeTestLayer,
   postgresRuntimeTestLayer,
 } from "../harness/runtime.ts";
@@ -127,7 +128,7 @@ describe("Workspace access", () => {
           FileStorage,
           FileStorage.of({
             createSignedUploadUrl: ({ key }) =>
-              Effect.succeed(`https://uploads.test/${key}`),
+              makeSignedUpload(`https://uploads.test/${key}`),
             get: () => Effect.die(new Error("Unexpected file read")),
           })
         ),

@@ -8,7 +8,7 @@ import type {
 import type { User } from "@recount/domain/identity";
 import { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
-import { Effect, Layer } from "effect";
+import { DateTime, Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
 
 import { LinearApiClient } from "#capabilities/connector/adapters";
@@ -24,6 +24,14 @@ import {
   workspaceExecutionLayer,
 } from "../../src/execution/workspace-execution-layer.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
+
+export const makeSignedUpload = (signedUploadUrl: string) =>
+  DateTime.now.pipe(
+    Effect.map((now) => ({
+      signedUploadUrl,
+      expiresAt: DateTime.add(now, { minutes: 5 }),
+    }))
+  );
 
 /** A Mailer for tests that do not expect mail. A test that expects mail spreads it and replaces that method. */
 export const unexpectedMailer = Mailer.of({

@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "e901bafe-e5b7-4bba-9a11-92e3c5d6a47f",
+  "id": "559fc4ce-6850-4c54-83fd-25e85c6f3a0a",
   "prevIds": [
     "0cc782fc-5f5e-4d6c-8f2f-5abd84616a52",
     "95e4761e-07af-4ea4-bbeb-a1458033be22"
@@ -860,6 +860,19 @@
       "table": "idempotent_responses"
     },
     {
+      "type": "workspace_role",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_role",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "idempotent_responses"
+    },
+    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,
@@ -868,19 +881,6 @@
       "generated": null,
       "identity": null,
       "name": "operation",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "idempotent_responses"
-    },
-    {
-      "type": "smallint",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "1",
-      "generated": null,
-      "identity": null,
-      "name": "response_version",
       "entityType": "columns",
       "schema": "public",
       "table": "idempotent_responses"

@@ -31,6 +31,7 @@ import { storedResponses } from "../harness/idempotent-responses.ts";
 import {
   deliverAsWorkspaceMember,
   dispatchAsWorkspaceMember,
+  makeSignedUpload,
   pgliteRuntimeTestLayer,
   postgresRuntimeTestLayer,
   unexpectedMailer,
@@ -423,7 +424,7 @@ describe("Action idempotent responses", () => {
   );
 
   it.effect(
-    "replays file/CreateFile within 5 minutes and fails with IdempotencyExpiredError after 5 minutes",
+    "replays file/CreateFile only until the signed upload URL expires",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -438,10 +439,17 @@ describe("Action idempotent responses", () => {
         const fileStorageLayer = Layer.succeed(
           FileStorage,
           FileStorage.of({
-            createSignedUploadUrl: ({ key }) =>
-              Ref.update(uploadUrlCalls, (count) => count + 1).pipe(
-                Effect.as(`https://files.example.com/${key}`)
-              ),
+            createSignedUploadUrl: Effect.fnUntraced(function* ({ key }) {
+              yield* Ref.update(uploadUrlCalls, (count) => count + 1);
+
+              const signedUpload = yield* makeSignedUpload(
+                `https://files.example.com/${key}`
+              );
+
+              yield* TestClock.adjust("1 minute");
+
+              return signedUpload;
+            }),
             get: () => Effect.succeedNone,
           })
         );
@@ -454,7 +462,7 @@ describe("Action idempotent responses", () => {
           Effect.provide(fileStorageLayer)
         );
 
-        yield* TestClock.adjust("4 minutes");
+        yield* TestClock.adjust("3 minutes");
 
         const replay = yield* deliverAsWorkspaceMember(owner)(envelope).pipe(
           Effect.provide(fileStorageLayer)
