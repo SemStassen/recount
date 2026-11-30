@@ -1,10 +1,10 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
 import { ClientName, CreateClientCommand } from "@recount/domain/client";
-import { makeCommandEnvelope } from "@recount/domain/command";
 import { WorkspaceName } from "@recount/domain/workspace";
 import {
   generateUuid,
+  IdempotencyKey,
   SessionId,
   Slug,
   UserActor,
@@ -39,7 +39,10 @@ const createClient = Effect.fn("test.createClient")(function* (name: string) {
     name: ClientName.make(name),
   });
 
-  yield* workspaceCommandDispatcher.dispatch(makeCommandEnvelope(command));
+  yield* workspaceCommandDispatcher.dispatchSyncGroup({
+    idempotencyKey: IdempotencyKey.make(generateUuid()),
+    commands: [command],
+  });
 
   return yield* clientQueries.getById(command.clientId);
 }, withWorkspaceExecution);

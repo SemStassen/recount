@@ -2,7 +2,6 @@ CREATE TABLE "idempotent_responses" (
 	"workspace_id" uuid NOT NULL,
 	"idempotency_key" uuid NOT NULL,
 	"workspace_member_id" uuid NOT NULL,
-	"workspace_role" "workspace_role" NOT NULL,
 	"operation" text NOT NULL,
 	"response" jsonb,
 	"created_at" timestamp(3) with time zone DEFAULT now() NOT NULL,

@@ -11,5 +11,5 @@ export const workspaceActionRpcHandler = Effect.fn(
 ) {
   const workspaceCommandDispatcher = yield* WorkspaceCommandDispatcher;
 
-  return yield* workspaceCommandDispatcher.dispatch(envelope);
+  return yield* workspaceCommandDispatcher.dispatchAction(envelope);
 }, withWorkspaceExecution);

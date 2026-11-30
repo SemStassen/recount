@@ -46,6 +46,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asWorkspaceMember,
+  deliverEnvelope,
   makeSignedUpload,
   pgliteRuntimeTestLayer,
   unexpectedMailer,
@@ -261,7 +262,7 @@ describe("Command conformance", () => {
             const tag = command._tag;
 
             const exit = yield* Effect.exit(
-              intruder.dispatcher.dispatch({
+              deliverEnvelope(intruder.dispatcher, {
                 idempotencyKey: IdempotencyKey.make(generateUuid()),
                 command,
               })
@@ -503,7 +504,7 @@ describe("Command conformance", () => {
                 .pipe(Effect.flip, Effect.option);
 
               const exit = yield* Effect.exit(
-                actor.dispatcher.dispatch(envelope)
+                deliverEnvelope(actor.dispatcher, envelope)
               );
 
               if (Option.isSome(refusal)) {
@@ -550,9 +551,10 @@ describe("Command conformance", () => {
                 isLost: boolean
               ) {
                 if (isLost) {
-                  const replayError = yield* actor.dispatcher
-                    .dispatch(envelope)
-                    .pipe(Effect.flip);
+                  const replayError = yield* deliverEnvelope(
+                    actor.dispatcher,
+                    envelope
+                  ).pipe(Effect.flip);
 
                   expect(
                     Schema.is(WorkspaceAccessDeniedError)(replayError) ||
@@ -564,7 +566,7 @@ describe("Command conformance", () => {
                 }
 
                 expect(
-                  yield* actor.dispatcher.dispatch(envelope),
+                  yield* deliverEnvelope(actor.dispatcher, envelope),
                   `${tag} answered a replay with another result. ${replay}`
                 ).toStrictEqual(exit.value);
               });
@@ -596,27 +598,11 @@ describe("Command conformance", () => {
                 reusedEnvelope: CommandEnvelope,
                 label: string
               ) {
-                const accessRefusal = yield* workspaceCommandsByTag[
-                  reusedEnvelope.command._tag
-                ].access
-                  .authorize(targetActor.member.actor)
-                  .pipe(Effect.flip, Effect.option);
-
-                const actualError = yield* targetActor.dispatcher
-                  .dispatch(reusedEnvelope)
-                  .pipe(Effect.flip);
-
-                if (Option.isSome(accessRefusal)) {
-                  expect(
-                    actualError,
-                    `${tag} exposed idempotency conflict to unauthorized ${label}. ${replay}`
-                  ).toStrictEqual(accessRefusal.value);
-
-                  return 0;
-                }
-
                 expect(
-                  actualError,
+                  yield* deliverEnvelope(
+                    targetActor.dispatcher,
+                    reusedEnvelope
+                  ).pipe(Effect.flip),
                   `${tag} reused its key ${label}. ${replay}`
                 ).toStrictEqual(conflict);
 
@@ -625,7 +611,7 @@ describe("Command conformance", () => {
 
               const other = otherTagCommand(tag);
 
-              // An actor without access is refused before its idempotency key is read.
+              // The key is looked up before access is checked, so any reuse conflicts.
               if (!lost.has(actorIndex) && other !== undefined) {
                 otherTagConflicts += yield* assertReusedKeyRefusal(
                   actor,
