@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "11c641fc-d541-4f87-bea7-8c5d2c743362",
+  "id": "e901bafe-e5b7-4bba-9a11-92e3c5d6a47f",
   "prevIds": [
     "0cc782fc-5f5e-4d6c-8f2f-5abd84616a52",
     "95e4761e-07af-4ea4-bbeb-a1458033be22"
@@ -77,12 +77,6 @@
     },
     {
       "isRlsEnabled": false,
-      "name": "command_log",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
       "name": "files",
       "entityType": "tables",
       "schema": "public"
@@ -90,6 +84,12 @@
     {
       "isRlsEnabled": false,
       "name": "hourly_rates",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "idempotent_responses",
       "entityType": "tables",
       "schema": "public"
     },
@@ -665,132 +665,6 @@
       "table": "clients"
     },
     {
-      "type": "bigint",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": {
-        "type": "always",
-        "name": "command_log_seq_seq",
-        "increment": "1",
-        "startWith": "1",
-        "minValue": "1",
-        "maxValue": "9223372036854775807",
-        "cache": 1,
-        "cycle": false
-      },
-      "name": "seq",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "command_log"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "workspace_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "command_log"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "command_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "command_log"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "workspace_member_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "command_log"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "tag",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "command_log"
-    },
-    {
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "command",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "command_log"
-    },
-    {
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "via",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "command_log"
-    },
-    {
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "result",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "command_log"
-    },
-    {
-      "type": "timestamp(3) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "applied_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "command_log"
-    },
-    {
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -945,6 +819,110 @@
       "entityType": "columns",
       "schema": "public",
       "table": "hourly_rates"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "idempotent_responses"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "idempotency_key",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "idempotent_responses"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_member_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "idempotent_responses"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "operation",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "idempotent_responses"
+    },
+    {
+      "type": "smallint",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "1",
+      "generated": null,
+      "identity": null,
+      "name": "response_version",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "idempotent_responses"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "response",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "idempotent_responses"
+    },
+    {
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "idempotent_responses"
+    },
+    {
+      "type": "timestamp(3) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "expires_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "idempotent_responses"
     },
     {
       "type": "uuid",
@@ -2558,34 +2536,6 @@
       "nameExplicit": true,
       "columns": [
         {
-          "value": "workspace_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "command_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": true,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "command_log_workspace_id_command_id_key",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "command_log"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
           "value": "id",
           "isExpression": false,
           "asc": true,
@@ -2609,6 +2559,27 @@
       "entityType": "indexes",
       "schema": "public",
       "table": "files"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "expires_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "idempotent_responses_expires_at_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "idempotent_responses"
     },
     {
       "nameExplicit": true,
@@ -3032,32 +3003,6 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "name": "command_log_workspace_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "command_log"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["workspace_member_id", "workspace_id"],
-      "schemaTo": "public",
-      "tableTo": "workspace_members",
-      "columnsTo": ["id", "workspace_id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "RESTRICT",
-      "name": "command_log_workspace_member_id_workspace_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "command_log"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["workspace_id"],
-      "schemaTo": "public",
-      "tableTo": "workspaces",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
       "name": "files_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -3101,6 +3046,32 @@
       "entityType": "fks",
       "schema": "public",
       "table": "hourly_rates"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspaces",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "idempotent_responses_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "idempotent_responses"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_member_id", "workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspace_members",
+      "columnsTo": ["id", "workspace_id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "idempotent_responses_workspace_member_id_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "idempotent_responses"
     },
     {
       "nameExplicit": true,
@@ -3467,6 +3438,14 @@
       "table": "workspaces"
     },
     {
+      "columns": ["workspace_id", "idempotency_key"],
+      "nameExplicit": true,
+      "name": "idempotent_responses_pkey",
+      "entityType": "pks",
+      "schema": "public",
+      "table": "idempotent_responses"
+    },
+    {
       "columns": ["id"],
       "nameExplicit": false,
       "name": "accounts_pkey",
@@ -3504,14 +3483,6 @@
       "name": "clients_pkey",
       "schema": "public",
       "table": "clients",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["seq"],
-      "nameExplicit": false,
-      "name": "command_log_pkey",
-      "schema": "public",
-      "table": "command_log",
       "entityType": "pks"
     },
     {
@@ -3725,5 +3696,5 @@
       "table": "workspace_members"
     }
   ],
-  "renames": ["public.command_log.input->public.command_log.command"]
+  "renames": []
 }

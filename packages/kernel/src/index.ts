@@ -7,7 +7,8 @@ export { AfterCommit, Transaction, WorkspaceBusyError } from "./transaction.ts";
 export { TooManyRequestsError } from "./rate-limits.ts";
 
 export {
-  CommandConflictError,
+  IdempotencyConflictError,
+  IdempotencyExpiredError,
   isWorkspaceCommand,
   makeWorkspaceSyncOperation,
   WorkspaceCommand,
@@ -15,6 +16,7 @@ export {
 
 export type {
   CommandsByTag,
+  ResultUpcaster,
   WorkspaceSyncOperation,
   WorkspaceSyncOperationsOf,
   CommandRejection,

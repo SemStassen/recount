@@ -85,7 +85,7 @@ import {
   workspaceLookupRepositoryPgLayer,
   workspaceRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
-import { WorkspaceCommandDispatcher, CommandLog } from "#command";
+import { IdempotentResponses, WorkspaceCommandDispatcher } from "#command";
 import { WorkspaceTransaction } from "#workspace-transaction";
 
 const repositoriesLayer = Layer.mergeAll(
@@ -165,11 +165,11 @@ const actionOperationsLayer = Layer.mergeAll(
   )
 );
 
-// Only WorkspaceCommandDispatcher reaches the Sync and Action Operations, so every Workspace Command runs through it and enters the Command Log.
+// Only WorkspaceCommandDispatcher reaches the Sync and Action Operations, so every Workspace Command runs through it and stores its idempotent response.
 const commandLayer = WorkspaceCommandDispatcher.layer.pipe(
   Layer.provide(
     Layer.mergeAll(
-      CommandLog.layer,
+      IdempotentResponses.layer,
       WorkspaceTransaction.layer,
       syncCommandOperationsLayer,
       actionOperationsLayer

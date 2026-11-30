@@ -1,7 +1,8 @@
 import { ProviderUnavailableError } from "@recount/domain/connector";
 import {
   AuthorizationError,
-  CommandConflictError,
+  IdempotencyConflictError,
+  IdempotencyExpiredError,
   TooManyRequestsError,
   WorkspaceAccessDeniedError,
   WorkspaceBusyError,
@@ -50,7 +51,8 @@ const failureTag = (cause: Cause.Cause<unknown>): string | undefined => {
   return undefined;
 };
 
-const commandConflictTag = errorTag(CommandConflictError);
+const idempotencyConflictTag = errorTag(IdempotencyConflictError);
+const idempotencyExpiredTag = errorTag(IdempotencyExpiredError);
 
 const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   [errorTag(HttpApiError.Unauthorized), sharedMessages.signedOut],
@@ -93,7 +95,7 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
 
   const tag = failureTag(cause);
 
-  if (tag === commandConflictTag) {
+  if (tag === idempotencyConflictTag || tag === idempotencyExpiredTag) {
     reportUnexpectedFailure(cause);
 
     return sharedMessages.unavailable;

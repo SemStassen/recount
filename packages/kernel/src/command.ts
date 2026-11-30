@@ -1,7 +1,7 @@
 import { Effect, Predicate, Schema } from "effect";
 
 import { WorkspaceActor } from "./actors.ts";
-import { CommandId } from "./ids.ts";
+import { IdempotencyKey } from "./ids.ts";
 import { WorkspaceAccessDeniedError } from "./permission.ts";
 import type { CommandAccess, WorkspacePermission } from "./permission.ts";
 import { WorkspaceBusyError } from "./transaction.ts";
@@ -22,21 +22,32 @@ type CommandFields = Schema.Struct.Fields & {
 
 type CommandLane = "sync" | "action";
 
-/** A Command id that the Workspace already logged from another member or under another tag. */
-export class CommandConflictError extends Schema.TaggedError<CommandConflictError>()(
-  "command/CommandConflictError",
-  { commandId: CommandId }
+/** An idempotency key that the Workspace already recorded for another member or another operation. */
+export class IdempotencyConflictError extends Schema.TaggedError<IdempotencyConflictError>()(
+  "idempotency/IdempotencyConflictError",
+  { idempotencyKey: IdempotencyKey }
 ) {}
+
+/** An idempotency key whose stored response has passed its retention window. */
+export class IdempotencyExpiredError extends Schema.TaggedError<IdempotencyExpiredError>()(
+  "idempotency/IdempotencyExpiredError",
+  { idempotencyKey: IdempotencyKey }
+) {}
+
+export type ResultUpcaster = (
+  fromVersion: number,
+  raw: Schema.Json | null
+) => Schema.Json | null;
 
 /**
  * A Command run in a Workspace. Whoever causes it makes it, so generated ids are set once and the
- * server only decodes it. The tag names the Command on the wire, as its RPC and in the Command
- * Log, so it never changes after a release. `lane` says whether it is a Sync Command or an Action.
- * `access` says who may run the Command; `rejects` lists every error the owning Operation can
- * refuse it with. `rejection` is both, and is what a Sync Command's Rejected outcome carries.
- * `error` adds the refusals of the dispatcher, a lost membership, a busy Workspace or a reused
- * Command id, and is what a caller of the Command can get, so its RPC declares exactly these.
- * `success` is what the Operation returns when the Command applies.
+ * server only decodes it. The tag names the Command on the wire and as its RPC, so it never
+ * changes after a release. `lane` says whether it is a Sync Command or an Action. `access` says
+ * who may run the Command; `rejects` lists every error the owning Operation can refuse it with.
+ * `rejection` is both, and is what a Sync Command's Rejected outcome carries. `error` adds the
+ * refusals of the dispatcher, a lost membership, a busy Workspace, a conflicting idempotency key
+ * or an expired idempotency key, and is what a caller of the Command can get, so its RPC declares
+ * exactly these. `success` is what the Operation returns when the Command applies.
  */
 export const WorkspaceCommand = <
   const Tag extends string,
@@ -56,12 +67,23 @@ export const WorkspaceCommand = <
     access,
     rejects,
     success,
+    resultVersion = 1,
+    upcastResult,
   }: {
     readonly lane: Lane;
     readonly access: Access;
     readonly rejects: Rejects;
     readonly success: Success;
-  }
+  } & (
+    | {
+        readonly resultVersion?: 1;
+        readonly upcastResult?: undefined;
+      }
+    | {
+        readonly resultVersion: number;
+        readonly upcastResult: ResultUpcaster;
+      }
+  )
 ) => {
   const rejections: ReadonlyArray<Access["rejects"][number] | Rejects[number]> =
     [...new Set([...access.rejects, ...rejects])];
@@ -71,13 +93,15 @@ export const WorkspaceCommand = <
     | Rejects[number]
     | typeof WorkspaceAccessDeniedError
     | typeof WorkspaceBusyError
-    | typeof CommandConflictError
+    | typeof IdempotencyConflictError
+    | typeof IdempotencyExpiredError
   > = [
     ...new Set([
       ...rejections,
       WorkspaceAccessDeniedError,
       WorkspaceBusyError,
-      CommandConflictError,
+      IdempotencyConflictError,
+      IdempotencyExpiredError,
     ]),
   ];
 
@@ -88,6 +112,8 @@ export const WorkspaceCommand = <
     access,
     rejects,
     success,
+    resultVersion,
+    upcastResult,
     rejection: Schema.Union(rejections),
     error: Schema.Union(errors),
   });
@@ -102,6 +128,8 @@ export interface WorkspaceCommandSchema<
   readonly tag: string;
   readonly lane: CommandLane;
   readonly success: Schema.Top;
+  readonly resultVersion: number;
+  readonly upcastResult: ResultUpcaster | undefined;
   readonly Type: { readonly _tag: string };
   readonly access: CommandAccess<
     ReadonlyArray<WorkspacePermission>,
@@ -117,7 +145,8 @@ export interface WorkspaceCommandSchema<
       | Rejects[number]
       | typeof WorkspaceAccessDeniedError
       | typeof WorkspaceBusyError
-      | typeof CommandConflictError
+      | typeof IdempotencyConflictError
+      | typeof IdempotencyExpiredError
     >
   >;
 }

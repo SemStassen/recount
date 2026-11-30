@@ -13,7 +13,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { loggedCommands } from "../harness/command-log.ts";
+import { storedResponses } from "../harness/idempotent-responses.ts";
 import {
   asWorkspaceMember,
   postgresRuntimeTestLayer,
@@ -118,17 +118,13 @@ describe("Concurrent Float imports", () => {
           (yield* projectQueries.list).map((project) => project.name).toSorted()
         ).toStrictEqual(["Acme app", "Acme docs", "Acme website"]);
 
-        const loggedTags = (yield* loggedCommands())
-          .map((row) => row.tag)
+        const storedOperations = (yield* storedResponses())
+          .map((row) => row.operation)
           .toSorted();
 
-        expect(loggedTags).toStrictEqual([
-          "client/CreateClient",
+        expect(storedOperations).toStrictEqual([
           "import/ApplyImport",
           "import/ApplyImport",
-          "project/CreateProject",
-          "project/CreateProject",
-          "project/CreateProject",
         ]);
       }).pipe(
         Effect.scoped,

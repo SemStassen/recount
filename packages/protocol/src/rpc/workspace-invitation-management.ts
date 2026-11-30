@@ -18,12 +18,17 @@ export const WorkspaceInvitationView = Schema.Struct({
 
 export type WorkspaceInvitationView = typeof WorkspaceInvitationView.Type;
 
-export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
+export class WorkspaceInvitationManagementQueryRpcs extends RpcGroup.make(
   Rpc.make("workspace-invitation/list-pending", {
     payload: Schema.Void,
     success: Schema.Array(WorkspaceInvitationView),
     error: AuthorizationError,
-  }),
+  })
+)
+  .middleware(WorkspaceRpcMiddleware)
+  .middleware(SessionRpcMiddleware) {}
+
+export class WorkspaceInvitationManagementActionRpcs extends RpcGroup.make(
   workspaceActionRpc(SendWorkspaceInvitationCommand),
   workspaceActionRpc(ResendWorkspaceInvitationCommand),
   workspaceActionRpc(RevokeWorkspaceInvitationCommand)

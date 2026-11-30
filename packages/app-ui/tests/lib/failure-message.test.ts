@@ -1,7 +1,8 @@
 import {
   AuthorizationError,
-  CommandConflictError,
-  CommandId,
+  IdempotencyConflictError,
+  IdempotencyExpiredError,
+  IdempotencyKey,
   generateUuid,
 } from "@recount/kernel";
 import { outdatedDesktopStatus } from "@recount/protocol/rpc/desktop-version";
@@ -70,16 +71,25 @@ describe(sharedFailureMessage, () => {
     expect(reportUnexpectedFailure).toHaveBeenCalledExactlyOnceWith(cause);
   });
 
-  it("reports CommandConflictError as unexpected while returning the unavailable copy", () => {
-    const cause = Cause.fail(
-      new CommandConflictError({ commandId: CommandId.make(generateUuid()) })
+  it("reports IdempotencyConflictError and IdempotencyExpiredError as unexpected while returning the unavailable copy", () => {
+    const idempotencyKey = IdempotencyKey.make(generateUuid());
+
+    const conflict = Cause.fail(
+      new IdempotencyConflictError({ idempotencyKey })
     );
 
-    expect(sharedFailureMessage(cause)).toBe(
+    const expired = Cause.fail(new IdempotencyExpiredError({ idempotencyKey }));
+
+    expect(sharedFailureMessage(conflict)).toBe(
+      "Recount is having trouble right now. Try again in a moment."
+    );
+    expect(sharedFailureMessage(expired)).toBe(
       "Recount is having trouble right now. Try again in a moment."
     );
 
-    expect(reportUnexpectedFailure).toHaveBeenCalledExactlyOnceWith(cause);
+    expect(reportUnexpectedFailure).toHaveBeenCalledTimes(2);
+    expect(reportUnexpectedFailure).toHaveBeenNthCalledWith(1, conflict);
+    expect(reportUnexpectedFailure).toHaveBeenNthCalledWith(2, expired);
   });
 
   it("asks for a newer build when the server refuses this one or rejects with an error it does not know, and does not report either", () => {

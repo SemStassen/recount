@@ -17,8 +17,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { workspaceActionRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-export class ImportRpcs extends RpcGroup.make(
-  workspaceActionRpc(ApplyIntegrationImportCommand),
+export class ImportQueryRpcs extends RpcGroup.make(
   Rpc.make("import/list-external-scopes", {
     payload: Schema.Struct({
       credentials: UnscopedImportCredentials,
@@ -40,7 +39,13 @@ export class ImportRpcs extends RpcGroup.make(
       ProviderUnavailableError,
       AuthorizationError,
     ]),
-  }),
+  })
+)
+  .middleware(WorkspaceRpcMiddleware)
+  .middleware(SessionRpcMiddleware) {}
+
+export class ImportActionRpcs extends RpcGroup.make(
+  workspaceActionRpc(ApplyIntegrationImportCommand),
   workspaceActionRpc(ApplyImportCommand)
 )
   .middleware(WorkspaceRpcMiddleware)

@@ -1,12 +1,20 @@
 import { describe, expect, it } from "@effect/vitest";
-import { commandLogTable, Database, workspaceMembersTable } from "@recount/db";
+import {
+  Database,
+  idempotentResponsesTable,
+  workspaceMembersTable,
+} from "@recount/db";
 import {
   WorkspaceCommand,
   workspaceCommandsByTag,
 } from "@recount/domain/command";
 import type { CommandEnvelope } from "@recount/domain/command";
 import type { Workspace } from "@recount/domain/workspace";
-import { CommandConflictError, CommandId, generateUuid } from "@recount/kernel";
+import {
+  generateUuid,
+  IdempotencyConflictError,
+  IdempotencyKey,
+} from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq, inArray } from "drizzle-orm";
@@ -206,19 +214,21 @@ const seedActor = Effect.fnUntraced(function* (
   };
 });
 
-const loggedEntries = Effect.fnUntraced(function* (commandId: CommandId) {
+const storedEntries = Effect.fnUntraced(function* (
+  idempotencyKey: IdempotencyKey
+) {
   const database = yield* Database;
 
   return yield* database.drizzle
-    .select({ command: commandLogTable.command })
-    .from(commandLogTable)
-    .where(eq(commandLogTable.commandId, commandId))
+    .select({ response: idempotentResponsesTable.response })
+    .from(idempotentResponsesTable)
+    .where(eq(idempotentResponsesTable.idempotencyKey, idempotencyKey))
     .execute();
 });
 
 describe("Command conformance", () => {
   it.effect(
-    "answers every Workspace Command as it declares, refuses it as its access does and to an owner of another Workspace, logs it once and keeps its secrets out",
+    "answers every Workspace Command as it declares, refuses it as its access does and to an owner of another Workspace, stores its idempotent response once and keeps its secrets out",
     () =>
       Effect.gen(function* () {
         // The gate runs one fixed seed, so only a code change turns it red. Set COMMAND_FUZZ_SEED to
@@ -249,7 +259,7 @@ describe("Command conformance", () => {
 
             const exit = yield* Effect.exit(
               intruder.dispatcher.dispatch({
-                commandId: CommandId.make(generateUuid()),
+                idempotencyKey: IdempotencyKey.make(generateUuid()),
                 command,
               })
             );
@@ -465,7 +475,7 @@ describe("Command conformance", () => {
               const schema = workspaceCommandsByTag[tag];
 
               const envelope: CommandEnvelope = {
-                commandId: CommandId.make(generateUuid()),
+                idempotencyKey: IdempotencyKey.make(generateUuid()),
                 command,
               };
 
@@ -513,8 +523,8 @@ describe("Command conformance", () => {
                 }
 
                 expect(
-                  yield* loggedEntries(envelope.commandId),
-                  `${tag} logged a Command that failed. ${replay}`
+                  yield* storedEntries(envelope.idempotencyKey),
+                  `${tag} stored a response for a Command that failed. ${replay}`
                 ).toStrictEqual([]);
 
                 continue;
@@ -536,14 +546,14 @@ describe("Command conformance", () => {
                 `${tag} answered a replay with another result. ${replay}`
               ).toStrictEqual(exit.value);
 
-              const entries = yield* loggedEntries(envelope.commandId);
+              const entries = yield* storedEntries(envelope.idempotencyKey);
 
               expect(
                 entries,
-                `${tag} is not logged once. ${replay}`
+                `${tag} did not store one idempotent response. ${replay}`
               ).toHaveLength(1);
 
-              const stored = JSON.stringify(entries[0]?.command);
+              const stored = JSON.stringify(entries[0]?.response);
 
               for (const plaintext of plaintextsOf(command)) {
                 expect(
@@ -552,22 +562,25 @@ describe("Command conformance", () => {
                 ).not.toContain(plaintext);
               }
 
-              const conflict = new CommandConflictError({
-                commandId: envelope.commandId,
+              const conflict = new IdempotencyConflictError({
+                idempotencyKey: envelope.idempotencyKey,
               });
 
               const lost = yield* lostActors();
               const other = otherTagCommand(tag);
 
-              // An actor without access is refused before its Command id is read.
+              // An actor without access is refused before its idempotency key is read.
               if (!lost.has(actorIndex) && other !== undefined) {
                 otherTagConflicts += 1;
 
                 expect(
                   yield* actor.dispatcher
-                    .dispatch({ commandId: envelope.commandId, command: other })
+                    .dispatch({
+                      idempotencyKey: envelope.idempotencyKey,
+                      command: other,
+                    })
                     .pipe(Effect.flip),
-                  `${tag} reused its id under another tag. ${replay}`
+                  `${tag} reused its key under another operation. ${replay}`
                 ).toStrictEqual(conflict);
               }
 
@@ -582,7 +595,7 @@ describe("Command conformance", () => {
                   yield* otherActor.dispatcher
                     .dispatch(envelope)
                     .pipe(Effect.flip),
-                  `${tag} reused its id as another member. ${replay}`
+                  `${tag} reused its key as another member. ${replay}`
                 ).toStrictEqual(conflict);
               }
 

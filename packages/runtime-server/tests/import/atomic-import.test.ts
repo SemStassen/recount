@@ -26,7 +26,7 @@ import { Encryption } from "#encryption";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { loggedCommands } from "../harness/command-log.ts";
+import { storedResponses } from "../harness/idempotent-responses.ts";
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
@@ -40,7 +40,7 @@ const testEncryptionLayer = Encryption.layer({
 
 describe("Atomic imports", () => {
   it.effect(
-    "rolls back every Client, Project, Link, and Command Log entry as a defect when an Import fails midway",
+    "rolls back every Client, Project, Link, and Idempotent Response as a defect when an Import fails midway",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -120,7 +120,7 @@ describe("Atomic imports", () => {
         expect(storedClientLinks).toStrictEqual([]);
         expect(storedProjects).toStrictEqual([]);
         expect(storedProjectLinks).toStrictEqual([]);
-        expect(yield* loggedCommands()).toStrictEqual([]);
+        expect(yield* storedResponses()).toStrictEqual([]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 

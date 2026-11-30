@@ -1,4 +1,4 @@
-import { CommandId, generateUuid } from "@recount/kernel";
+import { IdempotencyKey, generateUuid } from "@recount/kernel";
 import type { CommandRejection } from "@recount/kernel";
 import { Schema } from "effect";
 
@@ -39,18 +39,18 @@ export type CommandRejectionOf<Command extends WorkspaceCommand> =
   CommandRejection<WorkspaceCommands[Command["_tag"]]>;
 
 /**
- * The envelope that carries a Command of `command`. Whoever delivers a Command makes its envelope
- * once, so every retry carries the same `commandId`.
+ * The envelope that carries a Command with a client-generated idempotency key. Whoever delivers
+ * the request makes its envelope once, so every retry carries the same `idempotencyKey`.
  */
 export const commandEnvelopeOf = <Command extends Schema.Top>(
   command: Command
 ) =>
   Schema.Struct({
-    commandId: CommandId,
+    idempotencyKey: IdempotencyKey,
     command,
   });
 
-/** A Workspace Command of either lane as its client delivers it. */
+/** A Workspace Command of either lane with its request idempotency key. */
 export const CommandEnvelope = commandEnvelopeOf(WorkspaceCommand);
 
 export type CommandEnvelope = typeof CommandEnvelope.Type;
@@ -63,6 +63,6 @@ export type CommandEnvelopeOf<Command extends WorkspaceCommand> = Omit<
 export const makeCommandEnvelope = <Command extends WorkspaceCommand>(
   command: Command
 ): CommandEnvelopeOf<Command> => ({
-  commandId: CommandId.make(generateUuid()),
+  idempotencyKey: IdempotencyKey.make(generateUuid()),
   command,
 });

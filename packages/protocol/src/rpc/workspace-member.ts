@@ -43,7 +43,7 @@ export const WorkspaceMemberView = Schema.Union([
 
 export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
-export class WorkspaceMemberRpcs extends RpcGroup.make(
+export class WorkspaceMemberQueryRpcs extends RpcGroup.make(
   Rpc.make("workspace-member/get-self", {
     payload: Schema.Void,
     success: ActiveWorkspaceMemberView,
@@ -51,7 +51,12 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
   Rpc.make("workspace-member/list", {
     payload: Schema.Void,
     success: Schema.Array(WorkspaceMemberView),
-  }),
+  })
+)
+  .middleware(WorkspaceRpcMiddleware)
+  .middleware(SessionRpcMiddleware) {}
+
+export class WorkspaceMemberActionRpcs extends RpcGroup.make(
   workspaceActionRpc(ChangeWorkspaceMemberRoleCommand),
   workspaceActionRpc(LeaveWorkspaceCommand),
   workspaceActionRpc(SuspendWorkspaceMemberCommand)

@@ -14,23 +14,14 @@ import {
 } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq, sql } from "drizzle-orm";
-import {
-  Cause,
-  Effect,
-  Exit,
-  Fiber,
-  Latch,
-  Layer,
-  Redacted,
-  Ref,
-} from "effect";
+import { Effect, Fiber, Latch, Layer, Redacted, Ref } from "effect";
 
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { Encryption } from "#encryption";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { loggedCommands } from "../harness/command-log.ts";
+import { storedResponses } from "../harness/idempotent-responses.ts";
 import {
   deliverAsWorkspaceMember,
   dispatchAsWorkspaceMember,
@@ -62,9 +53,9 @@ const testEncryptionLayer = Encryption.layer({
   key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
 });
 
-describe("an Action in the Command Log", () => {
+describe("Action idempotent responses", () => {
   it.effect(
-    "answers the first call with the result as the log holds it, not as apply returned it",
+    "answers the first call with the response as stored, not as apply returned it",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -82,7 +73,6 @@ describe("an Action in the Command Log", () => {
           }))
         );
 
-        // Its apply returns the whole Integration, which has more fields than `success`.
         const first = yield* dispatchAsWorkspaceMember(owner)(
           connectLinear
         ).pipe(Effect.provide([linearLayer, testEncryptionLayer]));
@@ -95,7 +85,7 @@ describe("an Action in the Command Log", () => {
   );
 
   it.effect(
-    "answers a replay with the stored result and applies and mails nothing again",
+    "answers a replay with the stored response and applies and mails nothing again",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -124,12 +114,12 @@ describe("an Action in the Command Log", () => {
 
         expect(replay).toStrictEqual(first);
         expect(yield* Ref.get(sent)).toBe(1);
-        expect(yield* loggedCommands()).toHaveLength(1);
+        expect(yield* storedResponses()).toHaveLength(1);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
-    "stores the Command without its secrets and replays without preparing again",
+    "stores only the response without secrets and replays without preparing again",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -162,60 +152,18 @@ describe("an Action in the Command Log", () => {
         expect(replay).toStrictEqual(first);
         expect(yield* Ref.get(providerReads)).toBe(1);
 
-        const [logged] = yield* loggedCommands();
+        const [stored] = yield* storedResponses();
 
-        expect(logged).toMatchObject({
-          tag: "integration/ConnectIntegration",
-          command: {
-            credentials: {
-              provider: "linear",
-              secrets: { apiKey: "<redacted>" },
-            },
-          },
-          result: { id: first.id },
+        expect(stored).toMatchObject({
+          operation: "integration/ConnectIntegration",
+          response: { id: first.id, provider: "linear" },
         });
-        expect(JSON.stringify(logged)).not.toContain("linear-token");
-      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-
-  it.effect(
-    "dies instead of logging a Command whose encoding still holds a secret",
-    () =>
-      Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
-
-        const owner = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "owner",
-        });
-
-        const linearLayer = Layer.succeed(
-          LinearApiClient,
-          LinearApiClient.of(() => ({
-            getOrganization: Effect.succeed({ id: "linear-org-1" }),
-            listActiveProjects: Effect.succeed([]),
-          }))
-        );
-
-        // The provider's name holds this key, so redacting the key's own field leaves it in the log.
-        const exit = yield* dispatchAsWorkspaceMember(owner)(
-          ConnectIntegrationCommand.make({
-            credentials: {
-              provider: "linear",
-              secrets: { apiKey: Redacted.make("line") },
-            },
-          })
-        ).pipe(Effect.provide([linearLayer, testEncryptionLayer]), Effect.exit);
-
-        expect(Exit.isFailure(exit) && Cause.pretty(exit.cause)).toContain(
-          "would enter the Command Log"
-        );
-        expect(yield* loggedCommands()).toStrictEqual([]);
+        expect(JSON.stringify(stored)).not.toContain("linear-token");
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.live(
-    "applies one of two concurrent deliveries of an Action envelope, and the other answers its result without its mail",
+    "applies one of two concurrent deliveries of an Action envelope, and the other answers its response without its mail",
     () =>
       Effect.gen(function* () {
         const transaction = yield* Transaction;
@@ -230,7 +178,6 @@ describe("an Action in the Command Log", () => {
         const lockHeld = yield* Latch.make();
         const releaseLock = yield* Latch.make();
 
-        // Both deliveries find no logged entry before the lock, so both wait for it.
         const lockHolder = yield* Effect.forkScoped(
           transaction.withTransaction(workspace.id)(
             lockHeld.open.pipe(Effect.andThen(releaseLock.await))
@@ -266,7 +213,7 @@ describe("an Action in the Command Log", () => {
 
         expect(second).toStrictEqual(first);
         expect(yield* Ref.get(sent)).toBe(1);
-        expect(yield* loggedCommands()).toHaveLength(1);
+        expect(yield* storedResponses()).toHaveLength(1);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 
@@ -308,7 +255,7 @@ describe("an Action in the Command Log", () => {
         .execute();
 
       expect(stored?.status).toBe("inactive");
-      expect(yield* loggedCommands()).toHaveLength(1);
+      expect(yield* storedResponses()).toHaveLength(1);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -339,8 +286,8 @@ describe("an Action in the Command Log", () => {
         const rowLocked = yield* Latch.make();
         const releaseRowLock = yield* Latch.make();
 
-        // The log row references the acting member, so holding that member's row lets the
-        // Command apply and then makes its append wait until the lock times out.
+        // The idempotent response row references the acting member, so holding that member's row
+        // lets the Command apply and then makes its insert wait until the lock times out.
         const rowLockHolder = yield* Effect.forkScoped(
           database.drizzle
             .transaction(() =>
@@ -380,7 +327,7 @@ describe("an Action in the Command Log", () => {
 
         expect(stored?.status).toBe("active");
         expect(yield* Ref.get(sent)).toBe(0);
-        expect(yield* loggedCommands()).toStrictEqual([]);
+        expect(yield* storedResponses()).toStrictEqual([]);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 });

@@ -3,7 +3,7 @@ import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import { SupportMessage } from "@recount/domain/support";
 import {
   AuthorizationError,
-  CommandId,
+  IdempotencyKey,
   generateUuid,
   TooManyRequestsError,
 } from "@recount/kernel";
@@ -114,7 +114,7 @@ describe("errors on the wire", () => {
 
         const integration = yield* client["integration/ConnectIntegration"](
           {
-            commandId: CommandId.make(generateUuid()),
+            idempotencyKey: IdempotencyKey.make(generateUuid()),
             command: {
               credentials: {
                 provider: "linear",
@@ -129,7 +129,7 @@ describe("errors on the wire", () => {
 
         const error = yield* client["import/ApplyIntegrationImport"](
           {
-            commandId: CommandId.make(generateUuid()),
+            idempotencyKey: IdempotencyKey.make(generateUuid()),
             command: { integrationId: integration.id },
           },
           options
@@ -205,7 +205,7 @@ describe("errors on the wire", () => {
 
         const rpcError = yield* owner["file/CreateFile"](
           {
-            commandId: CommandId.make(generateUuid()),
+            idempotencyKey: IdempotencyKey.make(generateUuid()),
             command: { contentType: "image/png" },
           },
           ownerOptions
