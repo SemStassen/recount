@@ -40,7 +40,7 @@ export const preferEffectFnRule = defineRule({
     schema: [],
     messages: {
       effectFn:
-        'Write this function as Effect.fn("Name.op")(function* (...) {...}) or, without a span, Effect.fnUntraced(function* (...) {...}). Move a trailing .pipe(...) into its trailing arguments.',
+        'This named function wraps and returns `Effect.gen`. Plain `Effect.gen` wrappers drop stack frames and span ergonomics. Fix: write `Effect.fn("Name.op")(function* (...) {...})` or `Effect.fnUntraced(function* (...) {...})` and pass `.pipe(...)` steps as trailing arguments.',
     },
   },
   createOnce(context) {

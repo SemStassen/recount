@@ -41,7 +41,7 @@ export const preferEffectGenRule = defineRule({
     schema: [],
     messages: {
       generator:
-        "This pipe chains {{count}} Effect steps with inline functions; write it as Effect.gen or Effect.fn and keep pipes for short operators like orDie and withSpan.",
+        "This pipe chains {{count}} Effect steps with inline callbacks. Long callback pipes obscure control flow and intermediate bindings. Fix: write the body with `Effect.gen` or `Effect.fn`, and keep pipes for short operators like `Effect.orDie` or `Effect.withSpan`.",
     },
   },
   createOnce(context) {

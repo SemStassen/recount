@@ -160,6 +160,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
               offeredClassification(candidate, request)
             )(reply).pipe(
               Effect.mapError(
+                // oxlint-disable-next-line anti-slop-effect/require-cause-when-narrowing -- Unrecognized catalog IDs map to invalidResult so the block falls back to unclassified.
                 () => new WorkSuggestionError({ reason: "invalidResult" })
               )
             )

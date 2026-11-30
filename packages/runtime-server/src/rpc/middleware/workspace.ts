@@ -27,7 +27,10 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
 
           const workspaceId = yield* WorkspaceId.makeEffect(
             rawWorkspaceId
-          ).pipe(Effect.mapError(() => new HttpApiError.BadRequest()));
+          ).pipe(
+            // oxlint-disable-next-line anti-slop-effect/require-cause-when-narrowing -- Wire BadRequest responses intentionally omit schema parse internals.
+            Effect.mapError(() => new HttpApiError.BadRequest())
+          );
 
           const resolvedWorkspaceActor = yield* workspaceActorResolver.resolve({
             userId: userActor.userId,

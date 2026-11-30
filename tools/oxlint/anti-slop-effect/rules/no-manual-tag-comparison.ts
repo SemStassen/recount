@@ -15,9 +15,9 @@ export const noManualTagComparisonRule = defineRule({
 		},
 		messages: {
 			manualComparison:
-				"Use Match.tag/Match.tags for tagged-value branching, or Predicate.isTagged for a simple reusable predicate.",
+				"This comparison branches on `_tag` by hand. Manual `_tag` checks miss exhaustiveness and narrow only one branch. Fix: use `Match.tag` / `Match.tags`, a `Schema.TaggedUnion` `.match` / `.isAnyOf`, or `Predicate.isTagged`.",
 			manualSwitch:
-				"Use Match.value(value).pipe(Match.tag/Match.tags/Match.tagsExhaustive) or the tagged enum `$match` helper instead of switching on `_tag`.",
+				"This switch branches on `_tag` by hand. Switching on `_tag` does not check exhaustiveness automatically. Fix: use `Match.value(value).pipe(Match.tag(...), Match.exhaustive)` or a `Schema.TaggedUnion` `.match` helper.",
 		},
 	},
 	createOnce(context) {

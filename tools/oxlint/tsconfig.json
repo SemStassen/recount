@@ -1,5 +1,5 @@
 {
   "$schema": "https://raw.githubusercontent.com/Effect-TS/tsgo/main/schema.json",
   "extends": "@tools/tsconfig/server.tsconfig.json",
-  "include": ["*.ts", "recount"]
+  "include": ["*.ts", "anti-slop-effect", "ratstack", "recount"]
 }

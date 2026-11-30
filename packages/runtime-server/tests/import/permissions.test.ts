@@ -39,6 +39,7 @@ const testEncryptionLayer = Encryption.layer({
 const integrationId = IntegrationId.make(generateUuid());
 
 const memberRefusal = Effect.fnUntraced(
+  // oxlint-disable-next-line anti-slop-effect/no-manual-tagged-type -- Generic helper constraint over any tagged error.
   function* <A, E extends { readonly _tag: string }>(
     action: Effect.Effect<
       A,

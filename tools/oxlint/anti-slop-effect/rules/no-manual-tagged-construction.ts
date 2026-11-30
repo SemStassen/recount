@@ -15,7 +15,7 @@ export const noManualTaggedConstructionRule = defineRule({
 		},
 		messages: {
 			manualConstruction:
-				"Use the existing Schema tagged `.make`, tagged class/error constructor, or Data.taggedEnum variant constructor instead of writing a literal `_tag` object.",
+				"This object literal writes `_tag` by hand. Hand-constructed tagged objects skip constructor defaults, brands and validation. Fix: use the Schema `.make` constructor, `new XError(...)`, or `Data.taggedEnum` variant constructor.",
 		},
 	},
 	createOnce(context) {
