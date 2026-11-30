@@ -217,7 +217,7 @@ describe("a write sent by rpcMutation", () => {
     }
   });
 
-  it("is sent once when its outcome is unknown, because it carries no Command id the server could replay", async () => {
+  it("is sent once when its outcome is unknown, because it carries no idempotencyKey the server could replay", async () => {
     const failure = new HttpApiError.InternalServerError();
 
     const atomRpcClient = fakeAtomRpcClient({

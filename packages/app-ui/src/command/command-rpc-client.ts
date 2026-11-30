@@ -3,7 +3,7 @@ import type {
   ActionCommands,
   CommandEnvelopeOf,
 } from "@recount/domain/command";
-import { AppRpcs } from "@recount/protocol/rpc";
+import { ActionRpcs, SyncClientRpcs } from "@recount/protocol/rpc";
 import { Context, Effect, Layer } from "effect";
 import type { Headers } from "effect/http";
 import { RpcClient } from "effect/rpc";
@@ -11,16 +11,9 @@ import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
 import { protocolHttpLayer } from "#runtime/protocol-http-layer.ts";
 
-type SyncPushRpc = Rpc.ExtractTag<RpcGroup.Rpcs<typeof AppRpcs>, "sync/push">;
+type SyncPushRpc = RpcGroup.Rpcs<typeof SyncClientRpcs>;
 
-type ActionRpc = Extract<
-  RpcGroup.Rpcs<typeof AppRpcs>,
-  {
-    readonly payloadSchema: {
-      readonly fields: { readonly command: { readonly lane: "action" } };
-    };
-  }
->;
+type ActionRpc = RpcGroup.Rpcs<typeof ActionRpcs>;
 
 type ActionRpcsByTag = Rpc.ByTag<ActionRpc>;
 
@@ -81,8 +74,8 @@ export class CommandRpcClient extends Context.Service<
   static readonly layer = Layer.effect(
     CommandRpcClient,
     Effect.gen(function* () {
-      const client = yield* RpcClient.make(AppRpcs);
-      const actionRpcs: ActionRpcCalls = client;
+      const actionRpcs: ActionRpcCalls = yield* RpcClient.make(ActionRpcs);
+      const syncClient = yield* RpcClient.make(SyncClientRpcs);
 
       const sendTagged = <Tag extends ActionCommandTag>(
         tag: Tag,
@@ -91,7 +84,7 @@ export class CommandRpcClient extends Context.Service<
       ) => actionRpcs[tag](envelope, options);
 
       return CommandRpcClient.of({
-        push: (payload, options) => client["sync/push"](payload, options),
+        push: (payload, options) => syncClient["sync/push"](payload, options),
         send: <Command extends ActionCommand>(
           envelope: CommandEnvelopeOf<Command>,
           options: CommandRpcOptions

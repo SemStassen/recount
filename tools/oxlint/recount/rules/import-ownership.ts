@@ -395,7 +395,7 @@ export const commandOperationServices: ReadonlySet<string> = new Set(
     )
 );
 
-/** Operations run only through their dispatcher, so each Command is authorized, locked and logged the same way. */
+/** Operations run only through their dispatcher, so each Command is authorized, locked and deduplicated the same way. */
 function operationsViolation(
   filename: string,
   source: Owner,
@@ -447,6 +447,14 @@ export function importedNamesViolation(
 
   if (source === undefined) {
     return undefined;
+  }
+
+  if (
+    source.name === "app-ui" &&
+    specifier === "@recount/protocol/rpc" &&
+    importedNames.includes("AppRpcs")
+  ) {
+    return "Clients import QueryRpcs, ActionRpcs or SyncClientRpcs instead of AppRpcs. Keep AppRpcs at the server edge.";
   }
 
   return (

@@ -1,20 +1,20 @@
 import { describe, expect, it } from "@effect/vitest";
 import { DeleteActivityCommand } from "@recount/domain/activity";
-import { makeCommandEnvelope, SyncCommand } from "@recount/domain/command";
+import { SyncCommand } from "@recount/domain/command";
 import {
   ActivityId,
-  CommandId,
+  IdempotencyKey,
   generateUuid,
   isWorkspaceCommand,
 } from "@recount/kernel";
 import { Exit, Option, Predicate, Schema } from "effect";
 
-import { AppRpcs } from "#rpc/index.ts";
+import { ActionRpcs, AppRpcs, QueryRpcs } from "#rpc/index.ts";
 import { WorkspaceRpcMiddleware } from "#rpc/middleware.ts";
 import {
-  CommandOutcome,
   maxSyncPushCommands,
-  RejectedOutcome,
+  RejectedPushOutcome,
+  SyncPushOutcome,
   SyncRpcs,
   UnknownRejection,
 } from "#rpc/sync.ts";
@@ -22,7 +22,7 @@ import {
 import { domainEntryPoints } from "./harness/domain-entry-points.ts";
 
 // An Action RPC submits its Command in an envelope.
-const commandRpcs = [...AppRpcs.requests.values()].flatMap((rpc) => {
+const commandRpcs = [...ActionRpcs.requests.values()].flatMap((rpc) => {
   const payload = rpc.payloadSchema;
 
   if (
@@ -48,11 +48,9 @@ const domainCommandTags = Object.values(domainEntryPoints).flatMap((module) =>
 
 const deleteActivities = (count: number) =>
   Array.from({ length: count }, () =>
-    makeCommandEnvelope(
-      DeleteActivityCommand.make({
-        activityId: ActivityId.make(generateUuid()),
-      })
-    )
+    DeleteActivityCommand.make({
+      activityId: ActivityId.make(generateUuid()),
+    })
   );
 
 const SyncPushPayload = Option.getOrThrow(
@@ -68,7 +66,7 @@ const errorMembers = (schema: Schema.Top): ReadonlyArray<Schema.Top> => {
 };
 
 describe("Command RPCs", () => {
-  it("assigns every domain Command once to either SyncCommand or an AppRpcs Action", () => {
+  it("assigns every domain Command once to either SyncCommand or ActionRpcs, and keeps QueryRpcs free of Commands", () => {
     expect(new Set(domainCommandTags).size).toBe(domainCommandTags.length);
 
     const syncTags = new Set<string>(
@@ -76,6 +74,19 @@ describe("Command RPCs", () => {
     );
 
     const rpcTags = new Set<string>(commandRpcs.map(({ rpc }) => rpc._tag));
+
+    expect(rpcTags.size).toBe(ActionRpcs.requests.size);
+    expect(QueryRpcs.requests.has("sync/push")).toBe(false);
+
+    for (const rpc of QueryRpcs.requests.values()) {
+      expect(rpcTags.has(rpc._tag)).toBe(false);
+    }
+
+    expect(AppRpcs.requests.size).toBe(
+      QueryRpcs.requests.size +
+        ActionRpcs.requests.size +
+        SyncRpcs.requests.size
+    );
 
     const unassigned = domainCommandTags.filter(
       (tag) => !syncTags.has(tag) && !rpcTags.has(tag)
@@ -87,6 +98,23 @@ describe("Command RPCs", () => {
 
     expect(unassigned).toStrictEqual([]);
     expect(duplicated).toStrictEqual([]);
+
+    const invalidVersioning = [
+      ...SyncCommand.members,
+      ...commandRpcs.map(({ command: actionCommand }) => actionCommand),
+    ].flatMap((command) => {
+      if (
+        !Number.isInteger(command.resultVersion) ||
+        command.resultVersion < 1 ||
+        (command.resultVersion > 1 && command.upcastResult === undefined)
+      ) {
+        return [command.tag];
+      }
+
+      return [];
+    });
+
+    expect(invalidVersioning).toStrictEqual([]);
   });
 
   it.each(commandRpcs.map(({ rpc, command }) => [rpc._tag, rpc, command]))(
@@ -106,26 +134,28 @@ describe("Command RPCs", () => {
     }
   );
 
-  it("decodes unrecognized future rejection tags in CommandOutcome to UnknownRejection", () => {
-    const OutcomeFromJson = Schema.fromJsonString(CommandOutcome);
-    const commandId = CommandId.make(generateUuid());
+  it("decodes unrecognized future rejection tags in SyncPushOutcome to UnknownRejection", () => {
+    const OutcomeFromJson = Schema.fromJsonString(SyncPushOutcome);
 
     const decoded = Schema.decodeSync(OutcomeFromJson)(
-      `{"_tag":"Rejected","commandId":"${commandId}","error":{"_tag":"future/SomeNewRejectionError","extraField":"ignored"}}`
+      `{"_tag":"Rejected","index":0,"error":{"_tag":"future/SomeNewRejectionError","extraField":"ignored"}}`
     );
 
     expect(decoded).toStrictEqual(
-      RejectedOutcome.make({
-        commandId,
+      RejectedPushOutcome.make({
+        index: 0,
         error: new UnknownRejection({ tag: "future/SomeNewRejectionError" }),
       })
     );
   });
 
   it("refuses a push of more Commands than the limit", () => {
+    const idempotencyKey = IdempotencyKey.make(generateUuid());
+
     expect(
       Exit.isSuccess(
         Schema.decodeUnknownExit(SyncPushPayload)({
+          idempotencyKey,
           commands: deleteActivities(maxSyncPushCommands),
         })
       )
@@ -133,27 +163,8 @@ describe("Command RPCs", () => {
     expect(
       Exit.isFailure(
         Schema.decodeUnknownExit(SyncPushPayload)({
+          idempotencyKey,
           commands: deleteActivities(maxSyncPushCommands + 1),
-        })
-      )
-    ).toBe(true);
-  });
-
-  it("refuses a push that holds one commandId twice", () => {
-    const [envelope] = deleteActivities(1);
-
-    expect(
-      Exit.isFailure(
-        Schema.decodeUnknownExit(SyncPushPayload)({
-          commands: [
-            envelope,
-            {
-              commandId: envelope?.commandId,
-              command: DeleteActivityCommand.make({
-                activityId: ActivityId.make(generateUuid()),
-              }),
-            },
-          ],
         })
       )
     ).toBe(true);

@@ -4,7 +4,7 @@ status: accepted
 
 # Commands at every operation; decode at edges, make inside
 
-Every Command Operation takes one Command, including server-only Operations. A step that runs only inside another Command's Operation, such as writing an external link, is not a Command, because no surface sends it. A Command is a `WorkspaceCommand`. A write that a User makes outside any Workspace, such as creating one, is a plain RPC, not a Command ([ADR-0012](0012-two-write-lanes-and-the-command-log.md)). One calling convention lets future runtimes execute the same intent, and the tag-keyed Operations types hold it. Transport payloads and trusted values require different construction paths:
+Every Command Operation takes one Command, including server-only Operations. A step that runs only inside another Command's Operation, such as writing an external link, is not a Command, because no surface sends it. A Command is a `WorkspaceCommand`. A write that a User makes outside any Workspace, such as creating one, is a plain RPC, not a Command ([ADR-0012](0012-two-write-lanes-and-idempotent-responses.md)). One calling convention lets future runtimes execute the same intent, and the tag-keyed Operations types hold it. Transport payloads and trusted values require different construction paths:
 
 - Decode untrusted payloads and persisted rows with `decodeUnknown`.
 - Use `.make` for trusted canonical values. A construction failure is a defect.
@@ -13,4 +13,4 @@ Every Command Operation takes one Command, including server-only Operations. A s
 
 Brands do not exist at runtime. Pass derived strings through their branded schema constructor before using them as entity input.
 
-[ADR-0012](0012-two-write-lanes-and-the-command-log.md) owns Sync Command generation and delivery. [ADR-0005](0005-request-scoped-workspace-execution.md) keeps trusted authority outside Commands.
+[ADR-0012](0012-two-write-lanes-and-idempotent-responses.md) owns Sync Command generation and delivery. [ADR-0005](0005-request-scoped-workspace-execution.md) keeps trusted authority outside Commands.

@@ -6,7 +6,7 @@ export * from "./budget.ts";
 
 export * from "./client.ts";
 
-export * from "./command-log.ts";
+export * from "./idempotent-response.ts";
 
 export * from "./connector.ts";
 

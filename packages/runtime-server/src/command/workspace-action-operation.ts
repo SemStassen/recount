@@ -10,7 +10,7 @@ import type { Schema } from "effect";
 
 /**
  * Dispatches only the Sync Commands that these permissions cover. A nested rejection is a defect
- * so an Action cannot catch it and commit a logged-but-unapplied Command.
+ * so an Action cannot catch it and commit partial work.
  */
 export type DispatchWithin<Permission extends WorkspacePermission> = <
   Command extends PermittedSyncCommand<Permission>,
@@ -74,7 +74,7 @@ interface PreparingPhases<
   readonly prepare: (
     command: Command["Type"]
   ) => Effect.fn.Return<Prepared, Rejection>;
-  /** Runs inside the transaction. Its result is the Command's `success`, which the log stores. */
+  /** Runs inside the transaction. Its result is the Command's `success`, which `idempotent_responses` stores. */
   readonly apply: (
     command: Command["Type"],
     context: PreparedWorkspaceActionContext<Command, Prepared>

@@ -1,7 +1,8 @@
-import { commandEnvelopeOf, SyncCommand } from "@recount/domain/command";
+import { SyncCommand } from "@recount/domain/command";
 import {
-  CommandConflictError,
-  CommandId,
+  IdempotencyConflictError,
+  IdempotencyExpiredError,
+  IdempotencyKey,
   WorkspaceAccessDeniedError,
   WorkspaceBusyError,
 } from "@recount/kernel";
@@ -16,12 +17,10 @@ export class UnknownRejection extends Schema.TaggedError<UnknownRejection>()(
 ) {}
 
 type KnownRejection =
-  | (typeof SyncCommand.members)[number]["rejection"]["members"][number]
-  | typeof CommandConflictError;
+  (typeof SyncCommand.members)[number]["rejection"]["members"][number];
 
-// A conflict stops a push as a rejection does, so a Rejected outcome carries it too.
 const collectKnownRejections = (): ReadonlyArray<KnownRejection> => {
-  const unique = new Set<KnownRejection>([CommandConflictError]);
+  const unique = new Set<KnownRejection>();
 
   for (const command of SyncCommand.members) {
     for (const member of command.rejection.members) {
@@ -53,71 +52,62 @@ const UnrecognizedRejection = Schema.StructWithRest(
   )
 );
 
-const Applied = Schema.TaggedStruct("Applied", { commandId: CommandId });
-
-/** A Command that applied, or was applied before, with its result as its `success` types it. */
-const AppliedOutcome = Schema.Union(
-  SyncCommand.members.map((command) =>
-    Schema.Struct({
-      ...Applied.fields,
-      tag: Schema.Literal(command.tag),
-      result: command.success,
-    })
-  )
+const SyncCommandTagSchema = Schema.Literals(
+  SyncCommand.members.map((command) => command.tag)
 );
 
-type AppliedOutcome = typeof AppliedOutcome.Type;
+/**
+ * One applied Command's result on the wire. Carrying `result` as JSON keeps `SyncRpcs` linear in
+ * the number of Sync Commands instead of expanding an N-branch union; callers decode each result
+ * with its Command's `success` schema.
+ */
+const AppliedCommandResult = Schema.Struct({
+  tag: SyncCommandTagSchema,
+  result: Schema.NullOr(Schema.Json),
+});
 
-export const makeAppliedOutcome = (
-  tag: AppliedOutcome["tag"],
-  commandId: CommandId,
-  result: AppliedOutcome["result"]
-): AppliedOutcome => ({ ...Applied.make({ commandId }), tag, result });
+export const AppliedPushOutcome = Schema.TaggedStruct("Applied", {
+  results: Schema.Array(AppliedCommandResult),
+});
 
 /**
- * The Command that stopped its push. An unrecognized future rejection tag decodes to
+ * The Command that stopped its push, by position. An unrecognized future rejection tag decodes to
  * `UnknownRejection`, so a newer server never fails the decoding of a push response on an older
  * client.
  */
-export const RejectedOutcome = Schema.TaggedStruct("Rejected", {
-  commandId: CommandId,
+export const RejectedPushOutcome = Schema.TaggedStruct("Rejected", {
+  index: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   error: Schema.Union([KnownRejections, UnrecognizedRejection]),
 });
 
-/** Every other Command of a push that a Command stopped. */
-export const NotAppliedOutcome = Schema.TaggedStruct("NotApplied", {
-  commandId: CommandId,
-});
-
-export const CommandOutcome = Schema.Union([
-  AppliedOutcome,
-  RejectedOutcome,
-  NotAppliedOutcome,
+export const SyncPushOutcome = Schema.Union([
+  AppliedPushOutcome,
+  RejectedPushOutcome,
 ]);
 
-export type CommandOutcome = typeof CommandOutcome.Type;
+export type SyncPushOutcome = typeof SyncPushOutcome.Type;
 
 export const maxSyncPushCommands = 100;
 
 /**
  * The write path for synced Workspace data. The Commands of one push run in one transaction, in
- * order, and apply all or none.
+ * order, and apply all or none under the request's `idempotencyKey`.
  */
 export class SyncRpcs extends RpcGroup.make(
   Rpc.make("sync/push", {
     payload: Schema.Struct({
-      commands: Schema.NonEmptyArray(commandEnvelopeOf(SyncCommand)).check(
-        Schema.isMaxLength(maxSyncPushCommands),
-        Schema.makeFilter(
-          (envelopes) =>
-            new Set(envelopes.map(({ commandId }) => commandId)).size ===
-            envelopes.length,
-          { message: "Expected each commandId once" }
-        )
+      idempotencyKey: IdempotencyKey,
+      commands: Schema.NonEmptyArray(SyncCommand).check(
+        Schema.isMaxLength(maxSyncPushCommands)
       ),
     }),
-    success: Schema.Array(CommandOutcome),
-    error: Schema.Union([WorkspaceAccessDeniedError, WorkspaceBusyError]),
+    success: SyncPushOutcome,
+    error: Schema.Union([
+      WorkspaceAccessDeniedError,
+      WorkspaceBusyError,
+      IdempotencyConflictError,
+      IdempotencyExpiredError,
+    ]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

@@ -1,5 +1,4 @@
-import { ActionCommand } from "@recount/domain/command";
-import { AppRpcs } from "@recount/protocol/rpc";
+import { QueryRpcs } from "@recount/protocol/rpc";
 import { Context, Effect, Layer } from "effect";
 import type { Headers } from "effect/http";
 import { RpcClient } from "effect/rpc";
@@ -7,14 +6,7 @@ import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
 import { protocolHttpLayer } from "./protocol-http-layer.ts";
 
-// A Workspace Command goes only through CommandClient in command/, which makes its envelope once
-// and retries it, so this client has no RPC that carries one.
-const atomRpcs = AppRpcs.omit(
-  "sync/push",
-  ...ActionCommand.members.map((command) => command.tag)
-);
-
-type AtomRpc = RpcGroup.Rpcs<typeof atomRpcs>;
+type AtomRpc = RpcGroup.Rpcs<typeof QueryRpcs>;
 
 type AtomRpcsByTag = Rpc.ByTag<AtomRpc>;
 
@@ -59,7 +51,7 @@ export class AtomRpcClient extends Context.Service<
   static readonly layer = Layer.effect(
     AtomRpcClient,
     Effect.gen(function* () {
-      const atomRpcCalls: AtomRpcCalls = yield* RpcClient.make(atomRpcs);
+      const atomRpcCalls: AtomRpcCalls = yield* RpcClient.make(QueryRpcs);
 
       return AtomRpcClient.of({
         send: (tag, payload, options) => atomRpcCalls[tag](payload, options),

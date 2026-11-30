@@ -10,7 +10,7 @@
             "payload": {
               "type": "object",
               "properties": {
-                "commandId": {
+                "idempotencyKey": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -46,7 +46,7 @@
                 }
               },
               "required": [
-                "commandId",
+                "idempotencyKey",
                 "command"
               ],
               "additionalProperties": true
@@ -72,7 +72,10 @@
                   "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
+                  "$ref": "#/$defs/idempotency~1IdempotencyConflictErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -139,16 +142,16 @@
         ],
         "additionalProperties": true
       },
-      "command/CommandConflictErrorEncoded": {
+      "idempotency/IdempotencyConflictErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "command/CommandConflictError"
+              "idempotency/IdempotencyConflictError"
             ]
           },
-          "commandId": {
+          "idempotencyKey": {
             "type": "string",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
             "format": "uuid"
@@ -156,7 +159,28 @@
         },
         "required": [
           "_tag",
-          "commandId"
+          "idempotencyKey"
+        ],
+        "additionalProperties": true
+      },
+      "idempotency/IdempotencyExpiredErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "idempotency/IdempotencyExpiredError"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "idempotencyKey"
         ],
         "additionalProperties": true
       },
@@ -218,7 +242,7 @@
             "payload": {
               "type": "object",
               "properties": {
-                "commandId": {
+                "idempotencyKey": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -254,7 +278,7 @@
                 }
               },
               "required": [
-                "commandId",
+                "idempotencyKey",
                 "command"
               ],
               "additionalProperties": true
@@ -280,7 +304,10 @@
                   "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/command~1CommandConflictErrorEncoded"
+                  "$ref": "#/$defs/idempotency~1IdempotencyConflictErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -347,16 +374,16 @@
         ],
         "additionalProperties": true
       },
-      "command/CommandConflictErrorEncoded": {
+      "idempotency/IdempotencyConflictErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "command/CommandConflictError"
+              "idempotency/IdempotencyConflictError"
             ]
           },
-          "commandId": {
+          "idempotencyKey": {
             "type": "string",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
             "format": "uuid"
@@ -364,7 +391,28 @@
         },
         "required": [
           "_tag",
-          "commandId"
+          "idempotencyKey"
+        ],
+        "additionalProperties": true
+      },
+      "idempotency/IdempotencyExpiredErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "idempotency/IdempotencyExpiredError"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "idempotencyKey"
         ],
         "additionalProperties": true
       },

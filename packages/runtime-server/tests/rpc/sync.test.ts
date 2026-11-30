@@ -8,9 +8,9 @@ import {
   CreateClientCommand,
   DeleteClientCommand,
 } from "@recount/domain/client";
-import { makeCommandEnvelope } from "@recount/domain/command";
 import {
   CreateProjectCommand,
+  DeleteProjectCommand,
   Project,
   projectDefaults,
   ProjectName,
@@ -18,36 +18,36 @@ import {
 import { CreateTimeEntryCommand } from "@recount/domain/time-entry";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import {
-  ActorVia,
   ClientId,
-  CommandConflictError,
   FileId,
   generateUuid,
+  IdempotencyConflictError,
+  IdempotencyKey,
   Transaction,
   WorkspaceAccessDeniedError,
   WorkspaceBusyError,
 } from "@recount/kernel";
-import { desktopVersionHeader } from "@recount/protocol/rpc/desktop-version";
 import {
-  makeAppliedOutcome,
-  NotAppliedOutcome,
-  RejectedOutcome,
+  AppliedPushOutcome,
+  RejectedPushOutcome,
 } from "@recount/protocol/rpc/sync";
 import { eq, sql } from "drizzle-orm";
 import { DateTime, Effect, Fiber, Latch, Predicate, Schema } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { loggedCommands } from "../harness/command-log.ts";
+import { storedResponses } from "../harness/idempotent-responses.ts";
 import { appRpcClientAs, inWorkspace } from "../harness/rpc.ts";
 import {
   pgliteRuntimeTestLayer,
   postgresRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
+const makeKey = () => IdempotencyKey.make(generateUuid());
+
 describe("sync/push", () => {
   it.effect(
-    "stops a push at its rejected Command and keeps every Command of the push out of the database and the log",
+    "stops a push at its rejected Command and keeps every Command of the push out of the database and idempotent responses",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -60,35 +60,34 @@ describe("sync/push", () => {
 
         const client = yield* appRpcClientAs(user);
 
-        const createBefore = makeCommandEnvelope(
-          CreateClientCommand.make({ name: ClientName.make("Acme") })
-        );
+        const createBefore = CreateClientCommand.make({
+          name: ClientName.make("Acme"),
+        });
 
         const deleteMissing = DeleteClientCommand.make({
           clientId: ClientId.make(generateUuid()),
         });
 
-        const rejected = makeCommandEnvelope(deleteMissing);
+        const createAfter = CreateClientCommand.make({
+          name: ClientName.make("Globex"),
+        });
 
-        const createAfter = makeCommandEnvelope(
-          CreateClientCommand.make({ name: ClientName.make("Globex") })
-        );
-
-        const outcomes = yield* client["sync/push"](
-          { commands: [createBefore, rejected, createAfter] },
+        const outcome = yield* client["sync/push"](
+          {
+            idempotencyKey: makeKey(),
+            commands: [createBefore, deleteMissing, createAfter],
+          },
           inWorkspace(workspace.id)
         );
 
-        expect(outcomes).toStrictEqual([
-          NotAppliedOutcome.make({ commandId: createBefore.commandId }),
-          RejectedOutcome.make({
-            commandId: rejected.commandId,
+        expect(outcome).toStrictEqual(
+          RejectedPushOutcome.make({
+            index: 1,
             error: new ClientNotFoundError({
               clientId: deleteMissing.clientId,
             }),
-          }),
-          NotAppliedOutcome.make({ commandId: createAfter.commandId }),
-        ]);
+          })
+        );
 
         const storedClients = yield* database.drizzle
           .select({ id: clientsTable.id })
@@ -96,176 +95,102 @@ describe("sync/push", () => {
           .execute();
 
         expect(storedClients).toStrictEqual([]);
-        expect(yield* loggedCommands()).toStrictEqual([]);
+        expect(yield* storedResponses()).toStrictEqual([]);
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
-    "answers NotApplied for a logged Command that a rejected Command of a later push stops, and Applied again on its own",
+    "answers each Command of a push Applied with its encoded result in push order, and a replay with the same outcome in one stored row",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const { user } = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "owner",
         });
 
-        const client = yield* appRpcClientAs(user);
+        const client = yield* appRpcClientAs(owner.user);
 
-        const logged = makeCommandEnvelope(
-          CreateClientCommand.make({ name: ClientName.make("Acme") })
-        );
-
-        const deleteMissing = DeleteClientCommand.make({
-          clientId: ClientId.make(generateUuid()),
+        const createClient = CreateClientCommand.make({
+          name: ClientName.make("Acme"),
         });
 
-        const rejected = makeCommandEnvelope(deleteMissing);
-
-        const [applied] = yield* client["sync/push"](
-          { commands: [logged] },
-          inWorkspace(workspace.id)
-        );
-
-        const mixed = yield* client["sync/push"](
-          { commands: [logged, rejected] },
-          inWorkspace(workspace.id)
-        );
-
-        const alone = yield* client["sync/push"](
-          { commands: [logged] },
-          inWorkspace(workspace.id)
-        );
-
-        expect(mixed).toStrictEqual([
-          NotAppliedOutcome.make({ commandId: logged.commandId }),
-          RejectedOutcome.make({
-            commandId: rejected.commandId,
-            error: new ClientNotFoundError({
-              clientId: deleteMissing.clientId,
-            }),
-          }),
-        ]);
-        expect(alone).toStrictEqual([applied]);
-      }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
-  );
-
-  it.effect(
-    "answers each Command of a push Applied with its own result in push order, and a replay with the same outcomes without logging again",
-    () =>
-      Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
-
-        const { user } = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "owner",
+        const createProject = CreateProjectCommand.make({
+          name: ProjectName.make("Website"),
         });
 
-        const client = yield* appRpcClientAs(user);
+        const deleteProject = DeleteProjectCommand.make({
+          projectId: createProject.projectId,
+        });
 
-        const createClient = makeCommandEnvelope(
-          CreateClientCommand.make({ name: ClientName.make("Acme") })
-        );
-
-        const createProject = makeCommandEnvelope(
-          CreateProjectCommand.make({ name: ProjectName.make("Website") })
-        );
-
-        const commands = [createClient, createProject] as const;
+        const idempotencyKey = makeKey();
+        const commands = [createClient, createProject, deleteProject] as const;
 
         const first = yield* client["sync/push"](
-          { commands },
+          { idempotencyKey, commands },
           inWorkspace(workspace.id)
         );
 
         const replayed = yield* client["sync/push"](
-          { commands },
+          { idempotencyKey, commands },
           inWorkspace(workspace.id)
         );
 
-        const logged = yield* loggedCommands();
+        const responses = yield* storedResponses();
 
-        expect(first).toStrictEqual([
-          makeAppliedOutcome(
-            "client/CreateClient",
-            createClient.commandId,
-            Client.make({
-              id: createClient.command.clientId,
-              name: createClient.command.name,
-            })
-          ),
-          makeAppliedOutcome(
-            "project/CreateProject",
-            createProject.commandId,
-            Project.make({
-              ...projectDefaults,
-              id: createProject.command.projectId,
-              name: createProject.command.name,
-            })
-          ),
-        ]);
+        const encodedClient = yield* Schema.encodeEffect(
+          Schema.toCodecJson(Client)
+        )(
+          Client.make({
+            id: createClient.clientId,
+            name: createClient.name,
+          })
+        );
+
+        const encodedProject = yield* Schema.encodeEffect(
+          Schema.toCodecJson(Project)
+        )(
+          Project.make({
+            ...projectDefaults,
+            id: createProject.projectId,
+            name: createProject.name,
+          })
+        );
+
+        expect(first).toStrictEqual(
+          AppliedPushOutcome.make({
+            results: [
+              {
+                tag: "client/CreateClient",
+                result: encodedClient,
+              },
+              {
+                tag: "project/CreateProject",
+                result: encodedProject,
+              },
+              {
+                tag: "project/DeleteProject",
+                result: null,
+              },
+            ],
+          })
+        );
         expect(replayed).toStrictEqual(first);
-        expect(logged.map(({ commandId }) => commandId)).toStrictEqual(
-          commands.map(({ commandId }) => commandId)
-        );
-      }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
-  );
-
-  it.effect(
-    "logs the desktop build that pushed a Command, and null for a browser",
-    () =>
-      Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
-
-        const { user } = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "owner",
+        expect(responses).toHaveLength(1);
+        expect(responses[0]).toMatchObject({
+          workspaceId: workspace.id,
+          workspaceMemberId: owner.activeWorkspaceMember.id,
+          idempotencyKey,
+          operation:
+            "sync/push:client/CreateClient,project/CreateProject,project/DeleteProject",
+          responseVersion: 1,
         });
-
-        const client = yield* appRpcClientAs(user);
-
-        const fromDesktop = makeCommandEnvelope(
-          CreateClientCommand.make({ name: ClientName.make("Acme") })
-        );
-
-        const fromBrowser = makeCommandEnvelope(
-          CreateClientCommand.make({ name: ClientName.make("Globex") })
-        );
-
-        yield* client["sync/push"](
-          { commands: [fromDesktop] },
-          {
-            headers: {
-              ...inWorkspace(workspace.id).headers,
-              [desktopVersionHeader]: "1.2.3",
-            },
-          }
-        );
-
-        yield* client["sync/push"](
-          { commands: [fromBrowser] },
-          inWorkspace(workspace.id)
-        );
-
-        const logged = yield* loggedCommands();
-
-        const desktopVersions = yield* Effect.forEach(logged, ({ via }) =>
-          Schema.decodeUnknownEffect(ActorVia)(via).pipe(
-            Effect.map(({ desktopVersion }) => desktopVersion)
-          )
-        );
-
-        expect(logged.map(({ commandId }) => commandId)).toStrictEqual([
-          fromDesktop.commandId,
-          fromBrowser.commandId,
-        ]);
-        expect(desktopVersions).toStrictEqual(["1.2.3", null]);
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
-    "rejects a CommandId reused for a different tag or by another member with CommandConflictError, and answers Applied again when member and tag match",
+    "fails with IdempotencyConflictError when an idempotencyKey is reused for different command tags or by another member, and replays Applied when member and tags match",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -285,58 +210,45 @@ describe("sync/push", () => {
         const ownerClient = yield* appRpcClientAs(owner.user);
         const adminClient = yield* appRpcClientAs(admin.user);
 
-        const firstEnvelope = makeCommandEnvelope(
-          CreateClientCommand.make({ name: ClientName.make("Acme") })
-        );
+        const idempotencyKey = makeKey();
 
-        const differentTagSameId = {
-          commandId: firstEnvelope.commandId,
-          command: DeleteClientCommand.make({
-            clientId: ClientId.make(generateUuid()),
-          }),
-        };
-
-        const sameTagReplay = {
-          commandId: firstEnvelope.commandId,
-          command: CreateClientCommand.make({
-            name: ClientName.make("Acme Evolved"),
-          }),
-        };
-
-        const ownerOutcomes = yield* Effect.forEach(
-          [firstEnvelope, differentTagSameId, sameTagReplay],
-          (envelope) =>
-            ownerClient["sync/push"](
-              { commands: [envelope] },
-              inWorkspace(workspace.id)
-            ),
-          { concurrency: 1 }
-        );
-
-        const conflict = RejectedOutcome.make({
-          commandId: firstEnvelope.commandId,
-          error: new CommandConflictError({
-            commandId: firstEnvelope.commandId,
-          }),
+        const firstCommand = CreateClientCommand.make({
+          name: ClientName.make("Acme"),
         });
 
-        const applied = makeAppliedOutcome(
-          "client/CreateClient",
-          firstEnvelope.commandId,
-          Client.make({
-            id: firstEnvelope.command.clientId,
-            name: firstEnvelope.command.name,
-          })
-        );
+        const differentTagCommand = DeleteClientCommand.make({
+          clientId: ClientId.make(generateUuid()),
+        });
 
-        expect(ownerOutcomes).toStrictEqual([[applied], [conflict], [applied]]);
+        const sameTagReplayCommand = CreateClientCommand.make({
+          name: ClientName.make("Acme Evolved"),
+        });
 
-        const otherMemberOutcomes = yield* adminClient["sync/push"](
-          { commands: [firstEnvelope] },
+        const applied = yield* ownerClient["sync/push"](
+          { idempotencyKey, commands: [firstCommand] },
           inWorkspace(workspace.id)
         );
 
-        expect(otherMemberOutcomes).toStrictEqual([conflict]);
+        const differentTagError = yield* ownerClient["sync/push"](
+          { idempotencyKey, commands: [differentTagCommand] },
+          inWorkspace(workspace.id)
+        ).pipe(Effect.flip);
+
+        const sameTagReplay = yield* ownerClient["sync/push"](
+          { idempotencyKey, commands: [sameTagReplayCommand] },
+          inWorkspace(workspace.id)
+        );
+
+        const otherMemberError = yield* adminClient["sync/push"](
+          { idempotencyKey, commands: [firstCommand] },
+          inWorkspace(workspace.id)
+        ).pipe(Effect.flip);
+
+        const conflict = new IdempotencyConflictError({ idempotencyKey });
+
+        expect(differentTagError).toStrictEqual(conflict);
+        expect(sameTagReplay).toStrictEqual(applied);
+        expect(otherMemberError).toStrictEqual(conflict);
 
         const storedClients = yield* database.drizzle
           .select()
@@ -360,14 +272,12 @@ describe("sync/push", () => {
 
         const client = yield* appRpcClientAs(user);
 
-        const defectEnvelope = makeCommandEnvelope(
-          UpdateWorkspaceCommand.make({
-            patch: { logoFileId: FileId.make(generateUuid()) },
-          })
-        );
+        const defectCommand = UpdateWorkspaceCommand.make({
+          patch: { logoFileId: FileId.make(generateUuid()) },
+        });
 
         const defectError = yield* client["sync/push"](
-          { commands: [defectEnvelope] },
+          { idempotencyKey: makeKey(), commands: [defectCommand] },
           inWorkspace(workspace.id)
         ).pipe(Effect.flip);
 
@@ -419,12 +329,11 @@ describe("sync/push", () => {
         const inFlightPush = yield* Effect.forkScoped(
           adminClient["sync/push"](
             {
+              idempotencyKey: makeKey(),
               commands: [
-                makeCommandEnvelope(
-                  CreateClientCommand.make({
-                    name: ClientName.make("Blocked"),
-                  })
-                ),
+                CreateClientCommand.make({
+                  name: ClientName.make("Blocked"),
+                }),
               ],
             },
             inWorkspace(workspace.id)
@@ -438,7 +347,7 @@ describe("sync/push", () => {
         const pushError = yield* Fiber.join(inFlightPush).pipe(Effect.flip);
         expect(pushError).toBeInstanceOf(WorkspaceAccessDeniedError);
 
-        expect(yield* loggedCommands()).toStrictEqual([]);
+        expect(yield* storedResponses()).toStrictEqual([]);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 
@@ -486,26 +395,23 @@ describe("sync/push", () => {
 
         yield* lockHeld.await;
 
-        const createProjectEnvelope = makeCommandEnvelope(
-          CreateProjectCommand.make({
-            name: ProjectName.make("Unauthorized Project"),
-          })
-        );
+        const createProject = CreateProjectCommand.make({
+          name: ProjectName.make("Unauthorized Project"),
+        });
 
         const start = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
         const end = DateTime.makeUnsafe("2026-10-01T10:00:00Z");
 
-        const foreignTimeEntryEnvelope = makeCommandEnvelope(
-          CreateTimeEntryCommand.make({
-            workspaceMemberId: owner.activeWorkspaceMember.id,
-            interval: { start, end },
-          })
-        );
+        const foreignTimeEntry = CreateTimeEntryCommand.make({
+          workspaceMemberId: owner.activeWorkspaceMember.id,
+          interval: { start, end },
+        });
 
         const inFlightPush = yield* Effect.forkScoped(
           adminClient["sync/push"](
             {
-              commands: [createProjectEnvelope, foreignTimeEntryEnvelope],
+              idempotencyKey: makeKey(),
+              commands: [createProject, foreignTimeEntry],
             },
             inWorkspace(workspace.id)
           )
@@ -518,7 +424,7 @@ describe("sync/push", () => {
         const pushError = yield* Fiber.join(inFlightPush).pipe(Effect.flip);
         expect(pushError).toBeInstanceOf(WorkspaceBusyError);
 
-        expect(yield* loggedCommands()).toStrictEqual([]);
+        expect(yield* storedResponses()).toStrictEqual([]);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 
@@ -551,12 +457,11 @@ describe("sync/push", () => {
 
         const pushError = yield* client["sync/push"](
           {
+            idempotencyKey: makeKey(),
             commands: [
-              makeCommandEnvelope(
-                CreateClientCommand.make({
-                  name: ClientName.make("Contended"),
-                })
-              ),
+              CreateClientCommand.make({
+                name: ClientName.make("Contended"),
+              }),
             ],
           },
           inWorkspace(workspace.id)
@@ -570,7 +475,7 @@ describe("sync/push", () => {
   );
 
   it.live(
-    "returns WorkspaceBusyError and rolls back the Command Log row when a row lock inside the transaction times out",
+    "returns WorkspaceBusyError and rolls back the idempotent response row when a row lock inside the transaction times out",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -606,12 +511,11 @@ describe("sync/push", () => {
 
         const pushError = yield* client["sync/push"](
           {
+            idempotencyKey: makeKey(),
             commands: [
-              makeCommandEnvelope(
-                UpdateWorkspaceCommand.make({
-                  patch: { logoFileId: null },
-                })
-              ),
+              UpdateWorkspaceCommand.make({
+                patch: { logoFileId: null },
+              }),
             ],
           },
           inWorkspace(workspace.id)
@@ -622,7 +526,7 @@ describe("sync/push", () => {
         yield* releaseRowLock.open;
         yield* Fiber.join(rowLockHolder);
 
-        expect(yield* loggedCommands()).toStrictEqual([]);
+        expect(yield* storedResponses()).toStrictEqual([]);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 });

@@ -1,8 +1,8 @@
 # How a write works
 
-This guide is for an engineer who knows CRUD over REST or RPC and reads a Recount write for the first time. After it, you can follow any write in the repo and judge if it looks right. [Architecture](../architecture.md#write-path) names every module, and [ADR-0012](../adr/0012-two-write-lanes-and-the-command-log.md) gives the reasons and the rules.
+This guide is for an engineer who knows CRUD over REST or RPC and reads a Recount write for the first time. After it, you can follow any write in the repo and judge if it looks right. [Architecture](../architecture.md#write-path) names every module, and [ADR-0012](../adr/0012-two-write-lanes-and-idempotent-responses.md) gives the reasons and the rules.
 
-In CRUD, each resource has its own endpoints, and each endpoint opens its own transaction and checks its own access. Here, a Workspace Member changes the data of their Workspace with a named Command that the client makes whole, ids included, so a retry sends the same request again and the server applies it once. Every Command passes one door, the dispatcher, which locks the Workspace, runs the Command's access check and Operation, and records the Command in the Command Log. Everything else is a plain RPC: a read, or a write that is not such a change, such as creating a Workspace (example 3).
+In CRUD, each resource has its own endpoints, and each endpoint opens its own transaction and checks its own access. Here, a Workspace Member changes the data of their Workspace with a named Command that the client makes whole, ids included, so a retry sends the same request again and the server applies it once. Every Command passes one door, the dispatcher, which locks the Workspace, runs the Command's access check and Operation, and stores the idempotent response. Everything else is a plain RPC: a read, or a write that is not such a change, such as creating a Workspace (example 3).
 
 ## If you know CRUD
 
@@ -14,7 +14,7 @@ In CRUD, each resource has its own endpoints, and each endpoint opens its own tr
 | Service method | An Operation, keyed by the Command's tag | [project-sync-operations.ts](../../packages/domain/src/project/project-sync-operations.ts) |
 | Auth guard | `access` on the Command. The Operation builder runs it, so no Operation can skip it. | `makeWorkspaceSyncOperation` in [kernel command.ts](../../packages/kernel/src/command.ts), `makeWorkspaceActionOperation` in [workspace-action-operation.ts](../../packages/runtime-server/src/command/workspace-action-operation.ts) |
 | `db.transaction` | `WorkspaceTransaction`. Only the dispatcher opens it. | [workspace-transaction.ts](../../packages/runtime-server/src/execution/workspace-transaction.ts) |
-| Idempotency key | `commandId` in the envelope, checked against the Command Log | `makeCommandEnvelope` in [workspace-command.ts](../../packages/domain/src/command/workspace-command.ts), [command-log.ts](../../packages/runtime-server/src/command/command-log.ts) |
+| Idempotency key | Client-generated `idempotencyKey` per request, checked against `idempotent_responses` | `makeCommandEnvelope` in [workspace-command.ts](../../packages/domain/src/command/workspace-command.ts), [idempotent-responses.ts](../../packages/runtime-server/src/command/idempotent-responses.ts) |
 | Repository | A port in domain and a `.pg.ts` adapter in runtime-server | [project-repository.ts](../../packages/domain/src/project/project-repository.ts), [project-repository.pg.ts](../../packages/runtime-server/src/capabilities/project/project-repository.pg.ts) |
 | GET endpoints | Queries: plain RPCs that a Query service answers | [protocol rpc/project.ts](../../packages/protocol/src/rpc/project.ts), [project-queries.ts](../../packages/runtime-server/src/capabilities/project/project-queries.ts) |
 | A mutation hook | `useMutate()` | [use-mutate.ts](../../packages/app-ui/src/command/use-mutate.ts) |
@@ -31,15 +31,15 @@ sequenceDiagram
     participant Operation
     participant DB as Repository and PostgreSQL
     Screen->>Client: mutate(command)
-    Client->>Handler: sync/push or the Action RPC, with the envelope
+    Client->>Handler: sync/push or Action RPC, with idempotencyKey
     Handler->>Dispatcher: dispatchSyncGroup or dispatch
     Note over Dispatcher,DB: WorkspaceTransaction: Workspace lock, then membership and role check
-    Dispatcher->>DB: CommandLog.find(commandId)
+    Dispatcher->>DB: IdempotentResponses.find(idempotencyKey)
     Dispatcher->>Operation: run by tag, skipped on a replay
     Operation->>DB: access check, repository reads and writes
-    Dispatcher->>DB: CommandLog.append(envelope, result)
+    Dispatcher->>DB: IdempotentResponses.store(idempotencyKey, response)
     Dispatcher-->>Handler: result or rejection
-    Handler-->>Client: outcomes, or the Action's result or error
+    Handler-->>Client: SyncPushOutcome, or the Action's result or error
     Client-->>Screen: Exit, then the Workspace's queries refresh
 ```
 
@@ -48,17 +48,17 @@ sequenceDiagram
 1. [project-detail-page.tsx](../../packages/app-ui/src/features/project/project-detail-page.tsx): `onSubmit` decodes the form, and `changedValues` makes a sparse `patch` that holds only `name`. The page builds `UpdateProjectCommand.make({ projectId, patch })`, adds `SetHourlyRate` or `SetProjectBudget` only if those fields changed, and calls `mutate(commands)`.
 2. [use-mutate.ts](../../packages/app-ui/src/command/use-mutate.ts) runs `CommandClient.mutate` for the current Workspace and returns an `Exit`.
 3. [command-client.ts](../../packages/app-ui/src/command/command-client.ts) sees Sync Commands and hands them to the outbox. Whatever the outcome, it then refreshes every mounted query of the Workspace.
-4. [command-outbox.ts](../../packages/app-ui/src/command/command-outbox.ts) wraps each Command in an envelope (`makeCommandEnvelope`: this is where the `commandId` is made, once). It waits for the earlier push of the same Workspace, then calls `deliverUntilKnown`, which sends the same envelopes again after a timeout, a lost connection, a `5xx` or `WorkspaceBusyError`.
+4. [command-outbox.ts](../../packages/app-ui/src/command/command-outbox.ts) generates one `idempotencyKey` for the push group. It waits for the earlier push of the same Workspace, then calls `deliverUntilKnown`, which sends `{ idempotencyKey, commands }` again after a timeout, a lost connection, a `5xx` or `WorkspaceBusyError`.
 5. [CommandRpcClient](../../packages/app-ui/src/command/command-rpc-client.ts) sends `sync/push` with the Workspace header.
-6. [protocol rpc/sync.ts](../../packages/protocol/src/rpc/sync.ts) decodes the payload: 1 to 100 envelopes, each `commandId` once, each Command a registered Sync Command. The middleware resolves the caller's `WorkspaceActor` (Workspace, membership, role).
+6. [protocol rpc/sync.ts](../../packages/protocol/src/rpc/sync.ts) decodes the payload: one `idempotencyKey` and 1 to 100 registered Sync Commands. The middleware resolves the caller's `WorkspaceActor` (Workspace, membership, role).
 7. [runtime-server rpc/sync.ts](../../packages/runtime-server/src/rpc/sync.ts) builds the request's services (`withWorkspaceExecution`) and calls `dispatchSyncGroup`.
-8. [workspace-command-dispatcher.ts](../../packages/runtime-server/src/command/workspace-command-dispatcher.ts) opens `WorkspaceTransaction`, which takes the Workspace's lock and checks the member is still active with the same role. For each envelope, in order, it looks up the `commandId` in the log. A logged one is a replay: it takes the stored result and runs nothing. Otherwise it runs the Operation, then appends the Command and its result to the log.
+8. [workspace-command-dispatcher.ts](../../packages/runtime-server/src/command/workspace-command-dispatcher.ts) opens `WorkspaceTransaction`, which takes the Workspace's lock and checks the member is still active with the same role. It looks up `idempotencyKey` in `idempotent_responses`. A hit is a replay: it decodes and returns the stored response and runs nothing. Otherwise it runs each Command's Operation in order and stores one response row for the push.
 9. [sync-command-operations.ts](../../packages/domain/src/command/sync-command-operations.ts) finds the Operation under the tag `project/UpdateProject`.
 10. [project-sync-operations.ts](../../packages/domain/src/project/project-sync-operations.ts): the Operation was built with `makeWorkspaceSyncOperation`, so it first checks `access` (`manageProjects`). Then it loads the Project, merges the patch, validates the result with `Project.make`, checks a new Client, and saves.
 11. [project-repository.pg.ts](../../packages/runtime-server/src/capabilities/project/project-repository.pg.ts) runs the `UPDATE`, filtered on the Workspace.
-12. [command-log.ts](../../packages/runtime-server/src/command/command-log.ts) encodes the result with the Command's `success` (`Project`) and stores it with the Command, so the first answer and every replay are the same value.
-13. The transaction commits. The handler turns the results into `Applied` outcomes. If a Command was rejected, the transaction rolls back and the handler answers `Rejected` for that Command and `NotApplied` for every other one.
-14. The outbox checks that each outcome matches its envelope. It returns the results, or fails with the rejection. The page shows a toast, with a message for each rejection it expects.
+12. [idempotent-responses.ts](../../packages/runtime-server/src/command/idempotent-responses.ts) encodes each result with its Command's `success` (`Project`) and version and stores the response with a 7-day TTL, so the first answer and every replay are the same value.
+13. The transaction commits. The handler returns `Applied` with the encoded results. If a Command was rejected, the transaction rolls back and the handler returns `Rejected` with the stopping index and error.
+14. The outbox verifies the returned tags match the pushed Commands and decodes each result with its Command's `success` schema. It returns the results, or fails with the rejection. The page shows a toast, with a message for each rejection it expects.
 
 Per feature, you write about five files: the Command ([sync-commands.ts](../../packages/domain/src/project/sync-commands.ts)), the Operation ([project-sync-operations.ts](../../packages/domain/src/project/project-sync-operations.ts)), the repository port and adapter ([project-repository.ts](../../packages/domain/src/project/project-repository.ts), [project-repository.pg.ts](../../packages/runtime-server/src/capabilities/project/project-repository.pg.ts)) and the screen. The entity ([project.ts](../../packages/domain/src/project/project.ts)) exists for reads anyway. Everything else in the steps above is written once and serves every Sync Command.
 
@@ -67,11 +67,11 @@ Per feature, you write about five files: the Command ([sync-commands.ts](../../p
 Only the differences from example 1:
 
 1. [avatar-upload.tsx](../../packages/app-ui/src/features/settings/avatar-upload.tsx) calls `uploadAvatarMutation` in [atoms/file.ts](../../packages/app-ui/src/atoms/file.ts). The atom crops the image and builds `CreateFileCommand.make({ contentType })`, which makes the `fileId` on the client.
-2. The atom calls `CommandClient.mutate`. An Action Command does not go through the outbox: `CommandClient` wraps it in an envelope and sends it as its own RPC, `file/CreateFile`, through `deliverUntilKnown` with a longer timeout.
+2. The atom calls `CommandClient.mutate`. An Action Command does not go through the outbox: `CommandClient` wraps it in an envelope (`{ idempotencyKey, command }`) and sends it as its own RPC, `file/CreateFile`, through `deliverUntilKnown` with a longer timeout.
 3. [protocol rpc/file.ts](../../packages/protocol/src/rpc/file.ts) defines the RPC with `workspaceActionRpc(CreateFileCommand)`: the payload is the envelope, the success is the Command's `success`, the error is the Command's `error`. There are no outcomes.
 4. [runtime-server rpc/file.ts](../../packages/runtime-server/src/rpc/file.ts) maps the tag to `workspaceActionRpcHandler`, which calls `dispatch`.
-5. The dispatcher looks up the `commandId` before it takes the lock. A replay answers with the stored result and runs nothing, not even `prepare`.
-6. [file-action-operations.ts](../../packages/runtime-server/src/capabilities/file/file-action-operations.ts) is built with `makeWorkspaceActionOperation`. It checks `access`, then runs `prepare` outside the transaction: it asks file storage for a signed upload URL. Then the dispatcher opens the transaction and runs `apply`, which inserts the File row and returns the URL. The log stores it like any result.
+5. The dispatcher looks up `idempotencyKey` before it takes the lock. A replay answers with the stored response and runs nothing, not even `prepare`.
+6. [file-action-operations.ts](../../packages/runtime-server/src/capabilities/file/file-action-operations.ts) is built with `makeWorkspaceActionOperation`. It checks `access`, then runs `prepare` outside the transaction: it asks file storage for a signed upload URL. Then the dispatcher opens the transaction and runs `apply`, which inserts the File row and returns the URL. `IdempotentResponses` stores it like any response.
 7. The RPC answers with the result or the domain error directly. The atom uploads the bytes to the URL, and the profile page then sets the avatar with a Sync Command, `UpdateSelfWorkspaceMember`.
 
 An Action Command can also dispatch Sync Commands from its `apply` (an Import creates Clients and Projects this way, see [import-action-operations.ts](../../packages/runtime-server/src/capabilities/import/import-action-operations.ts)), and schedule work such as mail that runs only after the commit (`AfterCommit`).
@@ -80,36 +80,36 @@ An Action Command can also dispatch Sync Commands from its `apply` (an Import cr
 
 A User who creates a Workspace is not a member of it yet. The dispatcher has no membership to check, so this write is not a Command.
 
-[create-workspace-page.tsx](../../packages/app-ui/src/features/onboarding/create-workspace-page.tsx) calls `createWorkspaceMutation` in [atoms/workspace.ts](../../packages/app-ui/src/atoms/workspace.ts), an atom built with `rpcMutation`. It sends the RPC `workspace/create` with the name, slug and time zone: no Command, no envelope, no outbox, no Command Log. [protocol rpc/workspace.ts](../../packages/protocol/src/rpc/workspace.ts) declares it with `Rpc.make`. The handler in [rpc/workspace.ts](../../packages/runtime-server/src/rpc/workspace.ts) calls `WorkspaceCreationOperations.createWorkspace`. [workspace-creation-operations.ts](../../packages/runtime-server/src/capabilities/workspace/workspace-creation-operations.ts) makes the Workspace id and opens its own `Transaction` on the new Workspace, because no membership exists yet for `WorkspaceTransaction` to check.
+[create-workspace-page.tsx](../../packages/app-ui/src/features/onboarding/create-workspace-page.tsx) calls `createWorkspaceMutation` in [atoms/workspace.ts](../../packages/app-ui/src/atoms/workspace.ts), an atom built with `rpcMutation`. It sends the RPC `workspace/create` with the name, slug and time zone: no Command, no `idempotencyKey`, no outbox, no stored idempotent response. [protocol rpc/workspace.ts](../../packages/protocol/src/rpc/workspace.ts) declares it with `Rpc.make`. The handler in [rpc/workspace.ts](../../packages/runtime-server/src/rpc/workspace.ts) calls `WorkspaceCreationOperations.createWorkspace`. [workspace-creation-operations.ts](../../packages/runtime-server/src/capabilities/workspace/workspace-creation-operations.ts) makes the Workspace id and opens its own `Transaction` on the new Workspace, because no membership exists yet for `WorkspaceTransaction` to check.
 
-`workspace-invitation/accept` and `identity/update-user-preferences` are plain RPCs in the same way. `rpcMutation` sends a write again only after `WorkspaceBusyError`, which the server answers before it applies anything. It does not send it again after an unknown outcome, because the request carries no Command id that lets the server answer a replay.
+`workspace-invitation/accept` and `identity/update-user-preferences` are plain RPCs in the same way. `rpcMutation` sends a write again only after `WorkspaceBusyError`, which the server answers before it applies anything. It does not send it again after an unknown outcome, because the request carries no `idempotencyKey` that lets the server answer a replay.
 
 There are three client write styles today:
 
 - `useMutate()` in a screen sends a Workspace Command of either lane. Use it by default.
 - `CommandClient.mutate` inside an atom sends a Workspace Command as one step of a longer flow, such as the avatar upload.
-- `rpcMutation` in an atom sends a plain RPC that writes: one that runs for a User alone, such as `workspace/create`, or a Workspace RPC that changes no Workspace data, such as `support/send-message`. Its client cannot send `sync/push` or an Action RPC.
+- `rpcMutation` in an atom sends a plain RPC that writes: one that runs for a User alone, such as `workspace/create`, or a Workspace RPC that changes no Workspace data, such as `support/send-message`. Its client (`QueryRpcs`) cannot send `sync/push` or an Action RPC.
 
 ## Why each piece exists
 
-- **Command.** A write is data with a name, so it can be retried, logged and later applied on a client. It holds no caller or role: the server reads those from the session.
+- **Command.** A write is data with a name, so it can be retried and later applied on a client. It holds no caller or role: the server reads those from the session.
 - **Ids and times made by the client.** A retry carries the same ids, and a future client applies the same input as the server. A Sync Operation never invents a value that belongs to the Command.
-- **Envelope and `commandId`.** The server can tell a retry from a new write. The client makes the envelope once and reuses it.
+- **Client-generated `idempotencyKey`.** The server can tell a retry from a new write. The client makes one key per Action request or `sync/push` group and reuses it across retries.
 - **Two lanes.** A Sync Command is one a client can later apply to its own rows offline. An Action Command needs the server: secrets, external calls, mail, signed URLs or membership authority.
-- **Plain RPC.** Everything that is not a Command: a read, a Workspace RPC that changes no Workspace data, and the three writes that run for a User alone (`workspace/create`, `workspace-invitation/accept`, `identity/update-user-preferences`). The dispatcher protects a member's write with the membership check, the replay and the Command Log. These requests have no membership to check or no Workspace to log in, so a handler calls a named service method and nothing more.
+- **Plain RPC.** Everything that is not a Command: a read, a Workspace RPC that changes no Workspace data, and the three writes that run for a User alone (`workspace/create`, `workspace-invitation/accept`, `identity/update-user-preferences`). The dispatcher protects a member's write with the membership check and idempotent replay. These requests have no membership to check or no Workspace scope, so a handler calls a named service method and nothing more.
 - **Registries** (`SyncCommand`, `ActionCommand`, and `WorkspaceCommand` for both lanes). Every Command a client can send has an Operation: the compiler demands one for each registered tag.
 - **Operation builders.** The access check cannot be forgotten, and each Operation takes exactly one parameter, its Command.
-- **Dispatcher.** One door: lock, log lookup, Operation and log append always happen in this order, in one transaction.
+- **Dispatcher.** One door: lock, idempotent lookup, Operation and response storage always happen in this order, in one transaction.
 - **Group push, all or none.** A save that changes several owners, such as a Project, its rate and its budget, applies completely or not at all.
-- **Nested dispatch.** An Action that creates records of other capabilities runs their own Sync Commands, so their rules run and each one is logged. A nested rejection is a defect, so the Action cannot commit half of its work.
+- **Nested dispatch.** An Action that creates records of other capabilities runs their own Sync Commands, so their rules run inside the same transaction. Nested Commands write no idempotent response rows of their own because the outer Action's `idempotencyKey` already protects the request. A nested rejection is a defect, so the Action cannot commit half of its work.
 - **`prepare`, `apply` and after-commit work.** Slow external reads do not hold the Workspace lock. Mail is sent only after a commit, and never on a replay.
-- **Command Log.** Today it deduplicates: it answers a replay with the stored result. It also stores the Command body and `via` (how the actor reached the server). Nothing reads those yet. They are kept because they cannot be filled in later for past writes.
-- **Outcomes** `Applied`, `Rejected`, `NotApplied`. In an all-or-none push, the client learns which Command stopped it and that the others did not apply.
-- **`rejects`, `rejection`, `error`.** `rejects` lists what the Operation can refuse. `rejection` adds what `access` can refuse, and is what a `Rejected` outcome carries. `error` adds the dispatcher's refusals (`WorkspaceAccessDeniedError`, `WorkspaceBusyError`, `CommandConflictError`), and is what an RPC declares.
+- **`idempotent_responses`.** Stores only the versioned encoded response with a 7-day TTL, separate from any future intent or audit log. No Command bodies or secrets are persisted.
+- **Outcomes** `Applied` and `Rejected`. In an all-or-none push, the client receives either the encoded results of all pushed Commands or the stopping index and error.
+- **`rejects`, `rejection`, `error`.** `rejects` lists what the Operation can refuse. `rejection` adds what `access` can refuse, and is what a `Rejected` outcome carries. `error` adds the dispatcher's refusals (`WorkspaceAccessDeniedError`, `WorkspaceBusyError`, `IdempotencyConflictError`, `IdempotencyExpiredError`), and is what an RPC declares.
 - **`WorkspaceTransaction`.** The writes of one Workspace run one at a time, so no write changes a row between another write's read and its save. It also refuses a member who lost access or changed role during the request.
 - **`CommandOutbox`.** Sends one push at a time per Workspace, in order. It is an in-memory queue today, not a persistent one: a reload loses a push that has no outcome yet.
-- **`CommandRpcClient` and `AtomRpcClient`.** Only `CommandRpcClient` can send `sync/push` and Action RPCs, so a Workspace Command always gets an envelope and safe retries.
-- **`deliverUntilKnown`.** Sends the same envelope again while the outcome is unknown or the Workspace is busy. This is safe because the server answers a replay without applying it again.
+- **`CommandRpcClient` and `AtomRpcClient`.** `AtomRpcClient` binds `QueryRpcs`, while `CommandRpcClient` binds `ActionRpcs` and `SyncClientRpcs`. Only `CommandRpcClient` can send `sync/push` and Action RPCs, so a Workspace Command always gets an `idempotencyKey` and safe retries.
+- **`deliverUntilKnown`.** Sends the same request again while the outcome is unknown or the Workspace is busy. This is safe because the server answers a replay without applying it again.
 
 ## Vocabulary
 

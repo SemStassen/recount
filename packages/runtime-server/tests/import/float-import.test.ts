@@ -19,7 +19,7 @@ import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { loggedCommands } from "../harness/command-log.ts";
+import { storedResponses } from "../harness/idempotent-responses.ts";
 import {
   asWorkspaceMember,
   dispatchAsWorkspaceMember,
@@ -135,14 +135,14 @@ describe("Float project import", () => {
         imported: 3,
       });
 
-      const logged = (yield* loggedCommands()).find(
-        ({ tag }) => tag === "import/ApplyImport"
-      );
+      const responses = yield* storedResponses();
 
-      expect(logged?.command).toMatchObject({
-        credentials: { provider: "float", secrets: { apiKey: "<redacted>" } },
+      expect(responses).toHaveLength(1);
+      expect(responses[0]).toMatchObject({
+        operation: "import/ApplyImport",
+        response: { imported: 3 },
       });
-      expect(JSON.stringify(logged)).not.toContain("float-token");
+      expect(JSON.stringify(responses[0])).not.toContain("float-token");
 
       const projectsByName = new Map(
         (yield* projectQueries.list).map((project) => [project.name, project])
@@ -365,13 +365,8 @@ describe("Float project import", () => {
       });
 
       expect(
-        (yield* loggedCommands()).map((row) => row.tag).toSorted()
-      ).toStrictEqual([
-        "client/CreateClient",
-        "import/ApplyImport",
-        "project/CreateProject",
-        "project/CreateProject",
-      ]);
+        (yield* storedResponses()).map((row) => row.operation)
+      ).toStrictEqual(["import/ApplyImport"]);
 
       const clients = yield* clientQueries.list;
 

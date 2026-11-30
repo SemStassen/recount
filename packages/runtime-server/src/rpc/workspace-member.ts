@@ -1,7 +1,10 @@
 import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
-import { WorkspaceMemberRpcs } from "@recount/protocol/rpc/workspace-member";
-import { Effect } from "effect";
+import {
+  WorkspaceMemberActionRpcs,
+  WorkspaceMemberQueryRpcs,
+} from "@recount/protocol/rpc/workspace-member";
+import { Effect, Layer } from "effect";
 
 import { FileUrls } from "#capabilities/file";
 import { WorkspaceMemberQueries } from "#capabilities/workspace-member";
@@ -27,27 +30,34 @@ const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
   };
 });
 
-export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
-  "workspace-member/get-self": Effect.fn("Rpc.WorkspaceMember.getSelf")(
-    function* () {
-      const workspaceMemberQueries = yield* WorkspaceMemberQueries;
+export const workspaceMemberRpcHandlersLayer = Layer.merge(
+  WorkspaceMemberQueryRpcs.toLayer({
+    "workspace-member/get-self": Effect.fn("Rpc.WorkspaceMember.getSelf")(
+      function* () {
+        const workspaceMemberQueries = yield* WorkspaceMemberQueries;
 
-      const activeWorkspaceMember = yield* workspaceMemberQueries.getSelf;
+        const activeWorkspaceMember = yield* workspaceMemberQueries.getSelf;
 
-      return yield* toWorkspaceMemberResponse(activeWorkspaceMember);
-    },
-    withWorkspaceExecution
-  ),
-  "workspace-member/list": Effect.fn("Rpc.WorkspaceMember.list")(function* () {
-    const workspaceMemberQueries = yield* WorkspaceMemberQueries;
+        return yield* toWorkspaceMemberResponse(activeWorkspaceMember);
+      },
+      withWorkspaceExecution
+    ),
+    "workspace-member/list": Effect.fn("Rpc.WorkspaceMember.list")(
+      function* () {
+        const workspaceMemberQueries = yield* WorkspaceMemberQueries;
 
-    const members = yield* workspaceMemberQueries.list;
+        const members = yield* workspaceMemberQueries.list;
 
-    return yield* Effect.forEach(members, toWorkspaceMemberResponse, {
-      concurrency: 1,
-    });
-  }, withWorkspaceExecution),
-  "workspace-member/ChangeWorkspaceMemberRole": workspaceActionRpcHandler,
-  "workspace-member/LeaveWorkspace": workspaceActionRpcHandler,
-  "workspace-member/SuspendWorkspaceMember": workspaceActionRpcHandler,
-});
+        return yield* Effect.forEach(members, toWorkspaceMemberResponse, {
+          concurrency: 1,
+        });
+      },
+      withWorkspaceExecution
+    ),
+  }),
+  WorkspaceMemberActionRpcs.toLayer({
+    "workspace-member/ChangeWorkspaceMemberRole": workspaceActionRpcHandler,
+    "workspace-member/LeaveWorkspace": workspaceActionRpcHandler,
+    "workspace-member/SuspendWorkspaceMember": workspaceActionRpcHandler,
+  })
+);

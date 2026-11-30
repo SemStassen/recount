@@ -263,7 +263,7 @@ describe("import ownership", () => {
       "../execution/workspace-transaction.ts",
     ],
     [
-      "packages/runtime-server/tests/command/command-log.test.ts",
+      "packages/runtime-server/tests/command/idempotent-responses.test.ts",
       "#workspace-transaction",
     ],
 
@@ -478,6 +478,11 @@ describe("import ownership", () => {
       "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
       "#capabilities/integration",
       ["IntegrationActionOperations"],
+    ],
+    [
+      "packages/app-ui/src/command/command-rpc-client.ts",
+      "@recount/protocol/rpc",
+      ["AppRpcs"],
     ],
   ])("rejects %s importing %s naming %j", (filename, specifier, names) => {
     expect(

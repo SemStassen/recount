@@ -43,7 +43,7 @@ stateDiagram-v2
     Inactive --> Active: claimWorkspaceMember (accept an invitation)
 ```
 
-- An Inactive Workspace Member keeps its User, its Time Entries and its Command Log rows. Access checks read only Active Workspace Members.
+- An Inactive Workspace Member keeps its User and its Time Entries. Access checks read only Active Workspace Members.
 - A Workspace keeps at least one Owner. The last Owner cannot leave or take a lower role. To hand over, an Owner makes another member an Owner first.
 - The members table offers `assignableWorkspaceRoles` and does not apply the last-Owner rule, so the server refuses that case with a message.
 - Leave, suspension and a role change read the actor's own row inside their transaction. Other requests that are in flight complete with the old access.

@@ -1,17 +1,15 @@
 import {
   isDeclaredSyncCommandRejection,
-  makeCommandEnvelope,
+  workspaceCommandsByTag,
 } from "@recount/domain/command";
 import type {
-  CommandEnvelopeOf,
   CommandRejectionOf,
   CommandResultOf,
   SyncCommand,
 } from "@recount/domain/command";
-import { CommandConflictError } from "@recount/kernel";
+import { generateUuid, IdempotencyKey } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import { UnknownRejection } from "@recount/protocol/rpc/sync";
-import type { CommandOutcome } from "@recount/protocol/rpc/sync";
 import { workspaceHeaders } from "@recount/protocol/workspace";
 import {
   Array,
@@ -32,7 +30,6 @@ import type { SyncPushFailure } from "./command-rpc-client.ts";
 export type PushCommandFailure<Command extends SyncCommand> =
   | CommandRejectionOf<Command>
   | UnknownRejection
-  | CommandConflictError
   | SyncPushFailure
   | Cause.TimeoutError;
 
@@ -43,21 +40,21 @@ export type SyncCommandResults<
   readonly [Index in keyof Commands]: CommandResultOf<Commands[Index]>;
 };
 
-// The server answers each pushed Command at its position, and `Applied` under the Command's tag.
-const answers = (
-  { commandId, command }: CommandEnvelopeOf<SyncCommand>,
-  outcome: CommandOutcome
-) =>
-  outcome.commandId === commandId &&
-  (!Predicate.isTagged(outcome, "Applied") ||
-    Predicate.isTagged(command, outcome.tag));
+const decodeCommandResult = (
+  command: SyncCommand,
+  raw: Schema.Json | null
+): Effect.Effect<unknown> =>
+  Schema.decodeEffect(
+    Schema.toCodecJson(workspaceCommandsByTag[command._tag].success)
+  )(raw, { onExcessProperty: "ignore" }).pipe(Effect.orDie);
 
 interface CommandOutboxShape {
   /**
-   * Pushes the Commands as one group, after the earlier groups of their Workspace, and answers
-   * with the result of each Command. The group applies all or none, and fails with the failure of
-   * the Command that stopped it. A push whose outcome is unknown or whose Workspace was busy goes
-   * again with the same group before the next group of that Workspace goes.
+   * Pushes the Commands as one group under one client-generated `idempotencyKey`, after the
+   * earlier groups of their Workspace, and answers with the result of each Command. The group
+   * applies all or none, and fails with the failure of the Command that stopped it. A push whose
+   * outcome is unknown or whose Workspace was busy goes again with the same key before the next
+   * group of that Workspace goes.
    */
   readonly push: <Commands extends Array.NonEmptyReadonlyArray<SyncCommand>>(
     workspaceId: WorkspaceId,
@@ -100,35 +97,21 @@ export class CommandOutbox extends Context.Service<
         Command extends SyncCommand,
       >(
         workspaceId: WorkspaceId,
-        group: Array.NonEmptyReadonlyArray<CommandEnvelopeOf<Command>>
+        idempotencyKey: IdempotencyKey,
+        commands: Array.NonEmptyReadonlyArray<Command>
       ): Effect.fn.Return<ReadonlyArray<unknown>, PushCommandFailure<Command>> {
-        const outcomes = yield* commandRpcClient.push(
-          { commands: group },
+        const outcome = yield* commandRpcClient.push(
+          { idempotencyKey, commands },
           { headers: workspaceHeaders(workspaceId) }
         );
 
-        const paired = Array.zip(group, outcomes);
+        if (Predicate.isTagged(outcome, "Rejected")) {
+          const stoppedCommand = commands[outcome.index];
 
-        if (
-          outcomes.length !== group.length ||
-          paired.some(([envelope, outcome]) => !answers(envelope, outcome))
-        ) {
-          return yield* Effect.die(
-            new Error("Sync push response did not match the pushed Commands.")
-          );
-        }
-
-        const results: Array<unknown> = [];
-
-        for (const [{ command }, outcome] of paired) {
-          if (Predicate.isTagged(outcome, "Applied")) {
-            results.push(outcome.result);
-
-            continue;
-          }
-
-          if (Predicate.isTagged(outcome, "NotApplied")) {
-            continue;
+          if (stoppedCommand === undefined) {
+            return yield* Effect.die(
+              new Error("Sync push rejected an index outside the pushed group.")
+            );
           }
 
           const { error } = outcome;
@@ -136,8 +119,7 @@ export class CommandOutbox extends Context.Service<
           // A newer server may add a rejection to this Command that the client knows only from others.
           if (
             Schema.is(UnknownRejection)(error) ||
-            Schema.is(CommandConflictError)(error) ||
-            isDeclaredSyncCommandRejection(command, error)
+            isDeclaredSyncCommandRejection(stoppedCommand, error)
           ) {
             return yield* error;
           }
@@ -145,13 +127,24 @@ export class CommandOutbox extends Context.Service<
           return yield* new UnknownRejection({ tag: outcome.error._tag });
         }
 
-        if (results.length !== group.length) {
+        const paired = Array.zip(commands, outcome.results);
+
+        if (
+          outcome.results.length !== commands.length ||
+          paired.some(
+            ([command, item]) => !Predicate.isTagged(command, item.tag)
+          )
+        ) {
           return yield* Effect.die(
-            new Error("Sync push answered a group that no Command stopped.")
+            new Error("Sync push response did not match the pushed Commands.")
           );
         }
 
-        return results;
+        return yield* Effect.forEach(
+          paired,
+          ([command, item]) => decodeCommandResult(command, item.result),
+          { concurrency: 1 }
+        );
       });
 
       const pushGroup = Effect.fn("CommandOutbox.push")(function* <
@@ -160,19 +153,22 @@ export class CommandOutbox extends Context.Service<
         workspaceId: WorkspaceId,
         commands: Array.NonEmptyReadonlyArray<Command>
       ): Effect.fn.Return<ReadonlyArray<unknown>, PushCommandFailure<Command>> {
-        const envelopes = Array.map(commands, makeCommandEnvelope);
+        const idempotencyKey = IdempotencyKey.make(generateUuid());
         const lock = lockForWorkspace(workspaceId);
 
         return yield* lock.withPermits(1)(
-          deliverUntilKnown(deliverOnce(workspaceId, envelopes), {
-            timeout: pushTimeout,
-            atomRegistry,
-          }).pipe(
+          deliverUntilKnown(
+            deliverOnce(workspaceId, idempotencyKey, commands),
+            {
+              timeout: pushTimeout,
+              atomRegistry,
+            }
+          ).pipe(
             Effect.tapDefect((defect) =>
               Effect.logError("Command push failed unexpectedly", defect).pipe(
                 Effect.annotateLogs({
-                  commandTags: envelopes.map(({ command }) => command._tag),
-                  commandIds: envelopes.map(({ commandId }) => commandId),
+                  idempotencyKey,
+                  commandTags: commands.map((command) => command._tag),
                 })
               )
             )

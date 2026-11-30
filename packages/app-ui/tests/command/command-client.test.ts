@@ -2,16 +2,15 @@ import { DeleteActivityCommand } from "@recount/domain/activity";
 import { DisconnectIntegrationCommand } from "@recount/domain/integration";
 import {
   ActivityId,
-  CommandId,
+  IdempotencyKey,
   IntegrationId,
   WorkspaceBusyError,
   WorkspaceId,
   generateUuid,
 } from "@recount/kernel";
-import { makeAppliedOutcome } from "@recount/protocol/rpc/sync";
+import { AppliedPushOutcome } from "@recount/protocol/rpc/sync";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect, Exit, Fiber, Layer, Option, Schema } from "effect";
-import { HttpApiError } from "effect/http-api";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 import { TestClock } from "effect/testing";
 import { describe, expect, it } from "vite-plus/test";
@@ -34,9 +33,7 @@ const disconnect = () =>
     integrationId: IntegrationId.make(generateUuid()),
   });
 
-const failOnce = (
-  error: WorkspaceBusyError | HttpApiError.InternalServerError
-) => {
+const busyOnce = () => {
   let attempts = 0;
 
   return fakeCommandRpcClient({
@@ -45,7 +42,7 @@ const failOnce = (
         attempts += 1;
 
         if (attempts === 1) {
-          return Effect.fail(error);
+          return Effect.fail(new WorkspaceBusyError());
         }
 
         return Effect.void;
@@ -53,8 +50,6 @@ const failOnce = (
     },
   });
 };
-
-const busyOnce = () => failOnce(new WorkspaceBusyError());
 
 const clientLayer = (
   commandRpcClient: ReturnType<typeof fakeCommandRpcClient>
@@ -86,35 +81,18 @@ const mutateWhileTimePasses = Effect.fnUntraced(function* (
   return yield* Fiber.join(fiber);
 });
 
-// An Action RPC carries the envelope as its payload.
-const decodeSentCommandId = (body: string) =>
+const decodeSentIdempotencyKey = (body: string) =>
   Schema.decodeSync(
     Schema.fromJsonString(
-      Schema.Struct({ payload: Schema.Struct({ commandId: CommandId }) })
+      Schema.Struct({
+        payload: Schema.Struct({ idempotencyKey: IdempotencyKey }),
+      })
     )
-  )(body).payload.commandId;
+  )(body).payload.idempotencyKey;
 
 describe(CommandClient, () => {
-  it("sends an Action again while its Workspace is busy, then succeeds", async () => {
+  it("sends an Action again in the same envelope while its Workspace is busy, then succeeds", async () => {
     const commandRpcClient = busyOnce();
-
-    const exit = await Effect.runPromise(
-      mutateWhileTimePasses(disconnect()).pipe(
-        Effect.provide(clientLayer(commandRpcClient))
-      )
-    );
-
-    expect(Exit.isSuccess(exit)).toBe(true);
-    expect(
-      commandRpcClient.actionCalls.map(({ headers }) => headers)
-    ).toStrictEqual([
-      { [workspaceIdHeader]: workspaceId },
-      { [workspaceIdHeader]: workspaceId },
-    ]);
-  });
-
-  it("sends an Action again in the same envelope when its outcome is unknown", async () => {
-    const commandRpcClient = failOnce(new HttpApiError.InternalServerError());
 
     const exit = await Effect.runPromise(
       mutateWhileTimePasses(disconnect()).pipe(
@@ -127,36 +105,12 @@ describe(CommandClient, () => {
     expect(Exit.isSuccess(exit)).toBe(true);
     expect(commandRpcClient.actionCalls).toHaveLength(2);
     expect(retry?.envelope).toStrictEqual(first?.envelope);
-  });
-
-  it("sends an Action again in the same envelope after a request that hangs", async () => {
-    let attempts = 0;
-
-    const commandRpcClient = fakeCommandRpcClient({
-      actions: {
-        "integration/DisconnectIntegration": () => {
-          attempts += 1;
-
-          if (attempts === 1) {
-            return Effect.never;
-          }
-
-          return Effect.void;
-        },
-      },
-    });
-
-    const exit = await Effect.runPromise(
-      mutateWhileTimePasses(disconnect()).pipe(
-        Effect.provide(clientLayer(commandRpcClient))
-      )
-    );
-
-    const [hung, retry] = commandRpcClient.actionCalls;
-
-    expect(Exit.isSuccess(exit)).toBe(true);
-    expect(commandRpcClient.actionCalls).toHaveLength(2);
-    expect(retry?.envelope).toStrictEqual(hung?.envelope);
+    expect(
+      commandRpcClient.actionCalls.map(({ headers }) => headers)
+    ).toStrictEqual([
+      { [workspaceIdHeader]: workspaceId },
+      { [workspaceIdHeader]: workspaceId },
+    ]);
   });
 
   it("sends an Action again in the same envelope after a gateway answers 502", async () => {
@@ -191,15 +145,15 @@ describe(CommandClient, () => {
       )
     );
 
-    const sentCommandIds = await Promise.all(
+    const sentKeys = await Promise.all(
       server.requests.map(async (request) =>
-        decodeSentCommandId(await request.text())
+        decodeSentIdempotencyKey(await request.text())
       )
     );
 
     expect(Exit.isFailure(exit)).toBe(true);
-    expect(sentCommandIds).toHaveLength(4);
-    expect(new Set(sentCommandIds).size).toBe(1);
+    expect(sentKeys).toHaveLength(4);
+    expect(new Set(sentKeys).size).toBe(1);
   });
 
   it("does not send an Action again once the server refused this desktop build", async () => {
@@ -254,9 +208,12 @@ describe(CommandClient, () => {
     const commandRpcClient = fakeCommandRpcClient({
       push: ({ commands }) =>
         Effect.succeed(
-          commands.map(({ commandId }) =>
-            makeAppliedOutcome("activity/DeleteActivity", commandId, undefined)
-          )
+          AppliedPushOutcome.make({
+            results: commands.map((command) => ({
+              tag: command._tag,
+              result: null,
+            })),
+          })
         ),
     });
 

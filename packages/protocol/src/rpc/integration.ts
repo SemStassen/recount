@@ -10,14 +10,19 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { workspaceActionRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-export class IntegrationRpcs extends RpcGroup.make(
-  workspaceActionRpc(ConnectIntegrationCommand),
-  workspaceActionRpc(DisconnectIntegrationCommand),
+export class IntegrationQueryRpcs extends RpcGroup.make(
   Rpc.make("integration/list", {
     payload: Schema.Void,
     success: Schema.Array(IntegrationSummary),
     error: AuthorizationError,
   })
+)
+  .middleware(WorkspaceRpcMiddleware)
+  .middleware(SessionRpcMiddleware) {}
+
+export class IntegrationActionRpcs extends RpcGroup.make(
+  workspaceActionRpc(ConnectIntegrationCommand),
+  workspaceActionRpc(DisconnectIntegrationCommand)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}
