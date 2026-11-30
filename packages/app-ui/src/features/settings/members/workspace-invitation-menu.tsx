@@ -29,13 +29,9 @@ export function WorkspaceInvitationMenu({
   const toastManager = useToastManager();
   const exitToast = useExitToast();
 
-  const { mutate, isPending } = useMutate();
+  const { mutate } = useMutate();
 
   const handleResend = async () => {
-    if (isPending) {
-      return;
-    }
-
     const exit = await mutate(
       ResendWorkspaceInvitationCommand.make({
         workspaceInvitationId: invitation.id,
@@ -57,10 +53,6 @@ export function WorkspaceInvitationMenu({
   };
 
   const handleRevoke = async () => {
-    if (isPending) {
-      return;
-    }
-
     const exit = await mutate(
       RevokeWorkspaceInvitationCommand.make({
         workspaceInvitationId: invitation.id,
@@ -97,7 +89,6 @@ export function WorkspaceInvitationMenu({
       />
       <MenuContent align="end">
         <MenuItem
-          disabled={isPending}
           onClick={() => {
             void handleResend();
           }}
@@ -105,7 +96,6 @@ export function WorkspaceInvitationMenu({
           Resend invitation
         </MenuItem>
         <MenuItem
-          disabled={isPending}
           onClick={() => {
             void handleRevoke();
           }}

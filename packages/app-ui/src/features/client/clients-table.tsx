@@ -63,7 +63,6 @@ export function ClientsTable({ clients }: ClientsTableProps) {
         <cell.MenuCell label={`Actions for ${row.original.name}`}>
           {row.original.archivedAt == null ? (
             <MenuItem
-              disabled={clientArchive.isPending}
               onClick={() => {
                 void clientArchive.archive(row.original.id);
               }}
@@ -72,7 +71,6 @@ export function ClientsTable({ clients }: ClientsTableProps) {
             </MenuItem>
           ) : (
             <MenuItem
-              disabled={clientArchive.isPending}
               onClick={() => {
                 void clientArchive.unarchive(row.original.id);
               }}

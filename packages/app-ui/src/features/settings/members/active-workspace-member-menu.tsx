@@ -48,10 +48,10 @@ export function ActiveWorkspaceMemberMenu({
 
   const exitToast = useExitToast();
 
-  const { mutate, isPending } = useMutate();
+  const { mutate } = useMutate();
 
   const handleChangeRole = async (role: WorkspaceRole) => {
-    if (isPending || role === workspaceMember.role) {
+    if (role === workspaceMember.role) {
       return;
     }
 
@@ -97,9 +97,7 @@ export function ActiveWorkspaceMemberMenu({
       <MenuContent align="end">
         {assignableRoles.some((role) => role !== workspaceMember.role) ? (
           <MenuSubmenu>
-            <MenuSubmenuTrigger disabled={isPending}>
-              Change role
-            </MenuSubmenuTrigger>
+            <MenuSubmenuTrigger>Change role</MenuSubmenuTrigger>
             <MenuSubmenuContent>
               <MenuRadioGroup
                 value={workspaceMember.role}
@@ -111,7 +109,6 @@ export function ActiveWorkspaceMemberMenu({
                   <MenuRadioItem
                     key={assignableRole}
                     value={assignableRole}
-                    disabled={isPending}
                     closeOnClick
                   >
                     {workspaceRoleLabels[assignableRole]}
