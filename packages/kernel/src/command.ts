@@ -35,11 +35,6 @@ export class IdempotencyExpiredError extends Schema.TaggedError<IdempotencyExpir
   { idempotencyKey: IdempotencyKey }
 ) {}
 
-export type ResultUpcaster = (
-  fromVersion: number,
-  raw: Schema.Json | null
-) => Schema.Json | null;
-
 /**
  * A Command run in a Workspace. Whoever causes it makes it, so generated ids are set once and the
  * server only decodes it. The tag names the Command on the wire and as its RPC, so it never
@@ -68,23 +63,12 @@ export const WorkspaceCommand = <
     access,
     rejects,
     success,
-    resultVersion = 1,
-    upcastResult,
   }: {
     readonly lane: Lane;
     readonly access: Access;
     readonly rejects: Rejects;
     readonly success: Success;
-  } & (
-    | {
-        readonly resultVersion?: 1;
-        readonly upcastResult?: undefined;
-      }
-    | {
-        readonly resultVersion: number;
-        readonly upcastResult: ResultUpcaster;
-      }
-  )
+  }
 ) => {
   const rejections: ReadonlyArray<Access["rejects"][number] | Rejects[number]> =
     [...new Set([...access.rejects, ...rejects])];
@@ -113,8 +97,6 @@ export const WorkspaceCommand = <
     access,
     rejects,
     success,
-    resultVersion,
-    upcastResult,
     rejection: Schema.Union(rejections),
     error: Schema.Union(errors),
   });
@@ -129,8 +111,6 @@ export interface WorkspaceCommandSchema<
   readonly tag: string;
   readonly lane: CommandLane;
   readonly success: Schema.Top;
-  readonly resultVersion: number;
-  readonly upcastResult: ResultUpcaster | undefined;
   // oxlint-disable-next-line anti-slop-effect/no-manual-tagged-type -- Structural constraint matching any WorkspaceCommand schema output.
   readonly Type: { readonly _tag: string };
   readonly access: CommandAccess<

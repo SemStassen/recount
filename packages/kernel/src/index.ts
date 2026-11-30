@@ -1,6 +1,6 @@
 export type { WorkspaceActorShape } from "./actors.ts";
 
-export { ActorVia, UserActor, WorkspaceActor } from "./actors.ts";
+export { UserActor, WorkspaceActor } from "./actors.ts";
 
 export { AfterCommit, Transaction, WorkspaceBusyError } from "./transaction.ts";
 
@@ -16,7 +16,6 @@ export {
 
 export type {
   CommandsByTag,
-  ResultUpcaster,
   WorkspaceSyncOperation,
   WorkspaceSyncOperationsOf,
   CommandRejection,

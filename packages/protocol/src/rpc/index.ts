@@ -24,8 +24,7 @@ import {
 } from "./workspace-member.ts";
 import { WorkspaceRpcs } from "./workspace.ts";
 
-/** Every plain RPC that atoms call: reads and User-scoped writes without a Workspace Command. */
-export class QueryRpcs extends ClientRpcs.merge(
+const RawQueryRpcs = ClientRpcs.merge(
   ActivityRpcs,
   BillingRpcs,
   ProjectRpcs,
@@ -41,15 +40,24 @@ export class QueryRpcs extends ClientRpcs.merge(
   WorkspaceInvitationManagementQueryRpcs,
   WorkspaceInvitationPublicRpcs,
   WorkspaceInvitationRecipientRpcs
-).middleware(RpcErrorBoundaryMiddleware) {}
+);
 
-/** Every Action RPC that carries a Workspace Command in its envelope. */
-export class ActionRpcs extends FileRpcs.merge(
+const RawActionRpcs = FileRpcs.merge(
   ImportActionRpcs,
   IntegrationActionRpcs,
   WorkspaceMemberActionRpcs,
   WorkspaceInvitationManagementActionRpcs
-).middleware(RpcErrorBoundaryMiddleware) {}
+);
+
+/** Every plain RPC that atoms call: reads and User-scoped writes without a Workspace Command. */
+export class QueryRpcs extends RawQueryRpcs.middleware(
+  RpcErrorBoundaryMiddleware
+) {}
+
+/** Every Action RPC that carries a Workspace Command in its envelope. */
+export class ActionRpcs extends RawActionRpcs.middleware(
+  RpcErrorBoundaryMiddleware
+) {}
 
 /** The `sync/push` RPC with the error boundary middleware that clients expect. */
 export class SyncClientRpcs extends SyncRpcs.middleware(
@@ -57,4 +65,7 @@ export class SyncClientRpcs extends SyncRpcs.middleware(
 ) {}
 
 /** Every RPC served on `/rpc`. Kept at the server edge so clients stay split by lane. */
-export class AppRpcs extends QueryRpcs.merge(ActionRpcs, SyncClientRpcs) {}
+export class AppRpcs extends RawQueryRpcs.merge(
+  RawActionRpcs,
+  SyncRpcs
+).middleware(RpcErrorBoundaryMiddleware) {}

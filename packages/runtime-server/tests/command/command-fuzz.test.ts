@@ -14,6 +14,8 @@ import {
   generateUuid,
   IdempotencyConflictError,
   IdempotencyKey,
+  WorkspaceAccessDeniedError,
+  WorkspaceBusyError,
 } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
@@ -541,10 +543,32 @@ describe("Command conformance", () => {
                 knownIds.set(entity, [...(knownIds.get(entity) ?? []), id]);
               }
 
-              expect(
-                yield* actor.dispatcher.dispatch(envelope),
-                `${tag} answered a replay with another result. ${replay}`
-              ).toStrictEqual(exit.value);
+              const lost = yield* lostActors();
+
+              const assertReplay = Effect.fnUntraced(function* (
+                isLost: boolean
+              ) {
+                if (isLost) {
+                  const replayError = yield* actor.dispatcher
+                    .dispatch(envelope)
+                    .pipe(Effect.flip);
+
+                  expect(
+                    Schema.is(WorkspaceAccessDeniedError)(replayError) ||
+                      Schema.is(WorkspaceBusyError)(replayError),
+                    `${tag} replayed for an actor that lost its access. ${replay}`
+                  ).toBe(true);
+
+                  return;
+                }
+
+                expect(
+                  yield* actor.dispatcher.dispatch(envelope),
+                  `${tag} answered a replay with another result. ${replay}`
+                ).toStrictEqual(exit.value);
+              });
+
+              yield* assertReplay(lost.has(actorIndex));
 
               const entries = yield* storedEntries(envelope.idempotencyKey);
 
@@ -566,22 +590,50 @@ describe("Command conformance", () => {
                 idempotencyKey: envelope.idempotencyKey,
               });
 
-              const lost = yield* lostActors();
+              const assertReusedKeyRefusal = Effect.fnUntraced(function* (
+                targetActor: (typeof actors)[number],
+                reusedEnvelope: CommandEnvelope,
+                label: string
+              ) {
+                const accessRefusal = yield* workspaceCommandsByTag[
+                  reusedEnvelope.command._tag
+                ].access
+                  .authorize(targetActor.member.actor)
+                  .pipe(Effect.flip, Effect.option);
+
+                const actualError = yield* targetActor.dispatcher
+                  .dispatch(reusedEnvelope)
+                  .pipe(Effect.flip);
+
+                if (Option.isSome(accessRefusal)) {
+                  expect(
+                    actualError,
+                    `${tag} exposed idempotency conflict to unauthorized ${label}. ${replay}`
+                  ).toStrictEqual(accessRefusal.value);
+
+                  return 0;
+                }
+
+                expect(
+                  actualError,
+                  `${tag} reused its key ${label}. ${replay}`
+                ).toStrictEqual(conflict);
+
+                return 1;
+              });
+
               const other = otherTagCommand(tag);
 
               // An actor without access is refused before its idempotency key is read.
               if (!lost.has(actorIndex) && other !== undefined) {
-                otherTagConflicts += 1;
-
-                expect(
-                  yield* actor.dispatcher
-                    .dispatch({
-                      idempotencyKey: envelope.idempotencyKey,
-                      command: other,
-                    })
-                    .pipe(Effect.flip),
-                  `${tag} reused its key under another operation. ${replay}`
-                ).toStrictEqual(conflict);
+                otherTagConflicts += yield* assertReusedKeyRefusal(
+                  actor,
+                  {
+                    idempotencyKey: envelope.idempotencyKey,
+                    command: other,
+                  },
+                  `under another operation (${other._tag})`
+                );
               }
 
               const otherActor = actors.find(
@@ -589,14 +641,11 @@ describe("Command conformance", () => {
               );
 
               if (otherActor !== undefined) {
-                otherMemberConflicts += 1;
-
-                expect(
-                  yield* otherActor.dispatcher
-                    .dispatch(envelope)
-                    .pipe(Effect.flip),
-                  `${tag} reused its key as another member. ${replay}`
-                ).toStrictEqual(conflict);
+                otherMemberConflicts += yield* assertReusedKeyRefusal(
+                  otherActor,
+                  envelope,
+                  `as another member (${otherActor.member.actor.role})`
+                );
               }
 
               yield* replaceActors(lost);

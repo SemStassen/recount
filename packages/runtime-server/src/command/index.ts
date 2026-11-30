@@ -2,5 +2,5 @@ export { WorkspaceCommandDispatcher } from "./workspace-command-dispatcher.ts";
 
 export {
   IdempotentResponses,
-  makeVersionedResponseCodec,
+  makeResponseCodec,
 } from "./idempotent-responses.ts";

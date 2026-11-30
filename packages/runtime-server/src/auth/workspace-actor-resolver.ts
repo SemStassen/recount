@@ -15,10 +15,7 @@ interface WorkspaceActorResolverShape {
   readonly resolve: (params: {
     readonly userId: UserId;
     readonly workspaceId: WorkspaceId;
-  }) => Effect.Effect<
-    Omit<WorkspaceActorShape, "via">,
-    WorkspaceAccessDeniedError
-  >;
+  }) => Effect.Effect<WorkspaceActorShape, WorkspaceAccessDeniedError>;
 }
 
 export class WorkspaceActorResolver extends Context.Service<

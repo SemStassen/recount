@@ -1,5 +1,4 @@
 import { Database, idempotentResponsesTable } from "@recount/db";
-import type { ResultUpcaster } from "@recount/kernel";
 import {
   IdempotencyConflictError,
   IdempotencyExpiredError,
@@ -7,7 +6,7 @@ import {
   WorkspaceActor,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   Context,
   DateTime,
@@ -22,68 +21,42 @@ import { SqlSchema } from "effect/sql";
 const defaultResponseTtl = Duration.days(7);
 
 export interface IdempotentResponseCodec<A> {
-  readonly version: number;
   readonly encode: (value: A) => Effect.Effect<Schema.Json | null>;
-  readonly decode: (
-    raw: Schema.Json | null,
-    storedVersion: number
-  ) => Effect.Effect<A>;
+  readonly decode: (raw: Schema.Json | null) => Effect.Effect<A>;
 }
 
 /**
- * Builds a versioned JSON codec for a stored response. Older rows run through `upcast` before
- * decoding; newer additive fields are ignored so a v1 worker can replay a v2 row during a rolling
- * deploy.
+ * Builds a JSON codec for a stored response. Decoders ignore excess properties so an older worker
+ * can replay a row that a newer worker stored with additive fields during a rolling deploy.
  */
-export function makeVersionedResponseCodec<
+export function makeResponseCodec<
   S extends Schema.Top & {
     readonly DecodingServices: never;
     readonly EncodingServices: never;
   },
->({
-  schema,
-  version = 1,
-  upcast,
-}: {
-  readonly schema: S;
-  readonly version?: number;
-  readonly upcast?: ResultUpcaster | undefined;
-}): IdempotentResponseCodec<S["Type"]> {
+>(schema: S): IdempotentResponseCodec<S["Type"]> {
   const JsonCodec = Schema.toCodecJson(schema);
 
   return {
-    version,
     encode: (value) =>
       Schema.encodeUnknownEffect(JsonCodec)(value).pipe(
         Effect.map((encoded) => encoded ?? null),
         Effect.orDie
       ),
-    decode: (raw, storedVersion) => {
-      let normalized: Schema.Json = raw;
-
-      if (storedVersion < version) {
-        if (upcast === undefined) {
-          return Effect.die(
-            new Error(
-              `Missing result upcaster from version ${storedVersion} to ${version}.`
-            )
-          );
-        }
-
-        normalized = upcast(storedVersion, raw);
-      }
-
-      return Schema.decodeEffect(JsonCodec)(normalized, {
+    decode: (raw) =>
+      Schema.decodeEffect(JsonCodec)(raw, {
         onExcessProperty: "ignore",
-      }).pipe(Effect.orDie);
-    },
+      }).pipe(Effect.orDie),
   };
 }
+
+const KeyPresenceRow = Schema.Struct({
+  present: Schema.Literal(1),
+});
 
 const InsertResponseRequest = Schema.Struct({
   idempotencyKey: IdempotencyKey,
   operation: Schema.String,
-  responseVersion: Schema.Int,
   response: Schema.NullOr(Schema.Json),
   expiresAt: Schema.DateTimeUtcFromDate,
 });
@@ -91,12 +64,13 @@ const InsertResponseRequest = Schema.Struct({
 const StoredResponse = Schema.Struct({
   workspaceMemberId: WorkspaceMemberId,
   operation: Schema.String,
-  responseVersion: Schema.Int,
   response: Schema.NullOr(Schema.Json),
   expiresAt: Schema.DateTimeUtcFromDate,
 });
 
 interface IdempotentResponsesShape {
+  /** Checks whether `idempotencyKey` already exists for this Workspace via an indexed PK lookup. */
+  readonly hasKey: (idempotencyKey: IdempotencyKey) => Effect.Effect<boolean>;
   /**
    * Returns the stored response for `idempotencyKey` if the same member sent it for the same
    * `operation` within its TTL. Another member or operation fails with `IdempotencyConflictError`;
@@ -110,12 +84,13 @@ interface IdempotentResponsesShape {
     Option.Option<A>,
     IdempotencyConflictError | IdempotencyExpiredError
   >;
-  /** Encodes and stores the response with its version and TTL, returning the stored JSON. */
+  /** Encodes and stores the response with its TTL, returning the stored JSON. */
   readonly store: <A>(params: {
     readonly idempotencyKey: IdempotencyKey;
     readonly operation: string;
     readonly codec: IdempotentResponseCodec<A>;
     readonly value: A;
+    readonly ttl?: Duration.Input | undefined;
   }) => Effect.Effect<Schema.Json | null>;
 }
 
@@ -129,6 +104,26 @@ export class IdempotentResponses extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
 
+      const findKeyPresence = SqlSchema.findOneOption({
+        Request: IdempotencyKey,
+        Result: KeyPresenceRow,
+        execute: (idempotencyKey) =>
+          database.drizzle
+            .select({ present: sql<1>`1` })
+            .from(idempotentResponsesTable)
+            .where(
+              and(
+                eq(
+                  idempotentResponsesTable.workspaceId,
+                  workspaceActor.workspaceId
+                ),
+                eq(idempotentResponsesTable.idempotencyKey, idempotencyKey)
+              )
+            )
+            .limit(1)
+            .execute(),
+      });
+
       const insertResponse = SqlSchema.void({
         Request: InsertResponseRequest,
         execute: (entry) =>
@@ -136,6 +131,7 @@ export class IdempotentResponses extends Context.Service<
             .insert(idempotentResponsesTable)
             .values({
               ...entry,
+              responseVersion: 1,
               workspaceId: workspaceActor.workspaceId,
               workspaceMemberId: workspaceActor.workspaceMemberId,
             })
@@ -150,7 +146,6 @@ export class IdempotentResponses extends Context.Service<
             .select({
               workspaceMemberId: idempotentResponsesTable.workspaceMemberId,
               operation: idempotentResponsesTable.operation,
-              responseVersion: idempotentResponsesTable.responseVersion,
               response: idempotentResponsesTable.response,
               expiresAt: idempotentResponsesTable.expiresAt,
             })
@@ -166,6 +161,14 @@ export class IdempotentResponses extends Context.Service<
             )
             .limit(1)
             .execute(),
+      });
+
+      const hasKey = Effect.fn("IdempotentResponses.hasKey")(function* (
+        idempotencyKey: IdempotencyKey
+      ) {
+        return Option.isSome(
+          yield* findKeyPresence(idempotencyKey).pipe(Effect.orDie)
+        );
       });
 
       const find = Effect.fn("IdempotentResponses.find")(function* <A>({
@@ -204,9 +207,7 @@ export class IdempotentResponses extends Context.Service<
           return yield* new IdempotencyExpiredError({ idempotencyKey });
         }
 
-        return Option.some(
-          yield* codec.decode(entry.response, entry.responseVersion)
-        );
+        return Option.some(yield* codec.decode(entry.response));
       });
 
       const store = Effect.fn("IdempotentResponses.store")(function* <A>({
@@ -214,11 +215,13 @@ export class IdempotentResponses extends Context.Service<
         operation,
         codec,
         value,
+        ttl,
       }: {
         readonly idempotencyKey: IdempotencyKey;
         readonly operation: string;
         readonly codec: IdempotentResponseCodec<A>;
         readonly value: A;
+        readonly ttl?: Duration.Input | undefined;
       }) {
         const encoded = yield* codec.encode(value);
         const now = yield* DateTime.now;
@@ -226,15 +229,14 @@ export class IdempotentResponses extends Context.Service<
         yield* insertResponse({
           idempotencyKey,
           operation,
-          responseVersion: codec.version,
           response: encoded,
-          expiresAt: DateTime.addDuration(now, defaultResponseTtl),
+          expiresAt: DateTime.addDuration(now, ttl ?? defaultResponseTtl),
         }).pipe(Effect.orDie);
 
         return encoded;
       });
 
-      return IdempotentResponses.of({ find, store });
+      return IdempotentResponses.of({ hasKey, find, store });
     })
   );
 }

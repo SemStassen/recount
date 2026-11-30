@@ -114,10 +114,7 @@ export const asWorkspaceMember = ({ user, actor }: SeededWorkspaceMember) => {
     Layer.provideMerge(
       Layer.mergeAll(
         Layer.succeed(WorkspaceActor, actor),
-        Layer.succeed(
-          UserActor,
-          makeUserActor(user, { sessionId: actor.via.sessionId })
-        )
+        Layer.succeed(UserActor, makeUserActor(user))
       )
     )
   );
