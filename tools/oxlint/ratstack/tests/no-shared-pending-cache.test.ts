@@ -1,7 +1,7 @@
 import { describe } from "@effect/vitest";
 
+import { ruleTester } from "../../recount/tests/rule-tester.ts";
 import { noSharedPendingCacheRule } from "../rules/no-shared-pending-cache.ts";
-import { ruleTester } from "./rule-tester.ts";
 
 describe("no-shared-pending-cache", () => {
   ruleTester.run(

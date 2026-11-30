@@ -34,9 +34,6 @@ const scopedRecountRules = new Set([
   "effect-requires-concurrency",
   "no-manual-effect-runtime-in-tests",
   "no-raw-command-dispatch",
-  "no-shared-pending-cache",
-  "no-sleep-in-loop",
-  "shared-waiters",
 ]);
 
 const recountRules = Object.fromEntries(
@@ -70,7 +67,8 @@ export const lintConfig = {
     ".pi/**",
     ".roo/**",
     ".windsurf/**",
-    "tools/oxlint/anti-slop/**",
+    "tools/oxlint/anti-slop-effect/**",
+    "tools/oxlint/ratstack/**",
     "apps/desktop/native/screenpipe/**",
   ],
   options: {
@@ -81,17 +79,20 @@ export const lintConfig = {
   },
   jsPlugins: [
     { name: "recount", specifier: "./tools/oxlint/recount/index.ts" },
-    { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+    { name: "ratstack", specifier: "./tools/oxlint/ratstack/index.ts" },
     {
       name: "anti-slop-effect",
-      specifier: "./tools/oxlint/anti-slop/effect/index.ts",
+      specifier: "./tools/oxlint/anti-slop-effect/index.ts",
     },
+    { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
     "@stylexjs/eslint-plugin",
     // Knip reads jsPlugins only from the root config.
     ...ultraciteOxlintLandmines.jsPlugins,
   ],
   rules: {
     ...recountRules,
+    "ratstack/acquire-release-constructs-in-acquire-body": "error",
+    "ratstack/retain-needs-stage-policy": "error",
     // Callback-name heuristics misclassify Effect combinators such as tapError.
     "promise/prefer-await-to-callbacks": "off",
     // @effect/vitest re-exports Vitest and adds it.effect; frontend packages override this below.
@@ -207,9 +208,9 @@ export const lintConfig = {
         "recount/effect-requires-concurrency": "error",
         "recount/effect-die-requires-error": "error",
         "recount/no-raw-command-dispatch": "error",
-        "recount/no-shared-pending-cache": "error",
-        "recount/no-sleep-in-loop": "error",
-        "recount/shared-waiters": "error",
+        "ratstack/no-shared-pending-cache": "error",
+        "ratstack/no-sleep-in-loop": "error",
+        "ratstack/shared-waiters": "error",
       },
     },
     {
@@ -223,9 +224,9 @@ export const lintConfig = {
         "recount/effect-requires-concurrency": "off",
         "recount/no-dynamic-import": "off",
         "recount/no-manual-effect-runtime-in-tests": "error",
-        "recount/no-shared-pending-cache": "off",
-        "recount/no-sleep-in-loop": "off",
-        "recount/shared-waiters": "off",
+        "ratstack/no-shared-pending-cache": "off",
+        "ratstack/no-sleep-in-loop": "off",
+        "ratstack/shared-waiters": "off",
         // Fixtures build fixed dates; tests control "now" through TestClock.
         "effecttsgo/global-date": "off",
         "effecttsgo/global-date-in-effect": "off",
@@ -244,7 +245,7 @@ export const lintConfig = {
         "effecttsgo/global-console": "off",
         "effecttsgo/global-timers": "off",
         // Browser tabs serve one user, so lazy SDK initialization caches do not cross requests.
-        "recount/no-shared-pending-cache": "off",
+        "ratstack/no-shared-pending-cache": "off",
         // Frontend tests exercise plain functions and components with plain Vitest.
         "recount/no-manual-effect-runtime-in-tests": "off",
         // vi.mock hoists only when vi comes from vite-plus/test. Property tests use it.prop from @effect/vitest.

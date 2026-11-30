@@ -1,7 +1,7 @@
 import { describe } from "@effect/vitest";
 
+import { ruleTester } from "../../recount/tests/rule-tester.ts";
 import { sharedWaitersRule } from "../rules/shared-waiters.ts";
-import { ruleTester } from "./rule-tester.ts";
 
 describe("shared-waiters", () => {
   ruleTester.run(

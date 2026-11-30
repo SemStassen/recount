@@ -1,10 +1,10 @@
 import { describe } from "@effect/vitest";
 
-import { noManualTaggedTypeRule } from "../../anti-slop/effect/rules/no-manual-tagged-type.ts";
-import { preferTaggedErrorHandlingRule } from "../../anti-slop/effect/rules/prefer-tagged-error-handling.ts";
-import { requireCauseWhenNarrowingRule } from "../../anti-slop/effect/rules/require-cause-when-narrowing.ts";
-import { requireOperationSpanRule } from "../../anti-slop/effect/rules/require-operation-span.ts";
-import { ruleTester } from "./rule-tester.ts";
+import { ruleTester } from "../../recount/tests/rule-tester.ts";
+import { noManualTaggedTypeRule } from "../rules/no-manual-tagged-type.ts";
+import { preferTaggedErrorHandlingRule } from "../rules/prefer-tagged-error-handling.ts";
+import { requireCauseWhenNarrowingRule } from "../rules/require-cause-when-narrowing.ts";
+import { requireOperationSpanRule } from "../rules/require-operation-span.ts";
 
 describe("anti-slop-effect", () => {
   ruleTester.run("no-manual-tagged-type", noManualTaggedTypeRule, {
