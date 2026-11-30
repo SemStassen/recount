@@ -1,5 +1,4 @@
 import { Layer } from "effect";
-import { KeyValueStore } from "effect/persistence";
 import { Reactivity } from "effect/reactivity";
 import type { Atom } from "effect/reactivity";
 
@@ -17,7 +16,6 @@ const unusedAppLayer: AppLayer = Layer.mergeAll(
   Layer.mock(CommandClient)({}),
   Layer.mock(BetterAuthClient)({}),
   Layer.mock(Analytics)({}),
-  KeyValueStore.layerMemory,
   Reactivity.layer
 );
 

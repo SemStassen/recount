@@ -17,6 +17,7 @@ import {
 } from "@recount/domain/project";
 import { CreateTimeEntryCommand } from "@recount/domain/time-entry";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
+import { ChangeWorkspaceMemberRoleCommand } from "@recount/domain/workspace-member";
 import {
   AuthorizationError,
   ClientId,
@@ -40,6 +41,7 @@ import { seedWorkspace } from "../../seed/workspace.ts";
 import { storedResponses } from "../harness/idempotent-responses.ts";
 import { appRpcClientAs, inWorkspace } from "../harness/rpc.ts";
 import {
+  dispatchAsWorkspaceMember,
   pgliteRuntimeTestLayer,
   postgresRuntimeTestLayer,
 } from "../harness/runtime.ts";
@@ -185,7 +187,7 @@ describe("sync/push", () => {
           idempotencyKey,
           operation:
             "sync/push:client/CreateClient,project/CreateProject,project/DeleteProject",
-          responseVersion: 1,
+          workspaceRole: "owner",
         });
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -257,6 +259,56 @@ describe("sync/push", () => {
           .execute();
 
         expect(storedClients.map((row) => row.name)).toStrictEqual(["Acme"]);
+      }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "refuses a replay after the caller loses access to the result",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const [owner, admin] = yield* Effect.all([
+          seedUserWithWorkspaceMembership({ workspace, role: "owner" }),
+          seedUserWithWorkspaceMembership({ workspace, role: "admin" }),
+        ]);
+
+        const client = yield* appRpcClientAs(admin.user);
+        const options = inWorkspace(workspace.id);
+
+        const request = {
+          idempotencyKey: makeKey(),
+          commands: [
+            CreateTimeEntryCommand.make({
+              workspaceMemberId: owner.activeWorkspaceMember.id,
+              interval: {
+                start: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
+                end: DateTime.makeUnsafe("2026-10-01T10:00:00Z"),
+              },
+            }),
+          ] as const,
+        };
+
+        const first = yield* client["sync/push"](request, options);
+        expect(first._tag).toBe("Applied");
+        expect(yield* client["sync/push"](request, options)).toStrictEqual(
+          first
+        );
+
+        yield* dispatchAsWorkspaceMember(owner)(
+          ChangeWorkspaceMemberRoleCommand.make({
+            workspaceMemberId: admin.activeWorkspaceMember.id,
+            role: "member",
+          })
+        );
+
+        const replayError = yield* client["sync/push"](request, options).pipe(
+          Effect.flip
+        );
+
+        expect(replayError).toStrictEqual(
+          new WorkspaceAccessDeniedError({ workspaceId: workspace.id })
+        );
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 

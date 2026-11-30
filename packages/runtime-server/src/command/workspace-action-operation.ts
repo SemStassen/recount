@@ -6,7 +6,7 @@ import type {
 } from "@recount/kernel";
 import { WorkspaceActor } from "@recount/kernel";
 import { Effect } from "effect";
-import type { Schema } from "effect";
+import type { DateTime, Schema } from "effect";
 
 /**
  * Dispatches only the Sync Commands that these permissions cover. A nested rejection is a defect
@@ -32,9 +32,12 @@ interface WorkspaceActionContext<Command extends WorkspaceCommandSchema> {
 }
 
 /** The `apply` phase of an Action whose `prepare` phase already ran. */
-type PreparedWorkspaceAction<Command extends WorkspaceCommandSchema> = (
-  context: WorkspaceActionContext<Command>
-) => Effect.Effect<Command["success"]["Type"], CommandRejection<Command>>;
+interface PreparedWorkspaceAction<Command extends WorkspaceCommandSchema> {
+  readonly apply: (
+    context: WorkspaceActionContext<Command>
+  ) => Effect.Effect<Command["success"]["Type"], CommandRejection<Command>>;
+  readonly responseExpiresAt?: DateTime.Utc | undefined;
+}
 
 const WorkspaceActionOperationTypeId: unique symbol = Symbol.for(
   "@recount/runtime-server/WorkspaceActionOperation"
@@ -74,6 +77,7 @@ interface PreparingPhases<
   readonly prepare: (
     command: Command["Type"]
   ) => Effect.fn.Return<Prepared, Rejection>;
+  readonly responseExpiresAt?: (prepared: Prepared) => DateTime.Utc;
   /** Runs inside the transaction. Its result is the Command's `success`, which `idempotent_responses` stores. */
   readonly apply: (
     command: Command["Type"],
@@ -154,8 +158,10 @@ export function makeWorkspaceActionOperation<
         Effect.fnUntraced(function* (input: Command["Type"]) {
           yield* command.access.authorize(workspaceActor);
 
-          return (context: WorkspaceActionContext<Command>) =>
-            apply(input, context);
+          return {
+            apply: (context: WorkspaceActionContext<Command>) =>
+              apply(input, context),
+          };
         }),
         { [WorkspaceActionOperationTypeId]: command }
       );
@@ -173,8 +179,11 @@ export function makeWorkspaceActionOperation<
 
         const prepared = yield* prepare(input);
 
-        return (context: WorkspaceActionContext<Command>) =>
-          apply(input, { ...context, prepared });
+        return {
+          apply: (context: WorkspaceActionContext<Command>) =>
+            apply(input, { ...context, prepared }),
+          responseExpiresAt: phases.responseExpiresAt?.(prepared),
+        };
       }),
       { [WorkspaceActionOperationTypeId]: command }
     );

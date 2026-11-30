@@ -16,12 +16,13 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   dispatchAsWorkspaceMember,
+  makeSignedUpload,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
 const fileStorage = FileStorage.of({
   createSignedUploadUrl: ({ key }) =>
-    Effect.succeed(`https://uploads.test/${key}`),
+    makeSignedUpload(`https://uploads.test/${key}`),
   get: () => Effect.die(new Error("Unexpected file read")),
 });
 

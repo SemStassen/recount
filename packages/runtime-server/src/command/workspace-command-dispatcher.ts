@@ -20,8 +20,8 @@ import type {
   IdempotencyExpiredError,
   IdempotencyKey,
 } from "@recount/kernel";
-import type { Array } from "effect";
-import { Context, Duration, Effect, Layer, Option, Schema } from "effect";
+import type { Array, DateTime } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import { FileActionOperations } from "#capabilities/file";
 import { ImportActionOperations } from "#capabilities/import";
@@ -87,10 +87,6 @@ const syncGroupCodec: IdempotentResponseCodec<
   ReadonlyArray<SyncGroupResultItem>
 > = makeResponseCodec(StoredSyncGroupResponse);
 
-const actionResponseTtl = (tag: ActionCommandTag): Duration.Input | undefined =>
-  // R2 presigned upload URLs expire after 300 seconds.
-  tag === "file/CreateFile" ? Duration.minutes(5) : undefined;
-
 interface WorkspaceCommandDispatcherShape {
   /**
    * Runs one Command of either lane in its Workspace transaction and stores its idempotent
@@ -148,7 +144,8 @@ export class WorkspaceCommandDispatcher extends Context.Service<
         E,
       >(
         envelope: CommandEnvelopeOf<Command>,
-        apply: Effect.Effect<CommandResultOf<Command>, E>
+        apply: Effect.Effect<CommandResultOf<Command>, E>,
+        responseExpiresAt: DateTime.Utc | undefined
       ) {
         const codec = commandCodec(envelope.command);
 
@@ -169,7 +166,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
           operation: envelope.command._tag,
           codec,
           value: applied,
-          ttl: actionResponseTtl(envelope.command._tag),
+          expiresAt: responseExpiresAt,
         });
 
         const result = yield* codec.decode(encoded);
@@ -287,12 +284,19 @@ export class WorkspaceCommandDispatcher extends Context.Service<
           }
         }
 
-        const apply = yield* prepareTagged(command._tag, command);
+        const { apply, responseExpiresAt } = yield* prepareTagged(
+          command._tag,
+          command
+        );
 
         // Work after commit, such as mail, logs its failure with these annotations.
         const { result, isReplay } = yield* workspaceTransaction
           .withTransaction(
-            idempotent(envelope, apply({ dispatch: dispatchNested }))
+            idempotent(
+              envelope,
+              apply({ dispatch: dispatchNested }),
+              responseExpiresAt
+            )
           )
           .pipe(
             Effect.annotateLogs({

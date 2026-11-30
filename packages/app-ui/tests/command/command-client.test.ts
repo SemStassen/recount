@@ -17,6 +17,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { CommandClient } from "../../src/command/command-client.ts";
+import type { WorkspaceMutation } from "../../src/command/command-client.ts";
 import { CommandOutbox } from "../../src/command/command-outbox.ts";
 import { CommandRpcClient } from "../../src/command/command-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
@@ -90,6 +91,45 @@ const decodeSentIdempotencyKey = (body: string) =>
     )
   )(body).payload.idempotencyKey;
 
+async function deliverThroughHttp(
+  mutation: WorkspaceMutation,
+  server: ReturnType<typeof answerEveryRequest>
+) {
+  const exit = await Effect.runPromise(
+    Effect.gen(function* () {
+      const commandClient = yield* CommandClient;
+
+      return yield* exitWhileTimePasses(
+        commandClient.mutate(workspaceId, mutation)
+      );
+    }).pipe(
+      Effect.provide(
+        CommandClient.layer.pipe(
+          Layer.provide(CommandOutbox.layer),
+          Layer.provide(
+            CommandRpcClient.layer.pipe(Layer.provide(server.layer))
+          ),
+          Layer.provideMerge(
+            Layer.mergeAll(
+              Reactivity.layer,
+              AtomRegistry.layer,
+              TestClock.layer()
+            )
+          )
+        )
+      )
+    )
+  );
+
+  const sentKeys = await Promise.all(
+    server.requests.map(async (request) =>
+      decodeSentIdempotencyKey(await request.text())
+    )
+  );
+
+  return { exit, sentKeys };
+}
+
 describe(CommandClient, () => {
   it("sends an Action again in the same envelope while its Workspace is busy, then succeeds", async () => {
     const commandRpcClient = busyOnce();
@@ -119,42 +159,35 @@ describe(CommandClient, () => {
       "<html><body><h1>Bad Gateway</h1></body></html>"
     );
 
-    const exit = await Effect.runPromise(
-      Effect.gen(function* () {
-        const commandClient = yield* CommandClient;
-
-        return yield* exitWhileTimePasses(
-          commandClient.mutate(workspaceId, disconnect())
-        );
-      }).pipe(
-        Effect.provide(
-          CommandClient.layer.pipe(
-            Layer.provide(CommandOutbox.layer),
-            Layer.provide(
-              CommandRpcClient.layer.pipe(Layer.provide(server.layer))
-            ),
-            Layer.provideMerge(
-              Layer.mergeAll(
-                Reactivity.layer,
-                AtomRegistry.layer,
-                TestClock.layer()
-              )
-            )
-          )
-        )
-      )
-    );
-
-    const sentKeys = await Promise.all(
-      server.requests.map(async (request) =>
-        decodeSentIdempotencyKey(await request.text())
-      )
-    );
+    const { exit, sentKeys } = await deliverThroughHttp(disconnect(), server);
 
     expect(Exit.isFailure(exit)).toBe(true);
     expect(sentKeys).toHaveLength(4);
     expect(new Set(sentKeys).size).toBe(1);
   });
+
+  it.each([
+    ["empty response for an Action", "", disconnect()],
+    [
+      "response without a terminal frame for a Sync push",
+      '{"_tag":"Pong"}\n',
+      DeleteActivityCommand.make({
+        activityId: ActivityId.make(generateUuid()),
+      }),
+    ],
+  ])(
+    "retries an HTTP 200 %s with the original key",
+    async (_, body, mutation) => {
+      const { exit, sentKeys } = await deliverThroughHttp(
+        mutation,
+        answerEveryRequest(200, body)
+      );
+
+      expect(Exit.isFailure(exit)).toBe(true);
+      expect(sentKeys).toHaveLength(4);
+      expect(new Set(sentKeys).size).toBe(1);
+    }
+  );
 
   it("does not send an Action again once the server refused this desktop build", async () => {
     const commandRpcClient = busyOnce();

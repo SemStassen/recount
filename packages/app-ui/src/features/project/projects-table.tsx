@@ -5,6 +5,7 @@ import {
   projectBurnSpent,
 } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
+import type { ProjectId } from "@recount/kernel";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { MenuItem } from "@recount/ui/menu";
 import { textStyles } from "@recount/ui/mixins.stylex";
@@ -18,6 +19,7 @@ import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
+import { usePendingRows } from "#hooks/use-pending-rows.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
@@ -47,7 +49,8 @@ const styles = stylex.create({
 export function ProjectsTable({ projects }: ProjectsTableProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceAtomSuspense(listViewableProjectBurnsQuery);
-  const projectArchive = useProjectArchive();
+  const { archive, unarchive } = useProjectArchive();
+  const { isRowPending, runForRow } = usePendingRows<ProjectId>();
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {
@@ -142,16 +145,18 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
         <cell.MenuCell label={`Actions for ${row.original.name}`}>
           {row.original.archivedAt == null ? (
             <MenuItem
+              disabled={isRowPending(row.original.id)}
               onClick={() => {
-                void projectArchive.archive(row.original.id);
+                void runForRow(row.original.id, archive);
               }}
             >
               Archive
             </MenuItem>
           ) : (
             <MenuItem
+              disabled={isRowPending(row.original.id)}
               onClick={() => {
-                void projectArchive.unarchive(row.original.id);
+                void runForRow(row.original.id, unarchive);
               }}
             >
               Unarchive
