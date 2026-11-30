@@ -290,9 +290,9 @@ describe("import ownership", () => {
       "../rpc/app-rpc-handlers.ts",
     ],
   ])("rejects %s importing %s", (filename, specifier) => {
-    expect(
-      importOwnershipViolation(`/repo/${filename}`, specifier)
-    ).toBeDefined();
+    expect(importOwnershipViolation(`/repo/${filename}`, specifier)).toMatch(
+      /\S/u
+    );
   });
 
   it.each([...appUiRpcSeam])("lists %s, a file that exists", (file) => {

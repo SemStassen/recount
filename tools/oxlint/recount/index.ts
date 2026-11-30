@@ -14,6 +14,7 @@ import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
 import { noBoundSchemaCodecRule } from "./rules/no-bound-schema-codec.ts";
+import { noClassnameAssertionsRule } from "./rules/no-classname-assertions.ts";
 import { noCompoundTernaryRule } from "./rules/no-compound-ternary.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
 import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
@@ -25,7 +26,9 @@ import { noMapErrorPassthroughRule } from "./rules/no-map-error-passthrough.ts";
 import { noModuleLevelMutableStateRule } from "./rules/no-module-level-mutable-state.ts";
 import { noRawCommandDispatchRule } from "./rules/no-raw-command-dispatch.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
+import { noSourceTextAssertionsRule } from "./rules/no-source-text-assertions.ts";
 import { noTaggedUnionGuardsRule } from "./rules/no-tagged-union-guards.ts";
+import { noWeakOnlyAssertionsRule } from "./rules/no-weak-only-assertions.ts";
 import { oneAwaitPerCallRule } from "./rules/one-await-per-call.ts";
 import { operationTagCaseRule } from "./rules/operation-tag-case.ts";
 import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
@@ -54,6 +57,7 @@ export default eslintCompatPlugin({
     "import-ownership": importOwnershipRule,
     "layer-naming": layerNamingRule,
     "no-bound-schema-codec": noBoundSchemaCodecRule,
+    "no-classname-assertions": noClassnameAssertionsRule,
     "no-compound-ternary": noCompoundTernaryRule,
     "no-direct-env": noDirectEnvRule,
     "effect-fn-wrapper-pipeable": effectFnWrapperPipeableRule,
@@ -69,7 +73,9 @@ export default eslintCompatPlugin({
     "no-inline-service-yield": noInlineServiceYieldRule,
     "no-map-error-passthrough": noMapErrorPassthroughRule,
     "no-service-params": noServiceParamsRule,
+    "no-source-text-assertions": noSourceTextAssertionsRule,
     "no-tagged-union-guards": noTaggedUnionGuardsRule,
+    "no-weak-only-assertions": noWeakOnlyAssertionsRule,
     "operation-tag-case": operationTagCaseRule,
     "operation-takes-command": operationTakesCommandRule,
     "prefer-effect-fn": preferEffectFnRule,

@@ -25,3 +25,5 @@ jobs:
           run-install: false
       - run: bun install --frozen-lockfile
       - run: vp run @recount/protocol#test
+        env:
+          TZ: Asia/Kathmandu

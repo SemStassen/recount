@@ -32,8 +32,11 @@ const restrictedImportPatterns = [
 const scopedRecountRules = new Set([
   "effect-die-requires-error",
   "effect-requires-concurrency",
+  "no-classname-assertions",
   "no-manual-effect-runtime-in-tests",
   "no-raw-command-dispatch",
+  "no-source-text-assertions",
+  "no-weak-only-assertions",
 ]);
 
 const recountRules = Object.fromEntries(
@@ -222,8 +225,11 @@ export const lintConfig = {
       files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
       rules: {
         "recount/effect-requires-concurrency": "off",
+        "recount/no-classname-assertions": "error",
         "recount/no-dynamic-import": "off",
         "recount/no-manual-effect-runtime-in-tests": "error",
+        "recount/no-source-text-assertions": "error",
+        "recount/no-weak-only-assertions": "error",
         "ratstack/no-shared-pending-cache": "off",
         "ratstack/no-sleep-in-loop": "off",
         "ratstack/shared-waiters": "off",

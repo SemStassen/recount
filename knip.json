@@ -73,6 +73,7 @@
       "project": ["**/*.ts"]
     },
     "tools/scripts": {
+      "entry": ["bun-test-guard.ts"],
       "project": ["**/*.ts"]
     }
   }
