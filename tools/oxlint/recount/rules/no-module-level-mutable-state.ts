@@ -9,7 +9,7 @@ export const noModuleLevelMutableStateRule = defineRule({
     schema: [],
     messages: {
       mutableState:
-        "Module-level state is shared by every caller and every test. Hold it in a service, a Ref or an atom.",
+        "This binding declares mutable module-level state. Module-level `let` and `var` leak state across concurrent requests and shared-worker tests. Fix: hold state in a service, an Effect `Ref` inside a Layer, or an atom.",
     },
   },
   createOnce(context) {

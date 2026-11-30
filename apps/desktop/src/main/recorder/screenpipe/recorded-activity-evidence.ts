@@ -75,6 +75,7 @@ export const readRecordedActivityEvidence = Effect.fn(
 
       const page = yield* Schema.decodeUnknownEffect(SearchPage)(response).pipe(
         Effect.mapError(
+          // oxlint-disable-next-line anti-slop-effect/require-cause-when-narrowing -- Parse errors carry raw captured screen text and must not be retained on errors.
           () => new RecordedActivityEvidenceError({ reason: "invalidResult" })
         )
       );

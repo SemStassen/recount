@@ -14,6 +14,7 @@
     "docs:check": "vp run @tools/scripts#check-docs",
     "clean": "vp run @tools/scripts#clean",
     "generate-icons": "vp run @tools/scripts#generate-icons",
+    "vendor:agent-sources": "vp run @tools/scripts#vendor-agent-sources",
     "dev": "alchemy dev --config stacks/recount/alchemy.run.ts --stage local",
     "dev:all": "RECOUNT_DESKTOP=true vp run dev",
     "prepare": "lefthook install && effect-tsgo patch --typescript --oxlint",

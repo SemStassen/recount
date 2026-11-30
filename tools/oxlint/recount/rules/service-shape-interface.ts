@@ -10,7 +10,7 @@ export const serviceShapeInterfaceRule = defineRule({
     schema: [],
     messages: {
       inlineShape:
-        "Declare this shape as `interface <Service>Shape { ... }` above the class and pass it to `Context.Service<Service, ServiceShape>()`.",
+        "This `Context.Service` passes an inline object type literal for its shape. Inline shapes bloat class headers and cannot be referenced by name. Fix: declare `interface <Service>Shape { ... }` above the class and pass `Context.Service<Service, ServiceShape>()`.",
     },
   },
   createOnce(context) {

@@ -160,6 +160,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
               offeredClassification(candidate, request)
             )(reply).pipe(
               Effect.mapError(
+                // oxlint-disable-next-line anti-slop-effect/require-cause-when-narrowing -- Host IPC errors omit raw classifier output.
                 () => new WorkSuggestionError({ reason: "invalidResult" })
               )
             )

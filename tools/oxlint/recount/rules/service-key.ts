@@ -22,7 +22,8 @@ export const serviceKeyRule = defineRule({
     },
     schema: [],
     messages: {
-      serviceKey: "Key this service `{{expected}}`.",
+      serviceKey:
+        'This `Context.Service` key does not match its package and capability path. Mismatched keys risk colliding or drifting from module ownership. Fix: set the service key to `"{{expected}}"`.',
     },
   },
   createOnce(context) {

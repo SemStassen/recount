@@ -58,7 +58,7 @@ export const noErrorAsSuccessRule = defineRule({
     schema: [],
     messages: {
       errorAsSuccess:
-        "This turns the error into a success value. Branch on `yield* Effect.result(...)` instead.",
+        "This handler turns an error into a normal success value. Mixing errors into the success channel loses failure semantics. Fix: inspect `yield* Effect.result(...)` with `Result.isFailure` / `Result.match`.",
     },
   },
   createOnce(context) {

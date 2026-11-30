@@ -72,6 +72,7 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
   return sharedMessages.unexpected;
 }
 
+// oxlint-disable-next-line anti-slop-effect/no-manual-tagged-type -- Conditional type extracts `_tag` from any tagged error union.
 type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
   ? Tag
   : never;
