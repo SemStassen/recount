@@ -68,7 +68,7 @@ export const noMapErrorPassthroughRule = defineRule({
     schema: [],
     messages: {
       passthrough:
-        "This mapError hands some errors back unchanged. Remap only the errors that need it: catchTag the foreign tags, use timeoutOrElse for timeouts, or mapError before the already-mapped errors join.",
+        "This `mapError` returns some errors unchanged. Broad remapping obscures which upstream tags are translated and which pass through. Fix: use `Effect.catchTag` on foreign tags, `Effect.timeoutOrElse` for timeouts, or `Effect.mapError` before already-mapped errors join.",
     },
   },
   createOnce(context) {

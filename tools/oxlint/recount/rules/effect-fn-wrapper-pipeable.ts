@@ -29,7 +29,7 @@ export const effectFnWrapperPipeableRule = defineRule({
     schema: [],
     messages: {
       pipeable:
-        "Move the body out of `Effect.gen` and pass `{{wrapper}}` as a trailing argument of Effect.fn.",
+        "This `Effect.fn` body wraps an inner `Effect.gen` with `{{wrapper}}`. Nesting `Effect.gen` inside `Effect.fn` adds indentation and hides function-level combinators. Fix: move the generator statements into `Effect.fn` and pass `{{wrapper}}` as a trailing argument.",
     },
   },
   createOnce(context) {

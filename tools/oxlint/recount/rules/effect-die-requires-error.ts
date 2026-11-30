@@ -28,7 +28,7 @@ export const effectDieRequiresErrorRule = defineRule({
     schema: [],
     messages: {
       requiresError:
-        "Pass an Error to Effect.die; use new Error(message), with { cause } when preserving a failure.",
+        "This `Effect.die` call passes a non-Error value. Non-Error defects lose stack traces and structured causes in telemetry. Fix: pass `new Error(message)`, with `{ cause }` when preserving an underlying failure.",
     },
   },
   createOnce(context) {

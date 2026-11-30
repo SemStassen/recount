@@ -34,6 +34,10 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 ## Effect execution
 
 - Use `Effect.fn` for service methods, Operations, RPC handlers, jobs and script entry points. Use `Effect.fnUntraced` for internal helpers, including seeds and harnesses. A helper that sends only one HTTP request or SQL query is untraced because the client already adds a span. Inline callbacks, such as `it.effect(() => Effect.gen(...))`, remain arrows.
+- Fibers share one process or Worker runtime and lose in-memory state when it exits. `Scope` attaches cleanup finalizers to a lifetime; it does not restart failed work or persist accepted work.
+- `Effect.timeout` stops the caller's wait. An in-flight remote request or provider mutation can still finish on the receiver.
+- `Effect.retry` runs the Effect again. Retry only idempotent reads, or writes whose receiver deduplicates an explicit idempotency key (such as `commandId` on `sync/push`).
+- `Transaction.withTransaction` covers only SQL statements on that connection. Run external HTTP and mail calls outside the transaction so they do not hold the Workspace write order or repeat on rollback.
 
 ## Failures and schemas
 

@@ -34,6 +34,9 @@ const scopedRecountRules = new Set([
   "effect-requires-concurrency",
   "no-manual-effect-runtime-in-tests",
   "no-raw-command-dispatch",
+  "no-shared-pending-cache",
+  "no-sleep-in-loop",
+  "shared-waiters",
 ]);
 
 const recountRules = Object.fromEntries(
@@ -56,6 +59,7 @@ export const lintConfig = {
   ignorePatterns: [
     ...ultraciteOxlintCore.ignorePatterns,
     ".agent/**",
+    ".agent_sources/**",
     ".agents/**",
     ".claude/**",
     ".codex/**",
@@ -113,6 +117,10 @@ export const lintConfig = {
     "@stylexjs/valid-styles": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",
     "anti-slop-effect/no-manual-tagged-construction": "error",
+    "anti-slop-effect/no-manual-tagged-type": "error",
+    "anti-slop-effect/prefer-tagged-error-handling": "error",
+    "anti-slop-effect/require-cause-when-narrowing": "error",
+    "anti-slop-effect/require-operation-span": "error",
     // Comments that say what the code cannot stay (AGENTS.md).
     "landmines-style/no-comments": "off",
     // Return types on exported functions are contracts, and they keep type checking fast.
@@ -199,6 +207,9 @@ export const lintConfig = {
         "recount/effect-requires-concurrency": "error",
         "recount/effect-die-requires-error": "error",
         "recount/no-raw-command-dispatch": "error",
+        "recount/no-shared-pending-cache": "error",
+        "recount/no-sleep-in-loop": "error",
+        "recount/shared-waiters": "error",
       },
     },
     {
@@ -212,6 +223,9 @@ export const lintConfig = {
         "recount/effect-requires-concurrency": "off",
         "recount/no-dynamic-import": "off",
         "recount/no-manual-effect-runtime-in-tests": "error",
+        "recount/no-shared-pending-cache": "off",
+        "recount/no-sleep-in-loop": "off",
+        "recount/shared-waiters": "off",
         // Fixtures build fixed dates; tests control "now" through TestClock.
         "effecttsgo/global-date": "off",
         "effecttsgo/global-date-in-effect": "off",
@@ -229,6 +243,8 @@ export const lintConfig = {
         // React code runs outside Effect, so these globals have no Effect service to use.
         "effecttsgo/global-console": "off",
         "effecttsgo/global-timers": "off",
+        // Browser tabs serve one user, so lazy SDK initialization caches do not cross requests.
+        "recount/no-shared-pending-cache": "off",
         // Frontend tests exercise plain functions and components with plain Vitest.
         "recount/no-manual-effect-runtime-in-tests": "off",
         // vi.mock hoists only when vi comes from vite-plus/test. Property tests use it.prop from @effect/vitest.

@@ -38,7 +38,7 @@ export const serviceStaticLayerRule = defineRule({
     schema: [],
     messages: {
       staticLayer:
-        "Move this layer into `{{service}}` as `static readonly layer`, so callers write `{{service}}.layer`.",
+        "This module exports a separate layer constant for `{{service}}` declared in the same file. Separate bindings split the service from its default layer. Fix: move it onto `{{service}}` as `static readonly layer`, so callers write `{{service}}.layer`.",
     },
   },
   createOnce(context) {

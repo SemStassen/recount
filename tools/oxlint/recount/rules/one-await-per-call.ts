@@ -27,7 +27,7 @@ export const oneAwaitPerCallRule = defineRule({
     schema: [],
     messages: {
       severalAwaits:
-        "This call runs several effects in its arguments, and the reader cannot see their order. Bind each one to a const first, in the order they must run.",
+        "This call evaluates multiple `yield*` or `await` expressions inside its arguments. Inline multi-step arguments obscure execution and failure order. Fix: bind each effectful result to a `const` first, in the order they run.",
     },
   },
   createOnce(context) {

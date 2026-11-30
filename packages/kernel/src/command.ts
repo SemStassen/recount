@@ -47,6 +47,7 @@ export interface CommandSchema<
   Rejects extends ReadonlyArray<Schema.Top> = ReadonlyArray<Schema.Top>,
 > {
   readonly [TaggedCommandTypeId]: true;
+  // oxlint-disable-next-line anti-slop-effect/no-manual-tagged-type -- Structural constraint matching any TaggedCommand schema output.
   readonly Type: { readonly _tag: string };
   readonly access: CommandAccess<
     ReadonlyArray<WorkspacePermission>,

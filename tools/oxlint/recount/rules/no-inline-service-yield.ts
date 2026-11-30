@@ -10,7 +10,7 @@ export const noInlineServiceYieldRule = defineRule({
     schema: [],
     messages: {
       inlineServiceYield:
-        "Yield `{{service}}` into a const first (`const store = yield* {{service}};`), so the generator's opening lines list what it depends on.",
+        "This expression yields `{{service}}` inline to call a member. Inline service yields scatter dependencies across the body. Fix: bind `const store = yield* {{service}};` at the top of the generator.",
     },
   },
   createOnce(context) {
