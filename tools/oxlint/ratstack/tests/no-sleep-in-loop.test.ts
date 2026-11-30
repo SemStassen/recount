@@ -1,7 +1,7 @@
 import { describe } from "@effect/vitest";
 
+import { ruleTester } from "../../recount/tests/rule-tester.ts";
 import { noSleepInLoopRule } from "../rules/no-sleep-in-loop.ts";
-import { ruleTester } from "./rule-tester.ts";
 
 describe("no-sleep-in-loop", () => {
   ruleTester.run(

@@ -1,7 +1,7 @@
 import { describe } from "@effect/vitest";
 
+import { ruleTester } from "../../recount/tests/rule-tester.ts";
 import { retainNeedsStagePolicyRule } from "../rules/retain-needs-stage-policy.ts";
-import { ruleTester } from "./rule-tester.ts";
 
 describe("retain-needs-stage-policy", () => {
   ruleTester.run(

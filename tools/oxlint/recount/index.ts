@@ -1,6 +1,5 @@
 import { eslintCompatPlugin } from "vite-plus/lint/plugins";
 
-import { acquireReleaseConstructsInAcquireBodyRule } from "./rules/acquire-release-constructs-in-acquire-body.ts";
 import { booleanNamingRule } from "./rules/boolean-naming.ts";
 import { capabilityNameRule } from "./rules/capability-name.ts";
 import { capabilityRolesRule } from "./rules/capability-roles.ts";
@@ -26,8 +25,6 @@ import { noMapErrorPassthroughRule } from "./rules/no-map-error-passthrough.ts";
 import { noModuleLevelMutableStateRule } from "./rules/no-module-level-mutable-state.ts";
 import { noRawCommandDispatchRule } from "./rules/no-raw-command-dispatch.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
-import { noSharedPendingCacheRule } from "./rules/no-shared-pending-cache.ts";
-import { noSleepInLoopRule } from "./rules/no-sleep-in-loop.ts";
 import { noTaggedUnionGuardsRule } from "./rules/no-tagged-union-guards.ts";
 import { oneAwaitPerCallRule } from "./rules/one-await-per-call.ts";
 import { operationTagCaseRule } from "./rules/operation-tag-case.ts";
@@ -36,19 +33,15 @@ import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferRunMainRule } from "./rules/prefer-run-main.ts";
 import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
-import { retainNeedsStagePolicyRule } from "./rules/retain-needs-stage-policy.ts";
 import { serviceBindingNameRule } from "./rules/service-binding-name.ts";
 import { serviceKeyRule } from "./rules/service-key.ts";
 import { serviceLayerOfRule } from "./rules/service-layer-of.ts";
 import { serviceShapeInterfaceRule } from "./rules/service-shape-interface.ts";
 import { serviceStaticLayerRule } from "./rules/service-static-layer.ts";
-import { sharedWaitersRule } from "./rules/shared-waiters.ts";
 
 export default eslintCompatPlugin({
   meta: { name: "recount" },
   rules: {
-    "acquire-release-constructs-in-acquire-body":
-      acquireReleaseConstructsInAcquireBodyRule,
     "boolean-naming": booleanNamingRule,
     "capability-name": capabilityNameRule,
     "capability-roles": capabilityRolesRule,
@@ -69,8 +62,6 @@ export default eslintCompatPlugin({
     "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTestsRule,
     "no-module-level-mutable-state": noModuleLevelMutableStateRule,
     "no-raw-command-dispatch": noRawCommandDispatchRule,
-    "no-shared-pending-cache": noSharedPendingCacheRule,
-    "no-sleep-in-loop": noSleepInLoopRule,
     "prefer-run-main": preferRunMainRule,
     "no-dynamic-import": noDynamicImportRule,
     "no-error-as-success": noErrorAsSuccessRule,
@@ -84,12 +75,10 @@ export default eslintCompatPlugin({
     "prefer-effect-fn": preferEffectFnRule,
     "prefer-effect-gen": preferEffectGenRule,
     "repository-verbs": repositoryVerbsRule,
-    "retain-needs-stage-policy": retainNeedsStagePolicyRule,
     "service-binding-name": serviceBindingNameRule,
     "service-key": serviceKeyRule,
     "service-layer-of": serviceLayerOfRule,
     "service-shape-interface": serviceShapeInterfaceRule,
     "service-static-layer": serviceStaticLayerRule,
-    "shared-waiters": sharedWaitersRule,
   },
 });

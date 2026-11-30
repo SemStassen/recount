@@ -1,7 +1,7 @@
 import { describe } from "@effect/vitest";
 
+import { ruleTester } from "../../recount/tests/rule-tester.ts";
 import { acquireReleaseConstructsInAcquireBodyRule } from "../rules/acquire-release-constructs-in-acquire-body.ts";
-import { ruleTester } from "./rule-tester.ts";
 
 describe("acquire-release-constructs-in-acquire-body", () => {
   ruleTester.run(

@@ -15,7 +15,8 @@ const skippedDirectories = new Set([
   "node_modules",
   "dist",
   "coverage",
-  "anti-slop",
+  "anti-slop-effect",
+  "ratstack",
 ]);
 
 const entryFiles = new Set(["README.md", "AGENTS.md", "CONTEXT.md"]);
