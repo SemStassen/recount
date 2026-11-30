@@ -142,7 +142,6 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
         <cell.MenuCell label={`Actions for ${row.original.name}`}>
           {row.original.archivedAt == null ? (
             <MenuItem
-              disabled={projectArchive.isPending}
               onClick={() => {
                 void projectArchive.archive(row.original.id);
               }}
@@ -151,7 +150,6 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
             </MenuItem>
           ) : (
             <MenuItem
-              disabled={projectArchive.isPending}
               onClick={() => {
                 void projectArchive.unarchive(row.original.id);
               }}

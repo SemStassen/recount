@@ -29,7 +29,6 @@ export function ActivitiesTable({ activities }: ActivitiesTableProps) {
         <cell.MenuCell label={`Actions for ${row.original.name}`}>
           {row.original.archivedAt == null ? (
             <MenuItem
-              disabled={activityArchive.isPending}
               onClick={() => {
                 void activityArchive.archive(row.original.id);
               }}
@@ -38,7 +37,6 @@ export function ActivitiesTable({ activities }: ActivitiesTableProps) {
             </MenuItem>
           ) : (
             <MenuItem
-              disabled={activityArchive.isPending}
               onClick={() => {
                 void activityArchive.unarchive(row.original.id);
               }}

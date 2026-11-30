@@ -78,7 +78,7 @@ export function ImportConfirmStep({
       }
       actions={
         <>
-          <Button variant="ghost" disabled={isPending} onClick={onBack}>
+          <Button variant="ghost" onClick={onBack}>
             Back
           </Button>
           <Button

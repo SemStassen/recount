@@ -83,11 +83,7 @@ export function ImportExternalScopeStep<
       description={`Choose the ${sourceLabel} ${scopeLabel.toLowerCase()} to import from.`}
       actions={
         <>
-          <Button
-            variant="ghost"
-            disabled={previewImportResult.waiting}
-            onClick={onBack}
-          >
+          <Button variant="ghost" onClick={onBack}>
             Back
           </Button>
           <Button
