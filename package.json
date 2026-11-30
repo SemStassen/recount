@@ -66,7 +66,7 @@
     "drizzle-kit": "1.0.0-rc.5-5935859",
     "drizzle-orm": "1.0.0-rc.5-5935859",
     "pg": "^8.23.1",
-    "ultracite": "8.3.0",
+    "ultracite": "8.3.1",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
     "vite-plus": "1.6.0"
   },
