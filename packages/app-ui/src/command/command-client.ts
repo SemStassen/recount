@@ -93,7 +93,7 @@ export class CommandClient extends Context.Service<
         workspaceId: WorkspaceId,
         mutation: WorkspaceMutation
       ): Effect.Effect<unknown, MutationFailure<WorkspaceMutation>> {
-        return send(workspaceId, mutation).pipe(
+        return Effect.suspend(() => send(workspaceId, mutation)).pipe(
           Effect.ensuring(
             reactivity.invalidate(allWorkspaceReactivityKeys(workspaceId))
           ),

@@ -9,8 +9,8 @@ import { EmailAddress, HttpUrlString } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { workspaceActionRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+import { workspaceActionRpc } from "./workspace-action-rpc.ts";
 
 const WorkspaceMemberViewFields = Schema.Struct({
   avatarUrl: Schema.NullOr(HttpUrlString),

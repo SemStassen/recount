@@ -14,7 +14,7 @@ import type {
   IdempotencyExpiredError,
   IdempotencyKey,
 } from "@recount/kernel";
-import type { Array } from "effect";
+import type { Array, DateTime } from "effect";
 import { Context, Effect, Layer, Option, Result, Schema } from "effect";
 
 import { FileActionOperations } from "#capabilities/file";
@@ -114,11 +114,6 @@ export class WorkspaceCommandDispatcher extends Context.Service<
         ...(yield* WorkspaceMemberActionOperations),
       };
 
-      const prepareTagged = <Tag extends ActionCommandTag>(
-        tag: Tag,
-        command: ActionCommands[Tag]["Type"]
-      ) => actionOperations[tag](command);
-
       const dispatchNested = (command: SyncCommand) =>
         syncCommandOperations.apply(command).pipe(
           Effect.asVoid,
@@ -127,6 +122,23 @@ export class WorkspaceCommandDispatcher extends Context.Service<
             attributes: { commandTag: command._tag },
           })
         );
+
+      const bindAction = <Tag extends ActionCommandTag>(
+        tag: Tag,
+        command: ActionCommands[Tag]["Type"]
+      ) => {
+        const operation = actionOperations[tag];
+
+        if (operation.prepare === undefined) {
+          return {
+            apply: () => operation.apply(command, { dispatch: dispatchNested }),
+          };
+        }
+
+        return {
+          prepare: () => operation.prepare(command),
+        };
+      };
 
       const runAction = Effect.fn("WorkspaceCommandDispatcher.dispatchAction")(
         function* ({
@@ -146,6 +158,54 @@ export class WorkspaceCommandDispatcher extends Context.Service<
             codec,
           });
 
+          const applyOrReplay = (
+            apply: () => Effect.Effect<
+              CommandResultOf<ActionCommand>,
+              CommandRejectionOf<ActionCommand>
+            >,
+            expiresAt?: DateTime.Utc
+          ) =>
+            workspaceTransaction
+              .withTransaction(
+                Effect.gen(function* () {
+                  const stored = yield* findStored;
+
+                  if (Option.isSome(stored)) {
+                    return { result: stored.value, isReplay: true };
+                  }
+
+                  const encoded = yield* idempotentResponses.store({
+                    idempotencyKey,
+                    operation: command._tag,
+                    codec,
+                    value: yield* apply(),
+                    expiresAt,
+                  });
+
+                  return {
+                    result: yield* codec.decode(encoded),
+                    isReplay: false,
+                  };
+                })
+              )
+              .pipe(
+                // Work after commit, such as mail, logs its failure with these annotations.
+                Effect.annotateLogs({
+                  commandTag: command._tag,
+                  idempotencyKey,
+                })
+              );
+
+          const action = bindAction(command._tag, command);
+
+          if (action.prepare === undefined) {
+            const { result, isReplay } = yield* applyOrReplay(action.apply);
+
+            yield* Effect.annotateCurrentSpan({ isReplay });
+
+            return result;
+          }
+
           // A replay skips `prepare`, which may read external systems.
           const stored =
             yield* workspaceTransaction.withTransaction(findStored);
@@ -156,9 +216,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
             return stored.value;
           }
 
-          const prepared = yield* Effect.result(
-            prepareTagged(command._tag, command)
-          );
+          const prepared = yield* Effect.result(action.prepare());
 
           if (Result.isFailure(prepared)) {
             const storedMeanwhile =
@@ -175,34 +233,11 @@ export class WorkspaceCommandDispatcher extends Context.Service<
 
           const { apply, responseExpiresAt } = prepared.success;
 
-          const { result, isReplay } = yield* workspaceTransaction
-            .withTransaction(
-              Effect.gen(function* () {
-                // Another delivery of this envelope may have applied while this one prepared.
-                const storedMeanwhile = yield* findStored;
-
-                if (Option.isSome(storedMeanwhile)) {
-                  return { result: storedMeanwhile.value, isReplay: true };
-                }
-
-                const encoded = yield* idempotentResponses.store({
-                  idempotencyKey,
-                  operation: command._tag,
-                  codec,
-                  value: yield* apply({ dispatch: dispatchNested }),
-                  expiresAt: responseExpiresAt,
-                });
-
-                return {
-                  result: yield* codec.decode(encoded),
-                  isReplay: false,
-                };
-              })
-            )
-            .pipe(
-              // Work after commit, such as mail, logs its failure with these annotations.
-              Effect.annotateLogs({ commandTag: command._tag, idempotencyKey })
-            );
+          // Another delivery of this envelope may have applied while this one prepared.
+          const { result, isReplay } = yield* applyOrReplay(
+            () => apply({ dispatch: dispatchNested }),
+            responseExpiresAt
+          );
 
           yield* Effect.annotateCurrentSpan({ isReplay });
 

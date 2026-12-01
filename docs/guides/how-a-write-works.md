@@ -9,7 +9,7 @@ In CRUD, each resource has its own endpoints, and each endpoint opens its own tr
 | In CRUD | Here | Where |
 | --- | --- | --- |
 | Request DTO and route | A Command: a tagged schema with its fields, plus `lane`, `access`, `rejects` and `success` | A capability's `sync-commands.ts` or `action-commands.ts` in domain, such as [project/sync-commands.ts](../../packages/domain/src/project/sync-commands.ts) |
-| One mutation endpoint for each resource | `sync/push` for every Sync Command. One RPC for each Action Command. | [rpc/sync.ts](../../packages/protocol/src/rpc/sync.ts), [rpc/command-rpc.ts](../../packages/protocol/src/rpc/command-rpc.ts) |
+| One mutation endpoint for each resource | `sync/push` for every Sync Command. One RPC for each Action Command. | [rpc/sync.ts](../../packages/protocol/src/rpc/sync.ts), [rpc/workspace-action-rpc.ts](../../packages/protocol/src/rpc/workspace-action-rpc.ts) |
 | Controller | A one-line handler that calls the dispatcher | [rpc/sync.ts](../../packages/runtime-server/src/rpc/sync.ts), [workspace-action-rpc-handler.ts](../../packages/runtime-server/src/rpc/workspace-action-rpc-handler.ts) |
 | Service method | An Operation, keyed by the Command's tag | [project-sync-operations.ts](../../packages/domain/src/project/project-sync-operations.ts) |
 | Auth guard | `access` on the Command. The Operation builder runs it, so no Operation can skip it. | `makeWorkspaceSyncOperation` in [kernel command.ts](../../packages/kernel/src/command.ts), `makeWorkspaceActionOperation` in [workspace-action-operation.ts](../../packages/runtime-server/src/command/workspace-action-operation.ts) |
