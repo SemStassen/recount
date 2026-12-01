@@ -111,8 +111,3 @@ export class CommandClient extends Context.Service<
     })
   );
 }
-
-export const commandClientLayer = CommandClient.layer.pipe(
-  Layer.provide(CommandOutbox.layer),
-  Layer.provide(CommandRpcClient.layer)
-);

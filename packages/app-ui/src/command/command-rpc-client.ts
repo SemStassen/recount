@@ -9,8 +9,6 @@ import type { Headers } from "effect/http";
 import { RpcClient } from "effect/rpc";
 import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
-import { protocolHttpLayer } from "#runtime/protocol-http-layer.ts";
-
 type SyncPushRpc = RpcGroup.Rpcs<typeof SyncClientRpcs>;
 
 type ActionRpc = RpcGroup.Rpcs<typeof ActionRpcs>;
@@ -92,5 +90,5 @@ export class CommandRpcClient extends Context.Service<
           sendTagged<Command["_tag"]>(envelope.command._tag, envelope, options),
       });
     })
-  ).pipe(Layer.provide(protocolHttpLayer));
+  );
 }

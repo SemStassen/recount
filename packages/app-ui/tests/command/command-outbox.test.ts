@@ -41,6 +41,7 @@ import { CommandClient } from "../../src/command/command-client.ts";
 import { CommandOutbox } from "../../src/command/command-outbox.ts";
 import { CommandRpcClient } from "../../src/command/command-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
+import { protocolHttpLayer } from "../../src/runtime/protocol-http-layer.ts";
 import {
   answerEveryRequest,
   exitWhileTimePasses,
@@ -109,7 +110,11 @@ const outboxLayer = (
 const httpOutboxLayer = (server: ReturnType<typeof answerEveryRequest>) =>
   CommandClient.layer.pipe(
     Layer.provide(CommandOutbox.layer),
-    Layer.provide(CommandRpcClient.layer.pipe(Layer.provide(server.layer))),
+    Layer.provide(
+      CommandRpcClient.layer.pipe(
+        Layer.provide(protocolHttpLayer.pipe(Layer.provide(server.layer)))
+      )
+    ),
     Layer.provideMerge(Layer.mergeAll(Reactivity.layer, AtomRegistry.layer))
   );
 

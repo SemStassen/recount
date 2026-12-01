@@ -4,8 +4,6 @@ import type { Headers } from "effect/http";
 import { RpcClient } from "effect/rpc";
 import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
-import { protocolHttpLayer } from "./protocol-http-layer.ts";
-
 type AtomRpc = RpcGroup.Rpcs<typeof QueryRpcs>;
 
 type AtomRpcsByTag = Rpc.ByTag<AtomRpc>;
@@ -57,5 +55,5 @@ export class AtomRpcClient extends Context.Service<
         send: (tag, payload, options) => atomRpcCalls[tag](payload, options),
       });
     })
-  ).pipe(Layer.provide(protocolHttpLayer));
+  );
 }
