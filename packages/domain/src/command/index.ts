@@ -4,7 +4,6 @@ export type { ActionCommands } from "./action-command.ts";
 
 export {
   WorkspaceCommand,
-  CommandEnvelope,
   workspaceCommandsByTag,
   commandEnvelopeOf,
   isSyncCommand,
@@ -12,7 +11,6 @@ export {
 } from "./workspace-command.ts";
 
 export type {
-  WorkspaceCommands,
   CommandEnvelopeOf,
   CommandRejectionOf,
   CommandResultOf,

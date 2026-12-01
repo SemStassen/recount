@@ -30,7 +30,7 @@ function indexByTag(
 /** The schema of every registered Workspace Command, under its tag. */
 export const workspaceCommandsByTag = indexByTag(WorkspaceCommand.members);
 
-export type WorkspaceCommands = typeof workspaceCommandsByTag;
+type WorkspaceCommands = typeof workspaceCommandsByTag;
 
 export type CommandResultOf<Command extends WorkspaceCommand> =
   WorkspaceCommands[Command["_tag"]]["success"]["Type"];
@@ -50,15 +50,10 @@ export const commandEnvelopeOf = <Command extends Schema.Top>(
     command,
   });
 
-/** A Workspace Command of either lane with its request idempotency key. */
-export const CommandEnvelope = commandEnvelopeOf(WorkspaceCommand);
-
-export type CommandEnvelope = typeof CommandEnvelope.Type;
-
-export type CommandEnvelopeOf<Command extends WorkspaceCommand> = Omit<
-  CommandEnvelope,
-  "command"
-> & { readonly command: Command };
+export interface CommandEnvelopeOf<Command extends WorkspaceCommand> {
+  readonly idempotencyKey: IdempotencyKey;
+  readonly command: Command;
+}
 
 export const makeCommandEnvelope = <Command extends WorkspaceCommand>(
   command: Command

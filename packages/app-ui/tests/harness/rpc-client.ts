@@ -3,22 +3,37 @@ import type {
   ActionCommands,
   CommandEnvelopeOf,
 } from "@recount/domain/command";
+import type { QueryRpcs } from "@recount/protocol/rpc";
 import { Effect, Fiber, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { Headers } from "effect/http";
+import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 import { TestClock } from "effect/testing";
 
 import { CommandRpcClient } from "../../src/command/command-rpc-client.ts";
 import type {
-  ActionRpcCalls,
-  CommandRpcOptions,
+  ActionFailure,
+  ActionResult,
 } from "../../src/command/command-rpc-client.ts";
 import { AtomRpcClient } from "../../src/runtime/atom-rpc-client.ts";
 import type {
-  AtomRpcCalls,
-  AtomRpcOptions,
+  AtomRpcPayload,
   AtomRpcTag,
 } from "../../src/runtime/atom-rpc-client.ts";
+
+type AtomRpcOptions = Parameters<AtomRpcClient["Service"]["send"]>[2];
+
+type AtomRpcsByTag = Rpc.ByTag<RpcGroup.Rpcs<typeof QueryRpcs>>;
+
+type AtomRpcCalls = {
+  readonly [Tag in AtomRpcTag]: (
+    payload: AtomRpcPayload<Tag>,
+    options: AtomRpcOptions
+  ) => Effect.Effect<
+    Rpc.Success<AtomRpcsByTag[Tag]>,
+    Rpc.Error<AtomRpcsByTag[Tag]> | RpcClientError.RpcClientError
+  >;
+};
 
 interface AtomRpcCall {
   readonly tag: AtomRpcTag;
@@ -56,6 +71,15 @@ export function fakeAtomRpcClient(handlers: Partial<AtomRpcCalls>) {
 }
 
 type ActionCommandTag = keyof ActionCommands;
+
+type CommandRpcOptions = Parameters<CommandRpcClient["Service"]["push"]>[1];
+
+type ActionRpcCalls = {
+  readonly [Tag in ActionCommandTag]: (
+    envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
+    options: CommandRpcOptions
+  ) => Effect.Effect<ActionResult<Tag>, ActionFailure<Tag>>;
+};
 
 export type SyncPushHandler = CommandRpcClient["Service"]["push"];
 

@@ -11,10 +11,11 @@ import {
 import { Effect, Option, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
-import { IdempotentResponses, makeResponseCodec } from "#command";
+import { IdempotentResponses } from "#command";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { makeResponseCodec } from "../../src/command/idempotent-responses.ts";
 import { storedResponses } from "../harness/idempotent-responses.ts";
 import { appRpcClientAs, inWorkspace } from "../harness/rpc.ts";
 import { pgliteRuntimeTestLayer } from "../harness/runtime.ts";

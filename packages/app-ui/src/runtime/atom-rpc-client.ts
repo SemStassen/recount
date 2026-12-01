@@ -21,12 +21,12 @@ type AtomRpcFailure<Tag extends AtomRpcTag> =
   | Rpc.Error<AtomRpcsByTag[Tag]>
   | RpcClientError.RpcClientError;
 
-export interface AtomRpcOptions {
+interface AtomRpcOptions {
   readonly headers?: Headers.Input | undefined;
 }
 
 /** One RPC call for each RPC that atoms call, under its tag. */
-export type AtomRpcCalls = {
+type AtomRpcCalls = {
   readonly [Tag in AtomRpcTag]: (
     payload: AtomRpcPayload<Tag>,
     options: AtomRpcOptions
