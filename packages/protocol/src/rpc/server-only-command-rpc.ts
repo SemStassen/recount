@@ -3,7 +3,7 @@ import type { WorkspaceCommandSchema } from "@recount/kernel";
 import type { Schema } from "effect";
 import { Rpc } from "effect/rpc";
 
-export const workspaceServerOnlyCommandRpc = <
+export const serverOnlyCommandRpc = <
   const Tag extends string,
   Command extends Schema.Top,
   ErrorSchema extends Schema.Top,

@@ -10,7 +10,7 @@ import { FileUrls } from "#capabilities/file";
 import { WorkspaceMemberQueries } from "#capabilities/workspace-member";
 import { withWorkspaceExecution } from "#execution";
 
-import { workspaceServerOnlyCommandRpcHandler } from "./workspace-server-only-command-rpc-handler.ts";
+import { serverOnlyCommandRpcHandler } from "./server-only-command-rpc-handler.ts";
 
 const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
   Variant extends WorkspaceMember,
@@ -56,10 +56,8 @@ export const workspaceMemberRpcHandlersLayer = Layer.merge(
     ),
   }),
   WorkspaceMemberServerOnlyCommandRpcs.toLayer({
-    "workspace-member/ChangeWorkspaceMemberRole":
-      workspaceServerOnlyCommandRpcHandler,
-    "workspace-member/LeaveWorkspace": workspaceServerOnlyCommandRpcHandler,
-    "workspace-member/SuspendWorkspaceMember":
-      workspaceServerOnlyCommandRpcHandler,
+    "workspace-member/ChangeWorkspaceMemberRole": serverOnlyCommandRpcHandler,
+    "workspace-member/LeaveWorkspace": serverOnlyCommandRpcHandler,
+    "workspace-member/SuspendWorkspaceMember": serverOnlyCommandRpcHandler,
   })
 );

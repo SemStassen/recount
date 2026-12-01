@@ -7,7 +7,7 @@ import { Effect, Layer } from "effect";
 import { WorkspaceInvitationManagementQueries } from "#capabilities/workspace-invitation";
 import { withWorkspaceExecution } from "#execution";
 
-import { workspaceServerOnlyCommandRpcHandler } from "./workspace-server-only-command-rpc-handler.ts";
+import { serverOnlyCommandRpcHandler } from "./server-only-command-rpc-handler.ts";
 
 export const workspaceInvitationManagementRpcHandlersLayer = Layer.merge(
   WorkspaceInvitationManagementQueryRpcs.toLayer({
@@ -21,11 +21,10 @@ export const workspaceInvitationManagementRpcHandlersLayer = Layer.merge(
     }, withWorkspaceExecution),
   }),
   WorkspaceInvitationManagementServerOnlyCommandRpcs.toLayer({
-    "workspace-invitation/SendWorkspaceInvitation":
-      workspaceServerOnlyCommandRpcHandler,
+    "workspace-invitation/SendWorkspaceInvitation": serverOnlyCommandRpcHandler,
     "workspace-invitation/ResendWorkspaceInvitation":
-      workspaceServerOnlyCommandRpcHandler,
+      serverOnlyCommandRpcHandler,
     "workspace-invitation/RevokeWorkspaceInvitation":
-      workspaceServerOnlyCommandRpcHandler,
+      serverOnlyCommandRpcHandler,
   })
 );

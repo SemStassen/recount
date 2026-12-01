@@ -7,12 +7,12 @@ import { Effect } from "effect";
 import { WorkspaceCommandDispatcher } from "#command";
 import { withWorkspaceExecution } from "#execution";
 
-export const workspaceServerOnlyCommandRpcHandler = Effect.fn(
-  "Rpc.workspaceServerOnlyCommandRpcHandler"
+export const serverOnlyCommandRpcHandler = Effect.fn(
+  "Rpc.serverOnlyCommandRpcHandler"
 )(function* <Command extends ServerOnlyCommand>(
   envelope: CommandEnvelopeOf<Command>
 ) {
   const workspaceCommandDispatcher = yield* WorkspaceCommandDispatcher;
 
-  return yield* workspaceCommandDispatcher.dispatchServerOnlyCommand(envelope);
+  return yield* workspaceCommandDispatcher.dispatchServerOnly(envelope);
 }, withWorkspaceExecution);

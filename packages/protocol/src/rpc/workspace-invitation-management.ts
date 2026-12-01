@@ -9,7 +9,7 @@ import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
-import { workspaceServerOnlyCommandRpc } from "./workspace-server-only-command-rpc.ts";
+import { serverOnlyCommandRpc } from "./server-only-command-rpc.ts";
 
 export const WorkspaceInvitationView = Schema.Struct({
   ...WorkspaceInvitation.fields,
@@ -29,9 +29,9 @@ export class WorkspaceInvitationManagementQueryRpcs extends RpcGroup.make(
   .middleware(SessionRpcMiddleware) {}
 
 export class WorkspaceInvitationManagementServerOnlyCommandRpcs extends RpcGroup.make(
-  workspaceServerOnlyCommandRpc(SendWorkspaceInvitationCommand),
-  workspaceServerOnlyCommandRpc(ResendWorkspaceInvitationCommand),
-  workspaceServerOnlyCommandRpc(RevokeWorkspaceInvitationCommand)
+  serverOnlyCommandRpc(SendWorkspaceInvitationCommand),
+  serverOnlyCommandRpc(ResendWorkspaceInvitationCommand),
+  serverOnlyCommandRpc(RevokeWorkspaceInvitationCommand)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

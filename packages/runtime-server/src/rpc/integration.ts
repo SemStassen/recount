@@ -7,7 +7,7 @@ import { Effect, Layer } from "effect";
 import { IntegrationQueries } from "#capabilities/integration";
 import { withWorkspaceExecution } from "#execution";
 
-import { workspaceServerOnlyCommandRpcHandler } from "./workspace-server-only-command-rpc-handler.ts";
+import { serverOnlyCommandRpcHandler } from "./server-only-command-rpc-handler.ts";
 
 export const integrationRpcHandlersLayer = Layer.merge(
   IntegrationQueryRpcs.toLayer({
@@ -18,7 +18,7 @@ export const integrationRpcHandlersLayer = Layer.merge(
     }, withWorkspaceExecution),
   }),
   IntegrationServerOnlyCommandRpcs.toLayer({
-    "integration/ConnectIntegration": workspaceServerOnlyCommandRpcHandler,
-    "integration/DisconnectIntegration": workspaceServerOnlyCommandRpcHandler,
+    "integration/ConnectIntegration": serverOnlyCommandRpcHandler,
+    "integration/DisconnectIntegration": serverOnlyCommandRpcHandler,
   })
 );
