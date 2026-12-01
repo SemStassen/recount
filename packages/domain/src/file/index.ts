@@ -1,3 +1,3 @@
 export { File } from "./file.ts";
 
-export { CreateFileCommand } from "./action-commands.ts";
+export { CreateFileCommand } from "./server-only-commands.ts";

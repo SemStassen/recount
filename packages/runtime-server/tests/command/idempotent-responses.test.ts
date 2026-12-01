@@ -66,7 +66,7 @@ describe(IdempotentResponses, () => {
   );
 
   it.effect(
-    "fails sync/push with IdempotencyExpiredError after TTL without re-applying while fresh keys still replay",
+    "refuses expired Push keys without applying again and returns stored responses for unexpired keys",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -107,12 +107,12 @@ describe(IdempotentResponses, () => {
           new IdempotencyExpiredError({ idempotencyKey: expiredKey })
         );
 
-        const freshReplay = yield* client["sync/push"](
+        const freshRetry = yield* client["sync/push"](
           { idempotencyKey: freshKey, commands: [createClient("Fresh")] },
           inWorkspace(workspace.id)
         );
 
-        expect(freshReplay).toStrictEqual(freshFirst);
+        expect(freshRetry).toStrictEqual(freshFirst);
 
         const clients = yield* database.drizzle
           .select({ name: clientsTable.name })
@@ -127,7 +127,7 @@ describe(IdempotentResponses, () => {
   );
 
   it.effect(
-    "replays additive response schemas in both directions across a rolling deploy",
+    "reads stored responses with additive schemas in both directions across a rolling deploy",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
