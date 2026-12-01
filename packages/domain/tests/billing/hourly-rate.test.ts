@@ -2,14 +2,14 @@ import { describe, expect, it } from "@effect/vitest";
 import { ClientId, generateUuid, ProjectId } from "@recount/kernel";
 import { BigDecimal, Duration, Schema } from "effect";
 
-import { CurrencyCode } from "./currency.ts";
+import { CurrencyCode } from "#billing/currency.ts";
 import {
   amountAtHourlyRate,
   effectiveHourlyRate,
   HourlyRate,
   HourlyRateAmountFromString,
   HourlyRateTarget,
-} from "./hourly-rate.ts";
+} from "#billing/hourly-rate.ts";
 
 const clientId = ClientId.make(generateUuid());
 const projectId = ProjectId.make(generateUuid());

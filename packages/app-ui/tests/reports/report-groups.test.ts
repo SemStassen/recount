@@ -9,9 +9,9 @@ import { generateUuid, HexColor, ProjectId } from "@recount/kernel";
 import { BigDecimal, DateTime, Duration, Option } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { makeReportCatalog } from "./report-catalog.ts";
-import { groupTimeEntries } from "./report-groups.ts";
-import type { ReportGroup } from "./report-groups.ts";
+import { makeReportCatalog } from "../../src/features/reports/report-catalog.ts";
+import { groupTimeEntries } from "../../src/features/reports/report-groups.ts";
+import type { ReportGroup } from "../../src/features/reports/report-groups.ts";
 
 const billing = {
   settings: { currency: CurrencyCode.make("EUR") },
