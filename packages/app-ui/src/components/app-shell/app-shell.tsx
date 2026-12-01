@@ -9,12 +9,11 @@ import {
   $radius,
   $spacing,
 } from "@recount/ui/tokens.stylex";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
-import { ActionShortcut } from "#action/action-shortcut.tsx";
+import { ActionTooltip } from "#action/action-tooltip.tsx";
 import { hotkeys } from "#action/hotkeys.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
@@ -111,30 +110,21 @@ function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
 
   return (
     <div {...stylex.props(styles.toggle)}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={label}
-              onClick={onClick}
-              render={render}
-            >
-              <Icons.PanelLeft />
-            </Button>
-          }
-        />
-        <TooltipContent side="bottom">
-          {label}
-          {render === undefined && (
-            <ActionShortcut
-              hotkey={hotkeys.navigationSidebar}
-              variant="tooltip"
-            />
-          )}
-        </TooltipContent>
-      </Tooltip>
+      <ActionTooltip
+        label={label}
+        hotkey={render === undefined ? hotkeys.navigationSidebar : undefined}
+        side="bottom"
+      >
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={label}
+          onClick={onClick}
+          render={render}
+        >
+          <Icons.PanelLeft />
+        </Button>
+      </ActionTooltip>
     </div>
   );
 }

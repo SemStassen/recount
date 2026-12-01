@@ -1,17 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
-import type { TooltipContentProps } from "@recount/ui/tooltip";
 
 import { isActionPendingAtom } from "./action-runs.ts";
-import { ActionShortcut } from "./action-shortcut.tsx";
+import { ActionTooltip } from "./action-tooltip.tsx";
+import type { TooltipPositionProps } from "./action-tooltip.tsx";
 import type { Action } from "./action.ts";
 import { useRunAction } from "./use-run-action.ts";
-
-type TooltipPositionProps = Pick<
-  TooltipContentProps,
-  "align" | "alignOffset" | "side" | "sideOffset"
->;
 
 interface ActionButtonProps<Subject> extends Omit<
   React.ComponentProps<typeof Button>,
@@ -55,14 +49,8 @@ export function ActionButton<Subject>({
   }
 
   return (
-    <Tooltip>
-      <TooltipTrigger render={button} />
-      <TooltipContent {...tooltip}>
-        {label.full}
-        {action.hotkey !== undefined && (
-          <ActionShortcut hotkey={action.hotkey} variant="tooltip" />
-        )}
-      </TooltipContent>
-    </Tooltip>
+    <ActionTooltip label={label.full} hotkey={action.hotkey} {...tooltip}>
+      {button}
+    </ActionTooltip>
   );
 }

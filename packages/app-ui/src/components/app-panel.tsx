@@ -2,13 +2,12 @@ import { useAtomSet } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { motionTransitions } from "@recount/ui/motion";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
-import type { TooltipContentProps } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect } from "react";
 
-import { ActionShortcut } from "#action/action-shortcut.tsx";
+import { ActionTooltip } from "#action/action-tooltip.tsx";
+import type { TooltipPositionProps } from "#action/action-tooltip.tsx";
 import { hotkeys } from "#action/hotkeys.ts";
 import { detailsSidebarAtom } from "#atoms/details-sidebar.ts";
 import type { DetailsSidebarControl } from "#atoms/details-sidebar.ts";
@@ -45,11 +44,6 @@ export function AppPanel({ children, isOpen }: AppPanelProps) {
   );
 }
 
-type TooltipPositionProps = Pick<
-  TooltipContentProps,
-  "align" | "alignOffset" | "side" | "sideOffset"
->;
-
 interface AppPanelToggleProps {
   readonly isOpen: boolean;
   readonly onOpenChange: (isOpen: boolean) => void;
@@ -79,25 +73,22 @@ export function AppPanelToggle({
   const label = isOpen ? "Close details sidebar" : "Open details sidebar";
 
   return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={label}
-            onClick={() => {
-              onOpenChange(!isOpen);
-            }}
-          >
-            <Icons.PanelRight />
-          </Button>
-        }
-      />
-      <TooltipContent side="bottom" {...tooltip}>
-        {label}
-        <ActionShortcut hotkey={hotkeys.detailsSidebar} variant="tooltip" />
-      </TooltipContent>
-    </Tooltip>
+    <ActionTooltip
+      label={label}
+      hotkey={hotkeys.detailsSidebar}
+      side="bottom"
+      {...tooltip}
+    >
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={label}
+        onClick={() => {
+          onOpenChange(!isOpen);
+        }}
+      >
+        <Icons.PanelRight />
+      </Button>
+    </ActionTooltip>
   );
 }
