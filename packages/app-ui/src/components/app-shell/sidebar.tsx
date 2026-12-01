@@ -40,6 +40,10 @@ const styles = stylex.create({
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
   },
+  groupList: {
+    display: "flex",
+    flexDirection: "column",
+  },
   // The router marks the link to the current page with aria-current.
   link: {
     backgroundColor: {
@@ -87,7 +91,7 @@ export function SidebarGroup({ label, children }: SidebarGroupProps) {
   return (
     <div>
       <div {...stylex.props(styles.groupLabel)}>{label}</div>
-      <ul>{children}</ul>
+      <div {...stylex.props(styles.groupList)}>{children}</div>
     </div>
   );
 }
@@ -98,13 +102,11 @@ type SidebarLinkProps = LinkProps & {
 
 export function SidebarLink({ children, ...linkProps }: SidebarLinkProps) {
   return (
-    <li>
-      <Button
-        nativeButton={false}
-        variant="ghost"
-        xstyle={styles.link}
-        render={<Link {...linkProps}>{children}</Link>}
-      />
-    </li>
+    <Button
+      nativeButton={false}
+      variant="ghost"
+      xstyle={styles.link}
+      render={<Link {...linkProps}>{children}</Link>}
+    />
   );
 }

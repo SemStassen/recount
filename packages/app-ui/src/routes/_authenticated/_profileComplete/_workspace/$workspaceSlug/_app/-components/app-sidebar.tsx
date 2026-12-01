@@ -8,6 +8,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
+import { ActionTooltip } from "#action/action-tooltip.tsx";
 import { $appPageHeader } from "#components/app-page.stylex.ts";
 import {
   Sidebar,
@@ -52,15 +53,21 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup label="Monitor">
           {pages.map((page) => (
-            <SidebarLink
+            <ActionTooltip
               key={page.to}
-              from="/$workspaceSlug"
-              to={page.to}
-              activeOptions={{ exact: page.to === "/$workspaceSlug" }}
+              label={`Go to ${page.label}`}
+              hotkey={page.hotkey}
+              side="right"
             >
-              <page.icon />
-              {page.label}
-            </SidebarLink>
+              <SidebarLink
+                from="/$workspaceSlug"
+                to={page.to}
+                activeOptions={{ exact: page.to === "/$workspaceSlug" }}
+              >
+                <page.icon />
+                {page.label}
+              </SidebarLink>
+            </ActionTooltip>
           ))}
         </SidebarGroup>
       </SidebarContent>
