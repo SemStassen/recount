@@ -151,56 +151,57 @@ export class WorkspaceCommandDispatcher extends Context.Service<
       }) {
         const operation = syncGroupOperationKey(commands);
 
-        return yield* workspaceTransaction.withTransaction(
-          Effect.gen(function* () {
-            const stored = yield* idempotentResponses.find({
-              idempotencyKey,
-              operation,
-              codec: syncGroupCodec,
-            });
+        const { results, isReplay } =
+          yield* workspaceTransaction.withTransaction(
+            Effect.gen(function* () {
+              const stored = yield* idempotentResponses.find({
+                idempotencyKey,
+                operation,
+                codec: syncGroupCodec,
+              });
 
-            if (Option.isSome(stored)) {
-              yield* Effect.annotateCurrentSpan({ isReplay: true });
+              if (Option.isSome(stored)) {
+                return { results: stored.value, isReplay: true };
+              }
 
-              return stored.value;
-            }
-
-            const results = yield* Effect.forEach(
-              commands,
-              (command, index) =>
-                syncCommandOperations.apply(command).pipe(
-                  Effect.flatMap((result) =>
-                    commandCodec(command)
-                      .encode(result)
-                      .pipe(
-                        Effect.map((encoded) => ({
-                          tag: command._tag,
-                          result: encoded,
-                        }))
-                      )
+              const applied = yield* Effect.forEach(
+                commands,
+                (command, index) =>
+                  syncCommandOperations.apply(command).pipe(
+                    Effect.flatMap((result) =>
+                      commandCodec(command)
+                        .encode(result)
+                        .pipe(
+                          Effect.map((encoded) => ({
+                            tag: command._tag,
+                            result: encoded,
+                          }))
+                        )
+                    ),
+                    Effect.mapError(
+                      (error) => new GroupNotAppliedError({ index, error })
+                    ),
+                    Effect.withSpan("WorkspaceCommandDispatcher.applySync", {
+                      attributes: { commandTag: command._tag },
+                    })
                   ),
-                  Effect.mapError(
-                    (error) => new GroupNotAppliedError({ index, error })
-                  ),
-                  Effect.withSpan("WorkspaceCommandDispatcher.applySync", {
-                    attributes: { commandTag: command._tag },
-                  })
-                ),
-              { concurrency: 1 }
-            );
+                { concurrency: 1 }
+              );
 
-            yield* idempotentResponses.store({
-              idempotencyKey,
-              operation,
-              codec: syncGroupCodec,
-              value: results,
-            });
+              yield* idempotentResponses.store({
+                idempotencyKey,
+                operation,
+                codec: syncGroupCodec,
+                value: applied,
+              });
 
-            yield* Effect.annotateCurrentSpan({ isReplay: false });
+              return { results: applied, isReplay: false };
+            })
+          );
 
-            return results;
-          })
-        );
+        yield* Effect.annotateCurrentSpan({ isReplay });
+
+        return results;
       });
 
       const dispatchTraced = Effect.fn(
