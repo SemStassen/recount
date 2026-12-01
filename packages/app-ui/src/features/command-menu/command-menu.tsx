@@ -22,6 +22,7 @@ import { useState } from "react";
 
 import { pendingActionKeysAtom } from "#action/action-runs.ts";
 import { ActionShortcut } from "#action/action-shortcut.tsx";
+import { hotkeys } from "#action/hotkeys.ts";
 
 import { useCommandMenuEntries } from "./use-command-menu-entries.tsx";
 import type {
@@ -63,43 +64,31 @@ interface CommandMenuCloseHotkeyProps {
 }
 
 function CommandMenuCloseHotkey({ close }: CommandMenuCloseHotkeyProps) {
-  useHotkey("Mod+K", close);
+  useHotkey(hotkeys.commandMenu, close);
 
   return null;
 }
 
 interface CommandMenuSearchProps {
   actions: ReadonlyArray<CommandMenuEntryGroup>;
-  initialPage?: CommandMenuPage | undefined;
+  pages: ReadonlyArray<CommandMenuPage>;
+  pushPage: (page: CommandMenuPage) => void;
+  popPage: () => void;
   close: () => void;
 }
 
 function CommandMenuSearch({
   actions,
-  initialPage,
+  pages,
+  pushPage,
+  popPage,
   close,
 }: CommandMenuSearchProps) {
   const [query, setQuery] = useState("");
-
-  const [pages, setPages] = useState<ReadonlyArray<CommandMenuPage>>(() =>
-    initialPage === undefined ? [] : [initialPage]
-  );
-
   const pendingActionKeys = useAtomValue(pendingActionKeysAtom);
   const records = useRecordEntries();
 
   const activePage = pages.at(-1);
-
-  const pushPage = (page: CommandMenuPage) => {
-    setPages((current) => [...current, page]);
-    setQuery("");
-  };
-
-  const popPage = () => {
-    setPages((current) => current.slice(0, -1));
-    setQuery("");
-  };
-
   const rootGroups = query.trim() === "" ? actions : [...actions, ...records];
   const groups = activePage === undefined ? rootGroups : activePage.groups;
 
@@ -149,6 +138,7 @@ function CommandMenuSearch({
                     onClick={() => {
                       if (entry.kind === "page") {
                         pushPage(entry.page);
+                        setQuery("");
                       } else {
                         close();
                         entry.run();
@@ -180,42 +170,44 @@ function CommandMenuSearch({
 }
 
 export function CommandMenu() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [initialPage, setInitialPage] = useState<CommandMenuPage | undefined>();
+  // null = closed, [] = root menu, [...pages] = nested page stack.
+  const [pages, setPages] = useState<ReadonlyArray<CommandMenuPage> | null>(
+    null
+  );
+
   const actions = useCommandMenuEntries();
 
   const close = () => {
-    setIsOpen(false);
-    setInitialPage(undefined);
+    setPages(null);
   };
 
-  useHotkey("Mod+K", () => {
-    setInitialPage(undefined);
-    setIsOpen(true);
+  useHotkey(hotkeys.commandMenu, () => {
+    setPages([]);
   });
 
   useHotkeys(
     toHotkeys(actions, (page) => {
-      setInitialPage(page);
-      setIsOpen(true);
+      setPages([page]);
     })
   );
 
   return (
     <CommandMenuRoot
-      open={isOpen}
+      open={pages !== null}
       onOpenChange={(nextOpen) => {
-        if (nextOpen) {
-          setIsOpen(true);
-        } else {
-          close();
-        }
+        setPages(nextOpen ? [] : null);
       }}
     >
-      {isOpen && (
+      {pages !== null && (
         <CommandMenuSearch
           actions={actions}
-          initialPage={initialPage}
+          pages={pages}
+          pushPage={(page) => {
+            setPages((current) => [...(current ?? []), page]);
+          }}
+          popPage={() => {
+            setPages((current) => (current ?? []).slice(0, -1));
+          }}
           close={close}
         />
       )}

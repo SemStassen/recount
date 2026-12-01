@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect } from "react";
 
 import { ActionShortcut } from "#action/action-shortcut.tsx";
+import { hotkeys } from "#action/hotkeys.ts";
 import { detailsSidebarAtom } from "#atoms/details-sidebar.ts";
 import type { DetailsSidebarControl } from "#atoms/details-sidebar.ts";
 
@@ -95,7 +96,7 @@ export function AppPanelToggle({
       />
       <TooltipContent side="bottom" {...tooltip}>
         {label}
-        <ActionShortcut hotkey="]" variant="tooltip" />
+        <ActionShortcut hotkey={hotkeys.detailsSidebar} variant="tooltip" />
       </TooltipContent>
     </Tooltip>
   );

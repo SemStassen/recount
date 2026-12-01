@@ -39,10 +39,10 @@ interface ConfirmDialog {
   ) => Effect.Effect<ConfirmAnswer>;
 }
 
-interface OpenQuestion {
-  readonly question: ConfirmQuestion;
-  readonly isPending: boolean;
-}
+type ConfirmDialogState =
+  | { readonly status: "closed"; readonly question: ConfirmQuestion | null }
+  | { readonly status: "asking"; readonly question: ConfirmQuestion }
+  | { readonly status: "pending"; readonly question: ConfirmQuestion };
 
 const ConfirmDialogContext = createContext<ConfirmDialog | null>(null);
 
@@ -53,8 +53,11 @@ interface ConfirmDialogProviderProps {
 export function ConfirmDialogProvider({
   children,
 }: ConfirmDialogProviderProps) {
-  const [question, setQuestion] = useState<ConfirmQuestion | null>(null);
-  const [open, setOpen] = useState<OpenQuestion | null>(null);
+  const [state, setState] = useState<ConfirmDialogState>({
+    status: "closed",
+    question: null,
+  });
+
   const unanswered = useRef<ConfirmQuestion | null>(null);
 
   useEffect(
@@ -73,13 +76,11 @@ export function ConfirmDialogProvider({
               unanswered.current = null;
             }
 
-            setOpen((current) => {
-              if (current?.question === asked) {
-                return null;
-              }
-
-              return current;
-            });
+            setState((current) =>
+              current.question === asked
+                ? { status: "closed", question: current.question }
+                : current
+            );
           });
 
           const asked: ConfirmQuestion = {
@@ -91,11 +92,11 @@ export function ConfirmDialogProvider({
 
               unanswered.current = null;
 
-              if (isConfirmed) {
-                setOpen({ question: asked, isPending: true });
-              } else {
-                setOpen(null);
-              }
+              setState(
+                isConfirmed
+                  ? { status: "pending", question: asked }
+                  : { status: "closed", question: asked }
+              );
 
               resume(Effect.succeed({ isConfirmed, close }));
             },
@@ -103,8 +104,7 @@ export function ConfirmDialogProvider({
 
           unanswered.current?.answer(false);
           unanswered.current = asked;
-          setQuestion(asked);
-          setOpen({ question: asked, isPending: false });
+          setState({ status: "asking", question: asked });
 
           return close;
         }),
@@ -112,36 +112,36 @@ export function ConfirmDialogProvider({
     []
   );
 
-  const isPending = open?.isPending ?? false;
+  const isPending = state.status === "pending";
 
   return (
     <ConfirmDialogContext value={confirmDialog}>
       {children}
       <AlertDialog
-        open={open !== null}
+        open={state.status !== "closed"}
         onOpenChange={(isOpen) => {
-          if (isOpen || open === null) {
+          if (isOpen || state.status === "closed") {
             return;
           }
 
-          if (open.isPending) {
-            setOpen(null);
+          if (state.status === "pending") {
+            setState({ status: "closed", question: state.question });
           } else {
-            open.question.answer(false);
+            state.question.answer(false);
           }
         }}
       >
-        {question !== null && (
+        {state.question !== null && (
           <AlertDialogContent>
             <HotkeysProvider scope="confirm-dialog" exclusive={true}>
               <AlertDialogHeader>
                 <AlertDialogTitle>
-                  {question.confirmation.title}
+                  {state.question.confirmation.title}
                 </AlertDialogTitle>
               </AlertDialogHeader>
               <AlertDialogBody>
                 <AlertDialogDescription>
-                  {question.confirmation.description}
+                  {state.question.confirmation.description}
                 </AlertDialogDescription>
               </AlertDialogBody>
               <AlertDialogFooter>
@@ -156,12 +156,12 @@ export function ConfirmDialogProvider({
                   variant="destructive"
                   aria-busy={isPending}
                   onClick={() => {
-                    if (open !== null && !open.isPending) {
-                      open.question.answer(true);
+                    if (state.status === "asking") {
+                      state.question.answer(true);
                     }
                   }}
                 >
-                  {question.confirmation.confirmLabel}
+                  {state.question.confirmation.confirmLabel}
                 </Button>
               </AlertDialogFooter>
             </HotkeysProvider>

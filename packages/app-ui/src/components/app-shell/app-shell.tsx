@@ -15,6 +15,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 import { ActionShortcut } from "#action/action-shortcut.tsx";
+import { hotkeys } from "#action/hotkeys.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
@@ -127,7 +128,10 @@ function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
         <TooltipContent side="bottom">
           {label}
           {render === undefined && (
-            <ActionShortcut hotkey="[" variant="tooltip" />
+            <ActionShortcut
+              hotkey={hotkeys.navigationSidebar}
+              variant="tooltip"
+            />
           )}
         </TooltipContent>
       </Tooltip>
