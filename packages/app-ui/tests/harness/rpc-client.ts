@@ -3,11 +3,7 @@ import type {
   ServerOnlyCommands,
   CommandEnvelopeOf,
 } from "@recount/domain/command";
-import type {
-  QueryRpcs,
-  ServerOnlyCommandRpcCalls,
-  ServerOnlyCommandRpcOptions,
-} from "@recount/protocol/rpc";
+import type { QueryRpcs } from "@recount/protocol/rpc";
 import { Effect, Fiber, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { Headers } from "effect/http";
@@ -15,6 +11,7 @@ import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 import { TestClock } from "effect/testing";
 
 import { CommandRpcClient } from "../../src/command/command-rpc-client.ts";
+import type { serverOnlyCommandRpcCalls } from "../../src/command/server-only-command-rpc-calls.ts";
 import { AtomRpcClient } from "../../src/runtime/atom-rpc-client.ts";
 import type {
   AtomRpcPayload,
@@ -72,7 +69,11 @@ export function fakeAtomRpcClient(handlers: Partial<AtomRpcCalls>) {
 
 type ServerOnlyCommandTag = keyof ServerOnlyCommands;
 
-type CommandRpcOptions = ServerOnlyCommandRpcOptions;
+type ServerOnlyCommandRpcCalls = Effect.Success<
+  typeof serverOnlyCommandRpcCalls
+>;
+
+type CommandRpcOptions = Parameters<CommandRpcClient["Service"]["push"]>[1];
 
 export type SyncPushHandler = CommandRpcClient["Service"]["push"];
 

@@ -1,11 +1,3 @@
-import type {
-  CommandEnvelopeOf,
-  ServerOnlyCommands,
-} from "@recount/domain/command";
-import type { Effect } from "effect";
-import type { Headers } from "effect/http";
-import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
-
 import { ActivityRpcs } from "./activity.ts";
 import { BillingRpcs } from "./billing.ts";
 import { BudgetRpcs } from "./budget.ts";
@@ -67,26 +59,6 @@ export class QueryRpcs extends RawQueryRpcs.middleware(
 export class ServerOnlyCommandRpcs extends RawServerOnlyCommandRpcs.middleware(
   RpcErrorBoundaryMiddleware
 ) {}
-
-type ServerOnlyCommandRpc = RpcGroup.Rpcs<typeof ServerOnlyCommandRpcs>;
-
-type ServerOnlyCommandRpcsByTag = Rpc.ByTag<ServerOnlyCommandRpc>;
-
-type ServerOnlyCommandTag = ServerOnlyCommandRpc["_tag"];
-
-export interface ServerOnlyCommandRpcOptions {
-  readonly headers: Headers.Input;
-}
-
-export type ServerOnlyCommandRpcCalls = {
-  readonly [Tag in ServerOnlyCommandTag]: (
-    envelope: CommandEnvelopeOf<ServerOnlyCommands[Tag]["Type"]>,
-    options: ServerOnlyCommandRpcOptions
-  ) => Effect.Effect<
-    Rpc.Success<ServerOnlyCommandRpcsByTag[Tag]>,
-    Rpc.Error<ServerOnlyCommandRpcsByTag[Tag]> | RpcClientError.RpcClientError
-  >;
-};
 
 export class SyncClientRpcs extends SyncRpcs.middleware(
   RpcErrorBoundaryMiddleware
