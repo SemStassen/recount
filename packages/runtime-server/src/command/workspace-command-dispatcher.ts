@@ -153,34 +153,34 @@ export class WorkspaceCommandDispatcher extends Context.Service<
           encoded: Schema.Json | null
         ) => Effect.Effect<A>
       ) =>
-        workspaceTransaction.withTransaction(
-          Effect.gen(function* () {
-            const stored = yield* idempotentResponses.find(request);
+        workspaceTransaction
+          .withTransaction(
+            Effect.gen(function* () {
+              const stored = yield* idempotentResponses.find(request);
 
-            if (Option.isSome(stored)) {
-              yield* Effect.annotateCurrentSpan({
-                returnedStoredResponse: true,
+              if (Option.isSome(stored)) {
+                return { value: stored.value, returnedStoredResponse: true };
+              }
+
+              const applied = yield* apply;
+
+              const encoded = yield* idempotentResponses.store({
+                ...request,
+                value: applied,
               });
 
-              return stored.value;
-            }
+              const response = yield* firstResponse(applied, encoded);
 
-            const applied = yield* apply;
-
-            const encoded = yield* idempotentResponses.store({
-              ...request,
-              value: applied,
-            });
-
-            const response = yield* firstResponse(applied, encoded);
-
-            yield* Effect.annotateCurrentSpan({
-              returnedStoredResponse: false,
-            });
-
-            return response;
-          })
-        );
+              return { value: response, returnedStoredResponse: false };
+            })
+          )
+          .pipe(
+            Effect.flatMap(({ value, returnedStoredResponse }) =>
+              Effect.annotateCurrentSpan({ returnedStoredResponse }).pipe(
+                Effect.as(value)
+              )
+            )
+          );
 
       const runServerOnly = Effect.fn(
         "WorkspaceCommandDispatcher.dispatchServerOnly"
