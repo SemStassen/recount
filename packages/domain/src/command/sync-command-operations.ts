@@ -21,10 +21,6 @@ import type {
   CommandResultOf,
 } from "./workspace-command.ts";
 
-/**
- * One Operation for each Sync Command. Each is a `WorkspaceSyncOperation`, so it checks the
- * Command's access and fails only with the rejections its Command declares.
- */
 type WorkspaceSyncOperationsByTag = {
   readonly [Tag in SyncCommandTag]: WorkspaceSyncOperation<SyncCommands[Tag]>;
 };

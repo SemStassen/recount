@@ -38,7 +38,6 @@ interface CommandRpcOptions {
   readonly headers: Headers.Input;
 }
 
-/** One RPC call for each Action, under its tag. */
 type ActionRpcCalls = {
   readonly [Tag in ActionCommandTag]: (
     envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
@@ -47,12 +46,10 @@ type ActionRpcCalls = {
 };
 
 interface CommandRpcClientShape {
-  /** Sends `sync/push`, which only the outbox calls. */
   readonly push: (
     payload: Rpc.Payload<SyncPushRpc>,
     options: CommandRpcOptions
   ) => Effect.Effect<Rpc.Success<SyncPushRpc>, SyncPushFailure>;
-  /** Sends an Action in its envelope as its own RPC. */
   readonly send: <Command extends ActionCommand>(
     envelope: CommandEnvelopeOf<Command>,
     options: CommandRpcOptions
@@ -62,9 +59,6 @@ interface CommandRpcClientShape {
   >;
 }
 
-/**
- * The RPCs that carry a Workspace Command, which the `AtomRpcClient` of atoms leaves out.
- */
 export class CommandRpcClient extends Context.Service<
   CommandRpcClient,
   CommandRpcClientShape

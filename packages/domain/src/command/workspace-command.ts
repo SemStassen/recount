@@ -5,7 +5,6 @@ import { Schema } from "effect";
 import { ActionCommand } from "./action-command.ts";
 import { SyncCommand } from "./sync-command.ts";
 
-/** Every registered Workspace Command of both lanes. */
 export const WorkspaceCommand = Schema.Union([
   ...SyncCommand.members,
   ...ActionCommand.members,
@@ -13,7 +12,6 @@ export const WorkspaceCommand = Schema.Union([
 
 export type WorkspaceCommand = typeof WorkspaceCommand.Type;
 
-/** Tells a Sync Command by its tag alone, because the Command was already decoded. */
 export const isSyncCommand = WorkspaceCommand.isAnyOf(
   SyncCommand.members.map(({ tag }) => tag)
 );
@@ -27,7 +25,6 @@ function indexByTag(
   return Object.fromEntries(members.map((member) => [member.tag, member]));
 }
 
-/** The schema of every registered Workspace Command, under its tag. */
 export const workspaceCommandsByTag = indexByTag(WorkspaceCommand.members);
 
 type WorkspaceCommands = typeof workspaceCommandsByTag;
@@ -38,10 +35,6 @@ export type CommandResultOf<Command extends WorkspaceCommand> =
 export type CommandRejectionOf<Command extends WorkspaceCommand> =
   CommandRejection<WorkspaceCommands[Command["_tag"]]>;
 
-/**
- * The envelope that carries a Command with a client-generated idempotency key. Whoever delivers
- * the request makes its envelope once, so every retry carries the same `idempotencyKey`.
- */
 export const commandEnvelopeOf = <Command extends Schema.Top>(
   command: Command
 ) =>

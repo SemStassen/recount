@@ -3,10 +3,6 @@ import type { AtomRegistry } from "effect/reactivity";
 
 import { isDesktopOutdatedAtom } from "./is-desktop-outdated-atom.ts";
 
-/**
- * Sends a write again while `isRetryable` holds for its error, up to three times, and stops once
- * the server has refused this desktop build.
- */
 export const retryUnlessDesktopOutdated = <A, E, R>(
   effect: Effect.Effect<A, E, R>,
   {

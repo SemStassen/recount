@@ -65,11 +65,6 @@ const StoredResponse = Schema.Struct({
 });
 
 interface IdempotentResponsesShape {
-  /**
-   * Returns the stored response for `idempotencyKey` if the same member sent it for the same
-   * `operation` within its TTL. Another member or operation fails with `IdempotencyConflictError`;
-   * an expired row fails with `IdempotencyExpiredError`.
-   */
   readonly find: <A>(params: {
     readonly idempotencyKey: IdempotencyKey;
     readonly operation: string;
@@ -78,7 +73,6 @@ interface IdempotentResponsesShape {
     Option.Option<A>,
     IdempotencyConflictError | IdempotencyExpiredError
   >;
-  /** Encodes and stores the response with its TTL, returning the stored JSON. */
   readonly store: <A>(params: {
     readonly idempotencyKey: IdempotencyKey;
     readonly operation: string;

@@ -3,7 +3,6 @@ import type { WorkspaceCommandSchema } from "@recount/kernel";
 import type { Schema } from "effect";
 import { Rpc } from "effect/rpc";
 
-/** The RPC of one Action. Its payload is the envelope that carries the Command. */
 export const workspaceActionRpc = <
   const Tag extends string,
   Command extends Schema.Top,
