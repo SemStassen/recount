@@ -860,19 +860,6 @@
       "table": "idempotent_responses"
     },
     {
-      "type": "workspace_role",
-      "typeSchema": "public",
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "workspace_role",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "idempotent_responses"
-    },
-    {
       "type": "text",
       "typeSchema": null,
       "notNull": true,

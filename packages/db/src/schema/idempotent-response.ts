@@ -9,10 +9,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import {
-  workspaceMembersTable,
-  workspaceRoleEnum,
-} from "./workspace-member.ts";
+import { workspaceMembersTable } from "./workspace-member.ts";
 import { workspacesTable } from "./workspace.ts";
 
 export const idempotentResponsesTable = pgTable(
@@ -26,7 +23,6 @@ export const idempotentResponsesTable = pgTable(
       .notNull(),
     idempotencyKey: uuid("idempotency_key").notNull(),
     workspaceMemberId: uuid("workspace_member_id").notNull(),
-    workspaceRole: workspaceRoleEnum("workspace_role").notNull(),
     operation: text("operation").notNull(),
     response: jsonb("response"),
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 })
