@@ -168,7 +168,7 @@ describe("activity lifecycle and workspace isolation", () => {
   );
 
   it.effect(
-    "isolates reads and mutations from other-Workspace and missing activities",
+    "isolates reads and Commands from other-Workspace and missing activities",
     () =>
       Effect.gen(function* () {
         const {

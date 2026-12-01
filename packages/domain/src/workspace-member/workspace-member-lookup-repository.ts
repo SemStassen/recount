@@ -11,7 +11,7 @@ interface WorkspaceMemberLookupRepositoryShape {
   readonly getById: (
     id: WorkspaceMemberId
   ) => Effect.Effect<WorkspaceMember, WorkspaceMemberNotFoundError>;
-  /** Members whose User's email matches, and Inactive Workspace Members without a User whose link email matches. Oldest first. */
+  /** Workspace Members whose User's email matches, and Inactive Workspace Members without a User whose link email matches. Oldest first. */
   readonly listByEmail: (
     email: EmailAddress
   ) => Effect.Effect<ReadonlyArray<WorkspaceMember>>;

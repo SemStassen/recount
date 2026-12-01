@@ -23,7 +23,7 @@ type CommandFields = Schema.Struct.Fields & {
 
 type CommandLane = "sync" | "action";
 
-/** An idempotency key that the Workspace already recorded for another member or another operation. */
+/** An idempotency key that the Workspace already recorded for another Workspace Member or another operation. */
 export class IdempotencyConflictError extends Schema.TaggedError<IdempotencyConflictError>()(
   "idempotency/IdempotencyConflictError",
   { idempotencyKey: IdempotencyKey }

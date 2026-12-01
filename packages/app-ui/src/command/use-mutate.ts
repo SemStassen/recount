@@ -5,15 +5,15 @@ import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import { CommandClient } from "./command-client.ts";
-import type { WorkspaceMutation } from "./command-client.ts";
+import type { WorkspaceCommandInput } from "./command-client.ts";
 
 export function useMutate() {
   const workspaceId = useWorkspaceId();
 
   const [pendingCount, setPendingCount] = useState(0);
 
-  async function mutate<const Mutation extends WorkspaceMutation>(
-    mutation: Mutation
+  async function mutate<const Input extends WorkspaceCommandInput>(
+    input: Input
   ) {
     setPendingCount((count) => count + 1);
 
@@ -22,7 +22,7 @@ export function useMutate() {
         Effect.gen(function* () {
           const commandClient = yield* CommandClient;
 
-          return yield* commandClient.mutate(workspaceId, mutation);
+          return yield* commandClient.mutate(workspaceId, input);
         })
       );
     } finally {

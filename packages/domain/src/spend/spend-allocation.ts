@@ -129,7 +129,7 @@ export function allocateSpends({
   /** The Workspace time zone, in which a Spend's days start and end. */
   readonly timeZone: DateTime.TimeZone;
 }): ReadonlyArray<SpendAllocation> {
-  const timeEntriesByMember = Array.groupBy(
+  const timeEntriesByWorkspaceMember = Array.groupBy(
     timeEntries,
     ({ workspaceMemberId }) => workspaceMemberId
   );
@@ -145,7 +145,7 @@ export function allocateSpends({
         };
 
         const periodTime = (
-          timeEntriesByMember[workspaceMemberId] ?? []
+          timeEntriesByWorkspaceMember[workspaceMemberId] ?? []
         ).flatMap(({ projectId, interval }) => {
           if (
             projectId === null ||

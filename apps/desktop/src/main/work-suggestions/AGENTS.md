@@ -1,6 +1,6 @@
 # Work Suggestions
 
-This folder changes recorded evidence into stored suggestions. The [desktop README](../../../AGENTS.md#daily-review-experimental-macos) tells when runs occur and how the user reviews suggestions.
+This folder changes recorded evidence into stored suggestions. The [desktop guide](../../../AGENTS.md#daily-review-experimental-macos) tells when runs occur and how the user reviews suggestions.
 
 ## Generation
 

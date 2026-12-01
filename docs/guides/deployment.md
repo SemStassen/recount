@@ -82,4 +82,4 @@ The [email declarations](../../packages/deployment/src/email.ts) set up Cloudfla
 - Before you approve the plan, review the existing SPF, DKIM and DMARC records.
 - Adopt existing sending domains explicitly.
 
-Authentication waits for sign-in OTP emails. Invitation email is best-effort after the mutation commits. There are no retries, no durable queue and no delivery tracking.
+Authentication waits for sign-in OTP emails. Invitation email is best-effort after the transaction commits. There are no retries, no durable queue and no delivery tracking.

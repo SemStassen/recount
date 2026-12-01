@@ -21,34 +21,34 @@ import type {
 import { CommandRpcClient } from "./command-rpc-client.ts";
 import type { ActionFailure, ActionResult } from "./command-rpc-client.ts";
 
-export type WorkspaceMutation =
+export type WorkspaceCommandInput =
   | ActionCommand
   | SyncCommand
   | Array.NonEmptyReadonlyArray<SyncCommand>;
 
-type MutationResult<Mutation extends WorkspaceMutation> =
-  Mutation extends ActionCommand
-    ? ActionResult<Mutation["_tag"]>
-    : Mutation extends SyncCommand
-      ? CommandResultOf<Mutation>
-      : Mutation extends Array.NonEmptyReadonlyArray<SyncCommand>
-        ? SyncCommandResults<Mutation>
+type CommandInputResult<Input extends WorkspaceCommandInput> =
+  Input extends ActionCommand
+    ? ActionResult<Input["_tag"]>
+    : Input extends SyncCommand
+      ? CommandResultOf<Input>
+      : Input extends Array.NonEmptyReadonlyArray<SyncCommand>
+        ? SyncCommandResults<Input>
         : never;
 
-type MutationFailure<Mutation extends WorkspaceMutation> =
-  Mutation extends ActionCommand
-    ? ActionFailure<Mutation["_tag"]> | Cause.TimeoutError
-    : Mutation extends SyncCommand
-      ? PushCommandFailure<Mutation>
-      : Mutation extends Array.NonEmptyReadonlyArray<SyncCommand>
-        ? PushCommandFailure<Mutation[number]>
+type CommandInputFailure<Input extends WorkspaceCommandInput> =
+  Input extends ActionCommand
+    ? ActionFailure<Input["_tag"]> | Cause.TimeoutError
+    : Input extends SyncCommand
+      ? PushCommandFailure<Input>
+      : Input extends Array.NonEmptyReadonlyArray<SyncCommand>
+        ? PushCommandFailure<Input[number]>
         : never;
 
 interface CommandClientShape {
-  readonly mutate: <const Mutation extends WorkspaceMutation>(
+  readonly mutate: <const Input extends WorkspaceCommandInput>(
     workspaceId: WorkspaceId,
-    mutation: Mutation
-  ) => Effect.Effect<MutationResult<Mutation>, MutationFailure<Mutation>>;
+    input: Input
+  ) => Effect.Effect<CommandInputResult<Input>, CommandInputFailure<Input>>;
 }
 
 export class CommandClient extends Context.Service<
@@ -65,35 +65,35 @@ export class CommandClient extends Context.Service<
 
       const send = (
         workspaceId: WorkspaceId,
-        mutation: WorkspaceMutation
-      ): Effect.Effect<unknown, MutationFailure<WorkspaceMutation>> => {
-        if (Array.isArray<WorkspaceMutation>(mutation)) {
-          return commandOutbox.push(workspaceId, mutation);
+        input: WorkspaceCommandInput
+      ): Effect.Effect<unknown, CommandInputFailure<WorkspaceCommandInput>> => {
+        if (Array.isArray<WorkspaceCommandInput>(input)) {
+          return commandOutbox.push(workspaceId, input);
         }
 
-        if (isSyncCommand(mutation)) {
+        if (isSyncCommand(input)) {
           return commandOutbox
-            .push(workspaceId, [mutation])
+            .push(workspaceId, [input])
             .pipe(Effect.map(([result]) => result));
         }
 
         return deliverUntilKnown(
-          commandRpcClient.send(makeCommandEnvelope(mutation), {
+          commandRpcClient.send(makeCommandEnvelope(input), {
             headers: workspaceHeaders(workspaceId),
           }),
           { timeout: actionTimeout, atomRegistry }
         );
       };
 
-      function mutate<const Mutation extends WorkspaceMutation>(
+      function mutate<const Input extends WorkspaceCommandInput>(
         workspaceId: WorkspaceId,
-        mutation: Mutation
-      ): Effect.Effect<MutationResult<Mutation>, MutationFailure<Mutation>>;
+        input: Input
+      ): Effect.Effect<CommandInputResult<Input>, CommandInputFailure<Input>>;
       function mutate(
         workspaceId: WorkspaceId,
-        mutation: WorkspaceMutation
-      ): Effect.Effect<unknown, MutationFailure<WorkspaceMutation>> {
-        return Effect.suspend(() => send(workspaceId, mutation)).pipe(
+        input: WorkspaceCommandInput
+      ): Effect.Effect<unknown, CommandInputFailure<WorkspaceCommandInput>> {
+        return Effect.suspend(() => send(workspaceId, input)).pipe(
           Effect.ensuring(
             reactivity.invalidate(allWorkspaceReactivityKeys(workspaceId))
           ),

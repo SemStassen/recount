@@ -11,6 +11,7 @@ import {
   transactionPgLayer,
 } from "../../src/transaction.pg.ts";
 import { postgresServer, postgresUrl } from "./postgres-server.ts";
+import { PostgresServerStatus } from "./postgres-setup.ts";
 
 const postgres = inject("postgres");
 
@@ -39,7 +40,7 @@ export const postgresDatabaseLayer = Layer.merge(
   Layer.provideMerge(
     Layer.unwrap(
       Effect.gen(function* () {
-        if (postgres.status === "unavailable") {
+        if (PostgresServerStatus.isAnyOf(["unavailable"])(postgres)) {
           return yield* Effect.die(new Error(postgres.reason));
         }
 
