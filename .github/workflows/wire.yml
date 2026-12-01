@@ -25,6 +25,3 @@ jobs:
           run-install: false
       - run: bun install --frozen-lockfile
       - run: vp run @recount/protocol#test
-        # UTC+05:45 catches both local-equals-UTC and whole-hour offset assumptions (docs/guides/testing.md).
-        env:
-          TZ: Asia/Kathmandu

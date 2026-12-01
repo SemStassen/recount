@@ -1,4 +1,5 @@
-import type { ESTree } from "vite-plus/lint/plugins";
+import { Predicate } from "effect";
+import type { ESTree, SourceCode } from "vite-plus/lint/plugins";
 
 export interface ExpectCall {
   readonly args: ReadonlyArray<ESTree.Node>;
@@ -90,8 +91,8 @@ function isAstNode(value: unknown): value is ESTree.Node {
   );
 }
 
-/** Walks every child AST node without following `parent` back-references. */
 export function walkAst(
+  sourceCode: SourceCode,
   node: ESTree.Node | null | undefined,
   visit: (child: ESTree.Node) => void
 ): void {
@@ -101,19 +102,21 @@ export function walkAst(
 
   visit(node);
 
-  for (const [key, value] of Object.entries(node)) {
-    if (key === "parent") {
+  for (const key of sourceCode.visitorKeys[node.type] ?? []) {
+    if (!Predicate.hasProperty(node, key)) {
       continue;
     }
+
+    const value = node[key];
 
     if (Array.isArray(value)) {
       for (const item of value) {
         if (isAstNode(item)) {
-          walkAst(item, visit);
+          walkAst(sourceCode, item, visit);
         }
       }
     } else if (isAstNode(value)) {
-      walkAst(value, visit);
+      walkAst(sourceCode, value, visit);
     }
   }
 }

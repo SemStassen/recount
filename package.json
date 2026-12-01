@@ -10,7 +10,7 @@
   ],
   "type": "module",
   "scripts": {
-    "ready": "vp run docs:check && vp check && knip && knip --production && knip --include-entry-exports --include exports,types && TZ=Asia/Kathmandu vp run --concurrency-limit 1 -r test",
+    "ready": "vp run docs:check && vp check && knip && knip --production && knip --include-entry-exports --include exports,types && vp run --concurrency-limit 1 -r test",
     "docs:check": "vp run @tools/scripts#check-docs",
     "clean": "vp run @tools/scripts#clean",
     "generate-icons": "vp run @tools/scripts#generate-icons",

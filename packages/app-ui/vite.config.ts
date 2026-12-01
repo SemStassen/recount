@@ -11,6 +11,8 @@ import { Config, ConfigProvider, Effect, Option } from "effect";
 import type { Plugin, PluginOption } from "vite-plus";
 import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
+import { testTimeZone } from "../../tools/test-time-zone.ts";
+
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 const makePlugins = (): Array<PluginOption> => {
@@ -127,5 +129,7 @@ export default defineConfig({
   resolve: { tsconfigPaths: true },
   publicDir: fileURLToPath(new URL("public", import.meta.url)),
   plugins: lazyPlugins(makePlugins) ?? [],
-  test: { env: { VITE_BACKEND_URL: "http://localhost:3001" } },
+  test: {
+    env: { TZ: testTimeZone, VITE_BACKEND_URL: "http://localhost:3001" },
+  },
 });

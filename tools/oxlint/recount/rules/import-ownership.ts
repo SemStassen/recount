@@ -552,7 +552,7 @@ export function importOwnershipViolation(
     return "Only tests, seeds, and fixtures import seeds and fixtures.";
   }
 
-  if (source.name === "domain") {
+  if (source.name === "domain" && source.file !== "vite.config.ts") {
     const allowed = target
       ? target.kind === "packages" &&
         (target.name === "domain" || target.name === "kernel")

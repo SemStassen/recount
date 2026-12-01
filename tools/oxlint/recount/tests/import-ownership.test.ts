@@ -28,6 +28,10 @@ describe("import ownership", () => {
     {
       valid: [
         {
+          code: `import { defineConfig } from "vite-plus"; import { testTimeZone } from "../../tools/test-time-zone.ts";`,
+          filename: "packages/domain/vite.config.ts",
+        },
+        {
           code: `import { HttpClient, HttpClientRequest } from "effect/http";`,
           filename:
             "packages/runtime-server/src/capabilities/connector/connector.ts",
@@ -206,7 +210,7 @@ describe("import ownership", () => {
     ).toBeUndefined();
   });
 
-  it.each([
+  const forbiddenModuleImports = [
     ["packages/domain/src/project/project.ts", "@recount/db"],
     ["packages/domain/src/project/project.test.ts", "@recount/db"],
     ["packages/domain/src/project/project.ts", "@recount/deployment/stage"],
@@ -389,10 +393,15 @@ describe("import ownership", () => {
       "effect/http-api/HttpApiError",
     ],
     ["packages/protocol/src/rpc/project.ts", "effect/http-api"],
-  ])("rejects %s importing %s", (filename, specifier) => {
-    expect(importOwnershipViolation(`/repo/${filename}`, specifier)).toMatch(
-      /\S/u
-    );
+  ] as const;
+
+  ruleTester.run("rejects forbidden module imports", importOwnershipRule, {
+    valid: [],
+    invalid: forbiddenModuleImports.map(([filename, specifier]) => ({
+      code: `import ${JSON.stringify(specifier)};`,
+      filename,
+      errors: [{ messageId: "ownership" }],
+    })),
   });
 
   it.each([
@@ -457,7 +466,7 @@ describe("import ownership", () => {
     ).toBeUndefined();
   });
 
-  it.each([
+  const forbiddenNamedImports = [
     [
       "packages/runtime-server/src/capabilities/client/client-queries.ts",
       "@recount/kernel",
@@ -498,10 +507,15 @@ describe("import ownership", () => {
       "@recount/protocol/rpc",
       ["AppRpcs"],
     ],
-  ])("rejects %s importing %s naming %j", (filename, specifier, names) => {
-    expect(
-      importedNamesViolation(`/repo/${filename}`, specifier, names)
-    ).toMatch(/\S/u);
+  ] as const;
+
+  ruleTester.run("rejects forbidden named imports", importOwnershipRule, {
+    valid: [],
+    invalid: forbiddenNamedImports.map(([filename, specifier, names]) => ({
+      code: `import { ${names.join(", ")} } from ${JSON.stringify(specifier)};`,
+      filename,
+      errors: [{ messageId: "ownership" }],
+    })),
   });
 
   it("finds the runtime-server Operations that run Commands, and only those", () => {

@@ -173,7 +173,7 @@ describe("clock-change calendar layout", () => {
       [0, 50, "+02:00"],
       [50, 50, "+01:00"],
     ]);
-    expect(pieces.every((piece) => piece.heightPercent > 0)).toBeTruthy();
+    expect(pieces.every((piece) => piece.heightPercent > 0)).toBe(true);
     expect(pieces[0]?.topPercent).toBeGreaterThan(pieces[1]?.topPercent ?? 0);
   });
 
@@ -247,7 +247,7 @@ describe("clock-change calendar layout", () => {
           .get("a") ?? [];
 
       expect(elapsedMinutes(pieces)).toBe(hours * 60);
-      expect(pieces.every((piece) => piece.heightPercent > 0)).toBeTruthy();
+      expect(pieces.every((piece) => piece.heightPercent > 0)).toBe(true);
     }
   );
 

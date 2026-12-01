@@ -56,7 +56,7 @@ describe("calendar dates", () => {
     const nowUtc = DateTime.makeUnsafe("2026-09-25T22:30:00Z");
     const today = amsterdamDay("2026-09-26T12:00:00Z");
 
-    expect(isSameDayInZone(nowUtc, today, amsterdamZone)).toBeTruthy();
+    expect(isSameDayInZone(nowUtc, today, amsterdamZone)).toBe(true);
     expect(
       isSameDayInZone(nowUtc, DateTime.add(today, { days: -1 }), amsterdamZone)
     ).toBeFalsy();
@@ -66,7 +66,7 @@ describe("calendar dates", () => {
     const lateUtc = DateTime.makeUnsafe("2026-09-25T22:30:00Z");
     const nextDayUtc = DateTime.makeUnsafe("2026-09-26T10:00:00Z");
 
-    expect(isSameDayInZone(lateUtc, nextDayUtc, amsterdamZone)).toBeTruthy();
+    expect(isSameDayInZone(lateUtc, nextDayUtc, amsterdamZone)).toBe(true);
     expect(
       isSameDayInZone(lateUtc, nextDayUtc, DateTime.zoneMakeNamedUnsafe("UTC"))
     ).toBeFalsy();

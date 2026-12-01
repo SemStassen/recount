@@ -85,8 +85,8 @@ describe("IPC contract", () => {
         range: { start: ten, end: nine },
       }).pipe(Effect.exit);
 
-      assert.ok(Exit.isSuccess(forward));
-      assert.ok(Exit.isFailure(backwards));
+      assert.isTrue(Exit.isSuccess(forward));
+      assert.isTrue(Exit.isFailure(backwards));
     })
   );
 

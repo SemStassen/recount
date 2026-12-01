@@ -1,5 +1,5 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { assert, describe, it } from "@effect/vitest";
+import { assert, describe, expect, it } from "@effect/vitest";
 import { Effect, Path, Schedule, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 
@@ -61,18 +61,19 @@ describe("Recount crash", () => {
       yield* recount.kill({ killSignal: "SIGKILL" });
 
       // Nothing signals another process's exit, so poll the fake's log within a bound.
-      yield* fake.sawOwnerExit.pipe(
+      const sawOwnerExit = yield* fake.sawOwnerExit.pipe(
         Effect.repeat({
           schedule: Schedule.spaced("50 millis"),
-          until: (sawOwnerExit) => sawOwnerExit,
+          until: (observedExit) => observedExit,
         }),
         Effect.timeoutOrElse({
           duration: "3 seconds",
-          orElse: () =>
-            Effect.die(
-              new Error("Screenpipe kept running after Recount died.")
-            ),
+          orElse: () => Effect.succeed(false),
         })
+      );
+
+      expect(sawOwnerExit, "Screenpipe kept running after Recount died.").toBe(
+        true
       );
     }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
   );

@@ -1,6 +1,6 @@
 import { Predicate } from "effect";
 import { defineRule } from "vite-plus/lint/plugins";
-import type { ESTree } from "vite-plus/lint/plugins";
+import type { ESTree, SourceCode } from "vite-plus/lint/plugins";
 
 import { calleeName, readExpect, walkAst } from "../test-ast-utils.ts";
 import type { ExpectCall } from "../test-ast-utils.ts";
@@ -29,11 +29,9 @@ const testModifiers = new Set([
   "scoped",
   "scopedLive",
   "skip",
+  "skipIf",
+  "runIf",
 ]);
-
-const presenceMatchers = new Set(["toBeDefined"]);
-
-const truthyMatchers = new Set(["toBeTruthy"]);
 
 const weakNegatedMatchers = new Set([
   "toBeUndefined",
@@ -43,7 +41,8 @@ const weakNegatedMatchers = new Set([
 
 const validatorCallPattern = /decode|encode|validate|parse|assert/iu;
 
-const throwingQueryPattern = /^(?:get|find)(?:All)?By/u;
+const throwingQueryPattern =
+  /^(?:get|find)(?:All)?By(?:AltText|DisplayValue|LabelText|PlaceholderText|Role|TestId|Text|Title)$/u;
 
 const customAssertionHelperPattern = /^(?:expect|assert|check|verify)[A-Z_]/u;
 
@@ -55,11 +54,25 @@ const readCalls = new Set([
   "readdirSync",
   "readFile",
   "readFileSync",
+  "readFileString",
 ]);
 
-const fileSystemObjects = new Set(["Bun", "fs", "fsp", "promises"]);
+const fileSystemObjects = new Set([
+  "Bun",
+  "fileSystem",
+  "fs",
+  "fsp",
+  "promises",
+]);
 
-const execCalls = new Set(["execFileSync", "execSync", "spawnSync"]);
+const shellCalls = new Set(["exec", "execSync"]);
+
+const executableCalls = new Set([
+  "execFile",
+  "execFileSync",
+  "spawn",
+  "spawnSync",
+]);
 
 const sourceExtension = /\.(?:m?[jt]sx?|rs|swift|mdx?|css)$/u;
 
@@ -67,7 +80,7 @@ const fixtureExtension = /\.(?:json|sql|txt|csv|ndjson|bin|gz)$/u;
 
 const fixturesPath = /fixtures/u;
 
-const gitListFiles = /\bls-files\b/u;
+const gitListFiles = /^\s*git\s+ls-files(?:\s|$)/u;
 
 const rawImportQuery = /(?:\?raw\b|^raw$)/u;
 
@@ -91,17 +104,19 @@ function isTestCall(node: ESTree.CallExpression): boolean {
 }
 
 function hasTestCallback(node: ESTree.CallExpression): boolean {
-  const last = node.arguments.at(-1);
-
-  return (
-    last?.type === "ArrowFunctionExpression" ||
-    last?.type === "FunctionExpression"
+  return node.arguments.some(
+    (argument) =>
+      argument.type === "ArrowFunctionExpression" ||
+      argument.type === "FunctionExpression"
   );
 }
 
-function callsValidator(node: ESTree.Node | undefined): boolean {
+function callsValidator(
+  sourceCode: SourceCode,
+  node: ESTree.Node | undefined
+): boolean {
   let hasValidator = false;
-  walkAst(node, (child) => {
+  walkAst(sourceCode, node, (child) => {
     if (child.type !== "CallExpression") {
       return;
     }
@@ -116,11 +131,53 @@ function callsValidator(node: ESTree.Node | undefined): boolean {
   return hasValidator;
 }
 
-function isBareValue(node: ESTree.Node | undefined): boolean {
+const comparisonOperators = new Set([
+  "===",
+  "!==",
+  "==",
+  "!=",
+  "<",
+  "<=",
+  ">",
+  ">=",
+  "in",
+  "instanceof",
+]);
+
+function isBooleanExpression(node: ESTree.Node | null | undefined): boolean {
+  if (node?.type === "BinaryExpression") {
+    return comparisonOperators.has(node.operator);
+  }
+
   return (
-    node?.type === "Identifier" ||
-    node?.type === "MemberExpression" ||
-    node?.type === "ChainExpression"
+    (node?.type === "UnaryExpression" && node.operator === "!") ||
+    (node?.type === "Literal" && Predicate.isBoolean(node.value))
+  );
+}
+
+function bindingDefinition(sourceCode: SourceCode, node: ESTree.Node) {
+  return sourceCode
+    .getScope(node)
+    .references.find((reference) => reference.identifier === node)?.resolved
+    ?.defs[0];
+}
+
+function isBooleanAssertion(
+  sourceCode: SourceCode,
+  node: ESTree.Node | undefined
+): boolean {
+  if (node?.type !== "Identifier") {
+    return isBooleanExpression(node);
+  }
+
+  const definition = bindingDefinition(sourceCode, node);
+
+  return (
+    definition?.parent?.type === "VariableDeclaration" &&
+    definition.parent.kind === "const" &&
+    definition.node.type === "VariableDeclarator" &&
+    definition.node.id === definition.name &&
+    isBooleanExpression(definition.node.init)
   );
 }
 
@@ -136,21 +193,23 @@ function isThrowingQuery(node: ESTree.Node | undefined): boolean {
   return name != null && throwingQueryPattern.test(name);
 }
 
-function isStrongExpectation(expectation: ExpectCall): boolean {
+function isStrongExpectation(
+  sourceCode: SourceCode,
+  expectation: ExpectCall
+): boolean {
   if (isThrowingQuery(expectation.subject)) {
     return true;
   }
 
   if (
     expectation.subject?.type === "UnaryExpression" &&
-    expectation.subject.operator === "typeof" &&
-    expectation.matcher === "toBe"
+    expectation.subject.operator === "typeof"
   ) {
     return false;
   }
 
   if (expectation.isNegated && expectation.matcher.startsWith("toThrow")) {
-    return callsValidator(expectation.subject);
+    return callsValidator(sourceCode, expectation.subject);
   }
 
   if (expectation.isNegated) {
@@ -161,11 +220,59 @@ function isStrongExpectation(expectation: ExpectCall): boolean {
     return expectation.args.length > 1;
   }
 
-  if (truthyMatchers.has(expectation.matcher)) {
-    return !isBareValue(expectation.subject);
+  if (expectation.matcher === "toBeTruthy") {
+    return isBooleanAssertion(sourceCode, expectation.subject);
   }
 
-  return !presenceMatchers.has(expectation.matcher);
+  return expectation.matcher !== "toBeDefined";
+}
+
+const assertMatchers = new Map([
+  ["isDefined", "toBeDefined"],
+  ["exists", "toBeDefined"],
+  ["property", "toBeDefined"],
+  ["typeOf", "toBeDefined"],
+  ["ok", "toBeTruthy"],
+  ["isOk", "toBeTruthy"],
+  ["doesNotThrow", "toThrow"],
+]);
+
+function readAssert(
+  sourceCode: SourceCode,
+  node: ESTree.CallExpression
+): ExpectCall | undefined {
+  const { callee } = node;
+
+  if (
+    callee.type !== "MemberExpression" ||
+    callee.computed ||
+    callee.property.type !== "Identifier" ||
+    callee.object.type !== "Identifier"
+  ) {
+    return undefined;
+  }
+
+  const definition = bindingDefinition(sourceCode, callee.object);
+
+  if (
+    definition?.node.type !== "ImportSpecifier" ||
+    definition.node.imported.type !== "Identifier" ||
+    definition.node.imported.name !== "assert" ||
+    definition.parent?.type !== "ImportDeclaration" ||
+    definition.parent.source.value !== "@effect/vitest"
+  ) {
+    return undefined;
+  }
+
+  const [subject, ...args] = node.arguments;
+  const method = callee.property.name;
+
+  return {
+    subject,
+    args,
+    matcher: assertMatchers.get(method) ?? method,
+    isNegated: method === "doesNotThrow",
+  };
 }
 
 function isFileSystemRead(callee: ESTree.Node): boolean {
@@ -193,6 +300,7 @@ function isFileSystemRead(callee: ESTree.Node): boolean {
 }
 
 function scanArguments(
+  sourceCode: SourceCode,
   nodes: ReadonlyArray<ESTree.Node>,
   anchored: ReadonlySet<string>
 ): ArgumentScan {
@@ -215,7 +323,7 @@ function scanArguments(
   };
 
   for (const node of nodes) {
-    walkAst(node, visit);
+    walkAst(sourceCode, node, visit);
   }
 
   return { isAnchored, strings };
@@ -227,12 +335,40 @@ function isMetaGlob(callee: ESTree.Node): boolean {
   );
 }
 
+function runsGitListFiles(node: ESTree.CallExpression): boolean {
+  const name = calleeName(node.callee);
+  const [command, args] = node.arguments;
+
+  if (
+    name == null ||
+    command?.type !== "Literal" ||
+    !Predicate.isString(command.value)
+  ) {
+    return false;
+  }
+
+  if (shellCalls.has(name)) {
+    return gitListFiles.test(command.value);
+  }
+
+  const subcommand =
+    args?.type === "ArrayExpression" ? args.elements[0] : undefined;
+
+  return (
+    executableCalls.has(name) &&
+    command.value === "git" &&
+    subcommand?.type === "Literal" &&
+    subcommand.value === "ls-files"
+  );
+}
+
 function isSourceTextRead(
+  sourceCode: SourceCode,
   node: ESTree.CallExpression,
   anchored: ReadonlySet<string>
 ): boolean {
   if (isFileSystemRead(node.callee)) {
-    const found = scanArguments(node.arguments, anchored);
+    const found = scanArguments(sourceCode, node.arguments, anchored);
 
     if (found.strings.some((value) => fixtureExtension.test(value))) {
       return false;
@@ -251,15 +387,7 @@ function isSourceTextRead(
     );
   }
 
-  const name = calleeName(node.callee);
-
-  if (name != null && execCalls.has(name)) {
-    const found = scanArguments(node.arguments, anchored);
-
-    return found.strings.some((value) => gitListFiles.test(value));
-  }
-
-  return false;
+  return runsGitListFiles(node);
 }
 
 function isDocumentRoot(node: ESTree.Node | undefined): boolean {
@@ -273,26 +401,25 @@ function isDocumentRoot(node: ESTree.Node | undefined): boolean {
   );
 }
 
-function isUnderDocumentRoot(node: ESTree.Node): boolean {
-  let current: ESTree.Node = node;
-
-  while (
-    current.type === "MemberExpression" ||
-    current.type === "CallExpression"
+function classReceiver(node: ESTree.Node | undefined): ESTree.Node | undefined {
+  if (
+    node?.type === "MemberExpression" &&
+    !node.computed &&
+    node.property.type === "Identifier" &&
+    node.property.name === "className"
   ) {
-    if (isDocumentRoot(current)) {
-      return true;
-    }
-
-    current =
-      current.type === "CallExpression" ? current.callee : current.object;
+    return node.object;
   }
 
-  return false;
-}
+  if (
+    node?.type !== "CallExpression" ||
+    node.callee.type !== "MemberExpression"
+  ) {
+    return undefined;
+  }
 
-function isClassCallRead(node: ESTree.CallExpression): boolean {
-  const name = calleeName(node.callee);
+  const { callee } = node;
+  const name = calleeName(callee);
   const [firstArg] = node.arguments;
 
   if (
@@ -300,45 +427,29 @@ function isClassCallRead(node: ESTree.CallExpression): boolean {
     firstArg?.type === "Literal" &&
     firstArg.value === "class"
   ) {
-    return true;
+    return callee.object;
   }
 
-  return (
-    name === "contains" &&
-    node.callee.type === "MemberExpression" &&
-    node.callee.object.type === "MemberExpression" &&
-    !node.callee.object.computed &&
-    node.callee.object.property.type === "Identifier" &&
-    node.callee.object.property.name === "classList"
-  );
-}
-
-function isClassRead(node: ESTree.Node | undefined): boolean {
-  if (node == null || isUnderDocumentRoot(node)) {
-    return false;
-  }
+  const receiver = callee.object;
 
   if (
-    node.type === "MemberExpression" &&
-    !node.computed &&
-    node.property.type === "Identifier" &&
-    node.property.name === "className"
+    name === "contains" &&
+    receiver.type === "MemberExpression" &&
+    calleeName(receiver) === "classList"
   ) {
-    return true;
+    return receiver.object;
   }
 
-  return node.type === "CallExpression" && isClassCallRead(node);
+  return undefined;
 }
 
 function isClassnameAssertion(expectation: ExpectCall): boolean {
-  const isRootClass =
-    expectation.matcher === "toHaveClass" &&
-    isDocumentRoot(expectation.subject);
+  const receiver =
+    expectation.matcher === "toHaveClass"
+      ? expectation.subject
+      : classReceiver(expectation.subject);
 
-  return (
-    (expectation.matcher === "toHaveClass" && !isRootClass) ||
-    isClassRead(expectation.subject)
-  );
+  return receiver != null && !isDocumentRoot(receiver);
 }
 
 export const testQualityRule = defineRule({
@@ -362,6 +473,16 @@ export const testQualityRule = defineRule({
     const frames: Array<TestFrame> = [];
     const anchored = new Set<string>();
 
+    function checkRawImport(source: ESTree.Node): void {
+      if (
+        source.type === "Literal" &&
+        Predicate.isString(source.value) &&
+        rawImportQuery.test(source.value)
+      ) {
+        context.report({ node: source, messageId: "sourceText" });
+      }
+    }
+
     return {
       before() {
         frames.length = 0;
@@ -369,12 +490,18 @@ export const testQualityRule = defineRule({
 
         return true;
       },
+      ImportDeclaration(node) {
+        checkRawImport(node.source);
+      },
+      ImportExpression(node) {
+        checkRawImport(node.source);
+      },
       VariableDeclarator(node) {
         if (node.id.type !== "Identifier" || node.init == null) {
           return;
         }
 
-        const found = scanArguments([node.init], new Set());
+        const found = scanArguments(context.sourceCode, [node.init], new Set());
 
         if (
           found.strings.some(
@@ -396,7 +523,9 @@ export const testQualityRule = defineRule({
         }
 
         const frame = frames.at(-1);
-        const expectation = readExpect(node);
+
+        const expectation =
+          readExpect(node) ?? readAssert(context.sourceCode, node);
 
         if (expectation != null) {
           if (isClassnameAssertion(expectation)) {
@@ -404,7 +533,7 @@ export const testQualityRule = defineRule({
           }
 
           if (frame != null) {
-            if (isStrongExpectation(expectation)) {
+            if (isStrongExpectation(context.sourceCode, expectation)) {
               frame.strong += 1;
             } else {
               frame.weak += 1;
@@ -414,7 +543,7 @@ export const testQualityRule = defineRule({
           return;
         }
 
-        if (isSourceTextRead(node, anchored)) {
+        if (isSourceTextRead(context.sourceCode, node, anchored)) {
           context.report({ node, messageId: "sourceText" });
 
           return;

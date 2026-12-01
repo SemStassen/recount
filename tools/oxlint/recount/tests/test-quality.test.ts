@@ -9,18 +9,24 @@ describe("test-quality", () => {
     testQualityRule,
     {
       valid: [
+        `import { assert as verifyValueWithChai } from "@effect/vitest"; it("checks a value", () => { expect(result).toBeDefined(); verifyValueWithChai.strictEqual(result.id, 1); });`,
         `it("checks concrete value", () => { expect(result).toStrictEqual({ id: 1 }); });`,
         `it.effect("pairs presence with value", () => Effect.sync(() => { expect(row).toBeDefined(); expect(row.name).toBe("Acme"); }));`,
         `it("validates decoder", () => { expect(() => decodeProject(raw)).not.toThrow(); });`,
         `it("checks throwing query", () => { expect(screen.getByRole("button")).toBeDefined(); });`,
         `it("delegates to helper", () => { expectProject(result); expect(result).toBeDefined(); });`,
-        `it("checks computed boolean", () => { expect(isArchived(project)).toBeTruthy(); });`,
+        `it("checks a comparison", () => { expect(project.status === "archived").toBeTruthy(); });`,
+        `it("checks a boolean binding", () => { const archived = project.status === "archived"; expect(archived).toBeTruthy(); });`,
         `it("checks type error", () => {
           // @ts-expect-error invalid input
           expect(build(123)).toBeDefined();
         });`,
       ],
       invalid: [
+        {
+          code: `import { assert } from "@effect/vitest"; it("checks only existence", () => { assert.isDefined(result); });`,
+          errors: [{ messageId: "weakOnly" }],
+        },
         {
           code: `it("only checks defined", () => { expect(result).toBeDefined(); });`,
           errors: [{ messageId: "weakOnly" }],
@@ -34,7 +40,27 @@ describe("test-quality", () => {
           errors: [{ messageId: "weakOnly" }],
         },
         {
+          code: `it("only checks an inlined value", () => { expect(loadResult()).toBeTruthy(); });`,
+          errors: [{ messageId: "weakOnly" }],
+        },
+        {
+          code: `it("checks existence with a timeout", () => { expect(row).toBeDefined(); }, 1000);`,
+          errors: [{ messageId: "weakOnly" }],
+        },
+        {
+          code: `it.skipIf(condition)("checks existence conditionally", () => { expect(row).toBeDefined(); });`,
+          errors: [{ messageId: "weakOnly" }],
+        },
+        {
+          code: `it("checks a record lookup", () => { expect(getById(id)).toBeDefined(); });`,
+          errors: [{ messageId: "weakOnly" }],
+        },
+        {
           code: `it("only checks typeof", () => { expect(typeof handler).toBe("function"); });`,
+          errors: [{ messageId: "weakOnly" }],
+        },
+        {
+          code: `it("only checks typeof with toEqual", () => { expect(typeof handler).toEqual("function"); });`,
           errors: [{ messageId: "weakOnly" }],
         },
         {
@@ -51,7 +77,10 @@ describe("test-quality", () => {
     {
       valid: [
         `const data = readFileSync(join(import.meta.dirname, "fixtures/sample.json"), "utf8");`,
+        `const data = fileSystem.readFileString("fixtures/sample.json");`,
         `const manifest = fs.readFileSync(join(root, "package.json"), "utf8");`,
+        `const files = execSync("tool ls-files", { encoding: "utf8" });`,
+        `const files = execFileSync("git", ["show", "ls-files"]);`,
         `const files = readdirSync(join(import.meta.dirname, "migrations"));`,
         `const body = service.readFile("notes.txt");`,
         `const entryPoints = Object.keys(import.meta.glob("../../domain/src/*/index.ts"));`,
@@ -67,6 +96,22 @@ describe("test-quality", () => {
         },
         {
           code: `const files = execSync("git ls-files", { encoding: "utf8" });`,
+          errors: [{ messageId: "sourceText" }],
+        },
+        {
+          code: `execFile("git", ["ls-files"], callback);`,
+          errors: [{ messageId: "sourceText" }],
+        },
+        {
+          code: `import source from "../src/index.ts?raw";`,
+          errors: [{ messageId: "sourceText" }],
+        },
+        {
+          code: `const source = await import("../src/index.ts?raw");`,
+          errors: [{ messageId: "sourceText" }],
+        },
+        {
+          code: `const src = fileSystem.readFileString("src/index.ts");`,
           errors: [{ messageId: "sourceText" }],
         },
         {
@@ -89,6 +134,8 @@ describe("test-quality", () => {
     valid: [
       `expect(button.getAttribute("aria-pressed")).toBe("true");`,
       `expect(document.documentElement).toHaveClass("dark");`,
+      `expect(document.documentElement.className).toContain("dark");`,
+      `expect(document.documentElement.getAttribute("class")).toContain("dark");`,
       `expect(document.documentElement.classList.contains("dark")).toBe(true);`,
       `expect(item.dataset.state).toBe("open");`,
     ],
@@ -103,6 +150,10 @@ describe("test-quality", () => {
       },
       {
         code: `expect(button.getAttribute("class")).toContain("active");`,
+        errors: [{ messageId: "classname" }],
+      },
+      {
+        code: `expect(document.documentElement.querySelector("button").className).toContain("active");`,
         errors: [{ messageId: "classname" }],
       },
       {
