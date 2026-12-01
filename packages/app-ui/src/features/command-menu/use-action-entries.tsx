@@ -1,4 +1,4 @@
-import { useAtomValue } from "@effect/atom-react";
+import { useAtom, useAtomValue } from "@effect/atom-react";
 import { Icons } from "@recount/ui/icons";
 import type { Hotkey } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
@@ -8,6 +8,7 @@ import { bindAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { pageActionsAtom } from "#action/page-actions.ts";
 import { useRunAction } from "#action/use-run-action.ts";
+import { isSidebarOpenAtom } from "#atoms/device-settings.ts";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
@@ -54,10 +55,19 @@ export interface CommandMenuEntryGroup {
   readonly items: ReadonlyArray<CommandMenuEntry>;
 }
 
-const createActions: ReadonlyArray<Action<undefined>> = [
+const projectMenuActions: ReadonlyArray<Action<undefined>> = [
   createProjectAction,
+];
+
+const clientMenuActions: ReadonlyArray<Action<undefined>> = [
   createClientAction,
+];
+
+const activityMenuActions: ReadonlyArray<Action<undefined>> = [
   createActivityAction,
+];
+
+const spendMenuActions: ReadonlyArray<Action<undefined>> = [
   bindAction(addSpendAction, null),
 ];
 
@@ -98,6 +108,7 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const settingsPages = useSettingsPages();
   const currentWorkspace = useWorkspace();
   const workspaces = useQuerySuspense(listWorkspacesQuery);
+  const [isSidebarOpen, setIsSidebarOpen] = useAtom(isSidebarOpenAtom);
   const runAction = useRunAction();
   const navigate = useNavigate({ from: "/$workspaceSlug" });
   const pageActions = useAtomValue(pageActionsAtom);
@@ -138,31 +149,15 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
           },
         })),
       },
-      {
-        id: "workspace-actions",
-        label: "Actions",
-        items: [
-          {
-            kind: "action",
-            id: "workspace:create",
-            label: "Create a workspace",
-            searchText: "Create a workspace new",
-            icon: <Icons.Plus />,
-            run: () => {
-              void navigate({ to: "/create-workspace" });
-            },
-          },
-        ],
-      },
     ],
   };
 
-  const goTo: ReadonlyArray<CommandMenuEntry> = [
+  const navigation: ReadonlyArray<CommandMenuEntry> = [
     ...workspacePages.map((page): CommandMenuEntry => ({
       kind: "action",
-      id: `go-to:${page.to}`,
+      id: `navigation:${page.to}`,
       label: `Go to ${page.label}`,
-      searchText: `Go to ${page.label}`,
+      searchText: `Go to ${page.label} Navigation`,
       icon: <page.icon />,
       hotkey: page.hotkey,
       run: () => {
@@ -171,14 +166,17 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
     })),
     ...settingsPages.map((page): CommandMenuEntry => ({
       kind: "action",
-      id: `go-to:${page.to}`,
+      id: `navigation:${page.to}`,
       label: `Go to ${page.label} settings`,
-      searchText: `Go to ${page.label} settings ${page.group}`,
+      searchText: `Go to ${page.label} settings ${page.group} Navigation`,
       icon: <Icons.Settings />,
       run: () => {
         void navigate({ to: page.to });
       },
     })),
+  ];
+
+  const workspaceEntries: ReadonlyArray<CommandMenuEntry> = [
     {
       kind: "page",
       id: "workspace:switch",
@@ -195,11 +193,40 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
       detail: currentWorkspace.name,
       page: switchWorkspacePage,
     },
+    {
+      kind: "action",
+      id: "workspace:create",
+      label: "New workspace",
+      searchText: "New workspace Create workspace",
+      icon: <Icons.Plus />,
+      run: () => {
+        void navigate({ to: "/create-workspace" });
+      },
+    },
+  ];
+
+  const viewEntries: ReadonlyArray<CommandMenuEntry> = [
+    {
+      kind: "action",
+      id: "view:toggle-sidebar",
+      label: isSidebarOpen ? "Hide sidebar" : "Show sidebar",
+      searchText: "Toggle sidebar Hide sidebar Show sidebar View",
+      icon: <Icons.PanelLeft />,
+      hotkey: "[",
+      run: () => {
+        setIsSidebarOpen(!isSidebarOpen);
+      },
+    },
   ];
 
   return [
     ...onScreen,
-    { id: "go-to", label: "Go to", items: goTo },
-    toActionGroup("create", "Create", createActions, runAction),
+    { id: "navigation", label: "Navigation", items: navigation },
+    { id: "workspace", label: "Workspace", items: workspaceEntries },
+    { id: "view", label: "View", items: viewEntries },
+    toActionGroup("project", "Project", projectMenuActions, runAction),
+    toActionGroup("client", "Client", clientMenuActions, runAction),
+    toActionGroup("activity", "Activity", activityMenuActions, runAction),
+    toActionGroup("spend", "Spend", spendMenuActions, runAction),
   ].filter((group) => group.items.length > 0);
 }

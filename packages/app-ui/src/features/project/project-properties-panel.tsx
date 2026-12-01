@@ -10,6 +10,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useSelector } from "@tanstack/react-form";
+import { useHotkey } from "@tanstack/react-hotkeys";
 import { Option } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
@@ -49,6 +50,14 @@ const styles = stylex.create({
 
 export function ProjectPropertiesPanelToggle() {
   const [isOpen, setIsOpen] = useAtom(isProjectPropertiesPanelOpenAtom);
+
+  useHotkey(
+    "]",
+    () => {
+      setIsOpen(!isOpen);
+    },
+    { ignoreInputs: true }
+  );
 
   return <AppPanelToggle isOpen={isOpen} onOpenChange={setIsOpen} />;
 }
