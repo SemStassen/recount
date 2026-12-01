@@ -29,6 +29,7 @@ export function useExitToast() {
         }
       },
       onFailure: (cause) => {
+        // Effect reports a canceled fiber (such as a superseded atom request or HMR) as an interrupt-only failure.
         if (Cause.hasInterruptsOnly(cause)) {
           return;
         }
