@@ -15,7 +15,7 @@ import type {
   IdempotencyKey,
 } from "@recount/kernel";
 import type { Array } from "effect";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option, Result, Schema } from "effect";
 
 import { FileActionOperations } from "#capabilities/file";
 import { ImportActionOperations } from "#capabilities/import";
@@ -232,10 +232,24 @@ export class WorkspaceCommandDispatcher extends Context.Service<
           return stored.value;
         }
 
-        const { apply, responseExpiresAt } = yield* prepareTagged(
-          command._tag,
-          command
+        const prepared = yield* Effect.result(
+          prepareTagged(command._tag, command)
         );
+
+        if (Result.isFailure(prepared)) {
+          const storedMeanwhile =
+            yield* workspaceTransaction.withTransaction(findStored);
+
+          if (Option.isSome(storedMeanwhile)) {
+            yield* Effect.annotateCurrentSpan({ isReplay: true });
+
+            return storedMeanwhile.value;
+          }
+
+          return yield* prepared.failure;
+        }
+
+        const { apply, responseExpiresAt } = prepared.success;
 
         const { result, isReplay } = yield* workspaceTransaction
           .withTransaction(

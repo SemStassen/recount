@@ -1,7 +1,12 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Database, workspaceMembersTable } from "@recount/db";
+import {
+  Database,
+  integrationsTable,
+  workspaceMembersTable,
+} from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import { makeCommandEnvelope } from "@recount/domain/command";
+import { ProviderUnavailableError } from "@recount/domain/connector";
 import { CreateFileCommand } from "@recount/domain/file";
 import { ConnectIntegrationCommand } from "@recount/domain/integration";
 import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
@@ -220,6 +225,86 @@ describe("Action idempotent responses", () => {
         expect(second).toStrictEqual(first);
         expect(yield* Ref.get(sent)).toBe(1);
         expect(yield* storedResponses()).toHaveLength(1);
+      }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
+  );
+
+  it.live(
+    "answers a concurrent delivery with the stored response when its prepare fails after the first delivery commits",
+    () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const workspace = yield* seedWorkspace();
+
+        const owner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const firstPreparing = yield* Latch.make();
+        const secondPreparing = yield* Latch.make();
+        const firstCommitted = yield* Latch.make();
+        const prepareCalls = yield* Ref.make(0);
+
+        const linearLayer = Layer.succeed(
+          LinearApiClient,
+          LinearApiClient.of(() => ({
+            getOrganization: Effect.gen(function* () {
+              const call = yield* Ref.updateAndGet(
+                prepareCalls,
+                (count) => count + 1
+              );
+
+              if (call === 1) {
+                yield* firstPreparing.open;
+                yield* secondPreparing.await;
+
+                return { id: "linear-org-1" };
+              }
+
+              yield* secondPreparing.open;
+              yield* firstCommitted.await;
+
+              return yield* new ProviderUnavailableError({
+                provider: "linear",
+              });
+            }),
+            listActiveProjects: Effect.succeed([]),
+          }))
+        );
+
+        const envelope = makeCommandEnvelope(connectLinear);
+
+        const firstDelivery = yield* Effect.forkScoped(
+          deliverAsWorkspaceMember(owner)(envelope).pipe(
+            Effect.provide([linearLayer, testEncryptionLayer])
+          )
+        );
+
+        yield* firstPreparing.await;
+
+        const secondDelivery = yield* Effect.forkScoped(
+          deliverAsWorkspaceMember(owner)(envelope).pipe(
+            Effect.provide([linearLayer, testEncryptionLayer])
+          )
+        );
+
+        const first = yield* Fiber.join(firstDelivery);
+
+        yield* firstCommitted.open;
+
+        const second = yield* Fiber.join(secondDelivery);
+
+        expect(second).toStrictEqual(first);
+        expect(yield* Ref.get(prepareCalls)).toBe(2);
+        expect(yield* storedResponses()).toHaveLength(1);
+
+        const integrations = yield* database.drizzle
+          .select({ id: integrationsTable.id })
+          .from(integrationsTable)
+          .where(eq(integrationsTable.workspaceId, workspace.id))
+          .execute();
+
+        expect(integrations).toStrictEqual([{ id: first.id }]);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 
