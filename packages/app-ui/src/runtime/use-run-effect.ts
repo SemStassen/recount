@@ -9,7 +9,7 @@ import { workspaceRoute } from "#lib/workspace-route.ts";
 
 import { CurrentWorkspace } from "./current-workspace.ts";
 import { appRuntime, reportUnexpectedCause } from "./runtime.ts";
-import type { ActionConfirmation, UiServices } from "./ui-services.ts";
+import type { ConfirmationPrompt, UiServices } from "./ui-services.ts";
 import { Confirm, Navigation, Toasts } from "./ui-services.ts";
 
 const noWorkspace = {
@@ -66,7 +66,7 @@ export function useRunEffect<const IsOutsideWorkspace extends boolean = false>(
           Effect.provideService(CurrentWorkspace, currentWorkspace),
           Effect.provideService(Confirm, {
             ask: Effect.fnUntraced(function* (
-              confirmation: ActionConfirmation
+              confirmation: ConfirmationPrompt
             ) {
               const answer = yield* confirmDialog.ask(confirmation);
 

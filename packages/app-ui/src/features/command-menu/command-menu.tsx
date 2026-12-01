@@ -21,7 +21,7 @@ import {
 } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
-import { workingActionKeysAtom } from "#action/action-runs.ts";
+import { pendingActionKeysAtom } from "#action/action-runs.ts";
 import { ActionShortcut } from "#action/action-shortcut.tsx";
 
 import { useActionEntries } from "./use-action-entries.tsx";
@@ -86,7 +86,7 @@ function CommandMenuSearch({
     initialPage === undefined ? [] : [initialPage]
   );
 
-  const workingActionKeys = useAtomValue(workingActionKeysAtom);
+  const pendingActionKeys = useAtomValue(pendingActionKeysAtom);
   const records = useRecordEntries();
 
   const activePage = pages.at(-1);
@@ -122,16 +122,12 @@ function CommandMenuSearch({
           aria-label={activePage?.title ?? "Search actions"}
           placeholder={activePage?.placeholder ?? "Type a command or search…"}
           onKeyDown={(event) => {
-            if (activePage === undefined) {
-              return;
-            }
-
-            if (event.key === "Backspace" && query === "") {
+            if (
+              activePage !== undefined &&
+              event.key === "Backspace" &&
+              query === ""
+            ) {
               event.preventDefault();
-              popPage();
-            } else if (event.key === "Escape") {
-              event.preventDefault();
-              event.stopPropagation();
               popPage();
             }
           }}
@@ -155,7 +151,7 @@ function CommandMenuSearch({
                     disabled={
                       entry.kind === "action" &&
                       entry.runKey !== undefined &&
-                      workingActionKeys.has(entry.runKey)
+                      pendingActionKeys.has(entry.runKey)
                     }
                     onClick={() => {
                       if (entry.kind === "page") {

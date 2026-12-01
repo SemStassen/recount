@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
-import type { ActionConfirmation } from "#runtime/ui-services.ts";
+import type { ConfirmationPrompt } from "#runtime/ui-services.ts";
 import { Confirm } from "#runtime/ui-services.ts";
 import { useRunEffect } from "#runtime/use-run-effect.ts";
 
@@ -34,13 +34,13 @@ export function useRunAction() {
             yield* action.run(subject, viewer).pipe(
               Effect.provideService(Confirm, {
                 ask: Effect.fnUntraced(function* (
-                  confirmation: ActionConfirmation
+                  confirmation: ConfirmationPrompt
                 ) {
-                  yield* actionRun.setPhase("asking");
+                  yield* actionRun.setPhase("confirming");
 
                   const isConfirmed = yield* confirm.ask(confirmation);
 
-                  yield* actionRun.setPhase("working");
+                  yield* actionRun.setPhase("pending");
 
                   return isConfirmed;
                 }),

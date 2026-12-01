@@ -3,7 +3,7 @@ import { Button } from "@recount/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import type { TooltipContentProps } from "@recount/ui/tooltip";
 
-import { isActionWorkingAtom } from "./action-runs.ts";
+import { isActionPendingAtom } from "./action-runs.ts";
 import { ActionShortcut } from "./action-shortcut.tsx";
 import type { Action } from "./action.ts";
 import { useRunAction } from "./use-run-action.ts";
@@ -29,7 +29,7 @@ export function ActionButton<Subject>({
   ...props
 }: ActionButtonProps<Subject>) {
   const runAction = useRunAction();
-  const isWorking = useAtomValue(isActionWorkingAtom(action.runKey(subject)));
+  const isPending = useAtomValue(isActionPendingAtom(action.runKey(subject)));
 
   if (!runAction.isAvailable(action, subject)) {
     return null;
@@ -40,7 +40,7 @@ export function ActionButton<Subject>({
   const button = (
     <Button
       {...props}
-      aria-busy={isWorking}
+      aria-busy={isPending}
       onClick={() => {
         runAction.run(action, subject);
       }}
