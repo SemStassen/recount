@@ -4,7 +4,9 @@ import { KeyValueStore } from "effect/persistence";
 import { Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
-import { commandClientLayer } from "#command/command-client.ts";
+import { CommandClient } from "#command/command-client.ts";
+import { CommandOutbox } from "#command/command-outbox.ts";
+import { CommandRpcClient } from "#command/command-rpc-client.ts";
 import { env } from "#env.ts";
 
 import type { AnalyticsEvent } from "./analytics-event.ts";
@@ -12,6 +14,7 @@ import { analyticsPosthogLayer } from "./analytics.posthog.ts";
 import { Analytics } from "./analytics.ts";
 import { AtomRpcClient } from "./atom-rpc-client.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
+import { protocolHttpLayer } from "./protocol-http-layer.ts";
 
 function analyticsLayer() {
   if (
@@ -34,12 +37,18 @@ function analyticsLayer() {
   });
 }
 
+const commandLayer = CommandClient.layer.pipe(
+  Layer.provide(CommandOutbox.layer),
+  Layer.provide(CommandRpcClient.layer)
+);
+
 const appLayer = Layer.mergeAll(
-  commandClientLayer,
+  commandLayer,
   AtomRpcClient.layer,
   BetterAuthClient.layer,
   analyticsLayer()
 ).pipe(
+  Layer.provide(protocolHttpLayer),
   Layer.provideMerge(
     Layer.mergeAll(
       Reactivity.layer,

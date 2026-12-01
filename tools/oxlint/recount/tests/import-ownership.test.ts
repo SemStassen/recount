@@ -171,6 +171,11 @@ describe("import ownership", () => {
       "packages/app-ui/src/features/project/create-project-dialog.tsx",
       "#command/use-mutate.ts",
     ],
+    ["packages/app-ui/src/runtime/runtime.ts", "#command/command-outbox.ts"],
+    [
+      "packages/app-ui/src/runtime/runtime.ts",
+      "#command/command-rpc-client.ts",
+    ],
     ["packages/app-ui/tests/atoms/rpc.test.ts", "../../src/atoms/rpc.ts"],
     ["packages/app-ui/src/utils/time-text.ts", "effect"],
     ["packages/app-ui/src/utils/time-text.test.ts", "#utils/time-text.ts"],
@@ -313,6 +318,11 @@ describe("import ownership", () => {
     ],
     [
       "packages/app-ui/src/features/project/delete-project-dialog.tsx",
+      "#command/command-rpc-client.ts",
+    ],
+    ["packages/app-ui/src/atoms/project.ts", "#command/command-outbox.ts"],
+    [
+      "packages/app-ui/src/runtime/atom-rpc-client.ts",
       "#command/command-rpc-client.ts",
     ],
     [
