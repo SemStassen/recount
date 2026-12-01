@@ -571,6 +571,7 @@ export function importOwnershipViolation(
 
   // The Command registries sit above the capabilities that they combine.
   if (
+    !isTestSource &&
     source.name === "domain" &&
     target?.name === "domain" &&
     capability(target) === "command" &&

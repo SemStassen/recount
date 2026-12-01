@@ -2,8 +2,8 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect, Fiber } from "effect";
 import { TestClock } from "effect/testing";
 
-import { ScreenpipeClient } from "./client.ts";
-import { acquireScreenpipeHealthObservation } from "./health-observation.ts";
+import { ScreenpipeClient } from "../../src/main/recorder/screenpipe/client.ts";
+import { acquireScreenpipeHealthObservation } from "../../src/main/recorder/screenpipe/health-observation.ts";
 
 // The sampler reads only health. Any other request is a test bug.
 const unused = Effect.die(

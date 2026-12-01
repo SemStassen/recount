@@ -7,7 +7,7 @@ import {
 } from "@recount/kernel";
 import { Effect } from "effect";
 
-import { workspaceCommandsByTag } from "./workspace-command.ts";
+import { workspaceCommandsByTag } from "#command/workspace-command.ts";
 
 const actorWithRole = (role: WorkspaceRole) => ({
   workspaceId: WorkspaceId.make(generateUuid()),

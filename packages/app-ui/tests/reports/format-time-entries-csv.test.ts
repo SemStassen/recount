@@ -19,8 +19,8 @@ import {
 import { BigDecimal, DateTime, Option, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { formatTimeEntriesCsv } from "./format-time-entries-csv.ts";
-import { makeReportCatalog } from "./report-catalog.ts";
+import { formatTimeEntriesCsv } from "../../src/features/reports/format-time-entries-csv.ts";
+import { makeReportCatalog } from "../../src/features/reports/report-catalog.ts";
 
 const client = Client.make({
   id: ClientId.make(generateUuid()),

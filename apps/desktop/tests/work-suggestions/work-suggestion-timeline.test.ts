@@ -3,7 +3,7 @@ import type { WorkSuggestionDayRange } from "@recount/app-ui/host";
 import { ProjectId, WorkspaceId } from "@recount/kernel";
 import { DateTime } from "effect";
 
-import type { GeneratedSuggestion } from "./ports.ts";
+import type { GeneratedSuggestion } from "../../src/main/work-suggestions/ports.ts";
 import {
   applyDecision,
   coveredBefore,
@@ -11,8 +11,8 @@ import {
   emptyWorkSuggestionTimeline,
   generationStart,
   withGeneratedSuggestions,
-} from "./work-suggestion-timeline.ts";
-import type { WorkSuggestionTimeline } from "./work-suggestion-timeline.ts";
+} from "../../src/main/work-suggestions/work-suggestion-timeline.ts";
+import type { WorkSuggestionTimeline } from "../../src/main/work-suggestions/work-suggestion-timeline.ts";
 
 const dayStart = DateTime.makeUnsafe("2026-10-02T00:00:00Z");
 

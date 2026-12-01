@@ -180,6 +180,10 @@ describe("import ownership", () => {
     ["packages/app-ui/src/utils/time-text.ts", "effect"],
     ["packages/app-ui/src/utils/time-text.test.ts", "#utils/time-text.ts"],
     [
+      "packages/domain/tests/command/access.test.ts",
+      "#command/workspace-command.ts",
+    ],
+    [
       "packages/domain/tests/budget/project-burn.test.ts",
       "../../fixtures/time-entry.ts",
     ],
