@@ -5,8 +5,8 @@ import { defineAction } from "#action/action.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
 
-export const endSessionAction = defineAction({
-  id: "session.end",
+export const signOutAction = defineAction({
+  id: "sign-out",
   label: { short: "Sign out", full: "Sign out" },
   icon: Icons.Logout,
   isAvailable: () => true,

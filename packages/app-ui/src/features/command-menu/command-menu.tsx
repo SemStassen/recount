@@ -24,12 +24,12 @@ import { useState } from "react";
 import { pendingActionKeysAtom } from "#action/action-runs.ts";
 import { ActionShortcut } from "#action/action-shortcut.tsx";
 
-import { useActionEntries } from "./use-action-entries.tsx";
+import { useCommandMenuEntries } from "./use-command-menu-entries.tsx";
 import type {
   CommandMenuEntry,
   CommandMenuEntryGroup,
   CommandMenuPage,
-} from "./use-action-entries.tsx";
+} from "./use-command-menu-entries.tsx";
 import { useRecordEntries } from "./use-record-entries.tsx";
 
 function toHotkeys(
@@ -186,7 +186,7 @@ function CommandMenuSearch({
 export function CommandMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const [initialPage, setInitialPage] = useState<CommandMenuPage | undefined>();
-  const actions = useActionEntries();
+  const actions = useCommandMenuEntries();
 
   const close = () => {
     setIsOpen(false);

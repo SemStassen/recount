@@ -96,8 +96,8 @@ describe(withActionRun, () => {
     Effect.gen(function* () {
       const atomRegistry = yield* AtomRegistry.AtomRegistry;
       const deleteKey = "project.delete:1";
-      const rowAtom = isAnyActionPendingAtom(`${deleteKey}\0project.archive:1`);
-      const otherRowAtom = isAnyActionPendingAtom("project.delete:2");
+      const rowAtom = isAnyActionPendingAtom([deleteKey, "project.archive:1"]);
+      const otherRowAtom = isAnyActionPendingAtom(["project.delete:2"]);
 
       expect(atomRegistry.get(rowAtom)).toBe(false);
 

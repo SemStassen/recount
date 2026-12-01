@@ -72,9 +72,7 @@ export function ActionMenu<Subject>({
   const runAction = useRunAction();
 
   const isPending = useAtomValue(
-    isAnyActionPendingAtom(
-      actions.map((action) => action.runKey(subject)).join("\0")
-    )
+    isAnyActionPendingAtom(actions.map((action) => action.runKey(subject)))
   );
 
   if (!actions.some((action) => runAction.isAvailable(action, subject))) {

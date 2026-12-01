@@ -1,7 +1,7 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-const idPattern = /^(?<entity>[a-z][a-z-]*)\.(?<verb>[a-z][a-z-]*)$/u;
+const idPattern = /^(?:(?<entity>[a-z][a-z-]*)\.)?(?<verb>[a-z][a-z-]*)$/u;
 
 const capitalize = (word: string) =>
   `${word.charAt(0).toUpperCase()}${word.slice(1)}`;
@@ -35,14 +35,14 @@ export const actionIdMatchesBindingRule = defineRule({
     type: "problem",
     docs: {
       description:
-        "Give every action a literal id `<entity>.<verb>`, and bind it to `<verb><Entity>Action`.",
+        "Give every action a literal id `<entity>.<verb>` (bound to `<verb><Entity>Action`) or standalone `<verb>` (bound to `<verb>Action`).",
     },
     schema: [],
     messages: {
       unbound:
         "Bind the result of `defineAction` to a const, so the action has a name.",
       malformedId:
-        "Give the action a literal id `<entity>.<verb>`, such as `project.delete`.",
+        "Give the action a literal id `<entity>.<verb>`, such as `project.delete`, or a standalone `<verb>`, such as `sign-out`.",
       wrongBinding:
         "Bind the action with id `{{id}}` to `{{expected}}`, so a search for either name finds the other.",
     },
@@ -81,13 +81,18 @@ export const actionIdMatchesBindingRule = defineRule({
         const id = String(value.value);
         const groups = idPattern.exec(id)?.groups;
 
-        if (groups?.entity === undefined || groups.verb === undefined) {
+        if (groups?.verb === undefined) {
           context.report({ node: value, messageId: "malformedId" });
 
           return;
         }
 
-        const expected = `${groups.verb.charAt(0)}${pascalCase(groups.verb).slice(1)}${pascalCase(groups.entity)}Action`;
+        const verbName = `${groups.verb.charAt(0)}${pascalCase(groups.verb).slice(1)}`;
+
+        const entityName =
+          groups.entity === undefined ? "" : pascalCase(groups.entity);
+
+        const expected = `${verbName}${entityName}Action`;
 
         if (parent.id.name !== expected) {
           context.report({

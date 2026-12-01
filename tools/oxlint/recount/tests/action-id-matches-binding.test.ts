@@ -19,6 +19,9 @@ describe("action-id-matches-binding", () => {
           code: `const markDoneTimeEntryAction = defineAction<TimeEntry>({ id: "time-entry.mark-done", run() {} });`,
         },
         {
+          code: `export const signOutAction = defineAction({ id: "sign-out", run() {} });`,
+        },
+        {
           code: `const deleteProject = Array.findFirst(projectActions, ({ id }) => id === "project.delete");`,
         },
       ],

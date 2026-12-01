@@ -549,7 +549,7 @@ describe("import ownership", () => {
       {
         code: `import { useRunAction } from "#action/use-run-action.ts";`,
         filename:
-          "packages/app-ui/src/features/command-menu/use-action-entries.tsx",
+          "packages/app-ui/src/features/command-menu/use-command-menu-entries.tsx",
       },
     ],
     invalid: [
