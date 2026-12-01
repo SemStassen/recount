@@ -21,7 +21,7 @@ const CreateWorkspaceForm = Schema.Struct({
 });
 
 const createWorkspaceRoute = getRouteApi(
-  "/_authenticated/_profileComplete/create-workspace"
+  "/_authenticated/_profile-complete/create-workspace"
 );
 
 const styles = stylex.create({
@@ -128,6 +128,7 @@ export function CreateWorkspacePage() {
               children={(field) => (
                 <FormField label={{ children: "Name" }}>
                   <Input
+                    variant="default"
                     size="xl"
                     type="text"
                     value={field.state.value}

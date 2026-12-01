@@ -26,16 +26,16 @@ const unreachableHttpClientLayer = Layer.succeed(
 const memberRefusal = Effect.fnUntraced(
   // oxlint-disable-next-line anti-slop-effect/no-manual-tagged-type -- Generic helper constraint over any tagged error.
   function* <A, E extends { readonly _tag: string }, R>(
-    action: (member: SeededWorkspaceMember) => Effect.Effect<A, E, R>
+    action: (workspaceMember: SeededWorkspaceMember) => Effect.Effect<A, E, R>
   ) {
     const workspace = yield* seedWorkspace();
 
-    const member = yield* seedUserWithWorkspaceMembership({
+    const workspaceMember = yield* seedUserWithWorkspaceMembership({
       workspace,
       role: "member",
     });
 
-    const error = yield* action(member).pipe(Effect.flip);
+    const error = yield* action(workspaceMember).pipe(Effect.flip);
 
     return error._tag;
   },
@@ -47,8 +47,8 @@ describe("Import and Integration permissions", () => {
     "refuses a Member's Import before any request reaches the provider",
     () =>
       Effect.gen(function* () {
-        const refusal = yield* memberRefusal((member) =>
-          dispatchAsWorkspaceMember(member)(
+        const refusal = yield* memberRefusal((workspaceMember) =>
+          dispatchAsWorkspaceMember(workspaceMember)(
             ApplyImportCommand.make({
               credentials: {
                 provider: "toggl",
@@ -67,7 +67,7 @@ describe("Import and Integration permissions", () => {
 
   it.effect("a Member cannot list external scopes", () =>
     Effect.gen(function* () {
-      const refusal = yield* memberRefusal((member) =>
+      const refusal = yield* memberRefusal((workspaceMember) =>
         ImportQueries.pipe(
           Effect.flatMap((importQueries) =>
             importQueries.listExternalScopes({
@@ -75,7 +75,7 @@ describe("Import and Integration permissions", () => {
               secrets: { apiKey: Redacted.make("toggl-token") },
             })
           ),
-          asWorkspaceMember(member)
+          asWorkspaceMember(workspaceMember)
         )
       );
 
@@ -85,7 +85,7 @@ describe("Import and Integration permissions", () => {
 
   it.effect("a Member cannot preview an Import", () =>
     Effect.gen(function* () {
-      const refusal = yield* memberRefusal((member) =>
+      const refusal = yield* memberRefusal((workspaceMember) =>
         ImportQueries.pipe(
           Effect.flatMap((importQueries) =>
             importQueries.preview({
@@ -94,7 +94,7 @@ describe("Import and Integration permissions", () => {
               externalScopeId: ExternalScopeId.make("42"),
             })
           ),
-          asWorkspaceMember(member)
+          asWorkspaceMember(workspaceMember)
         )
       );
 
@@ -104,10 +104,10 @@ describe("Import and Integration permissions", () => {
 
   it.effect("a Member cannot list Integrations", () =>
     Effect.gen(function* () {
-      const refusal = yield* memberRefusal((member) =>
+      const refusal = yield* memberRefusal((workspaceMember) =>
         IntegrationQueries.pipe(
           Effect.flatMap((integrationQueries) => integrationQueries.list),
-          asWorkspaceMember(member)
+          asWorkspaceMember(workspaceMember)
         )
       );
 

@@ -19,16 +19,15 @@ import {
   Schema,
   Struct,
 } from "effect";
-import type { Array } from "effect";
 import { Atom, AtomRegistry } from "effect/reactivity";
 import { act, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  afterEach,
   beforeEach,
   describe,
   expect,
   it,
+  onTestFinished,
   vi,
 } from "vite-plus/test";
 
@@ -145,8 +144,6 @@ const interval = (start: string, stop: string) => ({
   start: utc(start),
   end: utc(stop),
 });
-
-const disposals: Array<() => void> = [];
 
 const zone = DateTime.zoneMakeNamedUnsafe("UTC");
 
@@ -283,7 +280,7 @@ function setup() {
     });
   }
 
-  disposals.push(() => {
+  onTestFinished(() => {
     act(() => {
       root.unmount();
     });
@@ -322,15 +319,10 @@ describe("form-owned calendar editing", () => {
     mutations.delete.mockResolvedValue(Exit.succeed(null));
     vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
     vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    for (const dispose of disposals.splice(0)) {
-      dispose();
-    }
-
-    vi.restoreAllMocks();
-    vi.unstubAllGlobals();
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+    });
   });
 
   it("previews a closed-panel drag and opens an unsaved form only on release", async () => {

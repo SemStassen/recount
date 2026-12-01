@@ -191,7 +191,7 @@ describe("sync/push", () => {
   );
 
   it.effect(
-    "fails with IdempotencyConflictError when an idempotencyKey is reused for different command tags or by another member, and replays Applied when member and tags match",
+    "fails with IdempotencyConflictError when an idempotencyKey is reused for different command tags or by another Workspace Member, and replays Applied when Workspace Member and tags match",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -240,7 +240,7 @@ describe("sync/push", () => {
           inWorkspace(workspace.id)
         );
 
-        const otherMemberError = yield* adminClient["sync/push"](
+        const otherWorkspaceMemberError = yield* adminClient["sync/push"](
           { idempotencyKey, commands: [firstCommand] },
           inWorkspace(workspace.id)
         ).pipe(Effect.flip);
@@ -249,7 +249,7 @@ describe("sync/push", () => {
 
         expect(differentTagError).toStrictEqual(conflict);
         expect(sameTagReplay).toStrictEqual(applied);
-        expect(otherMemberError).toStrictEqual(conflict);
+        expect(otherWorkspaceMemberError).toStrictEqual(conflict);
 
         const storedClients = yield* database.drizzle
           .select()
@@ -335,7 +335,7 @@ describe("sync/push", () => {
   );
 
   it.live(
-    "returns WorkspaceAccessDeniedError when a member is suspended after middleware resolves but before acquiring the Workspace lock",
+    "returns WorkspaceAccessDeniedError when a Workspace Member is suspended after middleware resolves but before acquiring the Workspace lock",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -399,7 +399,7 @@ describe("sync/push", () => {
   );
 
   it.live(
-    "returns WorkspaceBusyError when a member's role changes after middleware resolves but before acquiring the Workspace lock",
+    "returns WorkspaceBusyError when a Workspace Member's role changes after middleware resolves but before acquiring the Workspace lock",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;

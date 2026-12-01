@@ -14,7 +14,7 @@ import { importSourceDisplay } from "#features/settings/imports/import-source-di
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 
 const importSourceRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports/$source"
+  "/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/imports/$source"
 );
 
 export function ImportSourcePage() {

@@ -46,7 +46,7 @@ const setup = Effect.gen(function* () {
 
   return {
     workspace,
-    member: yield* seedUserWithWorkspaceMembership({
+    workspaceMember: yield* seedUserWithWorkspaceMembership({
       workspace,
       role: "owner",
     }),
@@ -63,16 +63,16 @@ const setup = Effect.gen(function* () {
 describe("project archive and delete", () => {
   it.effect("archives a project for new work, independent of its client", () =>
     Effect.gen(function* () {
-      const { member, client, project, clientProject } = yield* setup;
+      const { workspaceMember, client, project, clientProject } = yield* setup;
 
-      const dispatch = dispatchAsWorkspaceMember(member);
+      const dispatch = dispatchAsWorkspaceMember(workspaceMember);
 
       const projectQueries = yield* ProjectQueries.pipe(
-        asWorkspaceMember(member)
+        asWorkspaceMember(workspaceMember)
       );
 
       const timeEntryQueries = yield* TimeEntryQueries.pipe(
-        asWorkspaceMember(member)
+        asWorkspaceMember(workspaceMember)
       );
 
       const createEntry = Effect.fnUntraced(function* (
@@ -80,7 +80,7 @@ describe("project archive and delete", () => {
       ) {
         const command = CreateTimeEntryCommand.make({
           timeEntryId: TimeEntryId.make(generateUuid()),
-          workspaceMemberId: member.activeWorkspaceMember.id,
+          workspaceMemberId: workspaceMember.activeWorkspaceMember.id,
           projectId,
           activityId: null,
           interval: { start: startedAt, end: stoppedAt },
@@ -129,16 +129,16 @@ describe("project archive and delete", () => {
     "keeps existing entries editable after their project is archived",
     () =>
       Effect.gen(function* () {
-        const { member, project } = yield* setup;
+        const { workspaceMember, project } = yield* setup;
 
-        const dispatch = dispatchAsWorkspaceMember(member);
+        const dispatch = dispatchAsWorkspaceMember(workspaceMember);
 
         const timeEntryQueries = yield* TimeEntryQueries.pipe(
-          asWorkspaceMember(member)
+          asWorkspaceMember(workspaceMember)
         );
 
         const entry = yield* seedTimeEntry({
-          member,
+          workspaceMember,
           projectId: project.id,
           interval: { start: startedAt, end: stoppedAt },
         });
@@ -172,14 +172,14 @@ describe("project archive and delete", () => {
 
   it.effect("deletes only projects without time entries", () =>
     Effect.gen(function* () {
-      const { member, project, clientProject } = yield* setup;
+      const { workspaceMember, project, clientProject } = yield* setup;
 
       const database = yield* Database;
 
-      const dispatch = dispatchAsWorkspaceMember(member);
+      const dispatch = dispatchAsWorkspaceMember(workspaceMember);
 
       yield* seedTimeEntry({
-        member,
+        workspaceMember,
         projectId: project.id,
         interval: { start: startedAt, end: stoppedAt },
       });

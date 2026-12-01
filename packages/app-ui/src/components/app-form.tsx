@@ -167,16 +167,25 @@ export function FormField({
 }
 
 interface FormInputProps extends FormFieldProps {
-  input: Omit<InputProps, "name" | "value" | "onChange" | "onBlur">;
+  input: Omit<
+    InputProps,
+    "name" | "value" | "onChange" | "onBlur" | "variant"
+  > & {
+    variant?: InputProps["variant"];
+  };
 }
 
-function FormInput({ input, ...props }: FormInputProps) {
+function FormInput({
+  input: { variant = "default", ...input },
+  ...props
+}: FormInputProps) {
   const field = useFieldContext<string>();
 
   return (
     <FormField {...props}>
       <Input
         {...input}
+        variant={variant}
         name={field.name}
         value={field.state.value}
         onChange={(event) => {
@@ -189,7 +198,9 @@ function FormInput({ input, ...props }: FormInputProps) {
 }
 
 interface FormInputGroupProps extends FormFieldProps {
-  inputGroup?: Omit<InputGroupProps, "children">;
+  inputGroup?: Omit<InputGroupProps, "children" | "variant"> & {
+    variant?: InputGroupProps["variant"];
+  };
   input?: Omit<
     ComponentProps<typeof InputGroupInput>,
     "name" | "value" | "onChange" | "onBlur"
@@ -206,10 +217,11 @@ function FormInputGroup({
   ...props
 }: FormInputGroupProps) {
   const field = useFieldContext<string>();
+  const { variant = "default", ...inputGroupProps } = inputGroup ?? {};
 
   return (
     <FormField {...props}>
-      <InputGroup {...inputGroup}>
+      <InputGroup {...inputGroupProps} variant={variant}>
         {prefix != null && (
           <InputGroupAddon>
             <InputGroupText>{prefix}</InputGroupText>
@@ -258,16 +270,25 @@ function FormHourlyRate({
 }
 
 interface FormTextareaProps extends FormFieldProps {
-  textarea: Omit<TextareaProps, "name" | "value" | "onChange" | "onBlur">;
+  textarea: Omit<
+    TextareaProps,
+    "name" | "value" | "onChange" | "onBlur" | "variant"
+  > & {
+    variant?: TextareaProps["variant"];
+  };
 }
 
-function FormTextarea({ textarea, ...props }: FormTextareaProps) {
+function FormTextarea({
+  textarea: { variant = "default", ...textarea },
+  ...props
+}: FormTextareaProps) {
   const field = useFieldContext<string>();
 
   return (
     <FormField {...props}>
       <Textarea
         {...textarea}
+        variant={variant}
         name={field.name}
         value={field.state.value}
         onChange={(event) => {

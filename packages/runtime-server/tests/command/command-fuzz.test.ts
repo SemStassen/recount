@@ -208,12 +208,15 @@ const seedActor = Effect.fnUntraced(function* (
   workspace: Workspace,
   role: WorkspaceRole
 ) {
-  const member = yield* seedUserWithWorkspaceMembership({ workspace, role });
+  const workspaceMember = yield* seedUserWithWorkspaceMembership({
+    workspace,
+    role,
+  });
 
   return {
-    member,
+    workspaceMember,
     dispatcher: yield* WorkspaceCommandDispatcher.pipe(
-      asWorkspaceMember(member)
+      asWorkspaceMember(workspaceMember)
     ),
   };
 });
@@ -291,7 +294,10 @@ describe("Command conformance", () => {
           const knownIds = new Map<string, ReadonlyArray<string>>([
             [
               "workspacemember",
-              actors.map(({ member }) => member.activeWorkspaceMember.id),
+              actors.map(
+                ({ workspaceMember }) =>
+                  workspaceMember.activeWorkspaceMember.id
+              ),
             ],
           ]);
 
@@ -307,14 +313,17 @@ describe("Command conformance", () => {
               .where(
                 inArray(
                   workspaceMembersTable.id,
-                  actors.map(({ member }) => member.activeWorkspaceMember.id)
+                  actors.map(
+                    ({ workspaceMember }) =>
+                      workspaceMember.activeWorkspaceMember.id
+                  )
                 )
               )
               .execute();
 
             return new Set(
-              actors.flatMap(({ member }, index) => {
-                const { id, role } = member.activeWorkspaceMember;
+              actors.flatMap(({ workspaceMember }, index) => {
+                const { id, role } = workspaceMember.activeWorkspaceMember;
                 const row = rows.find((candidate) => candidate.id === id);
 
                 if (row?.status === "active" && row.role === role) {
@@ -330,7 +339,8 @@ describe("Command conformance", () => {
             indexes: ReadonlySet<number>
           ) {
             for (const index of indexes) {
-              const role = actors[index]?.member.activeWorkspaceMember.role;
+              const role =
+                actors[index]?.workspaceMember.activeWorkspaceMember.role;
 
               if (role !== undefined) {
                 const replacement = yield* seedActor(workspace, role);
@@ -338,7 +348,7 @@ describe("Command conformance", () => {
                 actors[index] = replacement;
                 knownIds.set("workspacemember", [
                   ...(knownIds.get("workspacemember") ?? []),
-                  replacement.member.activeWorkspaceMember.id,
+                  replacement.workspaceMember.activeWorkspaceMember.id,
                 ]);
               }
             }
@@ -385,7 +395,7 @@ describe("Command conformance", () => {
           const exercised = new Set<CommandTag>();
           const applied = new Set<CommandTag>();
           let otherTagConflicts = 0;
-          let otherMemberConflicts = 0;
+          let otherWorkspaceMemberConflicts = 0;
 
           const isDone = (tag: CommandTag, round: number) => {
             if (!applied.has(tag) || round < leastRounds) {
@@ -500,7 +510,7 @@ describe("Command conformance", () => {
               }
 
               const refusal = yield* schema.access
-                .authorize(actor.member.actor)
+                .authorize(actor.workspaceMember.actor)
                 .pipe(Effect.flip, Effect.option);
 
               const exit = yield* Effect.exit(
@@ -510,7 +520,7 @@ describe("Command conformance", () => {
               if (Option.isSome(refusal)) {
                 expect(
                   Exit.findErrorOption(exit),
-                  `${tag} is not refused as its access refuses the ${actor.member.actor.role}. ${replay}`
+                  `${tag} is not refused as its access refuses the ${actor.workspaceMember.actor.role}. ${replay}`
                 ).toStrictEqual(refusal);
               }
 
@@ -628,10 +638,10 @@ describe("Command conformance", () => {
               );
 
               if (otherActor !== undefined) {
-                otherMemberConflicts += yield* assertReusedKeyRefusal(
+                otherWorkspaceMemberConflicts += yield* assertReusedKeyRefusal(
                   otherActor,
                   envelope,
-                  `as another member (${otherActor.member.actor.role})`
+                  `as another Workspace Member (${otherActor.workspaceMember.actor.role})`
                 );
               }
 
@@ -647,7 +657,7 @@ describe("Command conformance", () => {
           ).toStrictEqual([]);
 
           expect(otherTagConflicts).toBeGreaterThan(0);
-          expect(otherMemberConflicts).toBeGreaterThan(0);
+          expect(otherWorkspaceMemberConflicts).toBeGreaterThan(0);
         }).pipe(
           Random.withSeed(seed),
           Effect.provide([pgliteRuntimeTestLayer, externalServicesLayer])

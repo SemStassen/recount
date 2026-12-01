@@ -124,11 +124,11 @@ export function ListBody({ xstyle, ...props }: ListBodyProps) {
 
 type ListRowProps = BaseProps<useRender.ComponentProps<"div">> &
   StyleXProps & {
-    variant?: "body" | "header";
+    variant: "body" | "header";
   };
 
 export function ListRow({
-  variant = "body",
+  variant,
   render,
   ref,
   xstyle,

@@ -13,7 +13,7 @@ import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { useMutate } from "#command/use-mutate.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
+import { AvatarPicker } from "#features/settings/avatar-picker.tsx";
 import { leaveWorkspaceDialogHandle } from "#features/settings/leave-workspace-dialog.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
@@ -90,7 +90,7 @@ function UpdateSelfWorkspaceMemberForm({
       <form.Form>
         <SettingsGroup>
           <SettingsGroupRow label="Avatar">
-            <AvatarUpload
+            <AvatarPicker
               imageUrl={activeWorkspaceMember.avatarUrl}
               name={activeWorkspaceMember.username}
               shape="circle"

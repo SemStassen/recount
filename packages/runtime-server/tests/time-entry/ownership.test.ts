@@ -58,7 +58,7 @@ describe("Time Entry ownership in one Workspace", () => {
         });
 
         const entry = yield* seedTimeEntry({
-          member: entryOwner,
+          workspaceMember: entryOwner,
           interval: { start: startedAt, end: stoppedAt },
         });
 
@@ -125,12 +125,12 @@ describe("Time Entry ownership in one Workspace", () => {
   );
 
   it.effect(
-    "lets an admin edit and delete another Member's entries, and create one for them",
+    "lets an admin edit and delete another Workspace Member's entries, and create one for them",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const member = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
@@ -140,8 +140,8 @@ describe("Time Entry ownership in one Workspace", () => {
           role: "admin",
         });
 
-        const memberEntry = yield* seedTimeEntry({
-          member,
+        const workspaceMemberEntry = yield* seedTimeEntry({
+          workspaceMember,
           interval: { start: startedAt, end: stoppedAt },
         });
 
@@ -149,7 +149,7 @@ describe("Time Entry ownership in one Workspace", () => {
 
         const listAsWorkspaceMember = TimeEntryQueries.pipe(
           Effect.flatMap((timeEntryQueries) => timeEntryQueries.list(day)),
-          asWorkspaceMember(member)
+          asWorkspaceMember(workspaceMember)
         );
 
         yield* Effect.gen(function* () {
@@ -158,7 +158,7 @@ describe("Time Entry ownership in one Workspace", () => {
 
           yield* dispatch(
             UpdateTimeEntryCommand.make({
-              timeEntryId: memberEntry.id,
+              timeEntryId: workspaceMemberEntry.id,
               patch: { interval: zeroLength },
             })
           );
@@ -166,17 +166,19 @@ describe("Time Entry ownership in one Workspace", () => {
           const entriesAfterUpdate = yield* listAsWorkspaceMember;
 
           expect(entriesAfterUpdate).toStrictEqual([
-            { ...memberEntry, interval: zeroLength },
+            { ...workspaceMemberEntry, interval: zeroLength },
           ]);
 
           yield* dispatch(
-            DeleteTimeEntryCommand.make({ timeEntryId: memberEntry.id })
+            DeleteTimeEntryCommand.make({
+              timeEntryId: workspaceMemberEntry.id,
+            })
           );
 
           yield* dispatch(
             CreateTimeEntryCommand.make({
               timeEntryId: createdId,
-              workspaceMemberId: member.activeWorkspaceMember.id,
+              workspaceMemberId: workspaceMember.activeWorkspaceMember.id,
               interval: { start: startedAt, end: stoppedAt },
             })
           );
@@ -186,15 +188,15 @@ describe("Time Entry ownership in one Workspace", () => {
           expect(adminEntries).toStrictEqual([]);
         }).pipe(asWorkspaceMember(admin));
 
-        const memberEntries = yield* listAsWorkspaceMember;
+        const workspaceMemberEntries = yield* listAsWorkspaceMember;
 
-        expect(memberEntries.map((entry) => entry.id)).toStrictEqual([
+        expect(workspaceMemberEntries.map((entry) => entry.id)).toStrictEqual([
           createdId,
         ]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
-  it.effect("refuses an entry for a Member that does not exist", () =>
+  it.effect("refuses an entry for a Workspace Member that does not exist", () =>
     Effect.gen(function* () {
       const admin = yield* seedUserWithWorkspaceMembership({
         workspace: yield* seedWorkspace(),
@@ -219,7 +221,7 @@ describe("Time Entry ownership in one Workspace", () => {
   );
 
   it.effect(
-    "refuses an update that moves a Member's entry to another Member",
+    "refuses an update that moves a Workspace Member's entry to another Workspace Member",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -235,7 +237,7 @@ describe("Time Entry ownership in one Workspace", () => {
         });
 
         const entry = yield* seedTimeEntry({
-          member: entryOwner,
+          workspaceMember: entryOwner,
           interval: { start: startedAt, end: stoppedAt },
         });
 
@@ -268,28 +270,31 @@ describe("Time Entry ownership in one Workspace", () => {
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
-  it.effect("refuses to delete a member who has time entries", () =>
+  it.effect("refuses to delete a Workspace Member who has time entries", () =>
     Effect.gen(function* () {
       const database = yield* Database;
       const transaction = yield* Transaction;
       const workspace = yield* seedWorkspace();
 
-      const member = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "member",
       });
 
       yield* seedTimeEntry({
-        member,
+        workspaceMember,
         interval: { start: startedAt, end: stoppedAt },
       });
 
       const exit = yield* transaction
-        .withTransaction(member.actor.workspaceId)(
+        .withTransaction(workspaceMember.actor.workspaceId)(
           database.drizzle
             .delete(workspaceMembersTable)
             .where(
-              eq(workspaceMembersTable.id, member.activeWorkspaceMember.id)
+              eq(
+                workspaceMembersTable.id,
+                workspaceMember.activeWorkspaceMember.id
+              )
             )
             .execute()
         )

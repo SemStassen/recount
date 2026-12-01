@@ -88,7 +88,7 @@ describe("runtime test harness", () => {
           },
         ]);
 
-        const members = yield* database.drizzle
+        const workspaceMembers = yield* database.drizzle
           .select({
             workspaceId: workspaceMembersTable.workspaceId,
             workspaceMemberId: workspaceMembersTable.id,
@@ -98,7 +98,7 @@ describe("runtime test harness", () => {
           .execute();
 
         assert.sameDeepMembers(
-          members,
+          workspaceMembers,
           [firstWorkspaceMembership, secondWorkspaceMembership].map(
             ({ actor: { workspaceId, workspaceMemberId, role } }) => ({
               workspaceId,
@@ -193,74 +193,87 @@ describe("runtime test harness", () => {
       return Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const memberWithEntry = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "member",
-        });
+        const workspaceMemberWithEntry = yield* seedUserWithWorkspaceMembership(
+          {
+            workspace,
+            role: "member",
+          }
+        );
 
-        const memberWithoutEntry = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "member",
-        });
+        const workspaceMemberWithoutEntry =
+          yield* seedUserWithWorkspaceMembership({
+            workspace,
+            role: "member",
+          });
 
-        const asMemberWithEntry = asWorkspaceMember(memberWithEntry);
+        const asWorkspaceMemberWithEntry = asWorkspaceMember(
+          workspaceMemberWithEntry
+        );
 
-        const memberWithoutEntryRead = read.pipe(
-          asWorkspaceMember(memberWithoutEntry)
+        const workspaceMemberWithoutEntryRead = read.pipe(
+          asWorkspaceMember(workspaceMemberWithoutEntry)
         );
 
         expectTypeOf<
-          Extract<Effect.Services<typeof memberWithoutEntryRead>, RequestLabel>
+          Extract<
+            Effect.Services<typeof workspaceMemberWithoutEntryRead>,
+            RequestLabel
+          >
         >().toEqualTypeOf<RequestLabel>();
         expectTypeOf<
           Extract<
-            Effect.Services<typeof memberWithoutEntryRead>,
+            Effect.Services<typeof workspaceMemberWithoutEntryRead>,
             WorkspaceActor | TimeEntryQueries
           >
         >().toEqualTypeOf<never>();
         expectTypeOf<
-          Extract<Effect.Services<typeof memberWithoutEntryRead>, Database>
+          Extract<
+            Effect.Services<typeof workspaceMemberWithoutEntryRead>,
+            Database
+          >
         >().toEqualTypeOf<Database>();
 
         const entry = yield* seedTimeEntry({
-          member: memberWithEntry,
+          workspaceMember: workspaceMemberWithEntry,
           interval: { start: startedAt, end: stoppedAt },
         });
 
-        const memberWithEntryRead = read.pipe(asMemberWithEntry);
+        const workspaceMemberWithEntryRead = read.pipe(
+          asWorkspaceMemberWithEntry
+        );
 
-        const expectedMemberWithEntryRead = {
-          actor: memberWithEntry.actor,
+        const expectedWorkspaceMemberWithEntryRead = {
+          actor: workspaceMemberWithEntry.actor,
           label: "request",
           entries: [entry],
         };
 
-        const firstRead = yield* memberWithEntryRead;
-        expect(firstRead).toStrictEqual(expectedMemberWithEntryRead);
+        const firstRead = yield* workspaceMemberWithEntryRead;
+        expect(firstRead).toStrictEqual(expectedWorkspaceMemberWithEntryRead);
 
         const results = yield* Effect.all(
-          [memberWithEntryRead, memberWithoutEntryRead],
+          [workspaceMemberWithEntryRead, workspaceMemberWithoutEntryRead],
           {
             concurrency: "unbounded",
           }
         );
 
         expect(results).toStrictEqual([
-          expectedMemberWithEntryRead,
+          expectedWorkspaceMemberWithEntryRead,
           {
-            actor: memberWithoutEntry.actor,
+            actor: workspaceMemberWithoutEntry.actor,
             label: "request",
             entries: [],
           },
         ]);
-        const withoutEntryRead = yield* memberWithoutEntryRead;
+        const withoutEntryRead = yield* workspaceMemberWithoutEntryRead;
         expect(withoutEntryRead).toStrictEqual({
-          actor: memberWithoutEntry.actor,
+          actor: workspaceMemberWithoutEntry.actor,
           label: "request",
           entries: [],
         });
-        const laterRead = yield* memberWithEntryRead;
-        expect(laterRead).toStrictEqual(expectedMemberWithEntryRead);
+        const laterRead = yield* workspaceMemberWithEntryRead;
+        expect(laterRead).toStrictEqual(expectedWorkspaceMemberWithEntryRead);
       }).pipe(
         Effect.provideService(RequestLabel, "request"),
         Effect.provide(pgliteRuntimeTestLayer)

@@ -123,7 +123,7 @@ export const postgresRuntimeTestLayer = Layer.mergeAll(
 /**
  * Runs through the production capability graph as a seeded Workspace Member. Each call
  * builds a new graph in the test's scope. Services bound with
- * `yield* ClientQueries.pipe(asWorkspaceMember(member))` live until the test ends.
+ * `yield* ClientQueries.pipe(asWorkspaceMember(workspaceMember))` live until the test ends.
  */
 export const asWorkspaceMember = ({ user, actor }: SeededWorkspaceMember) => {
   const actorLayer = Layer.fresh(
@@ -183,18 +183,20 @@ export function deliverEnvelope(
 }
 
 /** Delivers an envelope as its RPC does. A retry delivers the same envelope again. */
-export const deliverAsWorkspaceMember = (member: SeededWorkspaceMember) =>
+export const deliverAsWorkspaceMember = (
+  workspaceMember: SeededWorkspaceMember
+) =>
   Effect.fnUntraced(function* <Command extends WorkspaceCommand>(
     envelope: CommandEnvelopeOf<Command>
   ) {
     return yield* deliverEnvelope(yield* WorkspaceCommandDispatcher, envelope);
-  }, asWorkspaceMember(member));
+  }, asWorkspaceMember(workspaceMember));
 
 /** Runs a Command of either lane in a new envelope, as its RPC does, and returns its result. */
 export const dispatchAsWorkspaceMember =
-  (member: SeededWorkspaceMember) =>
+  (workspaceMember: SeededWorkspaceMember) =>
   <Command extends WorkspaceCommand>(command: Command) =>
-    deliverAsWorkspaceMember(member)(makeCommandEnvelope(command));
+    deliverAsWorkspaceMember(workspaceMember)(makeCommandEnvelope(command));
 
 /** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asWorkspaceMember` does. */
 export const asUser = (user: User) => {
