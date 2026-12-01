@@ -156,7 +156,7 @@ export class CommandOutbox extends Context.Service<
         const idempotencyKey = IdempotencyKey.make(generateUuid());
         const lock = lockForWorkspace(workspaceId);
 
-        return yield* lock.withPermits(1)(
+        return yield* lock.withPermit(
           deliverUntilKnown(
             deliverOnce(workspaceId, idempotencyKey, commands),
             {
