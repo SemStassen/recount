@@ -1,9 +1,12 @@
 import type { Client } from "@recount/domain/client";
-import type { ProjectLink } from "@recount/domain/connector";
 import { canAssignClient } from "@recount/domain/project";
 import type { ClientId, ExternalClientId, ProjectId } from "@recount/kernel";
 
-import type { ExternalClient, ExternalProject } from "#capabilities/connector";
+import type {
+  ExternalClient,
+  ExternalProject,
+  ProjectLink,
+} from "#capabilities/connector";
 
 import type { ExternalRecords } from "./import-reader.ts";
 
@@ -15,7 +18,7 @@ interface ImportLinks {
   readonly projects: ReadonlyArray<ProjectLink>;
 }
 
-export type LinkedExternalClient = ExternalClient & {
+type LinkedExternalClient = ExternalClient & {
   readonly clientId: ClientId | null;
 };
 

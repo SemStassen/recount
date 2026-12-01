@@ -13,11 +13,11 @@ import {
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
+import { useMutate } from "#command/use-mutate.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export const createActivityDialogHandle = createDialogHandle();
 
@@ -30,7 +30,7 @@ export function CreateActivityDialog() {
 
   const exitToast = useExitToast();
 
-  const { pushCommands } = usePushCommands();
+  const { mutate } = useMutate();
 
   const defaultValues: typeof CreateActivityForm.Encoded = {
     name: "",
@@ -48,8 +48,7 @@ export function CreateActivityDialog() {
         Schema.decodeEffect(CreateActivityForm)(value)
       );
 
-      const command = CreateActivityCommand.make({ input });
-      const exit = await pushCommands([command]);
+      const exit = await mutate(CreateActivityCommand.make(input));
 
       exitToast(exit, {
         failure: "Couldn't create activity",
@@ -60,7 +59,7 @@ export function CreateActivityDialog() {
         void navigate({
           to: "/$workspaceSlug/activities/$activityId",
           params: {
-            activityId: command.input.id,
+            activityId: exit.value.id,
           },
         });
       }

@@ -1,11 +1,16 @@
 import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
-import { UserActor, Transaction } from "@recount/kernel";
+import {
+  generateUuid,
+  Transaction,
+  UserActor,
+  WorkspaceId,
+} from "@recount/kernel";
+import type { WorkspaceBusyError } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { SessionOperations } from "#capabilities/identity";
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 
-import type { CreateWorkspaceCommand } from "./commands.ts";
 import { WorkspaceCreationRepository } from "./workspace-creation-repository.ts";
 
 // App routes own these paths, so to anyone choosing a slug they are already taken.
@@ -16,10 +21,12 @@ const reservedWorkspaceSlugs = new Set([
   "user",
 ]);
 
+type NewWorkspace = Pick<Workspace, "name" | "slug" | "timeZone">;
+
 interface WorkspaceCreationOperationsShape {
-  readonly create: (
-    command: CreateWorkspaceCommand
-  ) => Effect.Effect<Workspace, WorkspaceSlugTakenError>;
+  readonly createWorkspace: (
+    newWorkspace: NewWorkspace
+  ) => Effect.Effect<Workspace, WorkspaceSlugTakenError | WorkspaceBusyError>;
 }
 
 export class WorkspaceCreationOperations extends Context.Service<
@@ -40,37 +47,41 @@ export class WorkspaceCreationOperations extends Context.Service<
       const sessionOperations = yield* SessionOperations;
 
       return WorkspaceCreationOperations.of({
-        create: Effect.fn("WorkspaceCreationOperations.create")(
-          function* (command) {
-            const workspace = Workspace.make({ ...command, logoFileId: null });
+        createWorkspace: Effect.fn(
+          "WorkspaceCreationOperations.createWorkspace"
+        )(function* (newWorkspace) {
+          const workspace = Workspace.make({
+            ...newWorkspace,
+            id: WorkspaceId.make(generateUuid()),
+            logoFileId: null,
+          });
 
-            if (reservedWorkspaceSlugs.has(workspace.slug)) {
-              return yield* new WorkspaceSlugTakenError({
-                slug: workspace.slug,
-              });
-            }
-
-            return yield* transaction.withTransaction(workspace.id)(
-              Effect.gen(function* () {
-                const createdWorkspace =
-                  yield* workspaceCreationRepository.insert(workspace);
-
-                yield* workspaceMemberCreationOperations.create({
-                  workspaceId: createdWorkspace.id,
-                  userId: userActor.userId,
-                  fullName: userActor.fullName,
-                  role: "owner",
-                });
-
-                yield* sessionOperations.setLastActiveWorkspace({
-                  workspaceId: createdWorkspace.id,
-                });
-
-                return createdWorkspace;
-              })
-            );
+          if (reservedWorkspaceSlugs.has(workspace.slug)) {
+            return yield* new WorkspaceSlugTakenError({
+              slug: workspace.slug,
+            });
           }
-        ),
+
+          return yield* transaction.withTransaction(workspace.id)(
+            Effect.gen(function* () {
+              const createdWorkspace =
+                yield* workspaceCreationRepository.insert(workspace);
+
+              yield* workspaceMemberCreationOperations.create({
+                workspaceId: createdWorkspace.id,
+                userId: userActor.userId,
+                fullName: userActor.fullName,
+                role: "owner",
+              });
+
+              yield* sessionOperations.setLastActiveWorkspace(
+                createdWorkspace.id
+              );
+
+              return createdWorkspace;
+            })
+          );
+        }),
       });
     })
   );

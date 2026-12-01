@@ -1,13 +1,13 @@
+import { EarlyCredentials } from "@recount/domain/connector";
 import { planImport } from "@recount/domain/import";
+import type { ImportPreview } from "@recount/domain/import";
 import type { ExternalProjectId } from "@recount/kernel";
-import type { ImportPreview } from "@recount/protocol/rpc";
-import { ImportSourceCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
-import { previewImportMutation } from "#atoms/import.ts";
+import { previewImportRequest } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
@@ -22,13 +22,10 @@ import {
   unimportedProjectIds,
 } from "./import-projects-step.tsx";
 
-const EarlyCredentialsForm = ImportSourceCredentials.cases.early.fields.secrets;
+const EarlyCredentialsForm = EarlyCredentials.fields.secrets;
 
 interface EarlySource {
-  readonly credentials: Extract<
-    ImportSourceCredentials,
-    { readonly provider: "early" }
-  >;
+  readonly credentials: EarlyCredentials;
   readonly preview: ImportPreview;
 }
 
@@ -45,7 +42,7 @@ function EarlyCredentialsStep({
 }: EarlyCredentialsStepProps) {
   const exitToast = useExitToast();
 
-  const previewImport = useWorkspaceAtomSet(previewImportMutation, {
+  const previewImport = useWorkspaceAtomSet(previewImportRequest, {
     mode: "promiseExit",
   });
 
@@ -79,7 +76,8 @@ function EarlyCredentialsStep({
       exitToast(exit, {
         failure: "Couldn't read from Early",
         errorMessages: {
-          BadRequest: "Check the API key and secret and try again.",
+          "connector/ProviderCredentialsRejectedError":
+            "Check the API key and secret and try again.",
         },
       });
 

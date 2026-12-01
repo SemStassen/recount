@@ -1,15 +1,12 @@
+import type { ImportSourceCredentials } from "@recount/domain/connector";
+import { ApplyImportCommand, ClientImport } from "@recount/domain/import";
+import type { ImportSelection } from "@recount/domain/import";
 import { plural } from "@recount/kernel";
-import type {
-  ImportSelection,
-  ImportSourceCredentials,
-} from "@recount/protocol/rpc";
-import { ClientImport } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { applyImportMutation } from "#atoms/import.ts";
-import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 
@@ -29,13 +26,12 @@ export function ImportConfirmStep({
   const navigate = workspaceRoute.useNavigate();
   const toastManager = useToastManager();
 
-  const [applyImportResult, applyImport] = useWorkspaceAtom(
-    applyImportMutation,
-    { mode: "promiseExit" }
-  );
+  const { mutate, isPending } = useMutate();
 
   const handleImport = async () => {
-    const exit = await applyImport({ credentials, ...selection });
+    const exit = await mutate(
+      ApplyImportCommand.make({ credentials, ...selection })
+    );
 
     Exit.match(exit, {
       onSuccess: (result) => {
@@ -53,7 +49,8 @@ export function ImportConfirmStep({
           type: "error",
           title: "Couldn't import",
           description: failureMessage(cause, {
-            BadRequest: "Go back and check the credentials, then try again.",
+            "connector/ProviderCredentialsRejectedError":
+              "Go back and check the credentials, then try again.",
           }),
         });
       },
@@ -81,21 +78,17 @@ export function ImportConfirmStep({
       }
       actions={
         <>
-          <Button
-            variant="ghost"
-            disabled={applyImportResult.waiting}
-            onClick={onBack}
-          >
+          <Button variant="ghost" disabled={isPending} onClick={onBack}>
             Back
           </Button>
           <Button
-            disabled={applyImportResult.waiting}
-            aria-busy={applyImportResult.waiting}
+            disabled={isPending}
+            aria-busy={isPending}
             onClick={() => {
               void handleImport();
             }}
           >
-            {applyImportResult.waiting ? "Importing..." : "Import"}
+            {isPending ? "Importing..." : "Import"}
           </Button>
         </>
       }

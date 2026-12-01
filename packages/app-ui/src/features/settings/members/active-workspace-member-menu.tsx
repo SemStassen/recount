@@ -1,9 +1,10 @@
 import {
   assignableWorkspaceRoles,
   canSuspendWorkspaceMember,
+  ChangeWorkspaceMemberRoleCommand,
 } from "@recount/domain/workspace-member";
 import type { WorkspaceRole } from "@recount/kernel";
-import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc";
+import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
@@ -18,16 +19,11 @@ import {
   MenuTrigger,
 } from "@recount/ui/menu";
 
-import {
-  changeWorkspaceMemberRoleMutation,
-  getSelfWorkspaceMemberQuery,
-} from "#atoms/workspace-member.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { leaveWorkspaceDialogHandle } from "#features/settings/leave-workspace-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomSuspense,
-} from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
 import { suspendWorkspaceMemberDialogHandle } from "./suspend-workspace-member-dialog.tsx";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
@@ -52,26 +48,27 @@ export function ActiveWorkspaceMemberMenu({
 
   const exitToast = useExitToast();
 
-  const changeRole = useWorkspaceAtomSet(changeWorkspaceMemberRoleMutation, {
-    mode: "promiseExit",
-  });
+  const { mutate } = useMutate();
 
   const handleChangeRole = async (role: WorkspaceRole) => {
     if (role === workspaceMember.role) {
       return;
     }
 
-    const exit = await changeRole({
-      workspaceMemberId: workspaceMember.id,
-      role,
-    });
+    const exit = await mutate(
+      ChangeWorkspaceMemberRoleCommand.make({
+        workspaceMemberId: workspaceMember.id,
+        role,
+      })
+    );
 
     exitToast(exit, {
       failure: "Couldn't change role",
       errorMessages: {
-        "rpc/LastWorkspaceOwnerError":
+        "workspace-member/LastWorkspaceOwnerError":
           "A workspace needs an owner. Make someone else an owner first.",
-        "rpc/WorkspaceMemberNotFoundError": "This member no longer has access.",
+        "workspace-member/WorkspaceMemberNotFoundError":
+          "This member no longer has access.",
       },
     });
   };

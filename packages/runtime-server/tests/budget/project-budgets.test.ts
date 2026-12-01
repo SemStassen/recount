@@ -13,7 +13,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asWorkspaceMember,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
@@ -36,26 +36,30 @@ describe("project budgets", () => {
         role: "owner",
       });
 
-      const dispatch = dispatchAs(owner);
+      const dispatch = dispatchAsWorkspaceMember(owner);
 
       yield* dispatch(
         SetProjectBudgetCommand.make({
-          input: { projectId: project.id, amount: budget("5000") },
+          projectId: project.id,
+          amount: budget("5000"),
         })
       );
       yield* dispatch(
         SetProjectBudgetCommand.make({
-          input: { projectId: project.id, amount: budget("7500.5") },
+          projectId: project.id,
+          amount: budget("7500.5"),
         })
       );
       yield* dispatch(
         SetProjectBudgetCommand.make({
-          input: { projectId: otherProject.id, amount: budget("100") },
+          projectId: otherProject.id,
+          amount: budget("100"),
         })
       );
       yield* dispatch(
         SetProjectBudgetCommand.make({
-          input: { projectId: otherProject.id, amount: null },
+          projectId: otherProject.id,
+          amount: null,
         })
       );
 
@@ -92,9 +96,10 @@ describe("project budgets", () => {
         role: "owner",
       });
 
-      const error = yield* dispatchAs(owner)(
+      const error = yield* dispatchAsWorkspaceMember(owner)(
         SetProjectBudgetCommand.make({
-          input: { projectId: otherProject.id, amount: budget("100") },
+          projectId: otherProject.id,
+          amount: budget("100"),
         })
       ).pipe(Effect.flip);
 

@@ -6,7 +6,10 @@ import { Effect, Layer, Schedule } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { Database } from "../../src/database.ts";
-import { transactionPgLayer } from "../../src/transaction.pg.ts";
+import {
+  afterCommitPgLayer,
+  transactionPgLayer,
+} from "../../src/transaction.pg.ts";
 import { postgresServer, postgresUrl } from "./postgres-server.ts";
 
 const postgres = inject("postgres");
@@ -26,10 +29,13 @@ const maintenanceSql = Effect.fnUntraced(
 
 /**
  * Provides a `Database` on its own copy of the migrated template database on
- * native PostgreSQL, and the real SQL `Transaction`. The copy is dropped when
+ * native PostgreSQL, and the real SQL `Transaction` and `AfterCommit`. The copy is dropped when
  * the surrounding scope closes.
  */
-export const postgresDatabaseLayer = transactionPgLayer.pipe(
+export const postgresDatabaseLayer = Layer.merge(
+  transactionPgLayer,
+  afterCommitPgLayer
+).pipe(
   Layer.provideMerge(
     Layer.unwrap(
       Effect.gen(function* () {

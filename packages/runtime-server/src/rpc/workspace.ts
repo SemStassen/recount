@@ -1,13 +1,10 @@
 import type { Workspace } from "@recount/domain/workspace";
 import { UserActor } from "@recount/kernel";
-import { WorkspaceRpcs } from "@recount/protocol/rpc";
-import { WorkspaceSlugTakenError } from "@recount/protocol/rpc/errors";
-import { Effect, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/http-api";
+import { WorkspaceRpcs } from "@recount/protocol/rpc/workspace";
+import { Effect } from "effect";
 
 import { FileUrls } from "#capabilities/file";
 import {
-  CreateWorkspaceCommand,
   WorkspaceCreationOperations,
   WorkspaceQueries,
 } from "#capabilities/workspace";
@@ -29,40 +26,22 @@ const toWorkspaceResponse = Effect.fnUntraced(function* (workspace: Workspace) {
 });
 
 export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
-  "workspace/create": Effect.fn("Rpc.Workspace.create")(
-    (payload) =>
-      Effect.gen(function* () {
-        const workspaceCreationOperations = yield* WorkspaceCreationOperations;
+  "workspace/create": Effect.fn("Rpc.Workspace.create")(function* (payload) {
+    const workspaceCreationOperations = yield* WorkspaceCreationOperations;
 
-        const command = yield* CreateWorkspaceCommand.makeEffect(payload);
+    const workspace =
+      yield* workspaceCreationOperations.createWorkspace(payload);
 
-        const workspace = yield* workspaceCreationOperations.create(command);
+    return yield* toWorkspaceResponse(workspace);
+  }, withUserExecution),
+  "workspace/list": Effect.fn("Rpc.Workspace.list")(function* () {
+    const userActor = yield* UserActor;
+    const workspaceQueries = yield* WorkspaceQueries;
 
-        return yield* toWorkspaceResponse(workspace);
-      }),
-    withUserExecution,
-    Effect.catchIf(SchemaIssue.isIssue, () =>
-      Effect.fail(new HttpApiError.BadRequest())
-    ),
-    Effect.catchTags({
-      "workspace/WorkspaceSlugTakenError": () =>
-        Effect.fail(new WorkspaceSlugTakenError()),
-    })
-  ),
-  "workspace/list": Effect.fn("Rpc.Workspace.list")(
-    () =>
-      Effect.gen(function* () {
-        const userActor = yield* UserActor;
-        const workspaceQueries = yield* WorkspaceQueries;
+    const workspaces = yield* workspaceQueries.listForUser(userActor.userId);
 
-        const workspaces = yield* workspaceQueries.listForUser(
-          userActor.userId
-        );
-
-        return yield* Effect.forEach(workspaces, toWorkspaceResponse, {
-          concurrency: 1,
-        });
-      }),
-    withUserExecution
-  ),
+    return yield* Effect.forEach(workspaces, toWorkspaceResponse, {
+      concurrency: 1,
+    });
+  }, withUserExecution),
 });

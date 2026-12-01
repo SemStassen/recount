@@ -1,14 +1,14 @@
+import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
 import type { EmailAddress } from "@recount/kernel";
-import type { InactiveWorkspaceMemberView } from "@recount/protocol/rpc";
+import type { InactiveWorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 import { track } from "#runtime/runtime.ts";
 
 interface InactiveWorkspaceMemberMenuProps {
@@ -21,17 +21,15 @@ export function InactiveWorkspaceMemberMenu({
   const toastManager = useToastManager();
   const exitToast = useExitToast();
 
-  const sendInvitation = useWorkspaceAtomSet(sendWorkspaceInvitationMutation, {
-    mode: "promiseExit",
-  });
+  const { mutate } = useMutate();
 
   const handleInvite = async (email: EmailAddress) => {
-    const exit = await sendInvitation({ email });
+    const exit = await mutate(SendWorkspaceInvitationCommand.make({ email }));
 
     exitToast(exit, {
       failure: "Couldn't invite member",
       errorMessages: {
-        "rpc/WorkspaceInvitationAlreadyMemberError": `${username} has already joined the workspace.`,
+        "workspace-invitation/WorkspaceInvitationAlreadyMemberError": `${username} has already joined the workspace.`,
       },
     });
 

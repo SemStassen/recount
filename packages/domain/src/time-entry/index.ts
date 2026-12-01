@@ -2,9 +2,7 @@ export {
   CreateTimeEntryCommand,
   UpdateTimeEntryCommand,
   DeleteTimeEntryCommand,
-} from "./commands.ts";
-
-export { TimeEntryOperations } from "./time-entry-operations.ts";
+} from "./sync-commands.ts";
 
 export {
   canAssignActivity,

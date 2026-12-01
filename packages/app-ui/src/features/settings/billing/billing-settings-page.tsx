@@ -10,6 +10,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Array, Schema } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
@@ -22,7 +23,6 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const BillingForm = Schema.Struct({
@@ -47,7 +47,7 @@ export function BillingSettingsPage() {
   const exitToast = useExitToast();
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
 
-  const { pushCommands } = usePushCommands();
+  const { mutate } = useMutate();
 
   const defaultValues: typeof BillingForm.Encoded = {
     currency: billing.settings.currency,
@@ -84,14 +84,15 @@ export function BillingSettingsPage() {
           ? []
           : [
               UpdateBillingSettingsCommand.make({
-                input: { patch: { currency } },
+                patch: { currency },
               }),
             ]),
         ...(defaultHourlyRate === undefined
           ? []
           : [
               SetHourlyRateCommand.make({
-                input: { target: workspaceTarget, amount: defaultHourlyRate },
+                target: workspaceTarget,
+                amount: defaultHourlyRate,
               }),
             ]),
       ];
@@ -100,7 +101,7 @@ export function BillingSettingsPage() {
         return;
       }
 
-      const exit = await pushCommands(commands);
+      const exit = await mutate(commands);
 
       exitToast(exit, {
         success: "Billing updated",

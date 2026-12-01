@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { Predicate } from "effect";
@@ -75,6 +75,17 @@ export function importedFile(filename: string, specifier: string): string {
   return specifier;
 }
 
+const testFile = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u;
+
+/** A Command registry in `domain/src/command/`, such as `sync-command.ts`, gathers every capability's module of the same name, such as `sync-commands.ts`. */
+function commandModuleOfRegistry(source: Owner): string | undefined {
+  if (source.name !== "domain" || capability(source) !== "command") {
+    return undefined;
+  }
+
+  return `${path.basename(source.file, ".ts")}s`;
+}
+
 function crossesPrivateCapability(
   source: Owner,
   target: Owner | undefined,
@@ -91,11 +102,22 @@ function crossesPrivateCapability(
   const sourceCapability = capability(source);
   const targetCapability = capability(target);
 
+  const isDomainOperationsCaller =
+    source.name === "domain" &&
+    (/\/(?:operations|.*-operations)\.ts$/u.test(source.file) ||
+      testFile.test(source.file));
+
+  const registeredCommandModule = commandModuleOfRegistry(source);
+
   const publicImport = specifier.startsWith("@recount/")
-    ? /^@recount\/(?:domain|runtime-server)\/[^/]+(?:\/(?:ports|adapters))?$/u.test(
+    ? /^@recount\/(?:domain|runtime-server)\/[^/]+(?:\/(?:operations|ports|adapters))?$/u.test(
         specifier
       )
     : /(?:^|\/)(?:index|ports|adapters)(?:\.ts)?$/u.test(target.file) ||
+      (isDomainOperationsCaller &&
+        /(?:^|\/)operations(?:\.ts)?$/u.test(target.file)) ||
+      (registeredCommandModule !== undefined &&
+        path.basename(target.file, ".ts") === registeredCommandModule) ||
       /^#capabilities\/[^/]+(?:\/adapters)?$/u.test(specifier);
 
   return (
@@ -114,11 +136,18 @@ const appUiAreaImports = new Map([
 ]);
 
 export const appUiRpcSeam = new Set([
-  "src/runtime/app-rpc-client.ts",
+  "src/runtime/atom-rpc-client.ts",
+  "src/runtime/protocol-http-layer.ts",
   "src/atoms/rpc.ts",
   "src/atoms/workspace-rpc.ts",
   "src/atoms/reactivity-keys.ts",
   "src/atoms/with-revalidation.ts",
+]);
+
+// Outside command/, a component writes through the hook and an atom through the service; only runtime.ts wires command/ internals.
+const appUiCommandDoors = new Set([
+  "src/command/use-mutate.ts",
+  "src/command/command-client.ts",
 ]);
 
 function appUiArea(
@@ -225,9 +254,18 @@ function appUiFolderViolation(
 
   if (
     appUiRpcSeam.has(target.file) &&
-    !/^src\/(?:atoms|sync|runtime)\//u.test(source.file)
+    !/^src\/(?:atoms|command|runtime)\//u.test(source.file)
   ) {
-    return "Only atoms/, sync/ and runtime/ reach the RPC client and reactivity keys. Read data through an atom.";
+    return "Only atoms/, command/ and runtime/ reach the RPC client and reactivity keys. Read data through an atom.";
+  }
+
+  if (
+    target.file.startsWith("src/command/") &&
+    !source.file.startsWith("src/command/") &&
+    source.file !== "src/runtime/runtime.ts" &&
+    !appUiCommandDoors.has(target.file)
+  ) {
+    return "Outside command/, write through useMutate, or through CommandClient in an atom. Only runtime.ts wires the outbox and the Command RPC client.";
   }
 
   return undefined;
@@ -241,6 +279,15 @@ function serverEdgeViolation(
   target: Owner | undefined,
   specifier: string
 ): string | undefined {
+  if (
+    source.name === "runtime-server" &&
+    source.file.startsWith("src/rpc/") &&
+    !source.file.startsWith("src/rpc/middleware/") &&
+    /^effect\/http-api(?:\/|$)/u.test(specifier)
+  ) {
+    return "RPC handlers return domain errors unchanged. Only src/rpc/middleware/ and src/http/ use effect/http-api.";
+  }
+
   if (
     source.name !== "runtime-server" ||
     !source.file.startsWith("src/") ||
@@ -290,6 +337,132 @@ function serverEdgeHttpViolation(
   }
 
   return undefined;
+}
+
+/** The entry that runs Commands: the dispatchers, the execution layers that build them, domain's `SyncCommandOperations`, and tests. */
+function isCommandEntry(source: Owner): boolean {
+  return (
+    testFile.test(source.file) ||
+    (source.name === "runtime-server" &&
+      /^src\/(?:command|execution)\//u.test(source.file)) ||
+    (source.name === "domain" && capability(source) === "command")
+  );
+}
+
+// Only these open a transaction with the kernel `Transaction`: `WorkspaceTransaction`, and the two
+// Operations that run for a User and lock a Workspace they create or admit that User to.
+const transactionOpeners = new Set([
+  "src/execution/workspace-transaction.ts",
+  "src/capabilities/workspace/workspace-creation-operations.ts",
+  "src/capabilities/workspace-invitation/workspace-invitation-recipient-operations.ts",
+]);
+
+function transactionViolation(
+  source: Owner,
+  specifier: string,
+  importedNames: ReadonlyArray<string>
+): string | undefined {
+  if (
+    specifier !== "@recount/kernel" ||
+    !importedNames.includes("Transaction") ||
+    (source.name !== "domain" && source.name !== "runtime-server") ||
+    !source.file.startsWith("src/") ||
+    (source.name === "runtime-server" && transactionOpeners.has(source.file))
+  ) {
+    return undefined;
+  }
+
+  return "Send a Workspace write as a Command, so WorkspaceCommandDispatcher opens its WorkspaceTransaction, which checks membership and role under the lock.";
+}
+
+const runtimeServerCapabilities = new URL(
+  "../../../../packages/runtime-server/src/capabilities/",
+  import.meta.url
+);
+
+/** The runtime-server services typed `WorkspaceActionOperationsOf<…>`, read from their source. */
+export const commandOperationServices: ReadonlySet<string> = new Set(
+  readdirSync(runtimeServerCapabilities, { recursive: true, encoding: "utf-8" })
+    .filter((file) => file.endsWith("-operations.ts"))
+    .flatMap((file) =>
+      [
+        ...readFileSync(
+          new URL(file, runtimeServerCapabilities),
+          "utf-8"
+        ).matchAll(
+          /class (?<name>\w+Operations) extends Context\.Service<\s*\w+,\s*WorkspaceActionOperationsOf</gu
+        ),
+      ].flatMap((match) => match.groups?.name ?? [])
+    )
+);
+
+/** Operations run only through their dispatcher, so each Command is authorized, locked and deduplicated the same way. */
+function operationsViolation(
+  filename: string,
+  source: Owner,
+  specifier: string,
+  importedNames: ReadonlyArray<string>
+): string | undefined {
+  if (isCommandEntry(source)) {
+    return undefined;
+  }
+
+  const target = owner(importedFile(filename, specifier));
+
+  if (
+    target?.name === "domain" &&
+    /(?:^|\/)operations(?:\.ts)?$/u.test(target.file)
+  ) {
+    const domainOperations = importedNames.find((name) =>
+      name.endsWith("Operations")
+    );
+
+    if (domainOperations !== undefined) {
+      return `${domainOperations} runs Commands that a dispatcher looks up by tag. Only src/command/ and the execution layers reach it. Dispatch the Command instead.`;
+    }
+  }
+
+  const serverOperations = importedNames.find((name) =>
+    commandOperationServices.has(name)
+  );
+
+  if (
+    serverOperations === undefined ||
+    target?.name !== "runtime-server" ||
+    (capability(source) !== undefined &&
+      capability(source) === capability(target))
+  ) {
+    return undefined;
+  }
+
+  return `${serverOperations} runs Commands that a dispatcher looks up by tag. Only its capability, src/command/ and the execution layers reach it. Dispatch the Command instead.`;
+}
+
+/** The checks that need the imported names, not only the module. */
+export function importedNamesViolation(
+  filename: string,
+  specifier: string,
+  importedNames: ReadonlyArray<string>
+): string | undefined {
+  const source = owner(filename);
+
+  if (source === undefined) {
+    return undefined;
+  }
+
+  if (
+    source.name === "app-ui" &&
+    specifier === "@recount/protocol/rpc" &&
+    importedNames.includes("AppRpcs")
+  ) {
+    return "Clients import QueryRpcs, ActionRpcs or SyncClientRpcs instead of AppRpcs. Keep AppRpcs at the server edge.";
+  }
+
+  return (
+    serverEdgeHttpViolation(filename, specifier, importedNames) ??
+    transactionViolation(source, specifier, importedNames) ??
+    operationsViolation(filename, source, specifier, importedNames)
+  );
 }
 
 /** The packages each workspace in packages/ and apps/ imports. An edge that is not listed here does not exist. */
@@ -361,14 +534,9 @@ export function importOwnershipViolation(
     return `${source.name} does not import ${target.name}. The edges are listed in workspaceImports in tools/oxlint/recount/rules/import-ownership.ts.`;
   }
 
-  const isTestSource = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(
-    source.file
-  );
+  const isTestSource = testFile.test(source.file);
 
-  if (
-    !isTestSource &&
-    /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(targetPath)
-  ) {
+  if (!isTestSource && testFile.test(targetPath)) {
     return "Production modules cannot import test support.";
   }
 
@@ -401,14 +569,15 @@ export function importOwnershipViolation(
     }
   }
 
-  // The Sync Command union sits above the capabilities that it combines.
+  // The Command registries sit above the capabilities that they combine.
   if (
+    !isTestSource &&
     source.name === "domain" &&
     target?.name === "domain" &&
-    capability(target) === "sync" &&
-    capability(source) !== "sync"
+    capability(target) === "command" &&
+    capability(source) !== "command"
   ) {
-    return "Capabilities do not import the Sync Command union.";
+    return "Capabilities do not import the Command registries.";
   }
 
   if (
@@ -416,7 +585,16 @@ export function importOwnershipViolation(
     target?.name === "domain" &&
     !/^@recount\/domain\/[^/]+$/u.test(specifier)
   ) {
-    return "Protocol builds its contracts from domain schemas through a capability's entry point, never its ports or fixtures.";
+    return "Protocol builds its contracts from domain schemas through a capability's entry point, never its operations, ports or fixtures.";
+  }
+
+  if (
+    source.name === "protocol" &&
+    source.file.startsWith("src/rpc/") &&
+    source.file !== "src/rpc/middleware.ts" &&
+    /^effect\/http-api(?:\/|$)/u.test(specifier)
+  ) {
+    return "RPC contracts declare domain and kernel errors. Only src/rpc/middleware.ts uses effect/http-api.";
   }
 
   if (
@@ -424,11 +602,24 @@ export function importOwnershipViolation(
     (source.file.startsWith("src/") || source.file.startsWith("tests/")) &&
     (target?.name === "runtime-server" ||
       target?.name === "db" ||
+      (target?.name === "domain" &&
+        !/^@recount\/domain\/(?:fixtures\/)?[^/]+$/u.test(specifier)) ||
       /^(?:node:|electron(?:\/|$)|alchemy(?:\/|$)|@alchemy\.run\/|@linear\/sdk(?:\/|$)|pg$)/u.test(
         specifier
       ))
   ) {
-    return "Browser UI depends on browser-safe contracts, not server or host implementations.";
+    return "Browser UI depends on browser-safe contracts, not server operations, ports or host implementations.";
+  }
+
+  if (
+    path.basename(targetPath, ".ts") === "workspace-transaction" &&
+    target?.name === "runtime-server" &&
+    !(
+      source.name === "runtime-server" &&
+      /^src\/(?:command|execution)\//u.test(source.file)
+    )
+  ) {
+    return "Only WorkspaceCommandDispatcher opens a Workspace transaction. Send the write as a Command.";
   }
 
   const serverEdgeReason = serverEdgeViolation(source, target, specifier);
@@ -473,11 +664,11 @@ export const importOwnershipRule = defineRule({
     messages: { ownership: "{{reason}}" },
   },
   createOnce(context) {
-    function checkHttpNames(
+    function checkNames(
       source: ESTree.StringLiteral,
       names: ReadonlyArray<string>
     ): void {
-      const reason = serverEdgeHttpViolation(
+      const reason = importedNamesViolation(
         context.filename,
         source.value,
         names
@@ -507,7 +698,7 @@ export const importOwnershipRule = defineRule({
     return {
       ImportDeclaration: (node) => {
         check(node.source);
-        checkHttpNames(
+        checkNames(
           node.source,
           node.specifiers.map((specifier) => {
             if (
@@ -524,7 +715,7 @@ export const importOwnershipRule = defineRule({
       ExportNamedDeclaration: (node) => {
         if (node.source !== null) {
           check(node.source);
-          checkHttpNames(
+          checkNames(
             node.source,
             node.specifiers.map((specifier) => {
               if (specifier.local.type === "Identifier") {

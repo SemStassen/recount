@@ -1,22 +1,21 @@
 import { Workspace } from "@recount/domain/workspace";
+import {
+  WorkspaceInvitation,
+  WorkspaceInvitationNotFoundError,
+} from "@recount/domain/workspace-invitation";
 import { WorkspaceInvitationId } from "@recount/kernel";
 import { Schema } from "effect";
-import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { WorkspaceInvitationNotFoundError } from "./errors.ts";
-import { RpcWorkspaceInvitation } from "./workspace-invitation.ts";
+const PublicWorkspaceInvitationView = Schema.Struct({
+  ...WorkspaceInvitation.fields,
+  workspaceName: Workspace.fields.name,
+}).annotate({ identifier: "PublicWorkspaceInvitationView" });
 
 export class WorkspaceInvitationPublicRpcs extends RpcGroup.make(
   Rpc.make("workspace-invitation/get", {
     payload: Schema.Struct({ id: WorkspaceInvitationId }),
-    success: Schema.Struct({
-      ...RpcWorkspaceInvitation.fields,
-      workspaceName: Workspace.fields.name,
-    }),
-    error: Schema.Union([
-      HttpApiError.InternalServerError,
-      WorkspaceInvitationNotFoundError,
-    ]),
+    success: PublicWorkspaceInvitationView,
+    error: WorkspaceInvitationNotFoundError,
   })
 ) {}

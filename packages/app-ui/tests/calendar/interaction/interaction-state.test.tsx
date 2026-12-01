@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { RegistryContext } from "@effect/atom-react";
+import type { SyncCommand } from "@recount/domain/command";
 import { makeTimeEntryFixture } from "@recount/domain/fixtures/time-entry";
-import type { SyncCommand } from "@recount/domain/sync";
 import {
   CreateTimeEntryCommand,
   DeleteTimeEntryCommand,
@@ -10,9 +10,17 @@ import {
 } from "@recount/domain/time-entry";
 import type { TimeEntryId } from "@recount/kernel";
 import { ProjectId } from "@recount/kernel";
-import { DateTime, Deferred, Effect, Exit, Schema, Struct } from "effect";
+import {
+  DateTime,
+  Deferred,
+  Effect,
+  Exit,
+  Layer,
+  Schema,
+  Struct,
+} from "effect";
 import type { Array } from "effect";
-import { AtomRegistry } from "effect/reactivity";
+import { Atom, AtomRegistry } from "effect/reactivity";
 import { act, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -34,6 +42,8 @@ import { useCalendarInteraction } from "../../../src/features/time-entry/calenda
 import { useTimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-preview.ts";
+import { appAtomRuntime } from "../../../src/runtime/runtime.ts";
+import { testAppLayer } from "../../harness/test-app-layer.ts";
 
 // Use TanStack's real form store without the styled field-control extensions.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
@@ -63,44 +73,45 @@ const mutations = vi.hoisted(() => ({
     >(),
 }));
 
-async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
+async function send(command: SyncCommand) {
   if (Schema.is(CreateTimeEntryCommand)(command)) {
     return await mutations.create(
-      Struct.pick(command.input, ["interval", "projectId", "activityId"])
+      Struct.pick(command, ["interval", "projectId", "activityId"])
     );
   }
 
   if (Schema.is(UpdateTimeEntryCommand)(command)) {
-    return await mutations.update(command.input);
+    return await mutations.update({
+      id: command.timeEntryId,
+      patch: command.patch,
+    });
   }
 
   if (Schema.is(DeleteTimeEntryCommand)(command)) {
-    return await mutations.delete(command.input);
+    return await mutations.delete({ id: command.timeEntryId });
   }
 
   throw new Error(`The editor does not push ${command._tag}`);
 }
 
-// Follows the contract of `usePushCommands`: `isPending` is on while a push of this caller has no
+// Follows the contract of `useMutate`: `isPending` is on while a write of this caller has no
 // outcome.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#sync/use-push-commands.ts", () => ({
-  usePushCommands: () => {
+vi.mock("#command/use-mutate.ts", () => ({
+  useMutate: () => {
     const [pendingCount, setPendingCount] = useState(0);
 
-    async function pushCommands(
-      commands: Array.NonEmptyReadonlyArray<SyncCommand>
-    ) {
+    async function mutate(command: SyncCommand) {
       setPendingCount((count) => count + 1);
 
-      const exit = await send(commands);
+      const exit = await send(command);
 
       setPendingCount((count) => count - 1);
 
       return exit;
     }
 
-    return { pushCommands, isPending: pendingCount > 0 };
+    return { mutate, isPending: pendingCount > 0 };
   },
 }));
 
@@ -121,17 +132,6 @@ vi.mock("#hooks/use-workspace-atom.ts", () => ({
 vi.mock("@recount/ui/toast", () => ({
   useToastManager: () => ({ add: mutations.toast }),
 }));
-
-// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#runtime/runtime.ts", async () => {
-  const effect = await import("effect");
-
-  return {
-    appRuntime: { runPromise: effect.Effect.runPromise },
-    track: vi.fn<() => void>(),
-    reportUnexpectedFailure: vi.fn<() => void>(),
-  };
-});
 
 const chosenProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
 
@@ -196,7 +196,12 @@ function Harness({ entries, onRender }: HarnessProps) {
 }
 
 function setup() {
-  const registry = AtomRegistry.make();
+  const registry = AtomRegistry.make({
+    initialValues: [
+      Atom.initialValue(appAtomRuntime.layer, testAppLayer(Layer.empty)),
+    ],
+  });
+
   registry.set(calendarSelectionAtom, { focusedDay: day });
   const container = document.createElement("div");
   document.body.append(container);

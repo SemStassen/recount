@@ -1,4 +1,4 @@
-import type { WorkspaceView } from "@recount/protocol/rpc";
+import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { Array, Option } from "effect";
 
 import { listWorkspacesQuery } from "#atoms/workspace.ts";

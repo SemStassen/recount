@@ -22,6 +22,8 @@ export const noTaggedUnionGuardsRule = defineRule({
 
         if (
           object.type !== "MemberExpression" ||
+          object.object.type !== "Identifier" ||
+          !/^[A-Z]/u.test(object.object.name) ||
           object.property.type !== "Identifier" ||
           object.property.name !== "guards"
         ) {
@@ -32,10 +34,7 @@ export const noTaggedUnionGuardsRule = defineRule({
           node,
           messageId: "guards",
           data: {
-            union:
-              object.object.type === "Identifier"
-                ? object.object.name
-                : "Union",
+            union: object.object.name,
             member:
               node.property.type === "Identifier" ? node.property.name : "Tag",
           },

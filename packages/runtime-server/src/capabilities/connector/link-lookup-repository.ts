@@ -1,13 +1,12 @@
 import { Database, clientLinksTable, projectLinksTable } from "@recount/db";
-import {
-  ClientLink,
-  ProjectLink,
-  ProviderExternalScope,
-} from "@recount/domain/connector";
+import { ProviderExternalScope } from "@recount/domain/connector";
 import { WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { ClientLink } from "./client/client-link.ts";
+import { ProjectLink } from "./project/project-link.ts";
 
 interface LinkLookupRepositoryShape {
   readonly listClientLinks: (

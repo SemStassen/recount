@@ -21,9 +21,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
   TimeEntryRepository,
   Effect.gen(function* () {
     const database = yield* Database;
-
     const workspaceActor = yield* WorkspaceActor;
-
     const scope = timeEntryScope(workspaceActor);
 
     const getTimeEntryById = SqlSchema.findOneOption({

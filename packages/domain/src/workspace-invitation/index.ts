@@ -10,4 +10,8 @@ export {
 
 export * from "./workspace-invitation-errors.ts";
 
-export { WorkspaceInvitationStatus } from "./workspace-invitation-status.ts";
+export {
+  ResendWorkspaceInvitationCommand,
+  RevokeWorkspaceInvitationCommand,
+  SendWorkspaceInvitationCommand,
+} from "./action-commands.ts";

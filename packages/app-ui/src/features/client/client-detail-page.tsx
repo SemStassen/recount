@@ -16,6 +16,7 @@ import { Array, Option, Schema } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/client.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
@@ -30,7 +31,6 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { deleteClientDialogHandle } from "./delete-client-dialog.tsx";
@@ -77,7 +77,7 @@ export function ClientDetailPage() {
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
 
-  const update = usePushCommands();
+  const { mutate } = useMutate();
 
   const clientArchive = useClientArchive();
 
@@ -106,12 +106,13 @@ export function ClientDetailPage() {
       const commands = [
         ...(Object.keys(patch).length === 0
           ? []
-          : [UpdateClientCommand.make({ input: { id: client.id, patch } })]),
+          : [UpdateClientCommand.make({ clientId: client.id, patch })]),
         ...(hourlyRate === undefined
           ? []
           : [
               SetHourlyRateCommand.make({
-                input: { target: rateTarget, amount: hourlyRate },
+                target: rateTarget,
+                amount: hourlyRate,
               }),
             ]),
       ];
@@ -120,7 +121,7 @@ export function ClientDetailPage() {
         return;
       }
 
-      const exit = await update.pushCommands(commands);
+      const exit = await mutate(commands);
 
       exitToast(exit, {
         success: "Client updated",

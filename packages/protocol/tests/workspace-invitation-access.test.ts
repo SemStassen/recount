@@ -16,7 +16,7 @@ describe("invitation RPC access", () => {
     ["workspace-invitation/get", []],
     ["workspace-invitation/accept", [SessionRpcMiddleware.key]],
     [
-      "workspace-invitation/revoke",
+      "workspace-invitation/RevokeWorkspaceInvitation",
       [SessionRpcMiddleware.key, WorkspaceRpcMiddleware.key],
     ],
   ] as const)("guards %s with exactly this access", (tag, keys) => {
