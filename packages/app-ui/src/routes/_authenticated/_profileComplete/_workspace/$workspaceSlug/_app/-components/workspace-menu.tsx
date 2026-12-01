@@ -17,7 +17,7 @@ import { ActionMenuItems } from "#action/action-menu.tsx";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
-import { endSessionAction } from "#features/auth/end-session-action.ts";
+import { signOutAction } from "#features/auth/sign-out-action.ts";
 import { supportDialogHandle } from "#features/support/support-dialog.tsx";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 
@@ -87,7 +87,7 @@ export function WorkspaceMenu() {
           Contact us
         </MenuItem>
         <MenuSeparator />
-        <ActionMenuItems actions={[endSessionAction]} subject={undefined} />
+        <ActionMenuItems actions={[signOutAction]} subject={undefined} />
       </MenuContent>
     </Menu>
   );

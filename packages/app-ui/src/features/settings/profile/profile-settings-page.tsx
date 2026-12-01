@@ -11,7 +11,7 @@ import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { endSessionAction } from "#features/auth/end-session-action.ts";
+import { signOutAction } from "#features/auth/sign-out-action.ts";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
 import { leaveWorkspaceAction } from "#features/settings/members/member-actions.ts";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
@@ -131,7 +131,7 @@ export function ProfileSettingsPage() {
             <SettingsGroup>
               <SettingsGroupRow>
                 <ActionButton
-                  action={endSessionAction}
+                  action={signOutAction}
                   subject={undefined}
                   variant="outline"
                 />

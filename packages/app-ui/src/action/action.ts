@@ -14,7 +14,7 @@ export interface ActionViewer {
 
 type ActionRun = Effect.Effect<void, never, UiServices>;
 
-type ActionId = `${Lowercase<string>}.${Lowercase<string>}`;
+type ActionId = Lowercase<string>;
 
 interface ActionLabel {
   readonly short: string;

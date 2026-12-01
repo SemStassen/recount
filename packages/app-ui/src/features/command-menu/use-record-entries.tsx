@@ -10,7 +10,7 @@ import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { ColorDot } from "#components/color-dot.tsx";
 
-import type { CommandMenuEntryGroup } from "./use-action-entries.tsx";
+import type { CommandMenuEntryGroup } from "./use-command-menu-entries.tsx";
 
 export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const { role } = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);

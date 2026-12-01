@@ -13,7 +13,7 @@ import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { createActivityAction } from "#features/activity/activity-actions.ts";
-import { endSessionAction } from "#features/auth/end-session-action.ts";
+import { signOutAction } from "#features/auth/sign-out-action.ts";
 import { createClientAction } from "#features/client/client-actions.ts";
 import { createProjectAction } from "#features/project/project-actions.ts";
 import { addSpendAction } from "#features/spend/spend-actions.ts";
@@ -105,7 +105,7 @@ function toActionGroup(
   };
 }
 
-export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
+export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const workspacePages = useWorkspacePages();
   const settingsPages = useSettingsPages();
   const currentWorkspace = useWorkspace();
@@ -224,7 +224,7 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const accountGroup = toActionGroup(
     "account",
     "Account",
-    [endSessionAction],
+    [signOutAction],
     runAction
   );
 
