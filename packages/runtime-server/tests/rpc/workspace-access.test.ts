@@ -98,7 +98,7 @@ describe("Workspace access", () => {
 
         yield* lockHeld.await;
 
-        const inFlightServerOnly = yield* Effect.forkScoped(
+        const inFlightServerOnlyCommand = yield* Effect.forkScoped(
           client["file/CreateFile"](
             makeCommandEnvelope(
               CreateFileCommand.make({ contentType: "image/png" })
@@ -111,7 +111,10 @@ describe("Workspace access", () => {
         yield* releaseLock.open;
         yield* Fiber.join(lockHolder);
 
-        const error = yield* Fiber.join(inFlightServerOnly).pipe(Effect.flip);
+        const error = yield* Fiber.join(inFlightServerOnlyCommand).pipe(
+          Effect.flip
+        );
+
         expect(error).toStrictEqual(
           new WorkspaceAccessDeniedError({ workspaceId: workspace.id })
         );

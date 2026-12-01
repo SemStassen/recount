@@ -7,8 +7,8 @@ import {
   appUiRpcSeam,
   commandOperationServices,
   importedNamesViolation,
-  importOwnershipViolation,
   importOwnershipRule,
+  importOwnershipViolation,
   workspaceImports,
 } from "../rules/import-ownership.ts";
 import { ruleTester } from "./rule-tester.ts";

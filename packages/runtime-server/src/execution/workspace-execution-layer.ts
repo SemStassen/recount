@@ -48,14 +48,14 @@ import {
 import { FileServerOnlyOperations } from "#capabilities/file";
 import { FileRepository } from "#capabilities/file/adapters";
 import {
-  ImportServerOnlyOperations,
   ImportQueries,
   ImportReader,
+  ImportServerOnlyOperations,
 } from "#capabilities/import";
 import {
   IntegrationLookupRepository,
-  IntegrationServerOnlyOperations,
   IntegrationQueries,
+  IntegrationServerOnlyOperations,
 } from "#capabilities/integration";
 import { IntegrationRepository } from "#capabilities/integration/adapters";
 import { ProjectQueries } from "#capabilities/project";
@@ -69,13 +69,13 @@ import { SupportOperations } from "#capabilities/support";
 import { TimeEntryQueries } from "#capabilities/time-entry";
 import { timeEntryRepositoryPgLayer } from "#capabilities/time-entry/adapters";
 import {
-  WorkspaceInvitationServerOnlyOperations,
   WorkspaceInvitationManagementQueries,
+  WorkspaceInvitationServerOnlyOperations,
 } from "#capabilities/workspace-invitation";
 import { WorkspaceInvitationRepository } from "#capabilities/workspace-invitation/adapters";
 import {
-  WorkspaceMemberServerOnlyOperations,
   WorkspaceMemberQueries,
+  WorkspaceMemberServerOnlyOperations,
 } from "#capabilities/workspace-member";
 import {
   workspaceMemberLookupRepositoryPgLayer,

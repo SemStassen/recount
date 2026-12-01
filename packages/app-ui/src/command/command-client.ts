@@ -1,7 +1,7 @@
 import { isSyncCommand, makeCommandEnvelope } from "@recount/domain/command";
 import type {
-  ServerOnlyCommand,
   CommandResultOf,
+  ServerOnlyCommand,
   SyncCommand,
 } from "@recount/domain/command";
 import type { WorkspaceId } from "@recount/kernel";
@@ -12,7 +12,10 @@ import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
 
-import { serverOnlyTimeout, deliverUntilKnown } from "./command-delivery.ts";
+import {
+  deliverUntilKnown,
+  serverOnlyCommandTimeout,
+} from "./command-delivery.ts";
 import { CommandOutbox } from "./command-outbox.ts";
 import type {
   PushCommandFailure,
@@ -84,7 +87,7 @@ export class CommandClient extends Context.Service<
           commandRpcClient.send(makeCommandEnvelope(mutation), {
             headers: workspaceHeaders(workspaceId),
           }),
-          { timeout: serverOnlyTimeout, atomRegistry }
+          { timeout: serverOnlyCommandTimeout, atomRegistry }
         );
       };
 

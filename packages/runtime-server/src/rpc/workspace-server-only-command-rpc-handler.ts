@@ -1,6 +1,6 @@
 import type {
-  ServerOnlyCommand,
   CommandEnvelopeOf,
+  ServerOnlyCommand,
 } from "@recount/domain/command";
 import { Effect } from "effect";
 
@@ -14,5 +14,5 @@ export const workspaceServerOnlyCommandRpcHandler = Effect.fn(
 ) {
   const workspaceCommandDispatcher = yield* WorkspaceCommandDispatcher;
 
-  return yield* workspaceCommandDispatcher.dispatchServerOnly(envelope);
+  return yield* workspaceCommandDispatcher.dispatchServerOnlyCommand(envelope);
 }, withWorkspaceExecution);

@@ -3,13 +3,13 @@ import { DeleteActivityCommand } from "@recount/domain/activity";
 import { SyncCommand } from "@recount/domain/command";
 import {
   ActivityId,
-  IdempotencyKey,
   generateUuid,
+  IdempotencyKey,
   isWorkspaceCommand,
 } from "@recount/kernel";
 import { Exit, Option, Predicate, Schema } from "effect";
 
-import { ServerOnlyCommandRpcs, AppRpcs, QueryRpcs } from "#rpc/index.ts";
+import { AppRpcs, QueryRpcs, ServerOnlyCommandRpcs } from "#rpc/index.ts";
 import { WorkspaceRpcMiddleware } from "#rpc/middleware.ts";
 import {
   maxSyncPushCommands,

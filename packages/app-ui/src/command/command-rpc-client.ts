@@ -1,7 +1,7 @@
 import type {
+  CommandEnvelopeOf,
   ServerOnlyCommand,
   ServerOnlyCommands,
-  CommandEnvelopeOf,
 } from "@recount/domain/command";
 import { SyncClientRpcs } from "@recount/protocol/rpc";
 import { Context, Effect, Layer } from "effect";
@@ -42,7 +42,7 @@ export class CommandRpcClient extends Context.Service<
   static readonly layer = Layer.effect(
     CommandRpcClient,
     Effect.gen(function* () {
-      const serverOnlyRpcs = yield* serverOnlyCommandRpcCalls;
+      const serverOnlyCommandRpcs = yield* serverOnlyCommandRpcCalls;
 
       const syncClient = yield* RpcClient.make(SyncClientRpcs);
 
@@ -50,7 +50,7 @@ export class CommandRpcClient extends Context.Service<
         tag: Tag,
         envelope: CommandEnvelopeOf<ServerOnlyCommands[Tag]["Type"]>,
         options: CommandRpcOptions
-      ) => serverOnlyRpcs[tag](envelope, options);
+      ) => serverOnlyCommandRpcs[tag](envelope, options);
 
       return CommandRpcClient.of({
         push: (payload, options) => syncClient["sync/push"](payload, options),

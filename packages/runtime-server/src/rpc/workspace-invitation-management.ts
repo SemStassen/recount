@@ -1,6 +1,6 @@
 import {
-  WorkspaceInvitationManagementServerOnlyCommandRpcs,
   WorkspaceInvitationManagementQueryRpcs,
+  WorkspaceInvitationManagementServerOnlyCommandRpcs,
 } from "@recount/protocol/rpc/workspace-invitation-management";
 import { Effect, Layer } from "effect";
 

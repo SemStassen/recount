@@ -1,9 +1,9 @@
 import {
   EmailAddress,
   generateUuid,
-  workspaceMembersWith,
   WorkspaceCommand,
   WorkspaceInvitationId,
+  workspaceMembersWith,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 

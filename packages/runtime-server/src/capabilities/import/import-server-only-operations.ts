@@ -23,8 +23,8 @@ import { LinkLookupRepository, LinkOperations } from "#capabilities/connector";
 import { IntegrationLookupRepository } from "#capabilities/integration";
 import { makeWorkspaceServerOnlyOperation } from "#command/workspace-server-only-operation";
 import type {
-  WorkspaceServerOnlyOperationsOf,
   DispatchWithin,
+  WorkspaceServerOnlyOperationsOf,
 } from "#command/workspace-server-only-operation";
 
 import { linkExternalRecords } from "./import-links.ts";

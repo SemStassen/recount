@@ -1,7 +1,7 @@
 import type {
+  CommandEnvelopeOf,
   ServerOnlyCommand,
   ServerOnlyCommands,
-  CommandEnvelopeOf,
 } from "@recount/domain/command";
 import type { QueryRpcs } from "@recount/protocol/rpc";
 import { Effect, Fiber, Layer } from "effect";
@@ -94,7 +94,7 @@ export function fakeCommandRpcClient({
   readonly serverOnlyCommands?: Partial<ServerOnlyCommandRpcCalls>;
 }) {
   const pushes: Array<Parameters<SyncPushHandler>[0]> = [];
-  const serverOnlyCalls: Array<ServerOnlyCall> = [];
+  const serverOnlyCommandCalls: Array<ServerOnlyCall> = [];
 
   const sendTagged = <Tag extends ServerOnlyCommandTag>(
     tag: Tag,
@@ -103,7 +103,7 @@ export function fakeCommandRpcClient({
   ) =>
     // Like the RPC client, each run of the returned Effect is one call.
     Effect.suspend(() => {
-      serverOnlyCalls.push({ envelope, headers: options.headers });
+      serverOnlyCommandCalls.push({ envelope, headers: options.headers });
 
       const handler = serverOnlyCommands[tag];
 
@@ -116,7 +116,7 @@ export function fakeCommandRpcClient({
 
   return {
     pushes,
-    serverOnlyCalls,
+    serverOnlyCommandCalls,
     layer: Layer.succeed(
       CommandRpcClient,
       CommandRpcClient.of({

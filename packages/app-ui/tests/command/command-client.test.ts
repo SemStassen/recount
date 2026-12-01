@@ -2,11 +2,11 @@ import { DeleteActivityCommand } from "@recount/domain/activity";
 import { DisconnectIntegrationCommand } from "@recount/domain/integration";
 import {
   ActivityId,
+  generateUuid,
   IdempotencyKey,
   IntegrationId,
   WorkspaceBusyError,
   WorkspaceId,
-  generateUuid,
 } from "@recount/kernel";
 import { AppliedPushOutcome } from "@recount/protocol/rpc/sync";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
@@ -143,13 +143,13 @@ describe(CommandClient, () => {
       )
     );
 
-    const [first, retry] = commandRpcClient.serverOnlyCalls;
+    const [first, retry] = commandRpcClient.serverOnlyCommandCalls;
 
     expect(Exit.isSuccess(exit)).toBe(true);
-    expect(commandRpcClient.serverOnlyCalls).toHaveLength(2);
+    expect(commandRpcClient.serverOnlyCommandCalls).toHaveLength(2);
     expect(retry?.envelope).toStrictEqual(first?.envelope);
     expect(
-      commandRpcClient.serverOnlyCalls.map(({ headers }) => headers)
+      commandRpcClient.serverOnlyCommandCalls.map(({ headers }) => headers)
     ).toStrictEqual([
       { [workspaceIdHeader]: workspaceId },
       { [workspaceIdHeader]: workspaceId },
@@ -207,7 +207,7 @@ describe(CommandClient, () => {
     expect(Exit.findErrorOption(exit)).toStrictEqual(
       Option.some(new WorkspaceBusyError())
     );
-    expect(commandRpcClient.serverOnlyCalls).toHaveLength(1);
+    expect(commandRpcClient.serverOnlyCommandCalls).toHaveLength(1);
   });
 
   it("refreshes the Workspace's data after a Server-only Command", async () => {
@@ -268,6 +268,6 @@ describe(CommandClient, () => {
     );
 
     expect(commandRpcClient.pushes).toHaveLength(1);
-    expect(commandRpcClient.serverOnlyCalls).toHaveLength(0);
+    expect(commandRpcClient.serverOnlyCommandCalls).toHaveLength(0);
   });
 });

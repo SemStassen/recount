@@ -1,7 +1,7 @@
 import {
   IntegrationId,
-  workspaceMembersWith,
   WorkspaceCommand,
+  workspaceMembersWith,
 } from "@recount/kernel";
 import { Schema } from "effect";
 

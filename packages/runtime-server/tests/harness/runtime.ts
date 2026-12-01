@@ -165,7 +165,7 @@ export function deliverEnvelope(
   { idempotencyKey, command }: CommandEnvelopeOf<WorkspaceCommand>
 ): Effect.Effect<unknown, DeliveryError<WorkspaceCommand>> {
   if (!isSyncCommand(command)) {
-    return dispatcher.dispatchServerOnly({ idempotencyKey, command });
+    return dispatcher.dispatchServerOnlyCommand({ idempotencyKey, command });
   }
 
   return dispatcher
