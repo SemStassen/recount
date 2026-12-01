@@ -11,7 +11,6 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { Exit } from "effect";
-import { useState } from "react";
 
 import { useMutate } from "#command/use-mutate.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
@@ -26,7 +25,6 @@ export function LeaveWorkspaceDialog() {
   const exitToast = useExitToast();
 
   const { mutate, isPending } = useMutate();
-  const [hasLeft, setHasLeft] = useState(false);
 
   const handleLeave = async () => {
     const exit = await mutate(LeaveWorkspaceCommand.make({}));
@@ -40,7 +38,7 @@ export function LeaveWorkspaceDialog() {
     });
 
     if (Exit.isSuccess(exit)) {
-      setHasLeft(true);
+      leaveWorkspaceDialogHandle.close();
       // A full load, so no open page of this Workspace reads the Workspace list without it.
       void navigate({ to: "/", reloadDocument: true });
     }
@@ -60,8 +58,7 @@ export function LeaveWorkspaceDialog() {
           <DialogClose render={<Button variant="ghost">Cancel</Button>} />
           <Button
             variant="primary"
-            // Stays disabled after success, until the reload replaces the page.
-            disabled={isPending || hasLeft}
+            disabled={isPending}
             onClick={() => {
               void handleLeave();
             }}
