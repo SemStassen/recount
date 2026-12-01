@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
+import { ClientImport, ApplyImportCommand } from "@recount/domain/import";
 import {
   ExternalClientId,
   ExternalProjectId,
@@ -7,21 +9,17 @@ import {
 import { Effect, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
+import { Encryption } from "#encryption";
+
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
-import { ProviderCredentialsRejectedError } from "../../src/capabilities/connector/connector.ts";
-import {
-  ApplyImportCommand,
-  ClientImport,
-} from "../../src/capabilities/import/commands.ts";
-import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { Encryption } from "../../src/encryption/encryption.ts";
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 const togglHttpClientLayer = (bodies: {
@@ -73,10 +71,6 @@ describe("Toggl project import", () => {
     Effect.gen(function* () {
       const ownerWorkspaceMember = yield* setup;
 
-      const importOperations = yield* ImportOperations.pipe(
-        asWorkspaceMember(ownerWorkspaceMember)
-      );
-
       const projectQueries = yield* ProjectQueries.pipe(
         asWorkspaceMember(ownerWorkspaceMember)
       );
@@ -85,21 +79,19 @@ describe("Toggl project import", () => {
         asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const result = yield* importOperations.apply(
+      const result = yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(
         ApplyImportCommand.make({
-          input: {
-            credentials: {
-              provider: "toggl",
-              secrets: { apiKey: Redacted.make("toggl-token") },
-              externalScopeId: ExternalScopeId.make("42"),
-            },
-            externalProjectIds: [
-              ExternalProjectId.make("201"),
-              ExternalProjectId.make("202"),
-            ],
-            clients: {
-              [ExternalClientId.make("11")]: ClientImport.cases.Create.make({}),
-            },
+          credentials: {
+            provider: "toggl",
+            secrets: { apiKey: Redacted.make("toggl-token") },
+            externalScopeId: ExternalScopeId.make("42"),
+          },
+          externalProjectIds: [
+            ExternalProjectId.make("201"),
+            ExternalProjectId.make("202"),
+          ],
+          clients: {
+            [ExternalClientId.make("11")]: ClientImport.cases.Create.make({}),
           },
         })
       );

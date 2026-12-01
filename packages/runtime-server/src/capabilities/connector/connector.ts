@@ -1,21 +1,16 @@
 import { Client } from "@recount/domain/client";
-import { IntegrationProvider } from "@recount/domain/connector";
+import type {
+  ExternalScope,
+  ProviderCredentials,
+  ProviderCredentialsRejectedError,
+  ProviderUnavailableError,
+  UnscopedImportCredentials,
+} from "@recount/domain/connector";
 import { Project } from "@recount/domain/project";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ExternalScopeId } from "@recount/kernel";
 import type { Effect, Scope } from "effect";
 import { Schema } from "effect";
-
-import type {
-  ExternalScopeListCredentials,
-  ProviderCredentials,
-} from "./provider-credentials.ts";
-
-/** The Integration Provider rejected the credentials. Every other provider failure is a defect. */
-export class ProviderCredentialsRejectedError extends Schema.TaggedError<ProviderCredentialsRejectedError>()(
-  "connector/ProviderCredentialsRejectedError",
-  { provider: IntegrationProvider }
-) {}
 
 export const ExternalClient = Schema.Struct({
   externalId: ExternalClientId,
@@ -34,25 +29,26 @@ export const ExternalProject = Schema.Struct({
 
 export type ExternalProject = typeof ExternalProject.Type;
 
+type ConnectorFailure =
+  | ProviderCredentialsRejectedError
+  | ProviderUnavailableError;
+
 interface ConnectorApi {
   /** Reads the external scope of the records. Opening or reading the records checks the credentials. */
-  readonly getExternalScopeId: Effect.Effect<
-    ExternalScopeId,
-    ProviderCredentialsRejectedError
-  >;
+  readonly getExternalScopeId: Effect.Effect<ExternalScopeId, ConnectorFailure>;
   readonly listClients: Effect.Effect<
     ReadonlyArray<ExternalClient>,
-    ProviderCredentialsRejectedError
+    ConnectorFailure
   >;
   readonly listProjects: Effect.Effect<
     ReadonlyArray<ExternalProject>,
-    ProviderCredentialsRejectedError
+    ConnectorFailure
   >;
 }
 
 export type OpenConnector<Provider extends ProviderCredentials["provider"]> = (
   credentials: Extract<ProviderCredentials, { readonly provider: Provider }>
-) => Effect.Effect<ConnectorApi, ProviderCredentialsRejectedError, Scope.Scope>;
+) => Effect.Effect<ConnectorApi, ConnectorFailure, Scope.Scope>;
 
 export interface ConnectorShape<
   Provider extends ProviderCredentials["provider"],
@@ -60,26 +56,18 @@ export interface ConnectorShape<
   readonly open: OpenConnector<Provider>;
 }
 
-export interface ExternalScope {
-  readonly externalScopeId: ExternalScopeId;
-  readonly name: string;
-}
-
 /** Lists the external scopes that the credentials reach. This read checks the credentials. */
 export type ListExternalScopes<
-  Provider extends ExternalScopeListCredentials["provider"],
+  Provider extends UnscopedImportCredentials["provider"],
 > = (
   credentials: Extract<
-    ExternalScopeListCredentials,
+    UnscopedImportCredentials,
     { readonly provider: Provider }
   >
-) => Effect.Effect<
-  ReadonlyArray<ExternalScope>,
-  ProviderCredentialsRejectedError
->;
+) => Effect.Effect<ReadonlyArray<ExternalScope>, ConnectorFailure>;
 
 export interface ExternalScopeConnectorShape<
-  Provider extends ExternalScopeListCredentials["provider"],
+  Provider extends UnscopedImportCredentials["provider"],
 > extends ConnectorShape<Provider> {
   readonly listExternalScopes: ListExternalScopes<Provider>;
 }

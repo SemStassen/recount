@@ -1,13 +1,13 @@
+import { FloatCredentials } from "@recount/domain/connector";
+import type { ImportPreview } from "@recount/domain/import";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import type { ImportPreview } from "@recount/protocol/rpc";
-import { ImportSourceCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Exit, Redacted, Effect } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
-import { previewImportMutation } from "#atoms/import.ts";
+import { previewImportRequest } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { showExitToast } from "#runtime/action-services.ts";
@@ -23,13 +23,10 @@ import {
   unimportedProjectIds,
 } from "./import-projects-step.tsx";
 
-const FloatCredentialsForm = ImportSourceCredentials.cases.float.fields.secrets;
+const FloatCredentialsForm = FloatCredentials.fields.secrets;
 
 interface FloatSource {
-  readonly credentials: Extract<
-    ImportSourceCredentials,
-    { readonly provider: "float" }
-  >;
+  readonly credentials: FloatCredentials;
   readonly preview: ImportPreview;
 }
 
@@ -58,11 +55,14 @@ function FloatCredentialsStep({
     onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
       const credentials = { provider: "float", secrets } as const;
 
-      const exit = yield* Effect.exit(previewImportMutation({ credentials }));
+      const exit = yield* Effect.exit(previewImportRequest({ credentials }));
 
       yield* showExitToast(exit, {
         failure: "Couldn't read from Float",
-        errorMessages: { BadRequest: "Check the API key and try again." },
+        errorMessages: {
+          "connector/ProviderCredentialsRejectedError":
+            "Check the API key and try again.",
+        },
       });
 
       if (Exit.isSuccess(exit)) {

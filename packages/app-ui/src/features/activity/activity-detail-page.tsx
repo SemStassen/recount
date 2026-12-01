@@ -6,6 +6,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Schema, Effect } from "effect";
 
 import { getActivityQuery } from "#atoms/activity.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -20,7 +21,6 @@ import {
 import { useActionScope } from "#hooks/use-action-scope.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { showExitToast } from "#runtime/action-services.ts";
-import { pushCommands } from "#sync/command-outbox.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { activityActions } from "./activity-actions.ts";
@@ -64,9 +64,9 @@ export function ActivityDetailPage() {
       }
 
       const exit = yield* Effect.exit(
-        pushCommands([
-          UpdateActivityCommand.make({ input: { id: activity.id, patch } }),
-        ])
+        mutateWorkspace(
+          UpdateActivityCommand.make({ activityId: activity.id, patch })
+        )
       );
 
       yield* showExitToast(exit, {

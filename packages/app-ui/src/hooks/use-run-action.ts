@@ -1,8 +1,6 @@
 import { Effect } from "effect";
-import { AtomRegistry } from "effect/reactivity";
 
 import { withActionRun } from "#atoms/action-run.ts";
-import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import type { Action, ActionViewer } from "#lib/action.ts";
 import type { ActionConfirmation } from "#runtime/action-services.ts";
@@ -50,7 +48,6 @@ export function useRunAction() {
             );
           })
         ).pipe(
-          Effect.provideService(AtomRegistry.AtomRegistry, appAtomRegistry),
           Effect.annotateLogs({ action: action.id }),
           Effect.withSpan("action", { attributes: { id: action.id } })
         )

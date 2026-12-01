@@ -1,9 +1,8 @@
+import { LinearCredentials } from "@recount/domain/connector";
 import { IntegrationId } from "@recount/kernel";
 import { Schema } from "effect";
 
-import { LinearCredentials } from "#capabilities/connector";
-
-import { EncryptedValue } from "../../encryption/encryption.ts";
+import { EncryptedValue } from "#encryption";
 
 export const IntegrationCredentialsRow = Schema.Struct({
   integrationId: IntegrationId,

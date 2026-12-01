@@ -1,9 +1,5 @@
 export { Workspace, WorkspaceName } from "./workspace.ts";
 
-export { UpdateWorkspaceCommand } from "./commands.ts";
-
-export { WorkspaceOperations } from "./workspace-operations.ts";
+export { UpdateWorkspaceCommand } from "./sync-commands.ts";
 
 export * from "./workspace-errors.ts";
-
-export { WorkspaceLookupRepository } from "./workspace-lookup-repository.ts";

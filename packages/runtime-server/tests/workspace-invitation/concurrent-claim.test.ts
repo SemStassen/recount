@@ -5,6 +5,8 @@ import {
   workspaceMembersTable,
 } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
+import type { User } from "@recount/domain/identity";
+import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
 import {
   EmailAddress,
   generateUuid,
@@ -15,6 +17,8 @@ import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Effect, Fiber, Latch } from "effect";
 
+import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-invitation";
+
 import { seedUser } from "../../seed/user.ts";
 import {
   seedInactiveWorkspaceMember,
@@ -22,16 +26,19 @@ import {
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
-  SendWorkspaceInvitationCommand,
-  WorkspaceInvitationManagementOperations,
-  WorkspaceInvitationRecipientOperations,
-} from "../../src/capabilities/workspace-invitation/index.ts";
-import {
-  asWorkspaceMember,
   asUser,
   postgresRuntimeTestLayer,
+  dispatchAsWorkspaceMember,
   unexpectedMailer,
 } from "../harness/runtime.ts";
+
+const accept = (user: User, id: WorkspaceInvitationId) =>
+  WorkspaceInvitationRecipientOperations.pipe(
+    Effect.flatMap((workspaceInvitationRecipientOperations) =>
+      workspaceInvitationRecipientOperations.acceptWorkspaceInvitation(id)
+    ),
+    asUser(user)
+  );
 
 describe("Concurrent invitation acceptance", () => {
   // Live clock: the lock check below polls Postgres on a real schedule.
@@ -72,15 +79,11 @@ describe("Concurrent invitation acceptance", () => {
             .execute()
         );
 
-        const workspaceInvitationManagementOperations =
-          yield* WorkspaceInvitationManagementOperations.pipe(
-            asWorkspaceMember(admin)
-          );
-
         const invite = (email: EmailAddress) =>
-          workspaceInvitationManagementOperations.send(
+          dispatchAsWorkspaceMember(admin)(
             SendWorkspaceInvitationCommand.make({
-              input: { id: WorkspaceInvitationId.make(generateUuid()), email },
+              workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
+              email,
             })
           );
 
@@ -104,18 +107,8 @@ describe("Concurrent invitation acceptance", () => {
         const acceptances = yield* Effect.forkScoped(
           Effect.all(
             [
-              WorkspaceInvitationRecipientOperations.pipe(
-                Effect.flatMap((operations) =>
-                  operations.accept({ id: firstInvitation.id })
-                ),
-                asUser(firstUser)
-              ),
-              WorkspaceInvitationRecipientOperations.pipe(
-                Effect.flatMap((operations) =>
-                  operations.accept({ id: secondInvitation.id })
-                ),
-                asUser(secondUser)
-              ),
+              accept(firstUser, firstInvitation.id),
+              accept(secondUser, secondInvitation.id),
             ],
             { concurrency: "unbounded" }
           )

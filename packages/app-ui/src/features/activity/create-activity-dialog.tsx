@@ -11,11 +11,11 @@ import {
 } from "@recount/ui/dialog";
 import { Exit, Schema, Effect } from "effect";
 
+import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 import { navigateTo, showExitToast } from "#runtime/action-services.ts";
-import { pushCommands } from "#sync/command-outbox.ts";
 
 export const createActivityDialogHandle = createDialogHandle();
 
@@ -33,8 +33,9 @@ export function CreateActivityDialog() {
       name: "",
     },
     onSubmit: Effect.fnUntraced(function* ({ value }) {
-      const command = CreateActivityCommand.make({ input: value });
-      const exit = yield* Effect.exit(pushCommands([command]));
+      const exit = yield* Effect.exit(
+        mutateWorkspace(CreateActivityCommand.make(value))
+      );
 
       yield* showExitToast(exit, {
         failure: "Couldn't create activity",
@@ -44,7 +45,7 @@ export function CreateActivityDialog() {
         createActivityDialogHandle.close();
         yield* navigateTo({
           to: "/$workspaceSlug/activities/$activityId",
-          params: { workspaceSlug, activityId: command.input.id },
+          params: { workspaceSlug, activityId: exit.value.id },
         });
       }
     }),

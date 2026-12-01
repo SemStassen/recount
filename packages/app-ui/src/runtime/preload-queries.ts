@@ -4,7 +4,8 @@ import type { AsyncResult, Atom } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 
-export async function preloadQueries<E extends { readonly _tag: string }>(
+/** Waits until each query has a value, so the first render of the route reads them without suspending. */
+export async function preloadQueries<E>(
   ...queries: ReadonlyArray<Atom.Atom<AsyncResult.AsyncResult<unknown, E>>>
 ): Promise<void> {
   await Effect.runPromise(

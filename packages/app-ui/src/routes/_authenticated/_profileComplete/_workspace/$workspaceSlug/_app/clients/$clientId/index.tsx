@@ -23,7 +23,9 @@ export const Route = createFileRoute(
         appAtomRegistry,
         getClientQuery(workspaceId, { id: params.clientId })
       ).pipe(
-        Effect.catchTag("rpc/ClientNotFoundError", () => Effect.succeed(null))
+        Effect.catchTag("client/ClientNotFoundError", () =>
+          Effect.succeed(null)
+        )
       )
     );
 

@@ -1,8 +1,6 @@
 import { Database, workspacesTable } from "@recount/db";
-import {
-  WorkspaceNotFoundError,
-  WorkspaceLookupRepository,
-} from "@recount/domain/workspace";
+import { WorkspaceNotFoundError } from "@recount/domain/workspace";
+import { WorkspaceLookupRepository } from "@recount/domain/workspace/operations";
 import { WorkspaceId } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";

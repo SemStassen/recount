@@ -19,7 +19,7 @@ export const TimeEntry = Schema.Struct({
   activityId: Schema.NullOr(ActivityId),
   interval: TimeRange,
   notes: Schema.Trim,
-});
+}).annotate({ identifier: "TimeEntry" });
 
 export type TimeEntry = typeof TimeEntry.Type;
 

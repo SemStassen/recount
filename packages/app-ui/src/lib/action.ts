@@ -1,7 +1,5 @@
-import type {
-  ActiveWorkspaceMemberView,
-  WorkspaceView,
-} from "@recount/protocol/rpc";
+import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
+import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
 import type { Icons } from "@recount/ui/icons";
 import type { Hotkey } from "@tanstack/react-hotkeys";
 import { Predicate } from "effect";
@@ -14,7 +12,7 @@ export interface ActionViewer {
   readonly workspace: WorkspaceView;
 }
 
-export type ActionRun = Effect.Effect<void, never, ActionServices>;
+type ActionRun = Effect.Effect<void, never, ActionServices>;
 
 type ActionId = `${Lowercase<string>}.${Lowercase<string>}`;
 

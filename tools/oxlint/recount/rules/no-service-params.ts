@@ -75,7 +75,7 @@ export const noServiceParamsRule = defineRule({
     schema: [],
     messages: {
       fromContext:
-        "Yield the service from context (`yield* Service`) or provide it to the scope instead of passing its Shape as a parameter or field.",
+        "This signature passes a service `Shape` as a parameter or field. Passing services manually hides dependencies from the Effect `R` channel. Fix: yield the service from context (`yield* Service`) or provide its `Layer`.",
     },
   },
   createOnce(context) {

@@ -6,7 +6,7 @@ import {
   ProjectName,
 } from "@recount/domain/project";
 import { generateUuid, ProjectId } from "@recount/kernel";
-import { CommandOutcome } from "@recount/protocol/rpc";
+import { RejectedPushOutcome } from "@recount/protocol/rpc/sync";
 import { Array, Effect, Option, Schema } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -49,7 +49,7 @@ describe("deleteProjectAction", () => {
     expect(
       pushed
         .filter(Schema.is(DeleteProjectCommand))
-        .map(({ input }) => input.id)
+        .map(({ projectId }) => projectId)
     ).toStrictEqual([project.id]);
     expect(toasts).toStrictEqual([]);
     expect(visited).toStrictEqual(["/$workspaceSlug/projects"]);
@@ -79,13 +79,11 @@ describe("deleteProjectAction", () => {
     const { toasts, visited, reported } = await runActionTest(
       deleteProjectAction.run(project, viewer),
       {
-        respond: (commands) =>
-          commands.map(({ commandId }) =>
-            CommandOutcome.cases.Rejected.make({
-              commandId,
-              error: new ProjectInUseError({ projectId: project.id }),
-            })
-          ),
+        respond: () =>
+          RejectedPushOutcome.make({
+            index: 0,
+            error: new ProjectInUseError({ projectId: project.id }),
+          }),
       }
     );
 
@@ -107,9 +105,7 @@ describe("deleteProjectAction", () => {
     const { toasts, visited, reported } = await runActionTest(
       deleteProjectAction.run(project, viewer),
       {
-        handlers: {
-          "sync/push": () => Effect.die(defect),
-        },
+        push: () => Effect.die(defect),
       }
     );
 

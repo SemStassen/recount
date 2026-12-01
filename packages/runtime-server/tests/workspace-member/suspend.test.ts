@@ -6,12 +6,18 @@ import {
   workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
-import { LastWorkspaceOwnerError } from "@recount/domain/workspace-member";
+import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
+import {
+  LastWorkspaceOwnerError,
+  LeaveWorkspaceCommand,
+  SuspendWorkspaceMemberCommand,
+} from "@recount/domain/workspace-member";
 import {
   AuthorizationError,
   EmailAddress,
   generateUuid,
   Transaction,
+  WorkspaceAccessDeniedError,
   WorkspaceInvitationId,
 } from "@recount/kernel";
 import type { WorkspaceMemberId } from "@recount/kernel";
@@ -19,26 +25,19 @@ import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Ref } from "effect";
 
+import { WorkspaceActorResolver } from "#auth";
+import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-invitation";
+
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { WorkspaceActorResolver } from "../../src/auth/workspace-actor-resolver.ts";
+import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/index.ts";
 import {
-  SendWorkspaceInvitationCommand,
-  WorkspaceInvitationManagementOperations,
-  WorkspaceInvitationRecipientOperations,
-} from "../../src/capabilities/workspace-invitation/index.ts";
-import {
-  LeaveWorkspaceCommand,
-  SuspendWorkspaceMemberCommand,
-  WorkspaceMemberManagementOperations,
-  WorkspaceMemberQueries,
-} from "../../src/capabilities/workspace-member/index.ts";
-import {
-  asWorkspaceMember,
   asUser,
+  asWorkspaceMember,
   pgliteRuntimeTestLayer,
+  dispatchAsWorkspaceMember,
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
@@ -49,13 +48,9 @@ const suspend = Effect.fnUntraced(function* (
 ) {
   const suspensionEmails = yield* Ref.make<ReadonlyArray<EmailAddress>>([]);
 
-  yield* WorkspaceMemberManagementOperations.pipe(
-    Effect.flatMap((operations) =>
-      operations.suspend(
-        SuspendWorkspaceMemberCommand.make({ input: { workspaceMemberId } })
-      )
-    ),
-    asWorkspaceMember(by),
+  yield* dispatchAsWorkspaceMember(by)(
+    SuspendWorkspaceMemberCommand.make({ workspaceMemberId })
+  ).pipe(
     Effect.provideService(
       Mailer,
       Mailer.of({
@@ -70,12 +65,7 @@ const suspend = Effect.fnUntraced(function* (
 });
 
 const leave = (member: SeededWorkspaceMember) =>
-  WorkspaceMemberManagementOperations.pipe(
-    Effect.flatMap((operations) =>
-      operations.leave(LeaveWorkspaceCommand.make({ input: {} }))
-    ),
-    asWorkspaceMember(member)
-  );
+  dispatchAsWorkspaceMember(member)(LeaveWorkspaceCommand.make({}));
 
 const storedWorkspaceMember = Effect.fnUntraced(function* (
   workspaceMemberId: WorkspaceMemberId
@@ -158,7 +148,7 @@ describe("suspending a Workspace Member", () => {
         Effect.flip
       );
 
-      expect(resolution._tag).toBe("runtime-server/WorkspaceAccessDeniedError");
+      expect(resolution._tag).toBe("auth/WorkspaceAccessDeniedError");
 
       const repeatedSuspensionEmails = yield* suspend(
         admin,
@@ -229,18 +219,11 @@ describe("suspending a Workspace Member", () => {
         ).toMatchObject({ emails: [suspended.user.email] });
 
         // Only its own User claims a suspended Workspace Member, so its source email finds nobody.
-        const invitation = yield* WorkspaceInvitationManagementOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.send(
-              SendWorkspaceInvitationCommand.make({
-                input: {
-                  id: WorkspaceInvitationId.make(generateUuid()),
-                  email: sourceEmail,
-                },
-              })
-            )
-          ),
-          asWorkspaceMember(admin)
+        const invitation = yield* dispatchAsWorkspaceMember(admin)(
+          SendWorkspaceInvitationCommand.make({
+            workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
+            email: sourceEmail,
+          })
         );
 
         expect(invitation.inactiveWorkspaceMemberId).toBeNull();
@@ -281,7 +264,12 @@ describe("suspending a Workspace Member", () => {
       );
 
       yield* leave(member);
-      yield* leave(member);
+
+      const repeatedLeave = yield* leave(member).pipe(Effect.flip);
+
+      expect(repeatedLeave).toStrictEqual(
+        new WorkspaceAccessDeniedError({ workspaceId: workspace.id })
+      );
 
       expect(
         (yield* storedWorkspaceMember(member.activeWorkspaceMember.id))?.status
@@ -324,7 +312,9 @@ describe("suspending a Workspace Member", () => {
           member.activeWorkspaceMember.id
         ).pipe(Effect.flip);
 
-        expect(afterSuspension).toStrictEqual(new AuthorizationError());
+        expect(afterSuspension).toStrictEqual(
+          new WorkspaceAccessDeniedError({ workspaceId: workspace.id })
+        );
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -383,30 +373,27 @@ describe("suspending a Workspace Member", () => {
 
         yield* suspend(owner, formerAdmin.activeWorkspaceMember.id);
 
-        const invitation = yield* WorkspaceInvitationManagementOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.send(
-              SendWorkspaceInvitationCommand.make({
-                input: {
-                  id: WorkspaceInvitationId.make(generateUuid()),
-                  email: formerAdmin.user.email,
-                },
-              })
-            )
-          ),
-          asWorkspaceMember(owner)
+        const invitation = yield* dispatchAsWorkspaceMember(owner)(
+          SendWorkspaceInvitationCommand.make({
+            workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
+            email: formerAdmin.user.email,
+          })
         );
 
         expect(invitation.inactiveWorkspaceMemberId).toBe(
           formerAdmin.activeWorkspaceMember.id
         );
 
-        yield* WorkspaceInvitationRecipientOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.accept({ id: invitation.id })
+        const acceptInvitation = WorkspaceInvitationRecipientOperations.pipe(
+          Effect.flatMap((workspaceInvitationRecipientOperations) =>
+            workspaceInvitationRecipientOperations.acceptWorkspaceInvitation(
+              invitation.id
+            )
           ),
           asUser(formerAdmin.user)
         );
+
+        yield* acceptInvitation;
 
         const stored = yield* storedWorkspaceMember(
           formerAdmin.activeWorkspaceMember.id
@@ -420,13 +407,7 @@ describe("suspending a Workspace Member", () => {
 
         yield* suspend(owner, formerAdmin.activeWorkspaceMember.id);
 
-        const reuse = yield* WorkspaceInvitationRecipientOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.accept({ id: invitation.id })
-          ),
-          asUser(formerAdmin.user),
-          Effect.flip
-        );
+        const reuse = yield* acceptInvitation.pipe(Effect.flip);
 
         expect(reuse._tag).toBe(
           "workspace-invitation/WorkspaceInvitationNotPendingError"

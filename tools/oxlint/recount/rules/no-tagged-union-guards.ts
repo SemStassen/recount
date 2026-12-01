@@ -12,7 +12,7 @@ export const noTaggedUnionGuardsRule = defineRule({
     schema: [],
     messages: {
       guards:
-        'Use {{union}}.isAnyOf(["{{member}}"]), {{union}}.match or a discriminant check on a typed value. Decode unknown input with Schema.is({{union}}.cases.{{member}}).',
+        'This call uses `{{union}}.guards.{{member}}`. `guards` re-validates every field from `unknown`, so a typed value with an invalid field silently takes the fallback branch. Fix: use `{{union}}.isAnyOf(["{{member}}"])` or `{{union}}.match` on typed values, or `Schema.is({{union}}.cases.{{member}})` for `unknown`.',
     },
   },
   createOnce(context) {
@@ -22,6 +22,8 @@ export const noTaggedUnionGuardsRule = defineRule({
 
         if (
           object.type !== "MemberExpression" ||
+          object.object.type !== "Identifier" ||
+          !/^[A-Z]/u.test(object.object.name) ||
           object.property.type !== "Identifier" ||
           object.property.name !== "guards"
         ) {
@@ -32,10 +34,7 @@ export const noTaggedUnionGuardsRule = defineRule({
           node,
           messageId: "guards",
           data: {
-            union:
-              object.object.type === "Identifier"
-                ? object.object.name
-                : "Union",
+            union: object.object.name,
             member:
               node.property.type === "Identifier" ? node.property.name : "Tag",
           },

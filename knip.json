@@ -14,7 +14,8 @@
     "stacks/github/alchemy.run.ts": ["exports"],
     "packages/db/drizzle-dev.config.ts": ["exports"],
     "packages/db/src/schema/**": ["exports"],
-    "tools/oxlint/anti-slop/**": ["exports", "types"],
+    "tools/oxlint/anti-slop-effect/**": ["exports", "types"],
+    "tools/oxlint/ratstack/**": ["exports", "types"],
     "tools/oxlint/recount/index.ts": ["exports"]
   },
   "workspaces": {
@@ -26,7 +27,7 @@
       "project": ["**/*.ts!"]
     },
     "apps/api": {
-      "project": ["src/**/*.ts!", "*.ts", "tests/**/*.ts"]
+      "project": ["src/**/*.ts!"]
     },
     "apps/desktop": {
       "entry": ["src/main/index.ts!", "src/preload/main.ts!"],
@@ -55,13 +56,23 @@
       "project": ["src/**/*.ts!", "*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
     },
     "packages/domain": {
-      "project": ["src/**/*.ts!", "*.ts", "fixtures/**/*.ts", "tests/**/*.ts"]
+      "project": ["src/**/*.ts!", "fixtures/**/*.ts", "tests/**/*.ts"]
+    },
+    "packages/protocol": {
+      "project": ["src/**/*.ts!", "tests/**/*.ts"]
+    },
+    "packages/runtime-server": {
+      "project": ["src/**/*.ts!", "seed/**/*.ts!", "*.ts", "tests/**/*.ts"]
     },
     "packages/ui": {
       "includeEntryExports": false
     },
     "tools/oxlint": {
-      "entry": ["anti-slop/effect/index.ts", "recount/index.ts"],
+      "entry": [
+        "anti-slop-effect/index.ts",
+        "ratstack/index.ts",
+        "recount/index.ts"
+      ],
       "project": ["**/*.ts"]
     },
     "tools/scripts": {

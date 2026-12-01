@@ -1,3 +1,4 @@
+import { SupportMessage } from "@recount/domain/support";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -18,7 +19,7 @@ import { showExitToast } from "#runtime/action-services.ts";
 
 export const supportDialogHandle = createDialogHandle();
 
-const SupportMessageForm = Schema.Struct({ message: Schema.NonEmptyString });
+const SupportMessageForm = Schema.Struct({ message: SupportMessage });
 
 export function SupportDialog() {
   const form = useAppForm({

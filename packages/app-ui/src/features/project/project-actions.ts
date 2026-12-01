@@ -5,10 +5,11 @@ import {
   UnarchiveProjectCommand,
 } from "@recount/domain/project";
 import { mayRunCommand } from "@recount/kernel";
-import type { ProjectView } from "@recount/protocol/rpc";
+import type { ProjectView } from "@recount/protocol/rpc/project";
 import { Icons } from "@recount/ui/icons";
 import { Effect, Exit } from "effect";
 
+import { mutateWorkspace } from "#command/command-client.ts";
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
 import {
@@ -16,7 +17,6 @@ import {
   navigateAwayFrom,
   showExitToast,
 } from "#runtime/action-services.ts";
-import { pushCommands } from "#sync/command-outbox.ts";
 
 import { createProjectDialogHandle } from "./create-project-dialog.tsx";
 
@@ -44,7 +44,7 @@ const archiveProjectAction = defineAction<ProjectView>({
     mayRunCommand(self.role, ArchiveProjectCommand),
   run: Effect.fnUntraced(function* (project) {
     const exit = yield* Effect.exit(
-      pushCommands([ArchiveProjectCommand.make({ input: { id: project.id } })])
+      mutateWorkspace(ArchiveProjectCommand.make({ projectId: project.id }))
     );
 
     yield* showExitToast(exit, {
@@ -64,9 +64,7 @@ const unarchiveProjectAction = defineAction<ProjectView>({
     mayRunCommand(self.role, UnarchiveProjectCommand),
   run: Effect.fnUntraced(function* (project) {
     const exit = yield* Effect.exit(
-      pushCommands([
-        UnarchiveProjectCommand.make({ input: { id: project.id } }),
-      ])
+      mutateWorkspace(UnarchiveProjectCommand.make({ projectId: project.id }))
     );
 
     yield* showExitToast(exit, {
@@ -94,7 +92,7 @@ const deleteProjectAction = defineAction<ProjectView>({
     }
 
     const exit = yield* Effect.exit(
-      pushCommands([DeleteProjectCommand.make({ input: { id: project.id } })])
+      mutateWorkspace(DeleteProjectCommand.make({ projectId: project.id }))
     );
 
     yield* showExitToast(exit, {

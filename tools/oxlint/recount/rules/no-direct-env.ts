@@ -102,7 +102,7 @@ export const noDirectEnvRule = defineRule({
     schema: [],
     messages: {
       config:
-        "Use Effect Config instead of accessing process.env or import.meta.env directly.",
+        "This code reads `process.env` or `import.meta.env` directly. Ambient env reads bypass typed validation and `ConfigProvider` substitution in tests. Fix: read configuration through Effect `Config`.",
     },
   },
   createOnce(context) {

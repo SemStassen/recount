@@ -7,7 +7,8 @@ Recount is pre-release with no installed users. Replace things cleanly, without 
 - Leave changes uncommitted until the user authorizes a commit for the current work. Finished work, passing checks, or skill instructions do not grant permission.
 - Use scoped Conventional Commit subjects: `type(scope): summary`, such as `refactor(calendar): name the interval proposal module`. The scope names the capability, app or tool.
 - Make one pull request for each coherent change. Put related follow-ups in the same pull request.
-- There is no CI verification gate. Run `vp run ready` before marking a pull request ready. For native changes, also run `vp run ready:all` on macOS. State what ran in the description.
+- There is no full CI verification gate beyond wire-contract checks. Run `vp run ready` before marking a pull request ready. For native changes, also run `vp run ready:all` on macOS. State what ran in the description.
+- Never skip or disable Git hooks (`--no-verify`, `git commit -n`, `LEFTHOOK=0`, `core.hooksPath`). Fix the check that failed.
 
 ## Screenpipe licensing constraint
 
@@ -27,7 +28,8 @@ The next upstream commit, `81e412ff5315dd7f6e270bed1911fadb2de5dc44`, moved Scre
 Each package and app has an `AGENTS.md` with its entry points, rules and gotchas. It loads when you work in that folder. Use [CONTEXT.md](CONTEXT.md) for product terms. These guides cross package lines, so read them when the trigger applies:
 
 - Changing code: [code conventions](docs/guides/code-conventions.md).
-- Writing Effect code: `node_modules/effect/AGENTS.md`, which matches the installed Effect version.
+- Writing Effect code: `node_modules/effect/AGENTS.md`, which matches the installed Effect version. Run `vp run vendor:agent-sources` to inspect the pinned library sources in `.agent_sources/`.
+- Reading or reviewing a write for the first time: [how a write works](docs/guides/how-a-write-works.md).
 - Changing ownership, Commands, ports, queries, transport, execution scope or host interfaces: [architecture](docs/architecture.md) and its [ADRs](docs/adr/README.md).
 - Adding infrastructure: the [vendor policy](docs/architecture.md#vendors).
 - Changing time fields, day bounds or display zones: [time zones](docs/guides/time-zones.md).
@@ -42,7 +44,7 @@ Add tests when asked, or when substantial domain logic, security, data integrity
 
 ## Review standards
 
-Check each change against its applicable guidance before sending it. When a rule breaks repeatedly and can be checked mechanically, look for a vendor rule first (Oxlint, Ultracite, `@effect/tsgo`, StyleX) and use its options. Add an Oxlint rule in `tools/oxlint/recount/` only when none fits. When it replaces a vendor rule, name the gap where [effect.ts](tools/oxlint/effect.ts) or [config.ts](tools/oxlint/config.ts) turns the vendor rule off, and ask upstream to close it.
+Check each change against its applicable guidance before sending it. When a rule breaks repeatedly and can be checked mechanically, look for a vendor rule first (Oxlint, Ultracite, `@effect/tsgo`, StyleX) and use its options. Add an Oxlint rule in `tools/oxlint/recount/` only when none fits. Write each lint message in three parts: what failed, why it breaks, and `Fix:` with concrete code. When it replaces a vendor rule, name the gap where [effect.ts](tools/oxlint/effect.ts) or [config.ts](tools/oxlint/config.ts) turns the vendor rule off, and ask upstream to close it.
 
 When review feedback names a pattern, search the full codebase and fix every instance in the same change. State how many instances you fixed.
 

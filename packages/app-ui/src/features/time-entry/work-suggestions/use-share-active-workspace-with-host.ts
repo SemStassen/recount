@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { WorkspaceView } from "@recount/protocol/rpc";
+import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { Effect } from "effect";
 import { useEffect } from "react";
 

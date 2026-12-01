@@ -97,10 +97,16 @@ describe("runtime test harness", () => {
           .from(workspaceMembersTable)
           .execute();
 
-        assert.sameDeepMembers(members, [
-          firstWorkspaceMembership.actor,
-          secondWorkspaceMembership.actor,
-        ]);
+        assert.sameDeepMembers(
+          members,
+          [firstWorkspaceMembership, secondWorkspaceMembership].map(
+            ({ actor: { workspaceId, workspaceMemberId, role } }) => ({
+              workspaceId,
+              workspaceMemberId,
+              role,
+            })
+          )
+        );
 
         yield* transaction.withTransaction(firstWorkspace.id)(
           database.drizzle

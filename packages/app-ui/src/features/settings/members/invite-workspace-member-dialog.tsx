@@ -1,4 +1,7 @@
-import { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
+import {
+  SendWorkspaceInvitationCommand,
+  WorkspaceInvitation,
+} from "@recount/domain/workspace-invitation";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -13,7 +16,7 @@ import {
 import { Icons } from "@recount/ui/icons";
 import { Exit, Schema, Effect } from "effect";
 
-import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { showExitToast } from "#runtime/action-services.ts";
@@ -32,7 +35,7 @@ export function InviteWorkspaceMemberDialog() {
     defaultValues: { email: "" },
     onSubmit: Effect.fnUntraced(function* ({ value }) {
       const exit = yield* Effect.exit(
-        sendWorkspaceInvitationMutation({ email: value.email })
+        mutateWorkspace(SendWorkspaceInvitationCommand.make(value))
       );
 
       yield* showExitToast(exit, {
@@ -43,7 +46,7 @@ export function InviteWorkspaceMemberDialog() {
         }),
         failure: "Couldn't invite member",
         errorMessages: {
-          "rpc/WorkspaceInvitationAlreadyMemberError":
+          "workspace-invitation/WorkspaceInvitationAlreadyMemberError":
             "This user is already a member of the workspace.",
         },
       });

@@ -11,11 +11,11 @@ import {
 } from "@recount/ui/dialog";
 import { Exit, Schema, Effect } from "effect";
 
+import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 import { navigateTo, showExitToast } from "#runtime/action-services.ts";
-import { pushCommands } from "#sync/command-outbox.ts";
 
 export const createClientDialogHandle = createDialogHandle();
 
@@ -33,8 +33,9 @@ export function CreateClientDialog() {
       name: "",
     },
     onSubmit: Effect.fnUntraced(function* ({ value }) {
-      const command = CreateClientCommand.make({ input: value });
-      const exit = yield* Effect.exit(pushCommands([command]));
+      const exit = yield* Effect.exit(
+        mutateWorkspace(CreateClientCommand.make(value))
+      );
 
       yield* showExitToast(exit, {
         failure: "Couldn't create client",
@@ -44,7 +45,7 @@ export function CreateClientDialog() {
         createClientDialogHandle.close();
         yield* navigateTo({
           to: "/$workspaceSlug/clients/$clientId",
-          params: { workspaceSlug, clientId: command.input.id },
+          params: { workspaceSlug, clientId: exit.value.id },
         });
       }
     }),

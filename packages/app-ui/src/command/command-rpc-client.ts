@@ -1,0 +1,88 @@
+import type {
+  ActionCommand,
+  ActionCommands,
+  CommandEnvelopeOf,
+} from "@recount/domain/command";
+import { ActionRpcs, SyncClientRpcs } from "@recount/protocol/rpc";
+import { Context, Effect, Layer } from "effect";
+import type { Headers } from "effect/http";
+import { RpcClient } from "effect/rpc";
+import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
+
+type SyncPushRpc = RpcGroup.Rpcs<typeof SyncClientRpcs>;
+
+type ActionRpc = RpcGroup.Rpcs<typeof ActionRpcs>;
+
+type ActionRpcsByTag = Rpc.ByTag<ActionRpc>;
+
+/**
+ * The tags of the RPCs that send an Action in its envelope. Each indexes `ActionCommands` below and
+ * each Action's tag indexes `ActionRpcsByTag`, so an Action without its RPC, or an RPC whose
+ * Command `ActionCommand` does not register, does not compile.
+ */
+type ActionCommandTag = ActionRpc["_tag"];
+
+export type ActionResult<Tag extends ActionCommandTag> = Rpc.Success<
+  ActionRpcsByTag[Tag]
+>;
+
+export type ActionFailure<Tag extends ActionCommandTag> =
+  | Rpc.Error<ActionRpcsByTag[Tag]>
+  | RpcClientError.RpcClientError;
+
+export type SyncPushFailure =
+  | Rpc.Error<SyncPushRpc>
+  | RpcClientError.RpcClientError;
+
+interface CommandRpcOptions {
+  readonly headers: Headers.Input;
+}
+
+type ActionRpcCalls = {
+  readonly [Tag in ActionCommandTag]: (
+    envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
+    options: CommandRpcOptions
+  ) => Effect.Effect<ActionResult<Tag>, ActionFailure<Tag>>;
+};
+
+interface CommandRpcClientShape {
+  readonly push: (
+    payload: Rpc.Payload<SyncPushRpc>,
+    options: CommandRpcOptions
+  ) => Effect.Effect<Rpc.Success<SyncPushRpc>, SyncPushFailure>;
+  readonly send: <Command extends ActionCommand>(
+    envelope: CommandEnvelopeOf<Command>,
+    options: CommandRpcOptions
+  ) => Effect.Effect<
+    ActionResult<Command["_tag"]>,
+    ActionFailure<Command["_tag"]>
+  >;
+}
+
+export class CommandRpcClient extends Context.Service<
+  CommandRpcClient,
+  CommandRpcClientShape
+>()("@recount/app-ui/CommandRpcClient") {
+  static readonly layer = Layer.effect(
+    CommandRpcClient,
+    Effect.gen(function* () {
+      const actionRpcs: ActionRpcCalls = yield* RpcClient.make(ActionRpcs);
+      const syncClient = yield* RpcClient.make(SyncClientRpcs);
+
+      const sendTagged = <Tag extends ActionCommandTag>(
+        tag: Tag,
+        envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
+        options: CommandRpcOptions
+      ) => actionRpcs[tag](envelope, options);
+
+      return CommandRpcClient.of({
+        push: (payload, options) => syncClient["sync/push"](payload, options),
+        send: <Command extends ActionCommand>(
+          envelope: CommandEnvelopeOf<Command>,
+          options: CommandRpcOptions
+        ) =>
+          sendTagged<Command["_tag"]>(envelope.command._tag, envelope, options),
+      });
+    })
+  );
+}

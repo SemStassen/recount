@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 import { Atom } from "effect/reactivity";
 
-import { localStorageAtomRuntime } from "#runtime/local-storage-atom-runtime.ts";
+import { localStorageAtomRuntime } from "#runtime/runtime.ts";
 
 import { ReportGrouping } from "./report-groups.ts";
 

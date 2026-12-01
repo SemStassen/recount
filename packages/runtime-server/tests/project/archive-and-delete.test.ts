@@ -3,9 +3,12 @@ import { Database, projectsTable } from "@recount/db";
 import { ArchiveClientCommand } from "@recount/domain/client";
 import {
   ProjectInUseError,
+  ProjectName,
+  ProjectNotFoundError,
   ArchiveProjectCommand,
   DeleteProjectCommand,
   UnarchiveProjectCommand,
+  UpdateProjectCommand,
 } from "@recount/domain/project";
 import {
   ProjectNotAssignableError,
@@ -13,6 +16,7 @@ import {
   UpdateTimeEntryCommand,
 } from "@recount/domain/time-entry";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
+import { eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
 
 import { seedClient } from "../../seed/client.ts";
@@ -25,7 +29,7 @@ import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-q
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 const archiveTime = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
@@ -61,7 +65,7 @@ describe("project archive and delete", () => {
     Effect.gen(function* () {
       const { member, client, project, clientProject } = yield* setup;
 
-      const dispatch = dispatchAs(member);
+      const dispatch = dispatchAsWorkspaceMember(member);
 
       const projectQueries = yield* ProjectQueries.pipe(
         asWorkspaceMember(member)
@@ -75,28 +79,24 @@ describe("project archive and delete", () => {
         projectId: typeof project.id
       ) {
         const command = CreateTimeEntryCommand.make({
-          input: {
-            id: TimeEntryId.make(generateUuid()),
-            workspaceMemberId: member.activeWorkspaceMember.id,
-            projectId,
-            activityId: null,
-            interval: { start: startedAt, end: stoppedAt },
-          },
+          timeEntryId: TimeEntryId.make(generateUuid()),
+          workspaceMemberId: member.activeWorkspaceMember.id,
+          projectId,
+          activityId: null,
+          interval: { start: startedAt, end: stoppedAt },
         });
 
         yield* dispatch(command);
 
         const timeEntries = yield* timeEntryQueries.list(range);
 
-        return timeEntries.find(({ id }) => id === command.input.id);
+        return timeEntries.find(({ id }) => id === command.timeEntryId);
       });
 
       yield* dispatch(
         ArchiveProjectCommand.make({
-          input: {
-            id: project.id,
-            archivedAt: archiveTime,
-          },
+          projectId: project.id,
+          archivedAt: archiveTime,
         })
       );
 
@@ -110,10 +110,8 @@ describe("project archive and delete", () => {
 
       yield* dispatch(
         ArchiveClientCommand.make({
-          input: {
-            id: client.id,
-            archivedAt: archiveTime,
-          },
+          clientId: client.id,
+          archivedAt: archiveTime,
         })
       );
 
@@ -121,9 +119,7 @@ describe("project archive and delete", () => {
         clientProject.id
       );
 
-      yield* dispatch(
-        UnarchiveProjectCommand.make({ input: { id: project.id } })
-      );
+      yield* dispatch(UnarchiveProjectCommand.make({ projectId: project.id }));
 
       expect((yield* createEntry(project.id))?.projectId).toBe(project.id);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -135,7 +131,7 @@ describe("project archive and delete", () => {
       Effect.gen(function* () {
         const { member, project } = yield* setup;
 
-        const dispatch = dispatchAs(member);
+        const dispatch = dispatchAsWorkspaceMember(member);
 
         const timeEntryQueries = yield* TimeEntryQueries.pipe(
           asWorkspaceMember(member)
@@ -149,10 +145,8 @@ describe("project archive and delete", () => {
 
         yield* dispatch(
           ArchiveProjectCommand.make({
-            input: {
-              id: project.id,
-              archivedAt: archiveTime,
-            },
+            projectId: project.id,
+            archivedAt: archiveTime,
           })
         );
 
@@ -163,10 +157,8 @@ describe("project archive and delete", () => {
 
         yield* dispatch(
           UpdateTimeEntryCommand.make({
-            input: {
-              id: entry.id,
-              patch: { interval: updatedInterval },
-            },
+            timeEntryId: entry.id,
+            patch: { interval: updatedInterval },
           })
         );
 
@@ -184,7 +176,7 @@ describe("project archive and delete", () => {
 
       const database = yield* Database;
 
-      const dispatch = dispatchAs(member);
+      const dispatch = dispatchAsWorkspaceMember(member);
 
       yield* seedTimeEntry({
         member,
@@ -193,7 +185,7 @@ describe("project archive and delete", () => {
       });
 
       const deleteError = yield* dispatch(
-        DeleteProjectCommand.make({ input: { id: project.id } })
+        DeleteProjectCommand.make({ projectId: project.id })
       ).pipe(Effect.flip);
 
       expect(deleteError).toStrictEqual(
@@ -201,7 +193,7 @@ describe("project archive and delete", () => {
       );
 
       yield* dispatch(
-        DeleteProjectCommand.make({ input: { id: clientProject.id } })
+        DeleteProjectCommand.make({ projectId: clientProject.id })
       );
 
       expect(
@@ -210,5 +202,53 @@ describe("project archive and delete", () => {
         )
       ).toStrictEqual([project.id]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "an owner of another Workspace cannot update, archive or delete a Project by its id",
+    () =>
+      Effect.gen(function* () {
+        const { project } = yield* setup;
+
+        const database = yield* Database;
+
+        const otherWorkspaceOwner = yield* seedUserWithWorkspaceMembership({
+          workspace: yield* seedWorkspace(),
+          role: "owner",
+        });
+
+        const projectId = project.id;
+
+        const errors = yield* Effect.forEach(
+          [
+            UpdateProjectCommand.make({
+              projectId,
+              patch: { name: ProjectName.make("Taken over") },
+            }),
+            ArchiveProjectCommand.make({ projectId }),
+            DeleteProjectCommand.make({ projectId }),
+          ],
+          (command) =>
+            dispatchAsWorkspaceMember(otherWorkspaceOwner)(command).pipe(
+              Effect.flip
+            )
+        );
+
+        expect(errors).toStrictEqual([
+          new ProjectNotFoundError({ projectId }),
+          new ProjectNotFoundError({ projectId }),
+          new ProjectNotFoundError({ projectId }),
+        ]);
+        expect(
+          yield* database.drizzle
+            .select({
+              name: projectsTable.name,
+              archivedAt: projectsTable.archivedAt,
+            })
+            .from(projectsTable)
+            .where(eq(projectsTable.id, projectId))
+            .execute()
+        ).toStrictEqual([{ name: project.name, archivedAt: null }]);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

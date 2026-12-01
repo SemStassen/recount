@@ -45,7 +45,7 @@ The [API bindings](../../apps/api/src/application-secrets.ts) read the secrets b
 1. Generate a migration with `vp run @recount/db#db:generate`.
 2. Review the SQL and commit it.
 
-Alchemy applies migrations before it starts Hyperdrive and the API. The previous API serves requests while the migrations apply. A code rollback does not roll back SQL. Thus migrations must be forward-compatible.
+Alchemy applies migrations before it starts Hyperdrive and the API. The previous API serves requests while the migrations apply. A code rollback does not roll back SQL. While Recount is pre-release with no installed users, replace schema shapes cleanly in one migration and accept brief errors during the deploy window. Once users are onboarded, migrations must stay forward-compatible with the previous API.
 
 The database ([declaration](../../packages/deployment/src/planetscale-database.ts): `PS_5`, `eu-central`, deletion protection) stays when the stack is removed. Before you retry a failed deployment, examine the state and the next plan. Applied steps stay applied. `vp run deploy:plan` makes a plan without a deployment, but it can initialize the Alchemy state infrastructure.
 

@@ -23,6 +23,7 @@ import { getBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
 import { listViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import type { AppComboboxGroup } from "#components/app-combobox.tsx";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -37,7 +38,6 @@ import { SpendAmountInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 import { showExitToast } from "#runtime/action-services.ts";
-import { pushCommands } from "#sync/command-outbox.ts";
 
 type SpendDialogPayload =
   | { readonly kind: "create"; readonly target: SpendTarget | null }
@@ -146,11 +146,12 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
       const command =
         payload.kind === "edit"
           ? UpdateSpendCommand.make({
-              input: { id: payload.spend.id, patch: value },
+              spendId: payload.spend.id,
+              patch: value,
             })
-          : CreateSpendCommand.make({ input: value });
+          : CreateSpendCommand.make(value);
 
-      const exit = yield* Effect.exit(pushCommands([command]));
+      const exit = yield* Effect.exit(mutateWorkspace(command));
 
       yield* showExitToast(exit, {
         success: payload.kind === "edit" ? "Spend updated" : "Spend added",

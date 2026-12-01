@@ -15,7 +15,7 @@ import { workspaceMemberRepositoryPgLayer } from "../../src/capabilities/workspa
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 describe("updating one's own Workspace membership", () => {
@@ -46,7 +46,7 @@ describe("updating one's own Workspace membership", () => {
         role: "member",
       });
 
-      const dispatch = dispatchAs(selfWorkspaceMember);
+      const dispatch = dispatchAsWorkspaceMember(selfWorkspaceMember);
 
       const workspaceMemberQueries = yield* WorkspaceMemberQueries.pipe(
         asWorkspaceMember(selfWorkspaceMember)
@@ -62,12 +62,10 @@ describe("updating one's own Workspace membership", () => {
 
       yield* dispatch(
         UpdateSelfWorkspaceMemberCommand.make({
-          input: {
-            patch: {
-              username: yield* Schema.decodeEffect(WorkspaceMemberUsername)(
-                "  Renamed  "
-              ),
-            },
+          patch: {
+            username: yield* Schema.decodeEffect(WorkspaceMemberUsername)(
+              "  Renamed  "
+            ),
           },
         })
       );
@@ -100,9 +98,7 @@ describe("updating one's own Workspace membership", () => {
       );
       yield* dispatch(
         UpdateSelfWorkspaceMemberCommand.make({
-          input: {
-            patch: {},
-          },
+          patch: {},
         })
       );
 

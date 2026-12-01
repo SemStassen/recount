@@ -57,7 +57,9 @@ export function AcceptWorkspaceInvitationPage() {
             <AppEmptyState
               title={Cause.findErrorOption(cause).pipe(
                 Option.filter(
-                  Predicate.isTagged("rpc/WorkspaceInvitationNotFoundError")
+                  Predicate.isTagged(
+                    "workspace-invitation/WorkspaceInvitationNotFoundError"
+                  )
                 ),
                 Option.match({
                   onSome: () => "Invitation not found",

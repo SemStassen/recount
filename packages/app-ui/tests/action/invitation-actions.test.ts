@@ -1,9 +1,12 @@
 import {
+  RevokeWorkspaceInvitationCommand,
+  WorkspaceInvitationNotPendingError,
+} from "@recount/domain/workspace-invitation";
+import {
   EmailAddress,
   generateUuid,
   WorkspaceInvitationId,
 } from "@recount/kernel";
-import { WorkspaceInvitationNotPendingError } from "@recount/protocol/rpc/errors";
 import { Array, DateTime, Effect, Option } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -35,11 +38,11 @@ const revokeInvitationAction = Array.findFirst(
 
 describe("revokeInvitationAction", () => {
   it("asks first, then revokes the invitation", async () => {
-    const { calls, questions, toasts } = await runActionTest(
+    const { actionCalls, questions, toasts } = await runActionTest(
       revokeInvitationAction.run(invitation, viewer),
       {
-        handlers: {
-          "workspace-invitation/revoke": () =>
+        actions: {
+          "workspace-invitation/RevokeWorkspaceInvitation": () =>
             Effect.succeed({ ...invitation, status: "revoked" as const }),
         },
       }
@@ -48,8 +51,10 @@ describe("revokeInvitationAction", () => {
     expect(questions.map(({ confirmLabel }) => confirmLabel)).toStrictEqual([
       "Revoke invitation",
     ]);
-    expect(calls.map(({ tag, payload }) => ({ tag, payload }))).toStrictEqual([
-      { tag: "workspace-invitation/revoke", payload: { id: invitation.id } },
+    expect(actionCalls.map(({ envelope }) => envelope.command)).toStrictEqual([
+      RevokeWorkspaceInvitationCommand.make({
+        workspaceInvitationId: invitation.id,
+      }),
     ]);
     expect(toasts).toStrictEqual([
       { type: "success", title: "Invitation for ada@example.com revoked" },
@@ -57,12 +62,12 @@ describe("revokeInvitationAction", () => {
   });
 
   it("revokes nothing when the person cancels", async () => {
-    const { calls, toasts } = await runActionTest(
+    const { actionCalls, toasts } = await runActionTest(
       revokeInvitationAction.run(invitation, viewer),
       { answer: "cancel" }
     );
 
-    expect(calls).toStrictEqual([]);
+    expect(actionCalls).toStrictEqual([]);
     expect(toasts).toStrictEqual([]);
   });
 
@@ -70,10 +75,13 @@ describe("revokeInvitationAction", () => {
     const { toasts } = await runActionTest(
       revokeInvitationAction.run(invitation, viewer),
       {
-        handlers: {
-          "workspace-invitation/revoke": () =>
+        actions: {
+          "workspace-invitation/RevokeWorkspaceInvitation": () =>
             Effect.fail(
-              new WorkspaceInvitationNotPendingError({ status: "accepted" })
+              new WorkspaceInvitationNotPendingError({
+                workspaceInvitationId: invitation.id,
+                status: "accepted",
+              })
             ),
         },
       }

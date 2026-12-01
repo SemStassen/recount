@@ -9,10 +9,10 @@ import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
 
+import { mutateWorkspace } from "#command/command-client.ts";
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
 import { askConfirmation, showExitToast } from "#runtime/action-services.ts";
-import { pushCommands } from "#sync/command-outbox.ts";
 
 import { spendDialogHandle } from "./spend-dialog.tsx";
 
@@ -64,7 +64,7 @@ const deleteSpendAction = defineAction<Spend>({
     }
 
     const exit = yield* Effect.exit(
-      pushCommands([DeleteSpendCommand.make({ input: { id: spend.id } })])
+      mutateWorkspace(DeleteSpendCommand.make({ spendId: spend.id }))
     );
 
     yield* showExitToast(exit, {

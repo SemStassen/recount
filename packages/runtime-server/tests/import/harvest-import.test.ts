@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
+import { ClientImport, ApplyImportCommand } from "@recount/domain/import";
 import {
   ExternalClientId,
   ExternalProjectId,
@@ -7,20 +9,16 @@ import {
 import { Cause, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
+import { Encryption } from "#encryption";
+
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { ProviderCredentialsRejectedError } from "../../src/capabilities/connector/connector.ts";
-import {
-  ApplyImportCommand,
-  ClientImport,
-} from "../../src/capabilities/import/commands.ts";
-import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { Encryption } from "../../src/encryption/encryption.ts";
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 const harvestProjects = [
@@ -134,10 +132,6 @@ describe("Harvest project import", () => {
         asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const importOperations = yield* ImportOperations.pipe(
-        asWorkspaceMember(ownerWorkspaceMember)
-      );
-
       const projectQueries = yield* ProjectQueries.pipe(
         asWorkspaceMember(ownerWorkspaceMember)
       );
@@ -167,18 +161,16 @@ describe("Harvest project import", () => {
         { externalId: "203", externalClientId: "2" },
       ]);
 
-      const result = yield* importOperations.apply(
+      const result = yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(
         ApplyImportCommand.make({
-          input: {
-            credentials,
-            externalProjectIds: [
-              ExternalProjectId.make("201"),
-              ExternalProjectId.make("203"),
-            ],
-            clients: {
-              [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
-              [ExternalClientId.make("2")]: ClientImport.cases.Create.make({}),
-            },
+          credentials,
+          externalProjectIds: [
+            ExternalProjectId.make("201"),
+            ExternalProjectId.make("203"),
+          ],
+          clients: {
+            [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
+            [ExternalClientId.make("2")]: ClientImport.cases.Create.make({}),
           },
         })
       );

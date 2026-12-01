@@ -2,6 +2,8 @@ import type { EmailAddress, WorkspaceMemberId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
+import type { User } from "#identity";
+
 import type { WorkspaceMemberNotFoundError } from "./workspace-member-errors.ts";
 import type { WorkspaceMember } from "./workspace-member.ts";
 
@@ -14,9 +16,9 @@ interface WorkspaceMemberLookupRepositoryShape {
     email: EmailAddress
   ) => Effect.Effect<ReadonlyArray<WorkspaceMember>>;
   /** None for a Workspace Member without a User. */
-  readonly findUserEmail: (
+  readonly findUser: (
     id: WorkspaceMemberId
-  ) => Effect.Effect<Option.Option<EmailAddress>>;
+  ) => Effect.Effect<Option.Option<Pick<User, "id" | "fullName" | "email">>>;
 }
 
 export class WorkspaceMemberLookupRepository extends Context.Service<

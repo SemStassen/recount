@@ -36,7 +36,9 @@ export function ClockFormatSelect() {
           void runEffect(
             Effect.gen(function* () {
               const exit = yield* Effect.exit(
-                updateUserPreferencesMutation({ clockFormat: value })
+                updateUserPreferencesMutation({
+                  patch: { clockFormat: value },
+                })
               );
 
               yield* showExitToast(exit, {

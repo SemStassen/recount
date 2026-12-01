@@ -1,8 +1,6 @@
 import { Database, activitiesTable } from "@recount/db";
-import {
-  ActivityLookupRepository,
-  ActivityNotFoundError,
-} from "@recount/domain/activity";
+import { ActivityNotFoundError } from "@recount/domain/activity";
+import { ActivityLookupRepository } from "@recount/domain/activity/operations";
 import { ActivityId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";

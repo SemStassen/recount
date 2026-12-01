@@ -1,11 +1,10 @@
-import type { IntegrationSummary } from "@recount/protocol/rpc";
-import { IntegrationCredentials } from "@recount/protocol/rpc";
+import { LinearCredentials } from "@recount/domain/connector";
+import { ConnectIntegrationCommand } from "@recount/domain/integration";
+import type { IntegrationSummary } from "@recount/domain/integration";
 import { Effect } from "effect";
 
-import {
-  connectIntegrationMutation,
-  listIntegrationsQuery,
-} from "#atoms/integration.ts";
+import { listIntegrationsQuery } from "#atoms/integration.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -26,7 +25,7 @@ import {
   providerLabels,
 } from "./integration-actions.ts";
 
-const ConnectIntegrationSecretsForm = IntegrationCredentials.fields.secrets;
+const ConnectIntegrationSecretsForm = LinearCredentials.fields.secrets;
 
 interface ConnectIntegrationFormProps {
   provider: IntegrationSummary["provider"];
@@ -41,14 +40,20 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
     },
     onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
       const exit = yield* Effect.exit(
-        connectIntegrationMutation({
-          credentials: { provider, secrets },
-        })
+        mutateWorkspace(
+          ConnectIntegrationCommand.make({
+            credentials: { provider, secrets },
+          })
+        )
       );
 
       yield* showExitToast(exit, {
         success: `${providerLabels[provider]} connected`,
         failure: `Couldn't connect ${providerLabels[provider]}`,
+        errorMessages: {
+          "connector/ProviderCredentialsRejectedError":
+            "Check the API key and try again.",
+        },
       });
     }),
   });

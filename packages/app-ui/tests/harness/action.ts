@@ -1,4 +1,4 @@
-import type { SyncCommand } from "@recount/domain/sync";
+import type { SyncCommand } from "@recount/domain/command";
 import { WorkspaceName } from "@recount/domain/workspace";
 import {
   ActiveWorkspaceMember,
@@ -11,31 +11,36 @@ import {
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { CommandOutcome } from "@recount/protocol/rpc";
+import { AppliedPushOutcome } from "@recount/protocol/rpc/sync";
+import type { SyncPushOutcome } from "@recount/protocol/rpc/sync";
 import { DateTime, Effect, ErrorReporter, Layer } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
-import type { ActionRun, ActionViewer } from "../../src/lib/action.ts";
+import { CommandClient } from "../../src/command/command-client.ts";
+import { CommandOutbox } from "../../src/command/command-outbox.ts";
+import type { ActionViewer } from "../../src/lib/action.ts";
 import type { ToastContent } from "../../src/lib/exit-toast.ts";
 import {
   Confirm,
   Navigation,
   Toasts,
 } from "../../src/runtime/action-services.ts";
-import type { ActionConfirmation } from "../../src/runtime/action-services.ts";
+import type {
+  ActionConfirmation,
+  ActionServices,
+} from "../../src/runtime/action-services.ts";
 import { BetterAuthClient } from "../../src/runtime/better-auth-client.ts";
 import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
-import { CommandOutbox } from "../../src/sync/command-outbox.ts";
-import { fakeAppRpcClient } from "./app-rpc-client.ts";
-import type { AppRpcHandlers } from "./app-rpc-client.ts";
+import { fakeAtomRpcClient, fakeCommandRpcClient } from "./rpc-client.ts";
+import type { SyncPushHandler } from "./rpc-client.ts";
 
 interface ActionTestOptions {
   readonly answer?: "confirm" | "cancel";
   readonly currentRoute?: string;
-  readonly handlers?: AppRpcHandlers;
-  readonly respond?: (
-    commands: ReadonlyArray<SyncCommand>
-  ) => ReadonlyArray<CommandOutcome>;
+  readonly rpcHandlers?: Parameters<typeof fakeAtomRpcClient>[0];
+  readonly actions?: Parameters<typeof fakeCommandRpcClient>[0]["actions"];
+  readonly push?: SyncPushHandler;
+  readonly respond?: (commands: ReadonlyArray<SyncCommand>) => SyncPushOutcome;
 }
 
 export const viewer: ActionViewer = {
@@ -61,16 +66,18 @@ export const viewer: ActionViewer = {
 };
 
 const applyAll = (commands: ReadonlyArray<SyncCommand>) =>
-  commands.map(({ commandId }) =>
-    CommandOutcome.cases.Applied.make({ commandId })
-  );
+  AppliedPushOutcome.make({
+    results: commands.map((command) => ({ tag: command._tag, result: null })),
+  });
 
 export async function runActionTest(
-  run: ActionRun,
+  run: Effect.Effect<void, never, ActionServices>,
   {
     answer = "confirm",
     currentRoute,
-    handlers = {},
+    rpcHandlers = {},
+    actions = {},
+    push,
     respond = applyAll,
   }: ActionTestOptions = {}
 ) {
@@ -80,18 +87,27 @@ export async function runActionTest(
   const questions: Array<ActionConfirmation> = [];
   const reported: Array<unknown> = [];
 
-  const appRpcClient = fakeAppRpcClient({
-    "sync/push": ({ commands }) =>
-      Effect.sync(() => {
-        pushed.push(...commands);
+  const atomRpcClient = fakeAtomRpcClient(rpcHandlers);
 
-        return respond(commands);
-      }),
-    ...handlers,
+  const commandRpcClient = fakeCommandRpcClient({
+    push:
+      push ??
+      (({ commands }) =>
+        Effect.sync(() => {
+          pushed.push(...commands);
+
+          return respond(commands);
+        })),
+    actions,
   });
 
+  const commandLayer = CommandClient.layer.pipe(
+    Layer.provide(CommandOutbox.layer),
+    Layer.provide(commandRpcClient.layer)
+  );
+
   const actionTestLayer = Layer.mergeAll(
-    CommandOutbox.layer,
+    commandLayer,
     BetterAuthClient.layer,
     Layer.succeed(CurrentWorkspace, { id: viewer.workspace.id }),
     Layer.succeed(Toasts, {
@@ -123,7 +139,7 @@ export async function runActionTest(
   ).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        appRpcClient.layer,
+        atomRpcClient.layer,
         Reactivity.layer,
         AtomRegistry.layer,
         ErrorReporter.layer([
@@ -139,10 +155,11 @@ export async function runActionTest(
 
   return {
     pushed,
+    actionCalls: commandRpcClient.actionCalls,
     toasts,
     visited,
     questions,
     reported,
-    calls: appRpcClient.calls,
+    rpcCalls: atomRpcClient.calls,
   };
 }

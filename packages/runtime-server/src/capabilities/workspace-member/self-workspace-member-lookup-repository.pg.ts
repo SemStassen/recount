@@ -1,8 +1,6 @@
 import { Database, workspaceMembersTable } from "@recount/db";
-import {
-  SelfWorkspaceMemberLookupRepository,
-  WorkspaceMember,
-} from "@recount/domain/workspace-member";
+import { WorkspaceMember } from "@recount/domain/workspace-member";
+import { SelfWorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
 import { UserActor, WorkspaceId } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";

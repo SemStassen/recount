@@ -26,7 +26,7 @@ import { timeEntryRepositoryPgLayer } from "../../src/capabilities/time-entry/ti
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 const startedAt = DateTime.makeUnsafe("2026-10-09T09:00:00Z");
@@ -63,31 +63,30 @@ describe("Time Entry ownership in one Workspace", () => {
         });
 
         yield* Effect.gen(function* () {
-          const dispatch = dispatchAs(otherWorkspaceMember);
+          const dispatch = dispatchAsWorkspaceMember(otherWorkspaceMember);
           const timeEntryQueries = yield* TimeEntryQueries;
           const visibleEntries = yield* timeEntryQueries.list(day);
           expect(visibleEntries).toStrictEqual([]);
 
           const updateError = yield* dispatch(
             UpdateTimeEntryCommand.make({
-              input: { id: entry.id, patch: { interval: zeroLength } },
+              timeEntryId: entry.id,
+              patch: { interval: zeroLength },
             })
           ).pipe(Effect.flip);
 
           expect(updateError).toBeInstanceOf(TimeEntryNotFoundError);
 
           const deleteError = yield* dispatch(
-            DeleteTimeEntryCommand.make({ input: { id: entry.id } })
+            DeleteTimeEntryCommand.make({ timeEntryId: entry.id })
           ).pipe(Effect.flip);
 
           expect(deleteError).toBeInstanceOf(TimeEntryNotFoundError);
 
           const createError = yield* dispatch(
             CreateTimeEntryCommand.make({
-              input: {
-                workspaceMemberId: entryOwner.activeWorkspaceMember.id,
-                interval: { start: startedAt, end: stoppedAt },
-              },
+              workspaceMemberId: entryOwner.activeWorkspaceMember.id,
+              interval: { start: startedAt, end: stoppedAt },
             })
           ).pipe(Effect.flip);
 
@@ -98,13 +97,14 @@ describe("Time Entry ownership in one Workspace", () => {
 
         yield* Effect.gen(function* () {
           const timeEntryQueries = yield* TimeEntryQueries;
-          const dispatch = dispatchAs(entryOwner);
+          const dispatch = dispatchAsWorkspaceMember(entryOwner);
           const timeEntries = yield* timeEntryQueries.list(day);
           expect(timeEntries).toStrictEqual([entry]);
 
           yield* dispatch(
             UpdateTimeEntryCommand.make({
-              input: { id: entry.id, patch: { interval: zeroLength } },
+              timeEntryId: entry.id,
+              patch: { interval: zeroLength },
             })
           );
 
@@ -114,7 +114,7 @@ describe("Time Entry ownership in one Workspace", () => {
             { ...entry, interval: zeroLength },
           ]);
           yield* dispatch(
-            DeleteTimeEntryCommand.make({ input: { id: entry.id } })
+            DeleteTimeEntryCommand.make({ timeEntryId: entry.id })
           );
 
           const entriesAfterDelete = yield* timeEntryQueries.list(day);
@@ -153,12 +153,13 @@ describe("Time Entry ownership in one Workspace", () => {
         );
 
         yield* Effect.gen(function* () {
-          const dispatch = dispatchAs(admin);
+          const dispatch = dispatchAsWorkspaceMember(admin);
           const timeEntryQueries = yield* TimeEntryQueries;
 
           yield* dispatch(
             UpdateTimeEntryCommand.make({
-              input: { id: memberEntry.id, patch: { interval: zeroLength } },
+              timeEntryId: memberEntry.id,
+              patch: { interval: zeroLength },
             })
           );
 
@@ -169,16 +170,14 @@ describe("Time Entry ownership in one Workspace", () => {
           ]);
 
           yield* dispatch(
-            DeleteTimeEntryCommand.make({ input: { id: memberEntry.id } })
+            DeleteTimeEntryCommand.make({ timeEntryId: memberEntry.id })
           );
 
           yield* dispatch(
             CreateTimeEntryCommand.make({
-              input: {
-                id: createdId,
-                workspaceMemberId: member.activeWorkspaceMember.id,
-                interval: { start: startedAt, end: stoppedAt },
-              },
+              timeEntryId: createdId,
+              workspaceMemberId: member.activeWorkspaceMember.id,
+              interval: { start: startedAt, end: stoppedAt },
             })
           );
 
@@ -204,12 +203,10 @@ describe("Time Entry ownership in one Workspace", () => {
 
       const missingWorkspaceMemberId = WorkspaceMemberId.make(generateUuid());
 
-      const error = yield* dispatchAs(admin)(
+      const error = yield* dispatchAsWorkspaceMember(admin)(
         CreateTimeEntryCommand.make({
-          input: {
-            workspaceMemberId: missingWorkspaceMemberId,
-            interval: { start: startedAt, end: stoppedAt },
-          },
+          workspaceMemberId: missingWorkspaceMemberId,
+          interval: { start: startedAt, end: stoppedAt },
         })
       ).pipe(Effect.flip);
 

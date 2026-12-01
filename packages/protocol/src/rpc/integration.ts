@@ -1,57 +1,28 @@
-import { IntegrationProvider } from "@recount/domain/connector";
-import { IntegrationId } from "@recount/kernel";
+import {
+  ConnectIntegrationCommand,
+  DisconnectIntegrationCommand,
+  IntegrationSummary,
+} from "@recount/domain/integration";
+import { AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
-import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { IntegrationNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+import { workspaceActionRpc } from "./workspace-action-rpc.ts";
 
-export const IntegrationSummary = Schema.Struct({
-  id: IntegrationId,
-  provider: IntegrationProvider.pick(["linear"]),
-}).annotate({ identifier: "RpcIntegrationSummary" });
-
-export type IntegrationSummary = typeof IntegrationSummary.Type;
-
-export const IntegrationCredentials = Schema.Struct({
-  provider: IntegrationSummary.fields.provider,
-  secrets: Schema.Struct({
-    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
-  }),
-});
-
-export class IntegrationRpcs extends RpcGroup.make(
-  Rpc.make("integration/connect", {
-    payload: Schema.Struct({
-      credentials: IntegrationCredentials,
-    }),
-    success: IntegrationSummary,
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.Forbidden,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
-  Rpc.make("integration/disconnect", {
-    payload: Schema.Struct({ id: IntegrationId }),
-    success: Schema.Void,
-    error: Schema.Union([
-      IntegrationNotFoundError,
-      HttpApiError.BadRequest,
-      HttpApiError.Forbidden,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
+export class IntegrationQueryRpcs extends RpcGroup.make(
   Rpc.make("integration/list", {
     payload: Schema.Void,
     success: Schema.Array(IntegrationSummary),
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.Forbidden,
-      HttpApiError.InternalServerError,
-    ]),
+    error: AuthorizationError,
   })
+)
+  .middleware(WorkspaceRpcMiddleware)
+  .middleware(SessionRpcMiddleware) {}
+
+export class IntegrationActionRpcs extends RpcGroup.make(
+  workspaceActionRpc(ConnectIntegrationCommand),
+  workspaceActionRpc(DisconnectIntegrationCommand)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

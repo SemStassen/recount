@@ -1,15 +1,10 @@
+import { CreateFileCommand } from "@recount/domain/file";
 import { Effect } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
+import { mutateWorkspace } from "#command/command-client.ts";
 import { cropImage } from "#utils/crop-image.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
-
-import { noReactivityKeys } from "./reactivity-keys.ts";
-import { workspaceMutation } from "./workspace-rpc.ts";
-
-const createFileMutation = workspaceMutation("file/create", {
-  reactivityKeys: noReactivityKeys,
-});
 
 interface UploadAvatarInput extends ImageCrop {
   readonly image: Blob;
@@ -26,9 +21,11 @@ export const uploadAvatarMutation = Effect.fn("uploadAvatarMutation")(
       height: 256,
     });
 
-    const { id, signedUploadUrl } = yield* createFileMutation({
+    const command = CreateFileCommand.make({
       contentType: avatar.contentType,
     });
+
+    const { signedUploadUrl } = yield* mutateWorkspace(command);
 
     const arrayBuffer = yield* Effect.promise(
       async () => await avatar.blob.arrayBuffer()
@@ -50,7 +47,7 @@ export const uploadAvatarMutation = Effect.fn("uploadAvatarMutation")(
         Effect.provideService(HttpClient.TracerPropagationEnabled, false)
       );
 
-    return id;
+    return command.fileId;
   },
   Effect.provide(FetchHttpClient.layer)
 );

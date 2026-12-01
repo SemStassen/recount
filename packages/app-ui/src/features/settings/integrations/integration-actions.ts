@@ -1,10 +1,11 @@
-import { hasPermission, plural } from "@recount/kernel";
-import type { IntegrationSummary } from "@recount/protocol/rpc";
+import { ApplyIntegrationImportCommand } from "@recount/domain/import";
+import { DisconnectIntegrationCommand } from "@recount/domain/integration";
+import type { IntegrationSummary } from "@recount/domain/integration";
+import { mayRunCommand, plural } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 import { Effect, Exit } from "effect";
 
-import { applyIntegrationImportMutation } from "#atoms/import.ts";
-import { disconnectIntegrationMutation } from "#atoms/integration.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { defineAction } from "#lib/action.ts";
 import { askConfirmation, showExitToast } from "#runtime/action-services.ts";
 import { track } from "#runtime/runtime.ts";
@@ -18,11 +19,12 @@ export const importIntegrationAction = defineAction<IntegrationSummary>({
   label: { short: "Import projects", full: "Import projects from integration" },
   icon: Icons.Download,
   isAvailable: (_, { self }) =>
-    hasPermission(self.role, "manageImports") &&
-    hasPermission(self.role, "manageProjects"),
+    mayRunCommand(self.role, ApplyIntegrationImportCommand),
   run: Effect.fnUntraced(function* (integration) {
     const exit = yield* Effect.exit(
-      applyIntegrationImportMutation({ id: integration.id })
+      mutateWorkspace(
+        ApplyIntegrationImportCommand.make({ integrationId: integration.id })
+      )
     );
 
     yield* showExitToast(exit, {
@@ -47,7 +49,8 @@ export const importIntegrationAction = defineAction<IntegrationSummary>({
       },
       failure: "Couldn't import projects",
       errorMessages: {
-        "rpc/IntegrationNotFoundError": "This integration no longer exists.",
+        "integration/IntegrationNotFoundError":
+          "This integration no longer exists.",
       },
     });
 
@@ -61,7 +64,8 @@ export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
   id: "integration.disconnect",
   label: { short: "Disconnect", full: "Disconnect integration" },
   icon: Icons.Close,
-  isAvailable: (_, { self }) => hasPermission(self.role, "manageIntegrations"),
+  isAvailable: (_, { self }) =>
+    mayRunCommand(self.role, DisconnectIntegrationCommand),
   run: Effect.fnUntraced(function* (integration) {
     const isConfirmed = yield* askConfirmation({
       title: `Disconnect ${providerLabels[integration.provider]}`,
@@ -75,13 +79,16 @@ export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
     }
 
     const exit = yield* Effect.exit(
-      disconnectIntegrationMutation({ id: integration.id })
+      mutateWorkspace(
+        DisconnectIntegrationCommand.make({ integrationId: integration.id })
+      )
     );
 
     yield* showExitToast(exit, {
       failure: "Couldn't disconnect integration",
       errorMessages: {
-        "rpc/IntegrationNotFoundError": "This integration no longer exists.",
+        "integration/IntegrationNotFoundError":
+          "This integration no longer exists.",
       },
     });
   }),

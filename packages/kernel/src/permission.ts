@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect";
 
 import type { WorkspaceActorShape } from "./actors.ts";
+import { WorkspaceId } from "./ids.ts";
 import type { WorkspaceRole } from "./primitives.ts";
 
 /** What a Workspace Role may do. A check names a permission, never a role. */
@@ -18,6 +19,11 @@ export const WorkspacePermission = Schema.Literals([
 ]);
 
 export type WorkspacePermission = typeof WorkspacePermission.Type;
+
+export class WorkspaceAccessDeniedError extends Schema.TaggedError<WorkspaceAccessDeniedError>()(
+  "auth/WorkspaceAccessDeniedError",
+  { workspaceId: WorkspaceId }
+) {}
 
 /** `permission` names what the role lacks; it is absent when a rule about one record refused. */
 export class AuthorizationError extends Schema.TaggedError<AuthorizationError>()(

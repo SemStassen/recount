@@ -24,7 +24,7 @@ export const preferRunMainRule = defineRule({
     schema: [],
     messages: {
       runMain:
-        "Run the program with `NodeRuntime.runMain` or `BunRuntime.runMain`. It handles signals, finalizers and the exit code.",
+        "This entry point runs an Effect with `runPromise` at module top level. Bare `runPromise` skips OS signal handling, interruption cleanup and exit codes. Fix: use `NodeRuntime.runMain` or `BunRuntime.runMain`.",
     },
   },
   createOnce(context) {

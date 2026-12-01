@@ -1,13 +1,13 @@
-import { ExternalScopeId } from "@recount/kernel";
 import type {
-  ImportPreview,
-  ImportSourceCredentials,
   ExternalScope,
-} from "@recount/protocol/rpc";
+  ImportSourceCredentials,
+} from "@recount/domain/connector";
+import type { ImportPreview } from "@recount/domain/import";
+import { ExternalScopeId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Effect, Exit, Schema } from "effect";
 
-import { previewImportMutation } from "#atoms/import.ts";
+import { previewImportRequest } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { showExitToast } from "#runtime/action-services.ts";
 
@@ -68,9 +68,15 @@ export function ImportExternalScopeStep<
       }
 
       const credentials = credentialsFor(externalScopeId);
-      const exit = yield* Effect.exit(previewImportMutation({ credentials }));
+      const exit = yield* Effect.exit(previewImportRequest({ credentials }));
 
-      yield* showExitToast(exit, { failure: `Couldn't read ${sourceLabel}` });
+      yield* showExitToast(exit, {
+        failure: `Couldn't read ${sourceLabel}`,
+        errorMessages: {
+          "connector/ProviderCredentialsRejectedError":
+            "Go back and check the credentials, then try again.",
+        },
+      });
 
       if (Exit.isSuccess(exit)) {
         onContinue({ credentials, preview: exit.value });
@@ -85,9 +91,17 @@ export function ImportExternalScopeStep<
         description={`Choose the ${sourceLabel} ${scopeLabel.toLowerCase()} to import from.`}
         actions={
           <>
-            <Button variant="ghost" onClick={onBack}>
-              Back
-            </Button>
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button
+                  variant="ghost"
+                  disabled={isSubmitting}
+                  onClick={onBack}
+                >
+                  Back
+                </Button>
+              )}
+            </form.Subscribe>
             <form.Subscribe
               selector={(state) => state.values.externalScopeId === null}
             >
