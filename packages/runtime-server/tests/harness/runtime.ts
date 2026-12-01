@@ -6,7 +6,6 @@ import {
   workspaceCommandsByTag,
 } from "@recount/domain/command";
 import type {
-  CommandEnvelope,
   CommandEnvelopeOf,
   CommandRejectionOf,
   CommandResultOf,
@@ -163,7 +162,7 @@ export function deliverEnvelope<Command extends WorkspaceCommand>(
 ): Effect.Effect<CommandResultOf<Command>, DeliveryError<Command>>;
 export function deliverEnvelope(
   dispatcher: WorkspaceCommandDispatcher["Service"],
-  { idempotencyKey, command }: CommandEnvelope
+  { idempotencyKey, command }: CommandEnvelopeOf<WorkspaceCommand>
 ): Effect.Effect<unknown, DeliveryError<WorkspaceCommand>> {
   if (!isSyncCommand(command)) {
     return dispatcher.dispatchAction({ idempotencyKey, command });

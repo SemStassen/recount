@@ -8,7 +8,7 @@ import {
   WorkspaceCommand,
   workspaceCommandsByTag,
 } from "@recount/domain/command";
-import type { CommandEnvelope } from "@recount/domain/command";
+import type { CommandEnvelopeOf } from "@recount/domain/command";
 import type { Workspace } from "@recount/domain/workspace";
 import {
   generateUuid,
@@ -478,7 +478,7 @@ describe("Command conformance", () => {
 
               const schema = workspaceCommandsByTag[tag];
 
-              const envelope: CommandEnvelope = {
+              const envelope: CommandEnvelopeOf<WorkspaceCommand> = {
                 idempotencyKey: IdempotencyKey.make(generateUuid()),
                 command,
               };
@@ -595,7 +595,7 @@ describe("Command conformance", () => {
 
               const assertReusedKeyRefusal = Effect.fnUntraced(function* (
                 targetActor: (typeof actors)[number],
-                reusedEnvelope: CommandEnvelope,
+                reusedEnvelope: CommandEnvelopeOf<WorkspaceCommand>,
                 label: string
               ) {
                 expect(
