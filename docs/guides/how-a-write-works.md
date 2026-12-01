@@ -2,7 +2,7 @@
 
 This guide is for an engineer who knows CRUD over REST or RPC and reads a Recount write for the first time. After it, you can follow any write in the repo and judge if it looks right. [Architecture](../architecture.md#write-path) names every module, and [ADR-0012](../adr/0012-two-write-lanes-and-idempotent-responses.md) gives the reasons and the rules.
 
-In CRUD, each resource has its own endpoints, and each endpoint opens its own transaction and checks its own access. Here, a Workspace Member changes the data of their Workspace with a named Command that the client makes whole, ids included, so a retry sends the same request again and the server applies it once. Every Command passes one door, the dispatcher, which locks the Workspace, runs the Command's access check and Operation, and stores the idempotent response. Everything else is a plain RPC: a read, or a write that is not such a change, such as creating a Workspace (example 3).
+In CRUD, each resource has its own endpoints, and each endpoint opens its own transaction and checks its own access. Here, a Workspace Member changes the data of their Workspace with a named Command that the client makes whole, ids included, so a retry sends the same request again and the server applies it once. Every Command passes one door, the dispatcher. It verifies membership under the Workspace lock, checks Command access in the Operation's phase, and stores the idempotent response. A prepared Server-only Command checks access during `prepare`, outside the lock; other Commands check access while applying inside the transaction. Everything else is a plain RPC: a read, or a write that is not such a change, such as creating a Workspace (example 3).
 
 ## If you know CRUD
 
@@ -33,13 +33,45 @@ sequenceDiagram
     Screen->>Client: mutate(command)
     Client->>Handler: sync/push or Server-only Command RPC, with idempotencyKey
     Handler->>Dispatcher: dispatchSyncGroup or dispatchServerOnly
-    Note over Dispatcher,Operation: Server-only Command only: look up idempotencyKey, then prepare outside the lock on a miss
-    Note over Dispatcher,DB: WorkspaceTransaction: Workspace lock, then active membership and role check
-    Dispatcher->>DB: IdempotentResponses.find(idempotencyKey)
-    Dispatcher->>Operation: on a miss, check access and apply by tag
-    Operation->>DB: repository reads and writes
-    Dispatcher->>DB: IdempotentResponses.store(idempotencyKey, response)
-    Note over Dispatcher,Operation: Commit, then run any newly registered AfterCommit work
+    alt Server-only Command has prepare
+        Dispatcher->>DB: Lock, verify membership and role, early lookup
+        alt Early lookup hit
+            Dispatcher-->>Handler: Stored response (no prepare, apply or store)
+        else Early lookup miss
+            Dispatcher->>Operation: Check Command access and prepare outside lock
+            Operation-->>Dispatcher: Prepared value or typed failure
+            alt Prepare returns typed failure
+                Dispatcher->>DB: Lock, verify membership and role, recheck key
+                alt Recheck hit
+                    Dispatcher-->>Handler: Stored response
+                else Recheck miss
+                    Dispatcher-->>Handler: Typed prepare failure
+                end
+            else Prepare succeeds
+                Dispatcher->>DB: Lock, verify membership and role, recheck key
+                alt Recheck hit
+                    Dispatcher-->>Handler: Stored response (no apply or store)
+                else Recheck miss
+                    Dispatcher->>Operation: Apply Command with dispatch context
+                    Operation->>DB: Repository reads and writes
+                    Dispatcher->>DB: Store idempotent response
+                    Note over Dispatcher,Operation: Commit, then run any newly registered AfterCommit work
+                    Dispatcher-->>Handler: Result
+                end
+            end
+        end
+    else Sync or Server-only Command without prepare
+        Dispatcher->>DB: Lock, verify membership and role, lookup key
+        alt Lookup hit
+            Dispatcher-->>Handler: Stored response
+        else Lookup miss
+            Dispatcher->>Operation: Check Command access and apply by tag
+            Operation->>DB: Repository reads and writes
+            Dispatcher->>DB: Store idempotent response
+            Note over Dispatcher,Operation: Commit, then run any newly registered AfterCommit work
+            Dispatcher-->>Handler: Result
+        end
+    end
     Dispatcher-->>Handler: result or rejection
     Handler-->>Client: SyncPushOutcome, or the Server-only Command's result or error
     Client-->>Screen: Exit, then the Workspace's queries refresh
@@ -73,7 +105,7 @@ Only the differences from example 1:
 3. [protocol rpc/file.ts](../../packages/protocol/src/rpc/file.ts) defines the RPC with `workspaceServerOnlyCommandRpc(CreateFileCommand)`: the payload is the envelope, the success is the Command's `success`, the error is the Command's `error`. There are no outcomes.
 4. [runtime-server rpc/file.ts](../../packages/runtime-server/src/rpc/file.ts) maps the tag to `workspaceServerOnlyCommandRpcHandler`, which calls `dispatchServerOnly`.
 5. The dispatcher opens `WorkspaceTransaction` and looks up `idempotencyKey`. On a hit, it answers with the stored response without running `prepare` or `apply`.
-6. On a miss, [file-server-only-operations.ts](../../packages/runtime-server/src/capabilities/file/file-server-only-operations.ts) (built with `makeWorkspaceServerOnlyOperation`) checks `access` and runs `prepare` outside the transaction: it asks file storage for a signed upload URL. The dispatcher checks `idempotent_responses` again under the lock. If the key is still missing, `apply` inserts the File row and returns the URL. The dispatcher stores the response until the signed URL expires (`responseExpiresAt`). Only the delivery that applies the write can register `AfterCommit` work.
+6. On a miss, [file-server-only-operations.ts](../../packages/runtime-server/src/capabilities/file/file-server-only-operations.ts) (built with `makeWorkspaceServerOnlyOperation`) checks `access` and runs `prepare` outside the transaction: it asks file storage for a signed upload URL. Whether `prepare` succeeds or returns a typed failure, the dispatcher opens `WorkspaceTransaction` again and rechecks `idempotent_responses`. On a hit, it returns the stored response without applying or storing again. On a miss after successful preparation, `apply` inserts the File row and returns the URL; the dispatcher stores the response until the signed URL expires (`responseExpiresAt`). On a miss after failed preparation, it returns that typed failure. Only the delivery that applies the write can register `AfterCommit` work.
 7. The RPC answers with the result or the domain error directly. The atom uploads the bytes to the URL, and the profile page then sets the avatar with a Sync Command, `UpdateSelfWorkspaceMember`.
 
 A Server-only Command can also dispatch Sync Commands from its `apply` (an Import creates Clients and Projects this way, see [import-server-only-operations.ts](../../packages/runtime-server/src/capabilities/import/import-server-only-operations.ts)), and schedule work such as mail that runs only after the commit (`AfterCommit`).
@@ -100,8 +132,8 @@ There are three client write styles today:
 - **Two lanes.** A Sync Command is one a client can later apply to its own rows offline. A Server-only Command needs the server: secrets, external calls, mail, signed URLs or membership authority.
 - **Plain RPC.** Everything that is not a Command: a read, a Workspace RPC that changes no Workspace data, and the three writes that run for a User alone (`workspace/create`, `workspace-invitation/accept`, `identity/update-user-preferences`). These requests do not need the dispatcher's combination of a membership check and an Idempotent Response. A handler calls a named service method instead.
 - **Registries** (`SyncCommand`, `ServerOnlyCommand`, and `WorkspaceCommand` for both lanes). Every Command a client can send has an Operation: the compiler demands one for each registered tag.
-- **Operation builders.** The access check cannot be forgotten, and each Operation takes exactly one parameter, its Command.
-- **Dispatcher.** One door: lock with membership verification, idempotent lookup, Operation (with its access check) and response storage always happen in order.
+- **Operation builders.** The builder keeps the Command payload, phase inputs and dispatch context typed, and ensures the access check runs before the Operation.
+- **Dispatcher.** One door: verify membership under the lock, look up the idempotent response, run the required Operation phase, and store the response. A prepared Server-only Command also checks access and prepares outside the lock, then rechecks under the lock after either preparation result.
 - **Group push, all or none.** A save that changes several owners, such as a Project, its rate and its budget, applies completely or not at all.
 - **Nested dispatch.** A Server-only Command that creates records of other capabilities runs their own Sync Commands, so their rules run inside the same transaction. Nested Commands write no idempotent response rows of their own because the outer Server-only Command's `idempotencyKey` already protects the request. A nested rejection is a defect, so the Server-only Command cannot commit half of its work.
 - **`prepare`, `apply` and after-commit work.** Slow external reads do not hold the Workspace lock. Only the delivery that applies the write can send mail after commit.

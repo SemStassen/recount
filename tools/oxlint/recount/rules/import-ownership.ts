@@ -455,7 +455,7 @@ export function importedNamesViolation(
     specifier === "@recount/protocol/rpc" &&
     importedNames.includes("AppRpcs")
   ) {
-    return "Clients import QueryRpcs, ServerOnlyCommandRpcs or SyncClientRpcs instead of AppRpcs. Keep AppRpcs at the server edge.";
+    return 'App UI imports AppRpcs, which makes the client type against every RPC schema instead of the client/server split. Fix: for example, `import { QueryRpcs } from "@recount/protocol/rpc"` for queries; use ServerOnlyCommandRpcs for Server-only Commands or SyncClientRpcs for sync/push.';
   }
 
   return (

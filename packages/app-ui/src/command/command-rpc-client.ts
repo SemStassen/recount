@@ -4,8 +4,11 @@ import type {
   CommandEnvelopeOf,
 } from "@recount/domain/command";
 import { ServerOnlyCommandRpcs, SyncClientRpcs } from "@recount/protocol/rpc";
+import type {
+  ServerOnlyCommandRpcCalls,
+  ServerOnlyCommandRpcOptions,
+} from "@recount/protocol/rpc";
 import { Context, Effect, Layer } from "effect";
-import type { Headers } from "effect/http";
 import { RpcClient } from "effect/rpc";
 import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
@@ -34,16 +37,7 @@ export type SyncPushFailure =
   | Rpc.Error<SyncPushRpc>
   | RpcClientError.RpcClientError;
 
-interface CommandRpcOptions {
-  readonly headers: Headers.Input;
-}
-
-type ServerOnlyCommandRpcCalls = {
-  readonly [Tag in ServerOnlyCommandTag]: (
-    envelope: CommandEnvelopeOf<ServerOnlyCommands[Tag]["Type"]>,
-    options: CommandRpcOptions
-  ) => Effect.Effect<ServerOnlyResult<Tag>, ServerOnlyFailure<Tag>>;
-};
+type CommandRpcOptions = ServerOnlyCommandRpcOptions;
 
 interface CommandRpcClientShape {
   readonly push: (
