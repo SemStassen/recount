@@ -60,24 +60,6 @@ const styles = stylex.create({
     color: $color.mutedForeground,
     display: "flex",
   },
-  pageBadge: {
-    borderRadius: $radius.sm,
-    borderWidth: 0,
-    gap: $spacing[1],
-    paddingBlock: $spacing[1],
-    paddingInline: $spacing[2],
-    alignItems: "center",
-    backgroundColor: {
-      default: $color.muted,
-      ":hover": $color.accent,
-    },
-    color: $color.foreground,
-    cursor: "pointer",
-    display: "inline-flex",
-    flexShrink: 0,
-    fontSize: $fontSize.xs,
-    fontWeight: $fontWeight.medium,
-  },
   list: {
     padding: $spacing[1],
     scrollPaddingBlock: $spacing[1],
@@ -171,45 +153,18 @@ export function CommandMenuContent<Groups extends CommandMenuGroups>({
   );
 }
 
-type CommandMenuInputProps = BaseProps<AutocompletePrimitive.Input.Props>;
+type CommandMenuInputProps = BaseProps<
+  Omit<AutocompletePrimitive.Input.Props, "children">
+>;
 
-export function CommandMenuInput({
-  children,
-  ...props
-}: CommandMenuInputProps) {
+export function CommandMenuInput(props: CommandMenuInputProps) {
   return (
     <AutocompletePrimitive.InputGroup {...stylex.props(styles.search)}>
       <span {...stylex.props(styles.searchIcon)}>
         <Icons.Search />
       </span>
-      {children}
       <AutocompletePrimitive.Input render={<InputGroupInput />} {...props} />
     </AutocompletePrimitive.InputGroup>
-  );
-}
-
-type CommandMenuPageBadgeProps = BaseProps<
-  Omit<React.ComponentProps<"button">, "type">
->;
-
-export function CommandMenuPageBadge({
-  children,
-  onMouseDown,
-  ...props
-}: CommandMenuPageBadgeProps) {
-  return (
-    <button
-      type="button"
-      onMouseDown={(event) => {
-        event.preventDefault();
-        onMouseDown?.(event);
-      }}
-      {...props}
-      {...stylex.props(styles.pageBadge)}
-    >
-      <Icons.ArrowLeft aria-hidden="true" />
-      {children}
-    </button>
   );
 }
 

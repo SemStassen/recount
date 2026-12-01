@@ -50,7 +50,7 @@ const styles = stylex.create({
 export function ProjectPropertiesPanelToggle() {
   const [isOpen, setIsOpen] = useAtom(isProjectPropertiesPanelOpenAtom);
 
-  return <AppPanelToggle isOpen={isOpen} onOpenChange={setIsOpen} hotkey="]" />;
+  return <AppPanelToggle isOpen={isOpen} onOpenChange={setIsOpen} />;
 }
 
 export const ProjectPropertiesPanel = withForm({

@@ -8,6 +8,7 @@ import { bindAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { pageActionsAtom } from "#action/page-actions.ts";
 import { useRunAction } from "#action/use-run-action.ts";
+import { detailsSidebarAtom } from "#atoms/details-sidebar.ts";
 import { isSidebarOpenAtom } from "#atoms/device-settings.ts";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
@@ -111,6 +112,7 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const currentWorkspace = useWorkspace();
   const workspaces = useQuerySuspense(listWorkspacesQuery);
   const [isSidebarOpen, setIsSidebarOpen] = useAtom(isSidebarOpenAtom);
+  const detailsSidebar = useAtomValue(detailsSidebarAtom);
   const runAction = useRunAction();
   const navigate = useNavigate({ from: "/$workspaceSlug" });
   const pageActions = useAtomValue(pageActionsAtom);
@@ -178,18 +180,34 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
     })),
     {
       kind: "action",
-      id: "navigation:toggle-sidebar",
+      id: "navigation:sidebar",
       label: isSidebarOpen
-        ? "Hide navigation sidebar"
-        : "Show navigation sidebar",
-      searchText:
-        "Toggle navigation sidebar Hide sidebar Show sidebar Navigation",
+        ? "Close navigation sidebar"
+        : "Open navigation sidebar",
+      searchText: "Close navigation sidebar Open navigation sidebar Navigation",
       icon: <Icons.PanelLeft />,
       hotkey: "[",
       run: () => {
         setIsSidebarOpen(!isSidebarOpen);
       },
     },
+    ...(detailsSidebar === null
+      ? []
+      : [
+          {
+            kind: "action" as const,
+            id: "navigation:details-sidebar",
+            label: detailsSidebar.isOpen
+              ? "Close details sidebar"
+              : "Open details sidebar",
+            searchText: "Close details sidebar Open details sidebar Navigation",
+            icon: <Icons.PanelRight />,
+            hotkey: "]" as const,
+            run: () => {
+              detailsSidebar.setIsOpen(!detailsSidebar.isOpen);
+            },
+          },
+        ]),
   ];
 
   const workspaceEntries: ReadonlyArray<CommandMenuEntry> = [
