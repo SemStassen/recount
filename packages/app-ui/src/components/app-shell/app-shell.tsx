@@ -14,6 +14,8 @@ import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
+import { ActionShortcut } from "#action/action-shortcut.tsx";
+
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 import { useIsMobile } from "./use-is-mobile.ts";
@@ -122,7 +124,12 @@ function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
             </Button>
           }
         />
-        <TooltipContent side="bottom">{label}</TooltipContent>
+        <TooltipContent side="bottom">
+          {label}
+          {render === undefined && (
+            <ActionShortcut hotkey="[" variant="tooltip" />
+          )}
+        </TooltipContent>
       </Tooltip>
     </div>
   );

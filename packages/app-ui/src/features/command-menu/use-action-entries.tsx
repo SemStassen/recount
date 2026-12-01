@@ -13,9 +13,11 @@ import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { createActivityAction } from "#features/activity/activity-actions.ts";
+import { endSessionAction } from "#features/auth/end-session-action.ts";
 import { createClientAction } from "#features/client/client-actions.ts";
 import { createProjectAction } from "#features/project/project-actions.ts";
 import { addSpendAction } from "#features/spend/spend-actions.ts";
+import { supportDialogHandle } from "#features/support/support-dialog.tsx";
 import {
   useSettingsPages,
   useWorkspacePages,
@@ -174,6 +176,20 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
         void navigate({ to: page.to });
       },
     })),
+    {
+      kind: "action",
+      id: "navigation:toggle-sidebar",
+      label: isSidebarOpen
+        ? "Hide navigation sidebar"
+        : "Show navigation sidebar",
+      searchText:
+        "Toggle navigation sidebar Hide sidebar Show sidebar Navigation",
+      icon: <Icons.PanelLeft />,
+      hotkey: "[",
+      run: () => {
+        setIsSidebarOpen(!isSidebarOpen);
+      },
+    },
   ];
 
   const workspaceEntries: ReadonlyArray<CommandMenuEntry> = [
@@ -205,16 +221,22 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
     },
   ];
 
-  const viewEntries: ReadonlyArray<CommandMenuEntry> = [
+  const accountGroup = toActionGroup(
+    "account",
+    "Account",
+    [endSessionAction],
+    runAction
+  );
+
+  const helpEntries: ReadonlyArray<CommandMenuEntry> = [
     {
       kind: "action",
-      id: "view:toggle-sidebar",
-      label: isSidebarOpen ? "Hide sidebar" : "Show sidebar",
-      searchText: "Toggle sidebar Hide sidebar Show sidebar View",
-      icon: <Icons.PanelLeft />,
-      hotkey: "[",
+      id: "help:contact",
+      label: "Contact us",
+      searchText: "Contact us Help Support Feedback",
+      icon: <Icons.Edit />,
       run: () => {
-        setIsSidebarOpen(!isSidebarOpen);
+        supportDialogHandle.open(null);
       },
     },
   ];
@@ -223,10 +245,11 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
     ...onScreen,
     { id: "navigation", label: "Navigation", items: navigation },
     { id: "workspace", label: "Workspace", items: workspaceEntries },
-    { id: "view", label: "View", items: viewEntries },
     toActionGroup("project", "Project", projectMenuActions, runAction),
     toActionGroup("client", "Client", clientMenuActions, runAction),
     toActionGroup("activity", "Activity", activityMenuActions, runAction),
     toActionGroup("spend", "Spend", spendMenuActions, runAction),
+    { id: "help", label: "Help", items: helpEntries },
+    accountGroup,
   ].filter((group) => group.items.length > 0);
 }
