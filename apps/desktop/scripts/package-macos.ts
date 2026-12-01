@@ -6,7 +6,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { analyticsBuildEnv } from "@recount/app-ui/analytics-build-env";
 import {
   productionApiDomain,
-  productionUploadsDomain,
+  productionFilesDomain,
 } from "@recount/deployment/domains";
 import {
   ConfigProvider,
@@ -58,7 +58,7 @@ const program = Effect.gen(function* () {
   const require = createRequire(import.meta.url);
 
   const backendUrl = new URL(`https://${productionApiDomain}`);
-  const uploadsUrl = new URL(`https://${productionUploadsDomain}`);
+  const filesUrl = new URL(`https://${productionFilesDomain}`);
 
   const run = (command: string, args: Array<string>, shouldCapture = false) =>
     Effect.scoped(
@@ -70,7 +70,7 @@ const program = Effect.gen(function* () {
           extendEnv: true,
           env: {
             VITE_BACKEND_URL: backendUrl.origin,
-            VITE_UPLOADS_URL: uploadsUrl.origin,
+            VITE_FILES_URL: filesUrl.origin,
             ...analyticsEnv,
           },
         });

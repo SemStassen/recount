@@ -2,13 +2,13 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import { applicationHyperdrive } from "@recount/deployment/database";
 import {
   apiDomainForStage,
-  localUploadsPath,
-  uploadsDomainForStage,
+  filesDomainForStage,
+  localFilesPath,
 } from "@recount/deployment/domains";
 import { workerPlacement } from "@recount/deployment/placement";
-import { uploadsBucket } from "@recount/deployment/storage";
+import { filesBucket } from "@recount/deployment/storage";
 import { ApiWorker, WebWorker } from "@recount/deployment/workers";
-import { serverHttpLayer, UploadsHosting } from "@recount/runtime-server/http";
+import { FilesHosting, serverHttpLayer } from "@recount/runtime-server/http";
 import * as Alchemy from "alchemy";
 import * as Http from "alchemy/Http";
 import { Config, Effect, Layer } from "effect";
@@ -30,7 +30,7 @@ export default ApiWorker.make(
     const stack = yield* Alchemy.Stack;
     const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
     const domain = apiDomainForStage(stack.stage);
-    const uploadsDomain = uploadsDomainForStage(stack.stage);
+    const filesDomain = filesDomainForStage(stack.stage);
 
     return {
       main: import.meta.url,
@@ -49,8 +49,8 @@ export default ApiWorker.make(
           // Return the Output to keep the reverse URL dependency late-bound.
           return webWorker.url.as<string>();
         }),
-        ...(uploadsDomain !== undefined && {
-          UPLOADS_URL: `https://${uploadsDomain}`,
+        ...(filesDomain !== undefined && {
+          FILES_URL: `https://${filesDomain}`,
         }),
       },
     };
@@ -69,10 +69,9 @@ export default ApiWorker.make(
 
     const rateLimitsLayer = yield* rateLimitsCloudflareLayer;
 
-    const uploads = yield* Cloudflare.R2.ReadBucket(uploadsBucket);
+    const files = yield* Cloudflare.R2.ReadBucket(filesBucket);
 
-    const presignPutObject =
-      yield* Cloudflare.R2.PresignPutObject(uploadsBucket);
+    const presignPutObject = yield* Cloudflare.R2.PresignPutObject(filesBucket);
 
     return {
       // Build inside each invocation so pools share the request's lifetime.
@@ -95,7 +94,7 @@ export default ApiWorker.make(
               trustedOrigins.push("http://localhost:3001");
             }
 
-            const uploadsBinding = yield* uploads.raw;
+            const filesBinding = yield* files.raw;
 
             return serverHttpLayer({
               db: { connectionString },
@@ -103,16 +102,16 @@ export default ApiWorker.make(
               encryption: {
                 key: encryptionKey,
               },
-              uploads: isLocalDev
-                ? UploadsHosting.cases.Local.make({ path: localUploadsPath })
-                : UploadsHosting.cases.Domain.make({
-                    url: yield* Config.String("UPLOADS_URL").pipe(Effect.orDie),
+              files: isLocalDev
+                ? FilesHosting.cases.Local.make({ path: localFilesPath })
+                : FilesHosting.cases.Domain.make({
+                    url: yield* Config.String("FILES_URL").pipe(Effect.orDie),
                   }),
             }).pipe(
               Layer.provide(mailerLayer),
               Layer.provide(rateLimitsLayer),
               Layer.provide(
-                fileStorageR2Layer(uploadsBinding, (request) =>
+                fileStorageR2Layer(filesBinding, (request) =>
                   presignPutObject(request).pipe(
                     Effect.provideService(
                       Alchemy.RuntimeContext,

@@ -33,7 +33,7 @@ const UpdateActivityForm = Schema.Struct({
 });
 
 const activityRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/$activityId/"
+  "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/activities/$activityId/"
 );
 
 const styles = stylex.create({

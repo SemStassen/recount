@@ -47,7 +47,7 @@ import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
 import { useProjectArchive } from "./use-project-archive.ts";
 
 const projectRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/"
+  "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/"
 );
 
 const styles = stylex.create({

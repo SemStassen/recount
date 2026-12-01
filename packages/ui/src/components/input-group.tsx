@@ -51,12 +51,12 @@ export interface InputGroupProps extends BaseProps<
   React.ComponentProps<"div">
 > {
   size?: keyof typeof inputSizeStyles;
-  variant?: keyof typeof inputVariantStyles;
+  variant: keyof typeof inputVariantStyles;
 }
 
 export function InputGroup({
   size = "md",
-  variant = "default",
+  variant,
   ...props
 }: InputGroupProps) {
   return (

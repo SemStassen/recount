@@ -138,7 +138,7 @@ describe("spend", () => {
         });
 
         yield* seedTimeEntry({
-          member: spender,
+          workspaceMember: spender,
           projectId: project.id,
           interval: {
             start: DateTime.makeUnsafe("2026-10-31T23:00:00Z"),
@@ -146,7 +146,7 @@ describe("spend", () => {
           },
         });
         yield* seedTimeEntry({
-          member: spender,
+          workspaceMember: spender,
           projectId: otherProject.id,
           interval: {
             start: DateTime.makeUnsafe("2026-11-01T09:00:00Z"),
@@ -154,14 +154,14 @@ describe("spend", () => {
           },
         });
         yield* seedTimeEntry({
-          member: spender,
+          workspaceMember: spender,
           interval: {
             start: DateTime.makeUnsafe("2026-10-10T09:00:00Z"),
             end: DateTime.makeUnsafe("2026-10-10T17:00:00Z"),
           },
         });
         yield* seedTimeEntry({
-          member: owner,
+          workspaceMember: owner,
           projectId: otherProject.id,
           interval: {
             start: DateTime.makeUnsafe("2026-10-10T09:00:00Z"),
@@ -202,7 +202,7 @@ describe("spend", () => {
       const otherWorkspace = yield* seedWorkspace();
       const otherProject = yield* seedProject({ workspace: otherWorkspace });
 
-      const otherMember = yield* seedUserWithWorkspaceMembership({
+      const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace: otherWorkspace,
         role: "member",
       });
@@ -211,7 +211,7 @@ describe("spend", () => {
         kind === "Project"
           ? SpendTarget.cases.Project.make({ projectId: otherProject.id })
           : SpendTarget.cases.WorkspaceMember.make({
-              workspaceMemberId: otherMember.activeWorkspaceMember.id,
+              workspaceMemberId: otherWorkspaceMember.activeWorkspaceMember.id,
             });
 
       const error = yield* dispatchAsWorkspaceMember(owner)(
@@ -288,13 +288,13 @@ describe("spend", () => {
     Effect.gen(function* () {
       const { workspace } = yield* setup;
 
-      const member = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "member",
       });
 
       const error = yield* listSpends.pipe(
-        asWorkspaceMember(member),
+        asWorkspaceMember(workspaceMember),
         Effect.flip
       );
 

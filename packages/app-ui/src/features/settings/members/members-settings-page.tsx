@@ -42,6 +42,7 @@ export function MembersSettingsPage() {
         <SettingsContent title="Members">
           <div {...stylex.props(styles.toolbar)}>
             <Input
+              variant="default"
               type="search"
               aria-label="Search members"
               placeholder="Search members…"

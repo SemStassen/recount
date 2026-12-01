@@ -7,7 +7,7 @@ import { DateTime, Schema } from "effect";
 import { useMutate } from "#command/use-mutate.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
+import { AvatarPicker } from "#features/settings/avatar-picker.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
@@ -87,7 +87,7 @@ export function WorkspaceSettingsPage() {
               <form.Form>
                 <SettingsGroup>
                   <SettingsGroupRow label="Logo">
-                    <AvatarUpload
+                    <AvatarPicker
                       imageUrl={workspace.logoUrl}
                       name={workspace.name}
                       shape="square"

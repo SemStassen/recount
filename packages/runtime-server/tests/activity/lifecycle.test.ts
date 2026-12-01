@@ -260,7 +260,7 @@ describe("activity lifecycle and workspace isolation", () => {
       const unusedActivity = yield* seedActivity({ workspace, name: "Unused" });
 
       yield* seedTimeEntry({
-        member: ownerWorkspaceMember,
+        workspaceMember: ownerWorkspaceMember,
         activityId: workspaceActivity.id,
         interval: {
           start: DateTime.makeUnsafe("2026-10-08T09:00:00Z"),

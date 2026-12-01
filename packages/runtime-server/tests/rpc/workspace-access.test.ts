@@ -20,7 +20,7 @@ import {
 } from "../harness/runtime.ts";
 
 describe("Workspace access", () => {
-  it.effect("refuses a Workspace the user is not a member of", () =>
+  it.effect("refuses a Workspace the user is not a Workspace Member of", () =>
     Effect.gen(function* () {
       const { user } = yield* seedUserWithWorkspaceMembership({
         workspace: yield* seedWorkspace(),
@@ -128,7 +128,7 @@ describe("Workspace access", () => {
           FileStorage,
           FileStorage.of({
             createSignedUploadUrl: ({ key }) =>
-              makeSignedUpload(`https://uploads.test/${key}`),
+              makeSignedUpload(`https://files.test/${key}`),
             get: () => Effect.die(new Error("Unexpected file read")),
           })
         ),

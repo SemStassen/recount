@@ -5,7 +5,7 @@ import { DateTime, Effect, Schema } from "effect";
 
 import { WorkspaceRow } from "#capabilities/workspace/adapters";
 
-/** Store a Workspace with no members; people and authority are seeded explicitly. */
+/** Store a Workspace with no Workspace Members; people and authority are seeded explicitly. */
 export const seedWorkspace = Effect.fnUntraced(function* ({
   name = "Test workspace",
   slug,

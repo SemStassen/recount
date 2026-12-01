@@ -317,14 +317,14 @@ describe("Action idempotent responses", () => {
         role: "owner",
       });
 
-      const member = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "member",
       });
 
       yield* dispatchAsWorkspaceMember(owner)(
         SuspendWorkspaceMemberCommand.make({
-          workspaceMemberId: member.activeWorkspaceMember.id,
+          workspaceMemberId: workspaceMember.activeWorkspaceMember.id,
         })
       ).pipe(
         Effect.provideService(
@@ -342,7 +342,9 @@ describe("Action idempotent responses", () => {
       const [stored] = yield* database.drizzle
         .select({ status: workspaceMembersTable.status })
         .from(workspaceMembersTable)
-        .where(eq(workspaceMembersTable.id, member.activeWorkspaceMember.id))
+        .where(
+          eq(workspaceMembersTable.id, workspaceMember.activeWorkspaceMember.id)
+        )
         .execute();
 
       expect(stored?.status).toBe("inactive");
@@ -363,22 +365,23 @@ describe("Action idempotent responses", () => {
           role: "owner",
         });
 
-        const member = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
 
         const envelope = makeCommandEnvelope(
           SuspendWorkspaceMemberCommand.make({
-            workspaceMemberId: member.activeWorkspaceMember.id,
+            workspaceMemberId: workspaceMember.activeWorkspaceMember.id,
           })
         );
 
         const rowLocked = yield* Latch.make();
         const releaseRowLock = yield* Latch.make();
 
-        // The idempotent response row references the acting member, so holding that member's row
-        // lets the Command apply and then makes its insert wait until the lock times out.
+        // The idempotent response row references the acting Workspace Member, so holding that
+        // Workspace Member's row lets the Command apply and then makes its insert wait until the
+        // lock times out.
         const rowLockHolder = yield* Effect.forkScoped(
           database.drizzle
             .transaction(() =>
@@ -413,7 +416,12 @@ describe("Action idempotent responses", () => {
         const [stored] = yield* database.drizzle
           .select({ status: workspaceMembersTable.status })
           .from(workspaceMembersTable)
-          .where(eq(workspaceMembersTable.id, member.activeWorkspaceMember.id))
+          .where(
+            eq(
+              workspaceMembersTable.id,
+              workspaceMember.activeWorkspaceMember.id
+            )
+          )
           .execute();
 
         expect(stored?.status).toBe("active");
@@ -423,7 +431,7 @@ describe("Action idempotent responses", () => {
   );
 
   it.effect(
-    "refuses a suspended member replaying an Action with an in-flight WorkspaceActor with WorkspaceAccessDeniedError",
+    "refuses a suspended Workspace Member replaying an Action with an in-flight WorkspaceActor with WorkspaceAccessDeniedError",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
