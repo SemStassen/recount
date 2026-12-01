@@ -80,7 +80,7 @@ export const afterCommitPgLayer = Layer.effect(
           );
         }
 
-        return yield* database.sqlClient.afterCommit(effect);
+        return yield* database.drizzle.$client.afterCommit(effect);
       }),
     });
   })
