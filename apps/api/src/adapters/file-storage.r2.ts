@@ -17,17 +17,19 @@ export const fileStorageR2Layer = (
     FileStorage.of({
       createSignedUploadUrl: Effect.fn("FileStorage.createSignedUploadUrl")(
         function* (params) {
-          // Read before signing, so the stored response expires no later than the URL.
-          const expiresAt = DateTime.add(yield* DateTime.now, {
-            seconds: uploadUrlLifetimeSeconds,
-          });
+          const signedAt = yield* DateTime.now;
 
           const signedUploadUrl = yield* presignPut({
             ...params,
             expiresIn: uploadUrlLifetimeSeconds,
           });
 
-          return { signedUploadUrl, expiresAt };
+          return {
+            signedUploadUrl,
+            expiresAt: DateTime.add(signedAt, {
+              seconds: uploadUrlLifetimeSeconds,
+            }),
+          };
         },
         Effect.orDie
       ),

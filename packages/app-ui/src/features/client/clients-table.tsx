@@ -1,7 +1,6 @@
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
-import type { ClientId } from "@recount/kernel";
 import { MenuItem } from "@recount/ui/menu";
 import { Link } from "@tanstack/react-router";
 import { BigDecimal, Option } from "effect";
@@ -9,7 +8,6 @@ import type { Array } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { usePendingRows } from "#hooks/use-pending-rows.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
@@ -26,8 +24,7 @@ interface ClientsTableProps {
 
 export function ClientsTable({ clients }: ClientsTableProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
-  const { archive, unarchive } = useClientArchive();
-  const { isRowPending, runForRow } = usePendingRows<ClientId>();
+  const clientArchive = useClientArchive();
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {
@@ -66,18 +63,18 @@ export function ClientsTable({ clients }: ClientsTableProps) {
         <cell.MenuCell label={`Actions for ${row.original.name}`}>
           {row.original.archivedAt == null ? (
             <MenuItem
-              disabled={isRowPending(row.original.id)}
+              disabled={clientArchive.isPending}
               onClick={() => {
-                void runForRow(row.original.id, archive);
+                void clientArchive.archive(row.original.id);
               }}
             >
               Archive
             </MenuItem>
           ) : (
             <MenuItem
-              disabled={isRowPending(row.original.id)}
+              disabled={clientArchive.isPending}
               onClick={() => {
-                void runForRow(row.original.id, unarchive);
+                void clientArchive.unarchive(row.original.id);
               }}
             >
               Unarchive

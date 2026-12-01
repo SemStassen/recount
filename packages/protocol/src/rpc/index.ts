@@ -49,7 +49,7 @@ const RawActionRpcs = FileRpcs.merge(
   WorkspaceInvitationManagementActionRpcs
 );
 
-/** Every plain RPC that atoms call: reads and User-scoped writes without a Workspace Command. */
+/** Every plain RPC that atoms call: reads and writes that are not Workspace Commands. */
 export class QueryRpcs extends RawQueryRpcs.middleware(
   RpcErrorBoundaryMiddleware
 ) {}

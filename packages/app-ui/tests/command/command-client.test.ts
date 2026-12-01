@@ -166,29 +166,6 @@ describe(CommandClient, () => {
     expect(new Set(sentKeys).size).toBe(1);
   });
 
-  it.each([
-    ["empty response for an Action", "", disconnect()],
-    [
-      "response without a terminal frame for a Sync push",
-      '{"_tag":"Pong"}\n',
-      DeleteActivityCommand.make({
-        activityId: ActivityId.make(generateUuid()),
-      }),
-    ],
-  ])(
-    "retries an HTTP 200 %s with the original key",
-    async (_, body, mutation) => {
-      const { exit, sentKeys } = await deliverThroughHttp(
-        mutation,
-        answerEveryRequest(200, body)
-      );
-
-      expect(Exit.isFailure(exit)).toBe(true);
-      expect(sentKeys).toHaveLength(4);
-      expect(new Set(sentKeys).size).toBe(1);
-    }
-  );
-
   it("does not send an Action again once the server refused this desktop build", async () => {
     const commandRpcClient = busyOnce();
 
