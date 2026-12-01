@@ -2,11 +2,11 @@ import { DeleteActivityCommand } from "@recount/domain/activity";
 import { DisconnectIntegrationCommand } from "@recount/domain/integration";
 import {
   ActivityId,
+  generateUuid,
   IdempotencyKey,
   IntegrationId,
   WorkspaceBusyError,
   WorkspaceId,
-  generateUuid,
 } from "@recount/kernel";
 import { AppliedPushOutcome } from "@recount/protocol/rpc/sync";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
@@ -39,7 +39,7 @@ const busyOnce = () => {
   let attempts = 0;
 
   return fakeCommandRpcClient({
-    actions: {
+    serverOnlyCommands: {
       "integration/DisconnectIntegration": () => {
         attempts += 1;
 
@@ -134,7 +134,7 @@ async function deliverThroughHttp(
 }
 
 describe(CommandClient, () => {
-  it("sends an Action again in the same envelope while its Workspace is busy, then succeeds", async () => {
+  it("sends a Server-only Command again in the same envelope while its Workspace is busy, then succeeds", async () => {
     const commandRpcClient = busyOnce();
 
     const exit = await Effect.runPromise(
@@ -143,20 +143,20 @@ describe(CommandClient, () => {
       )
     );
 
-    const [first, retry] = commandRpcClient.actionCalls;
+    const [first, retry] = commandRpcClient.serverOnlyCommandCalls;
 
     expect(Exit.isSuccess(exit)).toBe(true);
-    expect(commandRpcClient.actionCalls).toHaveLength(2);
+    expect(commandRpcClient.serverOnlyCommandCalls).toHaveLength(2);
     expect(retry?.envelope).toStrictEqual(first?.envelope);
     expect(
-      commandRpcClient.actionCalls.map(({ headers }) => headers)
+      commandRpcClient.serverOnlyCommandCalls.map(({ headers }) => headers)
     ).toStrictEqual([
       { [workspaceIdHeader]: workspaceId },
       { [workspaceIdHeader]: workspaceId },
     ]);
   });
 
-  it("sends an Action again in the same envelope after a gateway answers 502", async () => {
+  it("sends a Server-only Command again in the same envelope after a gateway answers 502", async () => {
     const server = answerEveryRequest(
       502,
       "<html><body><h1>Bad Gateway</h1></body></html>"
@@ -170,7 +170,7 @@ describe(CommandClient, () => {
   });
 
   it.each([
-    ["empty response for an Action", "", disconnect()],
+    ["empty response for a Server-only Command", "", disconnect()],
     [
       "response without a terminal frame for a Sync push",
       '{"_tag":"Pong"}\n',
@@ -192,7 +192,7 @@ describe(CommandClient, () => {
     }
   );
 
-  it("does not send an Action again once the server refused this desktop build", async () => {
+  it("does not send a Server-only Command again once the server refused this desktop build", async () => {
     const commandRpcClient = busyOnce();
 
     const exit = await Effect.runPromise(
@@ -207,12 +207,14 @@ describe(CommandClient, () => {
     expect(Exit.findErrorOption(exit)).toStrictEqual(
       Option.some(new WorkspaceBusyError())
     );
-    expect(commandRpcClient.actionCalls).toHaveLength(1);
+    expect(commandRpcClient.serverOnlyCommandCalls).toHaveLength(1);
   });
 
-  it("refreshes the Workspace's data after an Action", async () => {
+  it("refreshes the Workspace's data after a Server-only Command", async () => {
     const commandRpcClient = fakeCommandRpcClient({
-      actions: { "integration/DisconnectIntegration": () => Effect.void },
+      serverOnlyCommands: {
+        "integration/DisconnectIntegration": () => Effect.void,
+      },
     });
 
     const refreshes = await Effect.runPromise(
@@ -240,7 +242,7 @@ describe(CommandClient, () => {
     expect(refreshes).toBe(1);
   });
 
-  it("sends a Sync Command through the outbox, not as an Action", async () => {
+  it("sends a Sync Command through the outbox, not as a Server-only Command", async () => {
     const commandRpcClient = fakeCommandRpcClient({
       push: ({ commands }) =>
         Effect.succeed(
@@ -266,6 +268,6 @@ describe(CommandClient, () => {
     );
 
     expect(commandRpcClient.pushes).toHaveLength(1);
-    expect(commandRpcClient.actionCalls).toHaveLength(0);
+    expect(commandRpcClient.serverOnlyCommandCalls).toHaveLength(0);
   });
 });

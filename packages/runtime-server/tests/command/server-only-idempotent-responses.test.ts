@@ -64,7 +64,7 @@ const testEncryptionLayer = Encryption.layer({
   key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
 });
 
-describe("Action idempotent responses", () => {
+describe("Server-only Command idempotent responses", () => {
   it.effect(
     "answers the first call with the response as stored, not as apply returned it",
     () =>
@@ -96,7 +96,7 @@ describe("Action idempotent responses", () => {
   );
 
   it.effect(
-    "answers a replay with the stored response and applies and mails nothing again",
+    "returns the stored response on retry without applying or mailing again",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -119,18 +119,18 @@ describe("Action idempotent responses", () => {
           Effect.provideService(Mailer, mailer)
         );
 
-        const replay = yield* deliverAsWorkspaceMember(owner)(envelope).pipe(
+        const retried = yield* deliverAsWorkspaceMember(owner)(envelope).pipe(
           Effect.provideService(Mailer, mailer)
         );
 
-        expect(replay).toStrictEqual(first);
+        expect(retried).toStrictEqual(first);
         expect(yield* Ref.get(sent)).toBe(1);
         expect(yield* storedResponses()).toHaveLength(1);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
-    "stores only the response without secrets and replays without preparing again",
+    "stores the response without secrets and returns it on retry without preparing again",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -155,12 +155,12 @@ describe("Action idempotent responses", () => {
 
         const envelope = makeCommandEnvelope(connectLinear);
 
-        const [first, replay] = yield* Effect.all([
+        const [first, retried] = yield* Effect.all([
           deliverAsWorkspaceMember(owner)(envelope),
           deliverAsWorkspaceMember(owner)(envelope),
         ]).pipe(Effect.provide([linearLayer, testEncryptionLayer]));
 
-        expect(replay).toStrictEqual(first);
+        expect(retried).toStrictEqual(first);
         expect(yield* Ref.get(providerReads)).toBe(1);
 
         const [stored] = yield* storedResponses();
@@ -174,7 +174,7 @@ describe("Action idempotent responses", () => {
   );
 
   it.live(
-    "applies one of two concurrent deliveries of an Action envelope, and the other answers its response without its mail",
+    "applies one of two concurrent deliveries of a Server-only Command envelope, and the other answers its response without its mail",
     () =>
       Effect.gen(function* () {
         const transaction = yield* Transaction;
@@ -228,9 +228,9 @@ describe("Action idempotent responses", () => {
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 
-  it.live(
-    "answers a concurrent delivery with the stored response when its prepare fails after the first delivery commits",
-    () =>
+  it.live.each(["succeeds", "fails"] as const)(
+    "answers a concurrent delivery with the stored response when its prepare %s after the first delivery commits",
+    (secondPrepareOutcome) =>
       Effect.gen(function* () {
         const database = yield* Database;
         const workspace = yield* seedWorkspace();
@@ -263,6 +263,10 @@ describe("Action idempotent responses", () => {
 
               yield* secondPreparing.open;
               yield* firstCommitted.await;
+
+              if (secondPrepareOutcome === "succeeds") {
+                return { id: "linear-org-1" };
+              }
 
               return yield* new ProviderUnavailableError({
                 provider: "linear",
@@ -423,7 +427,7 @@ describe("Action idempotent responses", () => {
   );
 
   it.effect(
-    "refuses a suspended member replaying an Action with an in-flight WorkspaceActor with WorkspaceAccessDeniedError",
+    "refuses a Server-only Command retry by a suspended member with an in-flight WorkspaceActor",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -472,7 +476,7 @@ describe("Action idempotent responses", () => {
   );
 
   it.effect(
-    "replays file/CreateFile only until the signed upload URL expires",
+    "returns the stored file/CreateFile response only until the signed upload URL expires",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -512,11 +516,11 @@ describe("Action idempotent responses", () => {
 
         yield* TestClock.adjust("3 minutes");
 
-        const replay = yield* deliverAsWorkspaceMember(owner)(envelope).pipe(
+        const retried = yield* deliverAsWorkspaceMember(owner)(envelope).pipe(
           Effect.provide(fileStorageLayer)
         );
 
-        expect(replay).toStrictEqual(first);
+        expect(retried).toStrictEqual(first);
         expect(yield* Ref.get(uploadUrlCalls)).toBe(1);
 
         yield* TestClock.adjust("1 minute");

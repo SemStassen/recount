@@ -1,5 +1,5 @@
 import { Activity, ActivityName } from "@recount/domain/activity";
-import type { ActionCommand } from "@recount/domain/command";
+import type { ServerOnlyCommand } from "@recount/domain/command";
 import { SupportMessage } from "@recount/domain/support";
 import { WorkspaceName } from "@recount/domain/workspace";
 import {
@@ -268,7 +268,7 @@ describe("workspaceQuery and workspaceMutation", () => {
 
   it("enforces RPC scope and excludes Workspace Command RPCs at the type level", () => {
     expectTypeOf<
-      Extract<AtomRpcTag, ActionCommand["_tag"] | "sync/push">
+      Extract<AtomRpcTag, ServerOnlyCommand["_tag"] | "sync/push">
     >().toBeNever();
     expectTypeOf<"activity/list">().not.toExtend<
       Parameters<typeof rpcQuery>[0]

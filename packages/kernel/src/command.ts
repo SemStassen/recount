@@ -22,7 +22,7 @@ type CommandFields = Schema.Struct.Fields & {
   readonly id?: never;
 };
 
-type CommandLane = "sync" | "action";
+type CommandLane = "sync" | "server-only";
 
 /** An idempotency key that the Workspace already recorded for another member or another operation. */
 export class IdempotencyConflictError extends Schema.TaggedError<IdempotencyConflictError>()(
@@ -39,7 +39,7 @@ export class IdempotencyExpiredError extends Schema.TaggedError<IdempotencyExpir
 /**
  * A Command run in a Workspace. Whoever causes it makes it, so generated ids are set once and the
  * server only decodes it. The tag names the Command on the wire and as its RPC, so it never
- * changes after a release. `lane` says whether it is a Sync Command or an Action. `access` says
+ * changes after a release. `lane` says whether it is a Sync Command or a Server-only Command. `access` says
  * who may run the Command; `rejects` lists every error the owning Operation can refuse it with.
  * `rejection` is both, and is what a Sync Command's Rejected outcome carries. `error` adds the
  * refusals of the dispatcher, a lost membership, a busy Workspace, a conflicting idempotency key

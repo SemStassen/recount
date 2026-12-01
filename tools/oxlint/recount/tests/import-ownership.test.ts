@@ -9,8 +9,8 @@ import {
   appUiSealedSeamAllowlist,
   commandOperationServices,
   importedNamesViolation,
-  importOwnershipViolation,
   importOwnershipRule,
+  importOwnershipViolation,
   workspaceImports,
 } from "../rules/import-ownership.ts";
 import { ruleTester } from "./rule-tester.ts";
@@ -134,7 +134,10 @@ describe("import ownership", () => {
     ["packages/deployment/src/planetscale-database.ts", "@recount/db"],
     ["packages/deployment/src/database.ts", "./local-database.ts"],
     ["packages/domain/src/command/sync-command.ts", "#project/sync-commands"],
-    ["packages/domain/src/command/action-command.ts", "#file/action-commands"],
+    [
+      "packages/domain/src/command/server-only-command.ts",
+      "#file/server-only-commands",
+    ],
     [
       "packages/runtime-server/src/command/workspace-command-dispatcher.ts",
       "#workspace-transaction",
@@ -144,7 +147,10 @@ describe("import ownership", () => {
       "#workspace-transaction",
     ],
     ["packages/domain/src/command/workspace-command.ts", "./sync-command.ts"],
-    ["packages/domain/src/command/workspace-command.ts", "./action-command.ts"],
+    [
+      "packages/domain/src/command/workspace-command.ts",
+      "./server-only-command.ts",
+    ],
     [
       "packages/domain/src/project/project-sync-operations.ts",
       "#client/operations",
@@ -263,10 +269,13 @@ describe("import ownership", () => {
     ["apps/web/worker.ts", "@recount/runtime-server/auth"],
     ["apps/landing/worker.ts", "@recount/db"],
     ["packages/domain/src/project/project-sync-operations.ts", "#command"],
-    ["packages/domain/src/command/sync-command.ts", "#file/action-commands"],
+    [
+      "packages/domain/src/command/sync-command.ts",
+      "#file/server-only-commands",
+    ],
     ["packages/domain/src/file/file.ts", "../command/index.ts"],
     [
-      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-server-only-operations.ts",
       "#workspace-transaction",
     ],
     [
@@ -279,7 +288,7 @@ describe("import ownership", () => {
     ],
 
     [
-      "packages/domain/src/file/file-action-operations.ts",
+      "packages/domain/src/file/file-server-only-operations.ts",
       "#workspace/sync-commands",
     ],
     [
@@ -421,19 +430,19 @@ describe("import ownership", () => {
       ["ProjectSyncOperations"],
     ],
     [
-      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-server-only-operations.ts",
       "@recount/domain/client/operations",
       ["ClientLookupRepository"],
     ],
     [
       "packages/runtime-server/src/command/workspace-command-dispatcher.ts",
       "#capabilities/file",
-      ["FileActionOperations"],
+      ["FileServerOnlyOperations"],
     ],
     [
       "packages/runtime-server/src/capabilities/file/index.ts",
-      "./file-action-operations.ts",
-      ["FileActionOperations"],
+      "./file-server-only-operations.ts",
+      ["FileServerOnlyOperations"],
     ],
     [
       "packages/runtime-server/tests/workspace-invitation/lifecycle.test.ts",
@@ -441,7 +450,7 @@ describe("import ownership", () => {
       ["WorkspaceInvitationRecipientOperations"],
     ],
     [
-      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-server-only-operations.ts",
       "#capabilities/connector",
       ["LinkOperations"],
     ],
@@ -468,7 +477,7 @@ describe("import ownership", () => {
       ["Transaction"],
     ],
     [
-      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-server-only-operations.ts",
       "@recount/domain/client/operations",
       ["ClientSyncOperations"],
     ],
@@ -485,12 +494,12 @@ describe("import ownership", () => {
     [
       "packages/runtime-server/src/rpc/file.ts",
       "#capabilities/file",
-      ["FileActionOperations"],
+      ["FileServerOnlyOperations"],
     ],
     [
-      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-server-only-operations.ts",
       "#capabilities/integration",
-      ["IntegrationActionOperations"],
+      ["IntegrationServerOnlyOperations"],
     ],
     [
       "packages/app-ui/src/command/command-rpc-client.ts",
@@ -504,7 +513,7 @@ describe("import ownership", () => {
   });
 
   it("finds the runtime-server Operations that run Commands, and only those", () => {
-    expect(commandOperationServices).toContain("FileActionOperations");
+    expect(commandOperationServices).toContain("FileServerOnlyOperations");
     expect(commandOperationServices).not.toContain(
       "WorkspaceCreationOperations"
     );

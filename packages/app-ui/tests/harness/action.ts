@@ -34,7 +34,9 @@ interface ActionTestOptions {
   readonly answer?: "confirm" | "cancel";
   readonly currentRoute?: string;
   readonly rpcHandlers?: Parameters<typeof fakeAtomRpcClient>[0];
-  readonly actions?: Parameters<typeof fakeCommandRpcClient>[0]["actions"];
+  readonly serverOnlyCommands?: Parameters<
+    typeof fakeCommandRpcClient
+  >[0]["serverOnlyCommands"];
   readonly push?: SyncPushHandler;
   readonly respond?: (commands: ReadonlyArray<SyncCommand>) => SyncPushOutcome;
 }
@@ -72,7 +74,7 @@ export async function runActionTest(
     answer = "confirm",
     currentRoute,
     rpcHandlers = {},
-    actions = {},
+    serverOnlyCommands = {},
     push,
     respond = applyAll,
   }: ActionTestOptions = {}
@@ -94,7 +96,7 @@ export async function runActionTest(
 
           return respond(commands);
         })),
-    actions,
+    serverOnlyCommands,
   });
 
   const commandLayer = CommandClient.layer.pipe(
@@ -151,7 +153,7 @@ export async function runActionTest(
 
   return {
     pushed,
-    actionCalls: commandRpcClient.actionCalls,
+    serverOnlyCommandCalls: commandRpcClient.serverOnlyCommandCalls,
     toasts,
     visited,
     questions,
