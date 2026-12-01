@@ -15,7 +15,7 @@ import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
-import { workspaceServerOnlyCommandRpc } from "./workspace-server-only-command-rpc.ts";
+import { serverOnlyCommandRpc } from "./server-only-command-rpc.ts";
 
 export class ImportQueryRpcs extends RpcGroup.make(
   Rpc.make("import/list-external-scopes", {
@@ -45,8 +45,8 @@ export class ImportQueryRpcs extends RpcGroup.make(
   .middleware(SessionRpcMiddleware) {}
 
 export class ImportServerOnlyCommandRpcs extends RpcGroup.make(
-  workspaceServerOnlyCommandRpc(ApplyIntegrationImportCommand),
-  workspaceServerOnlyCommandRpc(ApplyImportCommand)
+  serverOnlyCommandRpc(ApplyIntegrationImportCommand),
+  serverOnlyCommandRpc(ApplyImportCommand)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

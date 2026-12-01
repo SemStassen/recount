@@ -10,7 +10,7 @@ import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
-import { workspaceServerOnlyCommandRpc } from "./workspace-server-only-command-rpc.ts";
+import { serverOnlyCommandRpc } from "./server-only-command-rpc.ts";
 
 const WorkspaceMemberViewFields = Schema.Struct({
   avatarUrl: Schema.NullOr(HttpUrlString),
@@ -57,9 +57,9 @@ export class WorkspaceMemberQueryRpcs extends RpcGroup.make(
   .middleware(SessionRpcMiddleware) {}
 
 export class WorkspaceMemberServerOnlyCommandRpcs extends RpcGroup.make(
-  workspaceServerOnlyCommandRpc(ChangeWorkspaceMemberRoleCommand),
-  workspaceServerOnlyCommandRpc(LeaveWorkspaceCommand),
-  workspaceServerOnlyCommandRpc(SuspendWorkspaceMemberCommand)
+  serverOnlyCommandRpc(ChangeWorkspaceMemberRoleCommand),
+  serverOnlyCommandRpc(LeaveWorkspaceCommand),
+  serverOnlyCommandRpc(SuspendWorkspaceMemberCommand)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

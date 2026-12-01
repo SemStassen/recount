@@ -7,7 +7,7 @@ import { Effect, Layer } from "effect";
 import { ImportQueries } from "#capabilities/import";
 import { withWorkspaceExecution } from "#execution";
 
-import { workspaceServerOnlyCommandRpcHandler } from "./workspace-server-only-command-rpc-handler.ts";
+import { serverOnlyCommandRpcHandler } from "./server-only-command-rpc-handler.ts";
 
 export const importRpcHandlersLayer = Layer.merge(
   ImportQueryRpcs.toLayer({
@@ -26,7 +26,7 @@ export const importRpcHandlersLayer = Layer.merge(
     }, withWorkspaceExecution),
   }),
   ImportServerOnlyCommandRpcs.toLayer({
-    "import/ApplyIntegrationImport": workspaceServerOnlyCommandRpcHandler,
-    "import/ApplyImport": workspaceServerOnlyCommandRpcHandler,
+    "import/ApplyIntegrationImport": serverOnlyCommandRpcHandler,
+    "import/ApplyImport": serverOnlyCommandRpcHandler,
   })
 );

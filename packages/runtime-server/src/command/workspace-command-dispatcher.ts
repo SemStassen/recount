@@ -80,7 +80,7 @@ const syncGroupCodec: IdempotentResponseCodec<
 > = makeResponseCodec(StoredSyncGroupResponse);
 
 interface WorkspaceCommandDispatcherShape {
-  readonly dispatchServerOnlyCommand: <Command extends ServerOnlyCommand>(
+  readonly dispatchServerOnly: <Command extends ServerOnlyCommand>(
     envelope: CommandEnvelopeOf<Command>
   ) => Effect.Effect<CommandResultOf<Command>, DispatchError<Command>>;
   readonly dispatchSyncGroup: (request: {
@@ -179,7 +179,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
           );
 
       const runServerOnlyCommand = Effect.fn(
-        "WorkspaceCommandDispatcher.dispatchServerOnlyCommand"
+        "WorkspaceCommandDispatcher.dispatchServerOnly"
       )(function* ({
         command,
         idempotencyKey,
@@ -251,17 +251,17 @@ export class WorkspaceCommandDispatcher extends Context.Service<
         );
       });
 
-      function dispatchServerOnlyCommand<Command extends ServerOnlyCommand>(
+      function dispatchServerOnly<Command extends ServerOnlyCommand>(
         envelope: CommandEnvelopeOf<Command>
       ): Effect.Effect<CommandResultOf<Command>, DispatchError<Command>>;
-      function dispatchServerOnlyCommand(
+      function dispatchServerOnly(
         envelope: CommandEnvelopeOf<ServerOnlyCommand>
       ): Effect.Effect<unknown, DispatchError<ServerOnlyCommand>> {
         return runServerOnlyCommand(envelope);
       }
 
       return WorkspaceCommandDispatcher.of({
-        dispatchServerOnlyCommand,
+        dispatchServerOnly,
         dispatchSyncGroup: Effect.fn(
           "WorkspaceCommandDispatcher.dispatchSyncGroup"
         )(function* ({ idempotencyKey, commands }) {

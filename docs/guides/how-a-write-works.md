@@ -9,8 +9,8 @@ In CRUD, each resource has its own endpoints, and each endpoint opens its own tr
 | In CRUD | Here | Where |
 | --- | --- | --- |
 | Request DTO and route | A Command: a tagged schema with its fields, plus `lane`, `access`, `rejects` and `success` | A capability's `sync-commands.ts` or `server-only-commands.ts` in domain, such as [project/sync-commands.ts](../../packages/domain/src/project/sync-commands.ts) |
-| One mutation endpoint for each resource | Client delivery uses `sync/push` for Sync Commands and one dedicated RPC for each Server-only Command. A Server-only Operation may also dispatch nested Sync Commands. | [rpc/sync.ts](../../packages/protocol/src/rpc/sync.ts), [rpc/workspace-server-only-command-rpc.ts](../../packages/protocol/src/rpc/workspace-server-only-command-rpc.ts) |
-| Controller | A one-line handler that calls the dispatcher | [rpc/sync.ts](../../packages/runtime-server/src/rpc/sync.ts), [workspace-server-only-command-rpc-handler.ts](../../packages/runtime-server/src/rpc/workspace-server-only-command-rpc-handler.ts) |
+| One mutation endpoint for each resource | Client delivery uses `sync/push` for Sync Commands and one dedicated RPC for each Server-only Command. A Server-only Operation may also dispatch nested Sync Commands. | [rpc/sync.ts](../../packages/protocol/src/rpc/sync.ts), [rpc/server-only-command-rpc.ts](../../packages/protocol/src/rpc/server-only-command-rpc.ts) |
+| Controller | A one-line handler that calls the dispatcher | [rpc/sync.ts](../../packages/runtime-server/src/rpc/sync.ts), [server-only-command-rpc-handler.ts](../../packages/runtime-server/src/rpc/server-only-command-rpc-handler.ts) |
 | Service method | An Operation, keyed by the Command's tag | [project-sync-operations.ts](../../packages/domain/src/project/project-sync-operations.ts) |
 | Auth guard | `access` on the Command. The Operation builder runs it, so no Operation can skip it. | `makeWorkspaceSyncOperation` in [kernel command.ts](../../packages/kernel/src/command.ts), `makeWorkspaceServerOnlyOperation` in [workspace-server-only-operation.ts](../../packages/runtime-server/src/command/workspace-server-only-operation.ts) |
 | `db.transaction` | `WorkspaceTransaction`. Only the dispatcher opens it. | [workspace-transaction.ts](../../packages/runtime-server/src/execution/workspace-transaction.ts) |
@@ -32,7 +32,7 @@ sequenceDiagram
     participant DB as Repository and PostgreSQL
     Screen->>Client: mutate(command)
     Client->>Handler: sync/push or Server-only Command RPC, with idempotencyKey
-    Handler->>Dispatcher: dispatchSyncGroup or dispatchServerOnlyCommand
+    Handler->>Dispatcher: dispatchSyncGroup or dispatchServerOnly
     alt Server-only Command has prepare
         Dispatcher->>DB: Lock, verify membership and role, early lookup
         alt Early lookup hit
@@ -93,8 +93,8 @@ Only the differences from example 1:
 
 1. [avatar-upload.tsx](../../packages/app-ui/src/features/settings/avatar-upload.tsx) calls `uploadAvatarMutation` in [atoms/file.ts](../../packages/app-ui/src/atoms/file.ts). The atom crops the image and builds `CreateFileCommand.make({ contentType })`, which makes the `fileId` on the client.
 2. The atom calls `CommandClient.mutate`. A Server-only Command does not go through the outbox: `CommandClient` wraps it in an envelope (`{ idempotencyKey, command }`) and sends it as its own RPC, `file/CreateFile`, through `deliverUntilKnown` with a longer timeout.
-3. [protocol rpc/file.ts](../../packages/protocol/src/rpc/file.ts) defines the RPC with `workspaceServerOnlyCommandRpc(CreateFileCommand)`: the payload is the envelope, the success is the Command's `success`, the error is the Command's `error`. There are no outcomes.
-4. [runtime-server rpc/file.ts](../../packages/runtime-server/src/rpc/file.ts) maps the tag to `workspaceServerOnlyCommandRpcHandler`, which calls `dispatchServerOnlyCommand`.
+3. [protocol rpc/file.ts](../../packages/protocol/src/rpc/file.ts) defines the RPC with `serverOnlyCommandRpc(CreateFileCommand)`: the payload is the envelope, the success is the Command's `success`, the error is the Command's `error`. There are no outcomes.
+4. [runtime-server rpc/file.ts](../../packages/runtime-server/src/rpc/file.ts) maps the tag to `serverOnlyCommandRpcHandler`, which calls `dispatchServerOnly`.
 5. The dispatcher opens `WorkspaceTransaction` and looks up `idempotencyKey`. On a hit, it answers with the stored response without running `prepare` or `apply`.
 6. On a miss, [file-server-only-operations.ts](../../packages/runtime-server/src/capabilities/file/file-server-only-operations.ts) (built with `makeWorkspaceServerOnlyOperation`) checks `access` and runs `prepare` outside the transaction: it asks file storage for a signed upload URL. After successful preparation, the dispatcher opens `WorkspaceTransaction` again and rechecks `idempotent_responses`. On a hit, it returns the stored response without applying or storing again. On a miss, `apply` inserts the File row and returns the URL; the dispatcher stores the response until the signed URL expires (`responseExpiresAt`). Only the delivery that applies the write can register `AfterCommit` work. The general diagram above shows typed preparation failures for Commands that have them.
 7. The RPC answers with the result or the domain error directly. The atom uploads the bytes to the URL, and the profile page then sets the avatar with a Sync Command, `UpdateSelfWorkspaceMember`.
@@ -146,7 +146,7 @@ Each verb has one meaning in this code:
 | `deliver` | Send with retries, with the same envelope each time (`deliverUntilKnown`). |
 | `push` | The `sync/push` request, which carries a group of Sync Commands. |
 | `send` | One RPC call (`CommandRpcClient.send`, `AtomRpcClient.send`). |
-| `dispatch` | The server doors that run Commands (`dispatchServerOnlyCommand`, `dispatchSyncGroup`), and a Server-only Command's call to run a nested Sync Command. |
+| `dispatch` | The server doors that run Commands (`dispatchServerOnly`, `dispatchSyncGroup`), and a Server-only Command's call to run a nested Sync Command. |
 | `apply` | Change rows inside the transaction. |
 | `prepare` | Read before the transaction, outside the lock. |
 
