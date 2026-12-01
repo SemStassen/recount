@@ -136,72 +136,72 @@ export class IdempotentResponses extends Context.Service<
             .execute(),
       });
 
-      const find = Effect.fn("IdempotentResponses.find")(function* <A>({
-        idempotencyKey,
-        operation,
-        codec,
-      }: {
-        readonly idempotencyKey: IdempotencyKey;
-        readonly operation: string;
-        readonly codec: IdempotentResponseCodec<A>;
-      }) {
-        const maybeEntry = yield* findResponse(idempotencyKey).pipe(
-          Effect.orDie
-        );
-
-        if (Option.isNone(maybeEntry)) {
-          return Option.none();
-        }
-
-        const entry = maybeEntry.value;
-
-        if (
-          entry.workspaceMemberId !== workspaceActor.workspaceMemberId ||
-          entry.operation !== operation
-        ) {
-          yield* Effect.logWarning(
-            "Idempotency key conflicted with a previously stored response"
-          ).pipe(Effect.annotateLogs({ idempotencyKey, operation }));
-
-          return yield* new IdempotencyConflictError({ idempotencyKey });
-        }
-
-        const now = yield* DateTime.now;
-
-        if (DateTime.isLessThanOrEqualTo(entry.expiresAt, now)) {
-          return yield* new IdempotencyExpiredError({ idempotencyKey });
-        }
-
-        return Option.some(yield* codec.decode(entry.response));
-      });
-
-      const store = Effect.fn("IdempotentResponses.store")(function* <A>({
-        idempotencyKey,
-        operation,
-        codec,
-        value,
-        expiresAt,
-      }: {
-        readonly idempotencyKey: IdempotencyKey;
-        readonly operation: string;
-        readonly codec: IdempotentResponseCodec<A>;
-        readonly value: A;
-        readonly expiresAt?: DateTime.Utc | undefined;
-      }) {
-        const encoded = yield* codec.encode(value);
-        const now = yield* DateTime.now;
-
-        yield* insertResponse({
+      return IdempotentResponses.of({
+        find: Effect.fn("IdempotentResponses.find")(function* <A>({
           idempotencyKey,
           operation,
-          response: encoded,
-          expiresAt: expiresAt ?? DateTime.addDuration(now, defaultResponseTtl),
-        }).pipe(Effect.orDie);
+          codec,
+        }: {
+          readonly idempotencyKey: IdempotencyKey;
+          readonly operation: string;
+          readonly codec: IdempotentResponseCodec<A>;
+        }) {
+          const maybeEntry = yield* findResponse(idempotencyKey).pipe(
+            Effect.orDie
+          );
 
-        return encoded;
+          if (Option.isNone(maybeEntry)) {
+            return Option.none();
+          }
+
+          const entry = maybeEntry.value;
+
+          if (
+            entry.workspaceMemberId !== workspaceActor.workspaceMemberId ||
+            entry.operation !== operation
+          ) {
+            yield* Effect.logWarning(
+              "Idempotency key conflicted with a previously stored response"
+            ).pipe(Effect.annotateLogs({ idempotencyKey, operation }));
+
+            return yield* new IdempotencyConflictError({ idempotencyKey });
+          }
+
+          const now = yield* DateTime.now;
+
+          if (DateTime.isLessThanOrEqualTo(entry.expiresAt, now)) {
+            return yield* new IdempotencyExpiredError({ idempotencyKey });
+          }
+
+          return Option.some(yield* codec.decode(entry.response));
+        }),
+        store: Effect.fn("IdempotentResponses.store")(function* <A>({
+          idempotencyKey,
+          operation,
+          codec,
+          value,
+          expiresAt,
+        }: {
+          readonly idempotencyKey: IdempotencyKey;
+          readonly operation: string;
+          readonly codec: IdempotentResponseCodec<A>;
+          readonly value: A;
+          readonly expiresAt?: DateTime.Utc | undefined;
+        }) {
+          const encoded = yield* codec.encode(value);
+          const now = yield* DateTime.now;
+
+          yield* insertResponse({
+            idempotencyKey,
+            operation,
+            response: encoded,
+            expiresAt:
+              expiresAt ?? DateTime.addDuration(now, defaultResponseTtl),
+          }).pipe(Effect.orDie);
+
+          return encoded;
+        }),
       });
-
-      return IdempotentResponses.of({ find, store });
     })
   );
 }
