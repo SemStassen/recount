@@ -4,9 +4,10 @@ import type {
 } from "@recount/domain/command";
 import { ServerOnlyCommandRpcs } from "@recount/protocol/rpc";
 import { Effect } from "effect";
-import type { Headers } from "effect/http";
 import { RpcClient } from "effect/rpc";
 import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
+
+import type { CommandRpcOptions } from "./command-rpc-options.ts";
 
 type ServerOnlyCommandRpc = RpcGroup.Rpcs<typeof ServerOnlyCommandRpcs>;
 
@@ -21,10 +22,6 @@ export type ServerOnlyResult<Tag extends ServerOnlyCommandTag> = Rpc.Success<
 export type ServerOnlyFailure<Tag extends ServerOnlyCommandTag> =
   | Rpc.Error<ServerOnlyCommandRpcsByTag[Tag]>
   | RpcClientError.RpcClientError;
-
-interface CommandRpcOptions {
-  readonly headers: Headers.Input;
-}
 
 type ServerOnlyCommandRpcCalls = {
   readonly [Tag in ServerOnlyCommandTag]: (

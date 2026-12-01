@@ -86,11 +86,11 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Workspace Command**: A named write made on behalf of a Workspace Member to change data in their Workspace. A client can make a Command directly, or a Command Operation can make one as part of a larger write. A Command is its tag and fields. Whoever makes it supplies the IDs and times the Command carries. Its definition declares its Lane, permissions, refusals and result. **Command** is the short form. Reads, requests that change no Workspace data, and requests made as a User without acting through a membership are plain RPCs, not Commands. _Avoid_: Mutation
 
-**Lane**: How a Command reaches the server: `sync` (a Sync Command) or `server-only` (a Server-only Command).
+**Lane**: A Command's execution category. `sync` means a Sync Command, which a client delivers through `sync/push` today and a Server-only Operation may also dispatch as nested work. `server-only` means a Server-only Command, which a client delivers through its dedicated RPC and only the server can apply.
 
-**Sync Command**: A Workspace Command designed to be applied to a client's local rows without the server. Today clients send it through `sync/push`; local apply is not implemented yet.
+**Sync Command**: A Workspace Command designed to be applied to a client's local rows without the server. Today a client delivers it through `sync/push`; a Server-only Operation may also dispatch it as nested work. Local apply is not implemented yet.
 
-**Server-only Command**: A Workspace Command that only the server can apply because it needs server resources or authority. Examples include importing Projects from an external provider, creating a File with a signed upload URL, and suspending a Workspace Member. Each Server-only Command has its own RPC and travels in an Envelope.
+**Server-only Command**: A Workspace Command that only the server can apply because it needs server resources or authority. Examples include importing Projects from an external provider, creating a File with a signed upload URL, and suspending a Workspace Member. A client delivers it through its dedicated RPC in an Envelope.
 
 **Command Operation**: The implementation that runs a Command. The dispatcher selects it by the Command's tag. A Sync Command Operation is runtime-agnostic so a client can also run it when local apply exists. A Server-only Command Operation runs only on the server. Code also uses `*Operations` for named writes that do not run Commands.
 

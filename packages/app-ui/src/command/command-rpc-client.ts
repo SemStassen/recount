@@ -5,10 +5,10 @@ import type {
 } from "@recount/domain/command";
 import { SyncClientRpcs } from "@recount/protocol/rpc";
 import { Context, Effect, Layer } from "effect";
-import type { Headers } from "effect/http";
 import { RpcClient } from "effect/rpc";
 import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
+import type { CommandRpcOptions } from "./command-rpc-options.ts";
 import { serverOnlyCommandRpcCalls } from "./server-only-command-rpc-calls.ts";
 import type {
   ServerOnlyFailure,
@@ -20,10 +20,6 @@ type SyncPushRpc = RpcGroup.Rpcs<typeof SyncClientRpcs>;
 export type SyncPushFailure =
   | Rpc.Error<SyncPushRpc>
   | RpcClientError.RpcClientError;
-
-interface CommandRpcOptions {
-  readonly headers: Headers.Input;
-}
 
 interface CommandRpcClientShape {
   readonly push: (
