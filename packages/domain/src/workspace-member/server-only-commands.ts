@@ -13,12 +13,12 @@ import {
   WorkspaceMemberNotFoundError,
 } from "./workspace-member-errors.ts";
 
-/** Every Workspace Member may leave. Server-only, like an invitation: access changes never replay from a device. */
+/** Every Workspace Member may leave. Only the server can apply changes to Workspace access. */
 export const LeaveWorkspaceCommand = WorkspaceCommand(
   "workspace-member/LeaveWorkspace",
   {},
   {
-    lane: "action",
+    lane: "server-only",
     access: anyWorkspaceMember,
     rejects: [LastWorkspaceOwnerError],
     success: Schema.Void,
@@ -31,7 +31,7 @@ export const SuspendWorkspaceMemberCommand = WorkspaceCommand(
   "workspace-member/SuspendWorkspaceMember",
   { workspaceMemberId: WorkspaceMemberId },
   {
-    lane: "action",
+    lane: "server-only",
     access: workspaceMembersWith("manageWorkspaceMembers"),
     rejects: [AuthorizationError, WorkspaceMemberNotFoundError],
     success: Schema.Void,
@@ -45,7 +45,7 @@ export const ChangeWorkspaceMemberRoleCommand = WorkspaceCommand(
   "workspace-member/ChangeWorkspaceMemberRole",
   { workspaceMemberId: WorkspaceMemberId, role: WorkspaceRole },
   {
-    lane: "action",
+    lane: "server-only",
     access: workspaceMembersWith("manageWorkspaceMembers"),
     rejects: [
       AuthorizationError,

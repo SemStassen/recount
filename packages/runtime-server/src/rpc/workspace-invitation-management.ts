@@ -1,5 +1,5 @@
 import {
-  WorkspaceInvitationManagementActionRpcs,
+  WorkspaceInvitationManagementServerOnlyCommandRpcs,
   WorkspaceInvitationManagementQueryRpcs,
 } from "@recount/protocol/rpc/workspace-invitation-management";
 import { Effect, Layer } from "effect";
@@ -7,7 +7,7 @@ import { Effect, Layer } from "effect";
 import { WorkspaceInvitationManagementQueries } from "#capabilities/workspace-invitation";
 import { withWorkspaceExecution } from "#execution";
 
-import { workspaceActionRpcHandler } from "./workspace-action-rpc-handler.ts";
+import { workspaceServerOnlyCommandRpcHandler } from "./workspace-server-only-command-rpc-handler.ts";
 
 export const workspaceInvitationManagementRpcHandlersLayer = Layer.merge(
   WorkspaceInvitationManagementQueryRpcs.toLayer({
@@ -20,9 +20,12 @@ export const workspaceInvitationManagementRpcHandlersLayer = Layer.merge(
       return yield* workspaceInvitationManagementQueries.listPending;
     }, withWorkspaceExecution),
   }),
-  WorkspaceInvitationManagementActionRpcs.toLayer({
-    "workspace-invitation/SendWorkspaceInvitation": workspaceActionRpcHandler,
-    "workspace-invitation/ResendWorkspaceInvitation": workspaceActionRpcHandler,
-    "workspace-invitation/RevokeWorkspaceInvitation": workspaceActionRpcHandler,
+  WorkspaceInvitationManagementServerOnlyCommandRpcs.toLayer({
+    "workspace-invitation/SendWorkspaceInvitation":
+      workspaceServerOnlyCommandRpcHandler,
+    "workspace-invitation/ResendWorkspaceInvitation":
+      workspaceServerOnlyCommandRpcHandler,
+    "workspace-invitation/RevokeWorkspaceInvitation":
+      workspaceServerOnlyCommandRpcHandler,
   })
 );

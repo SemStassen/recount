@@ -8,7 +8,7 @@ import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
-import { workspaceActionRpc } from "./workspace-action-rpc.ts";
+import { workspaceServerOnlyCommandRpc } from "./workspace-server-only-command-rpc.ts";
 
 export class IntegrationQueryRpcs extends RpcGroup.make(
   Rpc.make("integration/list", {
@@ -20,9 +20,9 @@ export class IntegrationQueryRpcs extends RpcGroup.make(
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}
 
-export class IntegrationActionRpcs extends RpcGroup.make(
-  workspaceActionRpc(ConnectIntegrationCommand),
-  workspaceActionRpc(DisconnectIntegrationCommand)
+export class IntegrationServerOnlyCommandRpcs extends RpcGroup.make(
+  workspaceServerOnlyCommandRpc(ConnectIntegrationCommand),
+  workspaceServerOnlyCommandRpc(DisconnectIntegrationCommand)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

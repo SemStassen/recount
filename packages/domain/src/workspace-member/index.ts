@@ -18,6 +18,6 @@ export {
   ChangeWorkspaceMemberRoleCommand,
   LeaveWorkspaceCommand,
   SuspendWorkspaceMemberCommand,
-} from "./action-commands.ts";
+} from "./server-only-commands.ts";
 
 export { UpdateSelfWorkspaceMemberCommand } from "./sync-commands.ts";

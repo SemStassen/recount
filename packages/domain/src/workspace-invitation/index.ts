@@ -14,4 +14,4 @@ export {
   ResendWorkspaceInvitationCommand,
   RevokeWorkspaceInvitationCommand,
   SendWorkspaceInvitationCommand,
-} from "./action-commands.ts";
+} from "./server-only-commands.ts";

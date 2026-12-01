@@ -45,16 +45,16 @@ import {
   TogglApiClient,
   TogglConnector,
 } from "#capabilities/connector/adapters";
-import { FileActionOperations } from "#capabilities/file";
+import { FileServerOnlyOperations } from "#capabilities/file";
 import { FileRepository } from "#capabilities/file/adapters";
 import {
-  ImportActionOperations,
+  ImportServerOnlyOperations,
   ImportQueries,
   ImportReader,
 } from "#capabilities/import";
 import {
   IntegrationLookupRepository,
-  IntegrationActionOperations,
+  IntegrationServerOnlyOperations,
   IntegrationQueries,
 } from "#capabilities/integration";
 import { IntegrationRepository } from "#capabilities/integration/adapters";
@@ -69,12 +69,12 @@ import { SupportOperations } from "#capabilities/support";
 import { TimeEntryQueries } from "#capabilities/time-entry";
 import { timeEntryRepositoryPgLayer } from "#capabilities/time-entry/adapters";
 import {
-  WorkspaceInvitationActionOperations,
+  WorkspaceInvitationServerOnlyOperations,
   WorkspaceInvitationManagementQueries,
 } from "#capabilities/workspace-invitation";
 import { WorkspaceInvitationRepository } from "#capabilities/workspace-invitation/adapters";
 import {
-  WorkspaceMemberActionOperations,
+  WorkspaceMemberServerOnlyOperations,
   WorkspaceMemberQueries,
 } from "#capabilities/workspace-member";
 import {
@@ -140,14 +140,14 @@ export const statelessCapabilitiesLayer = Layer.mergeAll(
   ImportReader.layer.pipe(Layer.provide(connectorLayer))
 );
 
-const actionOperationsLayer = Layer.mergeAll(
-  WorkspaceMemberActionOperations.layer,
-  WorkspaceInvitationActionOperations.layer,
-  FileActionOperations.layer,
-  IntegrationActionOperations.layer.pipe(
+const serverOnlyOperationsLayer = Layer.mergeAll(
+  WorkspaceMemberServerOnlyOperations.layer,
+  WorkspaceInvitationServerOnlyOperations.layer,
+  FileServerOnlyOperations.layer,
+  IntegrationServerOnlyOperations.layer.pipe(
     Layer.provide(IntegrationRepository.layer)
   ),
-  ImportActionOperations.layer.pipe(
+  ImportServerOnlyOperations.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
         IntegrationLookupRepository.layer,
@@ -165,14 +165,14 @@ const actionOperationsLayer = Layer.mergeAll(
   )
 );
 
-// Only WorkspaceCommandDispatcher reaches the Sync and Action Operations, so every Workspace Command runs through it and stores its idempotent response.
+// Only WorkspaceCommandDispatcher reaches the Sync and Server-only Operations, so every Workspace Command runs through it and stores its idempotent response.
 const commandLayer = WorkspaceCommandDispatcher.layer.pipe(
   Layer.provide(
     Layer.mergeAll(
       IdempotentResponses.layer,
       WorkspaceTransaction.layer,
       syncCommandOperationsLayer,
-      actionOperationsLayer
+      serverOnlyOperationsLayer
     )
   ),
   Layer.provide(repositoriesLayer)

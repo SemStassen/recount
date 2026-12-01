@@ -1,6 +1,6 @@
 import type {
-  ActionCommand,
-  ActionCommands,
+  ServerOnlyCommand,
+  ServerOnlyCommands,
   CommandEnvelopeOf,
 } from "@recount/domain/command";
 import type { QueryRpcs } from "@recount/protocol/rpc";
@@ -12,8 +12,8 @@ import { TestClock } from "effect/testing";
 
 import { CommandRpcClient } from "../../src/command/command-rpc-client.ts";
 import type {
-  ActionFailure,
-  ActionResult,
+  ServerOnlyFailure,
+  ServerOnlyResult,
 } from "../../src/command/command-rpc-client.ts";
 import { AtomRpcClient } from "../../src/runtime/atom-rpc-client.ts";
 import type {
@@ -70,51 +70,51 @@ export function fakeAtomRpcClient(handlers: Partial<AtomRpcCalls>) {
   };
 }
 
-type ActionCommandTag = keyof ActionCommands;
+type ServerOnlyCommandTag = keyof ServerOnlyCommands;
 
 type CommandRpcOptions = Parameters<CommandRpcClient["Service"]["push"]>[1];
 
-type ActionRpcCalls = {
-  readonly [Tag in ActionCommandTag]: (
-    envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
+type ServerOnlyCommandRpcCalls = {
+  readonly [Tag in ServerOnlyCommandTag]: (
+    envelope: CommandEnvelopeOf<ServerOnlyCommands[Tag]["Type"]>,
     options: CommandRpcOptions
-  ) => Effect.Effect<ActionResult<Tag>, ActionFailure<Tag>>;
+  ) => Effect.Effect<ServerOnlyResult<Tag>, ServerOnlyFailure<Tag>>;
 };
 
 export type SyncPushHandler = CommandRpcClient["Service"]["push"];
 
-interface ActionCall {
-  readonly envelope: CommandEnvelopeOf<ActionCommand>;
+interface ServerOnlyCall {
+  readonly envelope: CommandEnvelopeOf<ServerOnlyCommand>;
   readonly headers: Headers.Input;
 }
 
 /**
- * Answers `sync/push` with `push` and the Actions a test names, and records every call. A push
- * without `push`, or any other Action, dies.
+ * Answers `sync/push` with `push` and the Server-only Commands a test names, and records every call. A push
+ * without `push`, or any other Server-only Command, dies.
  */
 export function fakeCommandRpcClient({
   push = () => Effect.die(new Error("Unexpected sync push")),
-  actions = {},
+  serverOnlyCommands = {},
 }: {
   readonly push?: SyncPushHandler;
-  readonly actions?: Partial<ActionRpcCalls>;
+  readonly serverOnlyCommands?: Partial<ServerOnlyCommandRpcCalls>;
 }) {
   const pushes: Array<Parameters<SyncPushHandler>[0]> = [];
-  const actionCalls: Array<ActionCall> = [];
+  const serverOnlyCalls: Array<ServerOnlyCall> = [];
 
-  const sendTagged = <Tag extends ActionCommandTag>(
+  const sendTagged = <Tag extends ServerOnlyCommandTag>(
     tag: Tag,
-    envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
+    envelope: CommandEnvelopeOf<ServerOnlyCommands[Tag]["Type"]>,
     options: CommandRpcOptions
   ) =>
     // Like the RPC client, each run of the returned Effect is one call.
     Effect.suspend(() => {
-      actionCalls.push({ envelope, headers: options.headers });
+      serverOnlyCalls.push({ envelope, headers: options.headers });
 
-      const handler = actions[tag];
+      const handler = serverOnlyCommands[tag];
 
       if (handler === undefined) {
-        return Effect.die(new Error(`Unexpected Action ${tag}`));
+        return Effect.die(new Error(`Unexpected Server-only Command ${tag}`));
       }
 
       return handler(envelope, options);
@@ -122,7 +122,7 @@ export function fakeCommandRpcClient({
 
   return {
     pushes,
-    actionCalls,
+    serverOnlyCalls,
     layer: Layer.succeed(
       CommandRpcClient,
       CommandRpcClient.of({
@@ -132,7 +132,7 @@ export function fakeCommandRpcClient({
 
             return push(payload, options);
           }),
-        send: <Command extends ActionCommand>(
+        send: <Command extends ServerOnlyCommand>(
           envelope: CommandEnvelopeOf<Command>,
           options: CommandRpcOptions
         ) =>

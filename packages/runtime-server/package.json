@@ -35,7 +35,7 @@
     "#capabilities/workspace-member/adapters": "./src/capabilities/workspace-member/adapters.ts",
     "#capabilities/workspace/adapters": "./src/capabilities/workspace/adapters.ts",
     "#command": "./src/command/index.ts",
-    "#command/workspace-action-operation": "./src/command/workspace-action-operation.ts",
+    "#command/workspace-server-only-operation": "./src/command/workspace-server-only-operation.ts",
     "#encryption": "./src/encryption/encryption.ts",
     "#execution": "./src/execution/request-execution.ts",
     "#file-storage": "./src/file-storage/file-storage.ts",

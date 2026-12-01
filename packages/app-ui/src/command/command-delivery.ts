@@ -9,8 +9,8 @@ import { retryUnlessDesktopOutdated } from "#runtime/retry-unless-desktop-outdat
 
 export const pushTimeout = Duration.seconds(10);
 
-/** Imports read external systems in their `prepare`, so an Action may take longer than a push. */
-export const actionTimeout = Duration.seconds(60);
+/** Imports read external systems in their `prepare`, so a Server-only Command may take longer than a push. */
+export const serverOnlyTimeout = Duration.seconds(60);
 
 const isRetryableCommandFailure = (error: Cause.YieldableError): boolean =>
   Cause.isTimeoutError(error) ||

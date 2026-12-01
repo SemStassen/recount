@@ -1,5 +1,5 @@
 import { Activity, ActivityName } from "@recount/domain/activity";
-import type { ActionCommand } from "@recount/domain/command";
+import type { ServerOnlyCommand } from "@recount/domain/command";
 import { WorkspaceName } from "@recount/domain/workspace";
 import {
   ActivityId,
@@ -217,7 +217,7 @@ describe("a write sent by rpcMutation", () => {
     }
   });
 
-  it("is sent once when its outcome is unknown, because it carries no idempotencyKey the server could replay", async () => {
+  it("is sent once when its outcome is unknown, because it carries no Idempotency Key", async () => {
     const failure = new HttpApiError.InternalServerError();
 
     const atomRpcClient = fakeAtomRpcClient({
@@ -253,7 +253,7 @@ describe("a write sent by rpcMutation", () => {
 describe("the RPCs that atoms call", () => {
   it("leave out every RPC that carries a Workspace Command, which only command/ sends", () => {
     expectTypeOf<
-      Extract<AtomRpcTag, ActionCommand["_tag"] | "sync/push">
+      Extract<AtomRpcTag, ServerOnlyCommand["_tag"] | "sync/push">
     >().toBeNever();
     expectTypeOf<"client/list">().toExtend<AtomRpcTag>();
   });

@@ -1,6 +1,6 @@
 import { isSyncCommand, makeCommandEnvelope } from "@recount/domain/command";
 import type {
-  ActionCommand,
+  ServerOnlyCommand,
   CommandResultOf,
   SyncCommand,
 } from "@recount/domain/command";
@@ -12,23 +12,26 @@ import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
 
-import { actionTimeout, deliverUntilKnown } from "./command-delivery.ts";
+import { serverOnlyTimeout, deliverUntilKnown } from "./command-delivery.ts";
 import { CommandOutbox } from "./command-outbox.ts";
 import type {
   PushCommandFailure,
   SyncCommandResults,
 } from "./command-outbox.ts";
 import { CommandRpcClient } from "./command-rpc-client.ts";
-import type { ActionFailure, ActionResult } from "./command-rpc-client.ts";
+import type {
+  ServerOnlyFailure,
+  ServerOnlyResult,
+} from "./command-rpc-client.ts";
 
 export type WorkspaceMutation =
-  | ActionCommand
+  | ServerOnlyCommand
   | SyncCommand
   | Array.NonEmptyReadonlyArray<SyncCommand>;
 
 type MutationResult<Mutation extends WorkspaceMutation> =
-  Mutation extends ActionCommand
-    ? ActionResult<Mutation["_tag"]>
+  Mutation extends ServerOnlyCommand
+    ? ServerOnlyResult<Mutation["_tag"]>
     : Mutation extends SyncCommand
       ? CommandResultOf<Mutation>
       : Mutation extends Array.NonEmptyReadonlyArray<SyncCommand>
@@ -36,8 +39,8 @@ type MutationResult<Mutation extends WorkspaceMutation> =
         : never;
 
 type MutationFailure<Mutation extends WorkspaceMutation> =
-  Mutation extends ActionCommand
-    ? ActionFailure<Mutation["_tag"]> | Cause.TimeoutError
+  Mutation extends ServerOnlyCommand
+    ? ServerOnlyFailure<Mutation["_tag"]> | Cause.TimeoutError
     : Mutation extends SyncCommand
       ? PushCommandFailure<Mutation>
       : Mutation extends Array.NonEmptyReadonlyArray<SyncCommand>
@@ -81,7 +84,7 @@ export class CommandClient extends Context.Service<
           commandRpcClient.send(makeCommandEnvelope(mutation), {
             headers: workspaceHeaders(workspaceId),
           }),
-          { timeout: actionTimeout, atomRegistry }
+          { timeout: serverOnlyTimeout, atomRegistry }
         );
       };
 

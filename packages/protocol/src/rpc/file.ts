@@ -2,10 +2,10 @@ import { CreateFileCommand } from "@recount/domain/file";
 import { RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
-import { workspaceActionRpc } from "./workspace-action-rpc.ts";
+import { workspaceServerOnlyCommandRpc } from "./workspace-server-only-command-rpc.ts";
 
 export class FileRpcs extends RpcGroup.make(
-  workspaceActionRpc(CreateFileCommand)
+  workspaceServerOnlyCommandRpc(CreateFileCommand)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

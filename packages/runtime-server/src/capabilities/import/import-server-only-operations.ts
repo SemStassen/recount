@@ -9,7 +9,7 @@ import {
   planImport,
 } from "@recount/domain/import";
 import type { ImportSelection } from "@recount/domain/import";
-import * as actionCommands from "@recount/domain/import/action-commands";
+import * as serverOnlyCommands from "@recount/domain/import/server-only-commands";
 import {
   canAssignClient,
   ClientNotAssignableError,
@@ -21,23 +21,23 @@ import { Context, Effect, Layer } from "effect";
 
 import { LinkLookupRepository, LinkOperations } from "#capabilities/connector";
 import { IntegrationLookupRepository } from "#capabilities/integration";
-import { makeWorkspaceActionOperation } from "#command/workspace-action-operation";
+import { makeWorkspaceServerOnlyOperation } from "#command/workspace-server-only-operation";
 import type {
-  WorkspaceActionOperationsOf,
+  WorkspaceServerOnlyOperationsOf,
   DispatchWithin,
-} from "#command/workspace-action-operation";
+} from "#command/workspace-server-only-operation";
 
 import { linkExternalRecords } from "./import-links.ts";
 import type { LinkedExternalProject } from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";
 import type { ExternalRecords } from "./import-reader.ts";
 
-export class ImportActionOperations extends Context.Service<
-  ImportActionOperations,
-  WorkspaceActionOperationsOf<typeof actionCommands>
->()("@recount/runtime-server/import/ImportActionOperations") {
+export class ImportServerOnlyOperations extends Context.Service<
+  ImportServerOnlyOperations,
+  WorkspaceServerOnlyOperationsOf<typeof serverOnlyCommands>
+>()("@recount/runtime-server/import/ImportServerOnlyOperations") {
   static readonly layer = Layer.effect(
-    ImportActionOperations,
+    ImportServerOnlyOperations,
     Effect.gen(function* () {
       const integrationLookupRepository = yield* IntegrationLookupRepository;
       const linkLookupRepository = yield* LinkLookupRepository;
@@ -243,42 +243,47 @@ export class ImportActionOperations extends Context.Service<
         );
       });
 
-      return ImportActionOperations.of({
-        "import/ApplyIntegrationImport": yield* makeWorkspaceActionOperation(
-          actionCommands.ApplyIntegrationImportCommand,
-          {
-            *prepare({ integrationId }) {
-              const credentials =
-                yield* integrationLookupRepository.getCredentials(
-                  integrationId
+      return ImportServerOnlyOperations.of({
+        "import/ApplyIntegrationImport":
+          yield* makeWorkspaceServerOnlyOperation(
+            serverOnlyCommands.ApplyIntegrationImportCommand,
+            {
+              *prepare({ integrationId }) {
+                const credentials =
+                  yield* integrationLookupRepository.getCredentials(
+                    integrationId
+                  );
+
+                return yield* importReader.readExternalRecords(credentials);
+              },
+              *apply(
+                { integrationId },
+                { prepared: externalRecords, dispatch }
+              ) {
+                yield* integrationLookupRepository.getExists(integrationId);
+
+                const { plan, clientIds } = yield* planImportFromLinks(
+                  externalRecords,
+                  externalRecords.projects.map((project) => project.externalId)
                 );
 
-              return yield* importReader.readExternalRecords(credentials);
-            },
-            *apply({ integrationId }, { prepared: externalRecords, dispatch }) {
-              yield* integrationLookupRepository.getExists(integrationId);
+                yield* importProjects(
+                  externalRecords,
+                  plan.projects,
+                  clientIds,
+                  dispatch
+                );
 
-              const { plan, clientIds } = yield* planImportFromLinks(
-                externalRecords,
-                externalRecords.projects.map((project) => project.externalId)
-              );
-
-              yield* importProjects(
-                externalRecords,
-                plan.projects,
-                clientIds,
-                dispatch
-              );
-
-              return {
-                imported: plan.projects.length,
-                skipped: externalRecords.projects.length - plan.projects.length,
-              };
-            },
-          }
-        ),
-        "import/ApplyImport": yield* makeWorkspaceActionOperation(
-          actionCommands.ApplyImportCommand,
+                return {
+                  imported: plan.projects.length,
+                  skipped:
+                    externalRecords.projects.length - plan.projects.length,
+                };
+              },
+            }
+          ),
+        "import/ApplyImport": yield* makeWorkspaceServerOnlyOperation(
+          serverOnlyCommands.ApplyImportCommand,
           {
             *prepare({ credentials }) {
               return yield* importReader.readExternalRecords(credentials);

@@ -380,7 +380,7 @@ const runtimeServerCapabilities = new URL(
   import.meta.url
 );
 
-/** The runtime-server services typed `WorkspaceActionOperationsOf<…>`, read from their source. */
+/** The runtime-server services typed `WorkspaceServerOnlyOperationsOf<…>`, read from their source. */
 export const commandOperationServices: ReadonlySet<string> = new Set(
   readdirSync(runtimeServerCapabilities, { recursive: true, encoding: "utf-8" })
     .filter((file) => file.endsWith("-operations.ts"))
@@ -390,7 +390,7 @@ export const commandOperationServices: ReadonlySet<string> = new Set(
           new URL(file, runtimeServerCapabilities),
           "utf-8"
         ).matchAll(
-          /class (?<name>\w+Operations) extends Context\.Service<\s*\w+,\s*WorkspaceActionOperationsOf</gu
+          /class (?<name>\w+Operations) extends Context\.Service<\s*\w+,\s*WorkspaceServerOnlyOperationsOf</gu
         ),
       ].flatMap((match) => match.groups?.name ?? [])
     )
@@ -455,7 +455,7 @@ export function importedNamesViolation(
     specifier === "@recount/protocol/rpc" &&
     importedNames.includes("AppRpcs")
   ) {
-    return "Clients import QueryRpcs, ActionRpcs or SyncClientRpcs instead of AppRpcs. Keep AppRpcs at the server edge.";
+    return "Clients import QueryRpcs, ServerOnlyCommandRpcs or SyncClientRpcs instead of AppRpcs. Keep AppRpcs at the server edge.";
   }
 
   return (
