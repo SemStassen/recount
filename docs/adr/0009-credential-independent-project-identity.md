@@ -12,7 +12,7 @@ Pair Projects and external identities one-to-one within a Workspace. This preser
 
 - Repeat imports skip linked identities and preserve local edits.
 - Project creation and relationship insertion share the import transaction. A failure rolls back the import.
-- Serialize imports for one Workspace and External Scope. Uniqueness alone cannot prevent duplicate Clients created before their Project links. A Client link can also move to another Client.
+- Serialize imports under the Workspace write order. Uniqueness alone cannot prevent duplicate Clients created before their Project links. A Client link can also move to another Client.
 - Disconnect preserves Projects and relationships. Project deletion removes its relationship, so a later import creates a new copy.
 
-The relationship records provenance, not synchronization. Selection, linking existing Projects and field sync remain deferred. Current execution lives in [Import Operations](../../packages/runtime-server/src/capabilities/import/import-action-operations.ts).
+The relationship records provenance, not synchronization. Linking existing Projects and field sync remain deferred. Current execution lives in [Import Operations](../../packages/runtime-server/src/capabilities/import/import-action-operations.ts).

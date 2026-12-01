@@ -17,7 +17,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { CommandClient } from "../../src/command/command-client.ts";
-import type { WorkspaceMutation } from "../../src/command/command-client.ts";
+import type { WorkspaceCommandInput } from "../../src/command/command-client.ts";
 import { CommandOutbox } from "../../src/command/command-outbox.ts";
 import { CommandRpcClient } from "../../src/command/command-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
@@ -69,12 +69,12 @@ const clientLayer = (
   );
 
 const mutateWhileTimePasses = Effect.fnUntraced(function* (
-  mutation: DisconnectIntegrationCommand
+  command: DisconnectIntegrationCommand
 ) {
   const commandClient = yield* CommandClient;
 
   const fiber = yield* Effect.forkChild(
-    Effect.exit(commandClient.mutate(workspaceId, mutation))
+    Effect.exit(commandClient.mutate(workspaceId, command))
   );
 
   yield* Effect.yieldNow;
@@ -93,7 +93,7 @@ const decodeSentIdempotencyKey = (body: string) =>
   )(body).payload.idempotencyKey;
 
 async function deliverThroughHttp(
-  mutation: WorkspaceMutation,
+  input: WorkspaceCommandInput,
   server: ReturnType<typeof answerEveryRequest>
 ) {
   const exit = await Effect.runPromise(
@@ -101,7 +101,7 @@ async function deliverThroughHttp(
       const commandClient = yield* CommandClient;
 
       return yield* exitWhileTimePasses(
-        commandClient.mutate(workspaceId, mutation)
+        commandClient.mutate(workspaceId, input)
       );
     }).pipe(
       Effect.provide(
@@ -180,9 +180,9 @@ describe(CommandClient, () => {
     ],
   ])(
     "retries an HTTP 200 %s with the original key",
-    async (_, body, mutation) => {
+    async (_, body, command) => {
       const { exit, sentKeys } = await deliverThroughHttp(
-        mutation,
+        command,
         answerEveryRequest(200, body)
       );
 

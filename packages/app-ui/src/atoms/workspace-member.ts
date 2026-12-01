@@ -5,12 +5,13 @@ import { Atom } from "effect/reactivity";
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceQuery } from "./workspace-rpc.ts";
 
-const membersReactivityKeys = workspaceReactivityKeys("members");
+const workspaceMembersReactivityKeys =
+  workspaceReactivityKeys("workspaceMembers");
 
 export const listWorkspaceMembersQuery = workspaceQuery(
   "workspace-member/list",
   {
-    reactivityKeys: membersReactivityKeys,
+    reactivityKeys: workspaceMembersReactivityKeys,
   }
 );
 
@@ -21,7 +22,7 @@ export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
 const serverSelfWorkspaceMemberQuery = workspaceQuery(
   "workspace-member/get-self",
   {
-    reactivityKeys: membersReactivityKeys,
+    reactivityKeys: workspaceMembersReactivityKeys,
   }
 );
 

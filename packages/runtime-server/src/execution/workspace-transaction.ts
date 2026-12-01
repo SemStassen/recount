@@ -14,7 +14,7 @@ export type WorkspaceTransactionError =
   | WorkspaceAccessDeniedError
   | WorkspaceBusyError;
 
-const ActiveMemberRoleRow = Schema.Struct({
+const ActiveWorkspaceMemberRoleRow = Schema.Struct({
   role: WorkspaceRole,
 });
 
@@ -37,7 +37,7 @@ export class WorkspaceTransaction extends Context.Service<
 
       const findActiveRole = SqlSchema.findOneOption({
         Request: Schema.Void,
-        Result: ActiveMemberRoleRow,
+        Result: ActiveWorkspaceMemberRoleRow,
         execute: () =>
           database.drizzle
             .select({ role: workspaceMembersTable.role })

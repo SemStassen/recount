@@ -46,11 +46,15 @@ export const workspaceMemberRpcHandlersLayer = Layer.merge(
       function* () {
         const workspaceMemberQueries = yield* WorkspaceMemberQueries;
 
-        const members = yield* workspaceMemberQueries.list;
+        const workspaceMembers = yield* workspaceMemberQueries.list;
 
-        return yield* Effect.forEach(members, toWorkspaceMemberResponse, {
-          concurrency: 1,
-        });
+        return yield* Effect.forEach(
+          workspaceMembers,
+          toWorkspaceMemberResponse,
+          {
+            concurrency: 1,
+          }
+        );
       },
       withWorkspaceExecution
     ),

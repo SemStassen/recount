@@ -29,55 +29,6 @@ const steps = [
   },
 ];
 
-function LandingPage() {
-  return (
-    <main>
-      <section {...stylex.props(styles.hero)}>
-        <h1 {...stylex.props(styles.title)}>Never lose billable hours again</h1>
-        <p {...stylex.props(styles.lead)}>
-          <span {...stylex.props(styles.leadSentence)}>
-            Recount drafts your time entries from what you worked on.
-          </span>
-          <span {...stylex.props(styles.leadSentence)}>
-            You check them once a day.
-          </span>
-        </p>
-        <div {...stylex.props(styles.actions)}>
-          <div {...stylex.props(styles.download)}>
-            <Button size="xl" disabled>
-              Download for Mac
-            </Button>
-            <span {...stylex.props(styles.comingSoon)}>Coming soon</span>
-          </div>
-          <Button
-            size="xl"
-            variant="secondary"
-            nativeButton={false}
-            render={<a href={env.VITE_WEB_APP_URL}>Open web app</a>}
-          />
-        </div>
-      </section>
-
-      <section aria-labelledby="how-it-works" {...stylex.props(styles.section)}>
-        <h2 id="how-it-works" {...stylex.props(styles.sectionTitle)}>
-          How it works
-        </h2>
-        <ol {...stylex.props(styles.steps)}>
-          {steps.map((step, index) => (
-            <li key={step.title} {...stylex.props(styles.step)}>
-              <span {...stylex.props(styles.stepNumber)}>{index + 1}</span>
-              <h3 {...stylex.props(styles.stepTitle)}>{step.title}</h3>
-              <p {...stylex.props(styles.stepDescription)}>
-                {step.description}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </section>
-    </main>
-  );
-}
-
 const styles = stylex.create({
   hero: {
     alignItems: "center",
@@ -166,6 +117,55 @@ const styles = stylex.create({
     marginBlockStart: $spacing[2],
   },
 });
+
+function LandingPage() {
+  return (
+    <main>
+      <section {...stylex.props(styles.hero)}>
+        <h1 {...stylex.props(styles.title)}>Never lose billable hours again</h1>
+        <p {...stylex.props(styles.lead)}>
+          <span {...stylex.props(styles.leadSentence)}>
+            Recount drafts your time entries from what you worked on.
+          </span>
+          <span {...stylex.props(styles.leadSentence)}>
+            You check them once a day.
+          </span>
+        </p>
+        <div {...stylex.props(styles.actions)}>
+          <div {...stylex.props(styles.download)}>
+            <Button size="xl" disabled>
+              Download for Mac
+            </Button>
+            <span {...stylex.props(styles.comingSoon)}>Coming soon</span>
+          </div>
+          <Button
+            size="xl"
+            variant="secondary"
+            nativeButton={false}
+            render={<a href={env.VITE_WEB_APP_URL}>Open web app</a>}
+          />
+        </div>
+      </section>
+
+      <section aria-labelledby="how-it-works" {...stylex.props(styles.section)}>
+        <h2 id="how-it-works" {...stylex.props(styles.sectionTitle)}>
+          How it works
+        </h2>
+        <ol {...stylex.props(styles.steps)}>
+          {steps.map((step, index) => (
+            <li key={step.title} {...stylex.props(styles.step)}>
+              <span {...stylex.props(styles.stepNumber)}>{index + 1}</span>
+              <h3 {...stylex.props(styles.stepTitle)}>{step.title}</h3>
+              <p {...stylex.props(styles.stepDescription)}>
+                {step.description}
+              </p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    </main>
+  );
+}
 
 export const Route = createFileRoute("/")({
   component: LandingPage,

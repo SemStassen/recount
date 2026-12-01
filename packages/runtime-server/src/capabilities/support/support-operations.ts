@@ -7,7 +7,7 @@ import { makeGetActingUser } from "#capabilities/workspace-member";
 import { RateLimits } from "#rate-limits";
 
 interface SupportOperationsShape {
-  /** Mails the message from the acting member's User. It writes no Workspace data, so it is not a Command. */
+  /** Mails the message from the acting Workspace Member's User. It writes no Workspace data, so it is not a Command. */
   readonly sendMessage: (
     message: SupportMessage
   ) => Effect.Effect<void, TooManyRequestsError>;

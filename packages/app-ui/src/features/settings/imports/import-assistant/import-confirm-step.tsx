@@ -3,11 +3,10 @@ import { ApplyImportCommand, ClientImport } from "@recount/domain/import";
 import type { ImportSelection } from "@recount/domain/import";
 import { plural } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
 import { useMutate } from "#command/use-mutate.ts";
-import { failureMessage } from "#lib/failure-message.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -24,7 +23,7 @@ export function ImportConfirmStep({
   onBack,
 }: ImportConfirmStepProps) {
   const navigate = workspaceRoute.useNavigate();
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const { mutate, isPending } = useMutate();
 
@@ -33,26 +32,24 @@ export function ImportConfirmStep({
       ApplyImportCommand.make({ credentials, ...selection })
     );
 
-    Exit.match(exit, {
-      onSuccess: (result) => {
-        toastManager.add({
-          type: "success",
-          title: plural(result.imported, {
-            one: "Imported 1 project",
-            other: `Imported ${result.imported} projects`,
-          }),
-        });
-        void navigate({ to: "/$workspaceSlug/projects" });
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't import",
-          description: failureMessage(cause, {
-            "connector/ProviderCredentialsRejectedError":
-              "Go back and check the credentials, then try again.",
-          }),
-        });
+    if (Exit.isSuccess(exit)) {
+      exitToast(exit, {
+        success: plural(exit.value.imported, {
+          one: "Imported 1 project",
+          other: `Imported ${exit.value.imported} projects`,
+        }),
+        failure: "Couldn't import",
+      });
+      void navigate({ to: "/$workspaceSlug/projects" });
+
+      return;
+    }
+
+    exitToast(exit, {
+      failure: "Couldn't import",
+      errorMessages: {
+        "connector/ProviderCredentialsRejectedError":
+          "Go back and check the credentials, then try again.",
       },
     });
   };

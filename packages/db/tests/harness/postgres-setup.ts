@@ -20,7 +20,7 @@ import { migrationsTable } from "../../src/migrations.ts";
 import { postgresServer, postgresUrl } from "./postgres-server.ts";
 import { installWriteOrderGuard } from "./write-order-guard.ts";
 
-const PostgresServerStatus = Schema.Union([
+export const PostgresServerStatus = Schema.Union([
   Schema.Struct({ status: Schema.Literal("running"), port: Schema.Int }),
   Schema.Struct({
     status: Schema.Literal("unavailable"),

@@ -41,27 +41,6 @@ function RootDocument({ children }: RootDocumentProps) {
   );
 }
 
-function RootLayout() {
-  return (
-    <div {...stylex.props(styles.page)}>
-      <Header />
-      <Outlet />
-    </div>
-  );
-}
-
-function NotFound() {
-  return (
-    <main {...stylex.props(styles.notFound)}>
-      <h1 {...stylex.props(styles.notFoundTitle)}>Page not found</h1>
-      <p {...stylex.props(styles.notFoundDescription)}>
-        This page doesn&rsquo;t exist.
-      </p>
-      <Button nativeButton={false} render={<Link to="/">Go home</Link>} />
-    </main>
-  );
-}
-
 const styles = stylex.create({
   page: {
     marginInline: "auto",
@@ -92,6 +71,27 @@ const styles = stylex.create({
     color: $color.mutedForeground,
   },
 });
+
+function RootLayout() {
+  return (
+    <div {...stylex.props(styles.page)}>
+      <Header />
+      <Outlet />
+    </div>
+  );
+}
+
+function NotFound() {
+  return (
+    <main {...stylex.props(styles.notFound)}>
+      <h1 {...stylex.props(styles.notFoundTitle)}>Page not found</h1>
+      <p {...stylex.props(styles.notFoundDescription)}>
+        This page doesn&rsquo;t exist.
+      </p>
+      <Button nativeButton={false} render={<Link to="/">Go home</Link>} />
+    </main>
+  );
+}
 
 export const Route = createRootRoute({
   head: () => ({
