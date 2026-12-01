@@ -13,19 +13,25 @@ import {
 
 const styles = stylex.create({
   kbd: {
-    borderColor: $color.border,
-    borderRadius: $radius.sm,
-    borderStyle: "solid",
-    borderWidth: 1,
-    paddingInline: $spacing[1],
     alignItems: "center",
     color: $color.mutedForeground,
     display: "inline-flex",
     fontFamily: $fontFamily.monospace,
     fontSize: $fontSize.xs,
     justifyContent: "center",
+  },
+  outline: {
+    borderColor: $color.border,
+    borderRadius: $radius.sm,
+    borderStyle: "solid",
+    borderWidth: 1,
+    paddingInline: $spacing[1],
     height: 20,
     minWidth: 20,
+  },
+  ghost: {
+    borderWidth: 0,
+    paddingInline: 0,
   },
   group: {
     gap: $spacing[1],
@@ -35,10 +41,14 @@ const styles = stylex.create({
 });
 
 export interface KbdProps
-  extends BaseProps<ComponentProps<"kbd">>, StyleXProps {}
+  extends BaseProps<ComponentProps<"kbd">>, StyleXProps {
+  readonly variant: "outline" | "ghost";
+}
 
-export function Kbd({ xstyle, ...props }: KbdProps) {
-  return <kbd {...props} {...stylex.props(styles.kbd, xstyle)} />;
+export function Kbd({ variant, xstyle, ...props }: KbdProps) {
+  return (
+    <kbd {...props} {...stylex.props(styles.kbd, styles[variant], xstyle)} />
+  );
 }
 
 export interface KbdGroupProps
