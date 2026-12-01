@@ -1,3 +1,4 @@
+import type { StyleXProps } from "@recount/ui/base-props";
 import { Kbd, KbdGroup } from "@recount/ui/kbd";
 import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -29,19 +30,23 @@ const styles = stylex.create({
   },
 });
 
-interface ActionShortcutProps {
+interface ActionShortcutProps extends StyleXProps {
   readonly hotkey: Hotkey;
   readonly variant: "menu" | "tooltip";
 }
 
-export function ActionShortcut({ hotkey, variant }: ActionShortcutProps) {
+export function ActionShortcut({
+  hotkey,
+  variant,
+  xstyle,
+}: ActionShortcutProps) {
   const formatForDisplay = useFormatForDisplay();
   const steps = formatForDisplay([hotkey].flat(), { parts: true });
 
   return (
     <span
       aria-label={formatForDisplay(hotkey, { sequenceSeparator: " then " })}
-      {...stylex.props(styles.root)}
+      {...stylex.props(styles.root, xstyle)}
     >
       {steps.map((keys, step) => (
         // oxlint-disable-next-line react/no-array-index-key -- A shortcut's steps are fixed and can repeat, such as G then G; position is their identity.
