@@ -225,6 +225,7 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
         />
       ),
       detail: currentWorkspace.name,
+      hotkey: ["O", "W"],
       page: switchWorkspacePage,
     },
     {
