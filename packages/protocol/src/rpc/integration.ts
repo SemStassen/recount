@@ -7,8 +7,8 @@ import { AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { workspaceActionRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+import { workspaceActionRpc } from "./workspace-action-rpc.ts";
 
 export class IntegrationQueryRpcs extends RpcGroup.make(
   Rpc.make("integration/list", {
