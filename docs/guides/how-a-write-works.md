@@ -36,21 +36,21 @@ sequenceDiagram
     alt Server-only Command has prepare
         Dispatcher->>DB: Lock, verify membership and role, early lookup
         alt Early lookup hit
-            Note over Dispatcher,Handler: Return stored response; skip prepare, apply and store
+            Note over Dispatcher,Handler: Return stored response. Skip prepare, apply and store.
         else Early lookup miss
             Dispatcher->>Operation: Check Command access and prepare outside lock
             Operation-->>Dispatcher: Prepared value or typed failure
             alt Prepare returns typed failure
                 Dispatcher->>DB: Lock, verify membership and role, recheck key
-                Note over Dispatcher,Handler: Hit returns stored response; miss returns typed failure without storing
+                Note over Dispatcher,Handler: Hit returns stored response. Miss returns typed failure without storing.
             else Prepare succeeds
                 Dispatcher->>DB: Lock, verify membership and role, recheck key
-                Note over Dispatcher,Operation: Hit returns stored response; miss is eligible to apply
+                Note over Dispatcher,Operation: Hit returns stored response. Miss is eligible to apply.
             end
         end
     else Sync or Server-only Command without prepare
         Dispatcher->>DB: Lock, verify membership and role, lookup key
-        Note over Dispatcher,Operation: Hit returns stored response; miss is eligible to apply
+        Note over Dispatcher,Operation: Hit returns stored response. Miss is eligible to apply.
     end
     opt Delivery reached an apply-eligible miss
         Note over Dispatcher,Operation: Check access here unless prepare already checked it
@@ -60,7 +60,7 @@ sequenceDiagram
             Dispatcher->>DB: Store outer request response
             Note over Dispatcher,Operation: Commit, then run any newly registered AfterCommit work
         else Apply returns typed rejection
-            Note over Dispatcher,DB: Roll back; store no response
+            Note over Dispatcher,DB: Roll back. Store no response.
         end
     end
     Dispatcher-->>Handler: One outcome: result, stored response or rejection
