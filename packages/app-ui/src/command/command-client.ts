@@ -21,7 +21,6 @@ import type {
 import { CommandRpcClient } from "./command-rpc-client.ts";
 import type { ActionFailure, ActionResult } from "./command-rpc-client.ts";
 
-/** A write to one Workspace: one Command of either lane, or the Sync Commands of one save. */
 export type WorkspaceMutation =
   | ActionCommand
   | SyncCommand
@@ -46,11 +45,6 @@ type MutationFailure<Mutation extends WorkspaceMutation> =
         : never;
 
 interface CommandClientShape {
-  /**
-   * Sends a Sync Command through the outbox and an Action as its own RPC, in one envelope for
-   * every retry, then refreshes all of the Workspace's data, whatever the outcome. The Sync
-   * Commands of one call go as one group, which applies all or none.
-   */
   readonly mutate: <const Mutation extends WorkspaceMutation>(
     workspaceId: WorkspaceId,
     mutation: Mutation

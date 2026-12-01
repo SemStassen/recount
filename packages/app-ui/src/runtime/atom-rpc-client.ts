@@ -8,7 +8,6 @@ type AtomRpc = RpcGroup.Rpcs<typeof QueryRpcs>;
 
 type AtomRpcsByTag = Rpc.ByTag<AtomRpc>;
 
-/** The tags of the RPCs that atoms call. */
 export type AtomRpcTag = keyof AtomRpcsByTag;
 
 export type AtomRpcPayload<Tag extends AtomRpcTag> = Rpc.PayloadConstructor<
@@ -25,7 +24,6 @@ interface AtomRpcOptions {
   readonly headers?: Headers.Input | undefined;
 }
 
-/** One RPC call for each RPC that atoms call, under its tag. */
 type AtomRpcCalls = {
   readonly [Tag in AtomRpcTag]: (
     payload: AtomRpcPayload<Tag>,
@@ -41,7 +39,6 @@ interface AtomRpcClientShape {
   ) => Effect.Effect<AtomRpcResult<Tag>, AtomRpcFailure<Tag>>;
 }
 
-/** The RPCs that atoms call: every RPC except those that carry a Workspace Command. */
 export class AtomRpcClient extends Context.Service<
   AtomRpcClient,
   AtomRpcClientShape

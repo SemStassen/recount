@@ -26,12 +26,10 @@ type PermittedSyncCommand<Permission extends WorkspacePermission> = {
     : never;
 }[keyof SyncCommands];
 
-/** What the dispatcher gives an Action's `apply`, inside its Workspace transaction. */
 interface WorkspaceActionContext<Command extends WorkspaceCommandSchema> {
   readonly dispatch: DispatchWithin<Command["access"]["permissions"][number]>;
 }
 
-/** The `apply` phase of an Action whose `prepare` phase already ran. */
 interface PreparedWorkspaceAction<Command extends WorkspaceCommandSchema> {
   readonly apply: (
     context: WorkspaceActionContext<Command>
@@ -58,7 +56,6 @@ export interface WorkspaceActionOperation<
   readonly [WorkspaceActionOperationTypeId]: Command;
 }
 
-/** What `apply` gets when the Action has a `prepare` phase. */
 type PreparedWorkspaceActionContext<
   Command extends WorkspaceCommandSchema,
   Prepared,
@@ -78,7 +75,6 @@ interface PreparingPhases<
     command: Command["Type"]
   ) => Effect.fn.Return<Prepared, Rejection>;
   readonly responseExpiresAt?: (prepared: Prepared) => DateTime.Utc;
-  /** Runs inside the transaction. Its result is the Command's `success`, which `idempotent_responses` stores. */
   readonly apply: (
     command: Command["Type"],
     context: PreparedWorkspaceActionContext<Command, Prepared>
@@ -190,7 +186,6 @@ export function makeWorkspaceActionOperation<
   });
 }
 
-/** The Operations of one module of Actions, each under its Command's tag. */
 export type WorkspaceActionOperationsOf<
   Commands extends Record<string, WorkspaceCommandSchema>,
 > = {

@@ -37,6 +37,7 @@ const KnownRejections = Schema.Union(collectKnownRejections()).pipe(
 
 const knownTags = new Set<string>(Object.keys(KnownRejections.cases));
 
+// Decodes unrecognized future rejection tags to `UnknownRejection` so a newer server never breaks an older client.
 const UnrecognizedRejection = Schema.StructWithRest(
   Schema.Struct({
     _tag: Schema.String.check(Schema.makeFilter((tag) => !knownTags.has(tag))),
@@ -70,11 +71,6 @@ export const AppliedPushOutcome = Schema.TaggedStruct("Applied", {
   results: Schema.Array(AppliedCommandResult),
 });
 
-/**
- * The Command that stopped its push, by position. An unrecognized future rejection tag decodes to
- * `UnknownRejection`, so a newer server never fails the decoding of a push response on an older
- * client.
- */
 export const RejectedPushOutcome = Schema.TaggedStruct("Rejected", {
   index: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   error: Schema.Union([KnownRejections, UnrecognizedRejection]),
@@ -89,10 +85,6 @@ export type SyncPushOutcome = typeof SyncPushOutcome.Type;
 
 export const maxSyncPushCommands = 100;
 
-/**
- * The write path for synced Workspace data. The Commands of one push run in one transaction, in
- * order, and apply all or none under the request's `idempotencyKey`.
- */
 export class SyncRpcs extends RpcGroup.make(
   Rpc.make("sync/push", {
     payload: Schema.Struct({

@@ -33,7 +33,6 @@ export type PushCommandFailure<Command extends SyncCommand> =
   | SyncPushFailure
   | Cause.TimeoutError;
 
-/** The result of each Command of a group, at the Command's position. */
 export type SyncCommandResults<
   Commands extends Array.NonEmptyReadonlyArray<SyncCommand>,
 > = {
@@ -49,13 +48,6 @@ const decodeCommandResult = (
   )(raw, { onExcessProperty: "ignore" }).pipe(Effect.orDie);
 
 interface CommandOutboxShape {
-  /**
-   * Pushes the Commands as one group under one client-generated `idempotencyKey`, after the
-   * earlier groups of their Workspace, and answers with the result of each Command. The group
-   * applies all or none, and fails with the failure of the Command that stopped it. A push whose
-   * outcome is unknown or whose Workspace was busy goes again with the same key before the next
-   * group of that Workspace goes.
-   */
   readonly push: <Commands extends Array.NonEmptyReadonlyArray<SyncCommand>>(
     workspaceId: WorkspaceId,
     commands: Commands

@@ -49,17 +49,14 @@ const RawActionRpcs = FileRpcs.merge(
   WorkspaceInvitationManagementActionRpcs
 );
 
-/** Every plain RPC that atoms call: reads and writes that are not Workspace Commands. */
 export class QueryRpcs extends RawQueryRpcs.middleware(
   RpcErrorBoundaryMiddleware
 ) {}
 
-/** Every Action RPC that carries a Workspace Command in its envelope. */
 export class ActionRpcs extends RawActionRpcs.middleware(
   RpcErrorBoundaryMiddleware
 ) {}
 
-/** The `sync/push` RPC with the error boundary middleware that clients expect. */
 export class SyncClientRpcs extends SyncRpcs.middleware(
   RpcErrorBoundaryMiddleware
 ) {}
