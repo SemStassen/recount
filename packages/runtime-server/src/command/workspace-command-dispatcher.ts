@@ -140,70 +140,6 @@ export class WorkspaceCommandDispatcher extends Context.Service<
           })
         );
 
-      const dispatchSyncGroup = Effect.fn(
-        "WorkspaceCommandDispatcher.dispatchSyncGroup"
-      )(function* ({
-        idempotencyKey,
-        commands,
-      }: {
-        readonly idempotencyKey: IdempotencyKey;
-        readonly commands: Array.NonEmptyReadonlyArray<SyncCommand>;
-      }) {
-        const operation = syncGroupOperationKey(commands);
-
-        const { results, isReplay } =
-          yield* workspaceTransaction.withTransaction(
-            Effect.gen(function* () {
-              const stored = yield* idempotentResponses.find({
-                idempotencyKey,
-                operation,
-                codec: syncGroupCodec,
-              });
-
-              if (Option.isSome(stored)) {
-                return { results: stored.value, isReplay: true };
-              }
-
-              const applied = yield* Effect.forEach(
-                commands,
-                (command, index) =>
-                  syncCommandOperations.apply(command).pipe(
-                    Effect.flatMap((result) =>
-                      commandCodec(command)
-                        .encode(result)
-                        .pipe(
-                          Effect.map((encoded) => ({
-                            tag: command._tag,
-                            result: encoded,
-                          }))
-                        )
-                    ),
-                    Effect.mapError(
-                      (error) => new GroupNotAppliedError({ index, error })
-                    ),
-                    Effect.withSpan("WorkspaceCommandDispatcher.applySync", {
-                      attributes: { commandTag: command._tag },
-                    })
-                  ),
-                { concurrency: 1 }
-              );
-
-              yield* idempotentResponses.store({
-                idempotencyKey,
-                operation,
-                codec: syncGroupCodec,
-                value: applied,
-              });
-
-              return { results: applied, isReplay: false };
-            })
-          );
-
-        yield* Effect.annotateCurrentSpan({ isReplay });
-
-        return results;
-      });
-
       const dispatchTraced = Effect.fn(
         "WorkspaceCommandDispatcher.dispatchAction"
       )(function* ({
@@ -293,7 +229,63 @@ export class WorkspaceCommandDispatcher extends Context.Service<
 
       return WorkspaceCommandDispatcher.of({
         dispatchAction,
-        dispatchSyncGroup,
+        dispatchSyncGroup: Effect.fn(
+          "WorkspaceCommandDispatcher.dispatchSyncGroup"
+        )(function* ({ idempotencyKey, commands }) {
+          const operation = syncGroupOperationKey(commands);
+
+          const { results, isReplay } =
+            yield* workspaceTransaction.withTransaction(
+              Effect.gen(function* () {
+                const stored = yield* idempotentResponses.find({
+                  idempotencyKey,
+                  operation,
+                  codec: syncGroupCodec,
+                });
+
+                if (Option.isSome(stored)) {
+                  return { results: stored.value, isReplay: true };
+                }
+
+                const applied = yield* Effect.forEach(
+                  commands,
+                  (command, index) =>
+                    syncCommandOperations.apply(command).pipe(
+                      Effect.flatMap((result) =>
+                        commandCodec(command)
+                          .encode(result)
+                          .pipe(
+                            Effect.map((encoded) => ({
+                              tag: command._tag,
+                              result: encoded,
+                            }))
+                          )
+                      ),
+                      Effect.mapError(
+                        (error) => new GroupNotAppliedError({ index, error })
+                      ),
+                      Effect.withSpan("WorkspaceCommandDispatcher.applySync", {
+                        attributes: { commandTag: command._tag },
+                      })
+                    ),
+                  { concurrency: 1 }
+                );
+
+                yield* idempotentResponses.store({
+                  idempotencyKey,
+                  operation,
+                  codec: syncGroupCodec,
+                  value: applied,
+                });
+
+                return { results: applied, isReplay: false };
+              })
+            );
+
+          yield* Effect.annotateCurrentSpan({ isReplay });
+
+          return results;
+        }),
       });
     })
   );
