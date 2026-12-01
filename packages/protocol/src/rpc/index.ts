@@ -4,8 +4,11 @@ import { BudgetRpcs } from "./budget.ts";
 import { ClientRpcs } from "./client.ts";
 import { FileRpcs } from "./file.ts";
 import { IdentityRpcs } from "./identity.ts";
-import { ImportActionRpcs, ImportQueryRpcs } from "./import.ts";
-import { IntegrationActionRpcs, IntegrationQueryRpcs } from "./integration.ts";
+import { ImportServerOnlyCommandRpcs, ImportQueryRpcs } from "./import.ts";
+import {
+  IntegrationServerOnlyCommandRpcs,
+  IntegrationQueryRpcs,
+} from "./integration.ts";
 import { RpcErrorBoundaryMiddleware } from "./middleware.ts";
 import { ProjectRpcs } from "./project.ts";
 import { SpendRpcs } from "./spend.ts";
@@ -13,13 +16,13 @@ import { SupportRpcs } from "./support.ts";
 import { SyncRpcs } from "./sync.ts";
 import { TimeEntryRpcs } from "./time-entry.ts";
 import {
-  WorkspaceInvitationManagementActionRpcs,
+  WorkspaceInvitationManagementServerOnlyCommandRpcs,
   WorkspaceInvitationManagementQueryRpcs,
 } from "./workspace-invitation-management.ts";
 import { WorkspaceInvitationPublicRpcs } from "./workspace-invitation-public.ts";
 import { WorkspaceInvitationRecipientRpcs } from "./workspace-invitation-recipient.ts";
 import {
-  WorkspaceMemberActionRpcs,
+  WorkspaceMemberServerOnlyCommandRpcs,
   WorkspaceMemberQueryRpcs,
 } from "./workspace-member.ts";
 import { WorkspaceRpcs } from "./workspace.ts";
@@ -42,18 +45,18 @@ const RawQueryRpcs = ClientRpcs.merge(
   WorkspaceInvitationRecipientRpcs
 );
 
-const RawActionRpcs = FileRpcs.merge(
-  ImportActionRpcs,
-  IntegrationActionRpcs,
-  WorkspaceMemberActionRpcs,
-  WorkspaceInvitationManagementActionRpcs
+const RawServerOnlyCommandRpcs = FileRpcs.merge(
+  ImportServerOnlyCommandRpcs,
+  IntegrationServerOnlyCommandRpcs,
+  WorkspaceMemberServerOnlyCommandRpcs,
+  WorkspaceInvitationManagementServerOnlyCommandRpcs
 );
 
 export class QueryRpcs extends RawQueryRpcs.middleware(
   RpcErrorBoundaryMiddleware
 ) {}
 
-export class ActionRpcs extends RawActionRpcs.middleware(
+export class ServerOnlyCommandRpcs extends RawServerOnlyCommandRpcs.middleware(
   RpcErrorBoundaryMiddleware
 ) {}
 
@@ -63,6 +66,6 @@ export class SyncClientRpcs extends SyncRpcs.middleware(
 
 /** Every RPC served on `/rpc`. Kept at the server edge so clients stay split by lane. */
 export class AppRpcs extends RawQueryRpcs.merge(
-  RawActionRpcs,
+  RawServerOnlyCommandRpcs,
   SyncRpcs
 ).middleware(RpcErrorBoundaryMiddleware) {}

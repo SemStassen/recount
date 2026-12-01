@@ -1,5 +1,5 @@
 import {
-  ImportActionRpcs,
+  ImportServerOnlyCommandRpcs,
   ImportQueryRpcs,
 } from "@recount/protocol/rpc/import";
 import { Effect, Layer } from "effect";
@@ -7,7 +7,7 @@ import { Effect, Layer } from "effect";
 import { ImportQueries } from "#capabilities/import";
 import { withWorkspaceExecution } from "#execution";
 
-import { workspaceActionRpcHandler } from "./workspace-action-rpc-handler.ts";
+import { workspaceServerOnlyCommandRpcHandler } from "./workspace-server-only-command-rpc-handler.ts";
 
 export const importRpcHandlersLayer = Layer.merge(
   ImportQueryRpcs.toLayer({
@@ -25,8 +25,8 @@ export const importRpcHandlersLayer = Layer.merge(
       return yield* importQueries.preview(payload.credentials);
     }, withWorkspaceExecution),
   }),
-  ImportActionRpcs.toLayer({
-    "import/ApplyIntegrationImport": workspaceActionRpcHandler,
-    "import/ApplyImport": workspaceActionRpcHandler,
+  ImportServerOnlyCommandRpcs.toLayer({
+    "import/ApplyIntegrationImport": workspaceServerOnlyCommandRpcHandler,
+    "import/ApplyImport": workspaceServerOnlyCommandRpcHandler,
   })
 );

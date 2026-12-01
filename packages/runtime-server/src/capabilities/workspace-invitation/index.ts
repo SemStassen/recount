@@ -1,4 +1,4 @@
-export { WorkspaceInvitationActionOperations } from "./workspace-invitation-action-operations.ts";
+export { WorkspaceInvitationServerOnlyOperations } from "./workspace-invitation-server-only-operations.ts";
 
 export { WorkspaceInvitationManagementQueries } from "./workspace-invitation-management-queries.ts";
 

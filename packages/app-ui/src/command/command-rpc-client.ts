@@ -1,9 +1,9 @@
 import type {
-  ActionCommand,
-  ActionCommands,
+  ServerOnlyCommand,
+  ServerOnlyCommands,
   CommandEnvelopeOf,
 } from "@recount/domain/command";
-import { ActionRpcs, SyncClientRpcs } from "@recount/protocol/rpc";
+import { ServerOnlyCommandRpcs, SyncClientRpcs } from "@recount/protocol/rpc";
 import { Context, Effect, Layer } from "effect";
 import type { Headers } from "effect/http";
 import { RpcClient } from "effect/rpc";
@@ -11,23 +11,23 @@ import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
 type SyncPushRpc = RpcGroup.Rpcs<typeof SyncClientRpcs>;
 
-type ActionRpc = RpcGroup.Rpcs<typeof ActionRpcs>;
+type ServerOnlyCommandRpc = RpcGroup.Rpcs<typeof ServerOnlyCommandRpcs>;
 
-type ActionRpcsByTag = Rpc.ByTag<ActionRpc>;
+type ServerOnlyCommandRpcsByTag = Rpc.ByTag<ServerOnlyCommandRpc>;
 
 /**
- * The tags of the RPCs that send an Action in its envelope. Each indexes `ActionCommands` below and
- * each Action's tag indexes `ActionRpcsByTag`, so an Action without its RPC, or an RPC whose
- * Command `ActionCommand` does not register, does not compile.
+ * The tags of the RPCs that send a Server-only Command in its envelope. Each indexes `ServerOnlyCommands` below and
+ * each Server-only Command's tag indexes `ServerOnlyCommandRpcsByTag`, so a Server-only Command without its RPC, or an RPC whose
+ * Command `ServerOnlyCommand` does not register, does not compile.
  */
-type ActionCommandTag = ActionRpc["_tag"];
+type ServerOnlyCommandTag = ServerOnlyCommandRpc["_tag"];
 
-export type ActionResult<Tag extends ActionCommandTag> = Rpc.Success<
-  ActionRpcsByTag[Tag]
+export type ServerOnlyResult<Tag extends ServerOnlyCommandTag> = Rpc.Success<
+  ServerOnlyCommandRpcsByTag[Tag]
 >;
 
-export type ActionFailure<Tag extends ActionCommandTag> =
-  | Rpc.Error<ActionRpcsByTag[Tag]>
+export type ServerOnlyFailure<Tag extends ServerOnlyCommandTag> =
+  | Rpc.Error<ServerOnlyCommandRpcsByTag[Tag]>
   | RpcClientError.RpcClientError;
 
 export type SyncPushFailure =
@@ -38,11 +38,11 @@ interface CommandRpcOptions {
   readonly headers: Headers.Input;
 }
 
-type ActionRpcCalls = {
-  readonly [Tag in ActionCommandTag]: (
-    envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
+type ServerOnlyCommandRpcCalls = {
+  readonly [Tag in ServerOnlyCommandTag]: (
+    envelope: CommandEnvelopeOf<ServerOnlyCommands[Tag]["Type"]>,
     options: CommandRpcOptions
-  ) => Effect.Effect<ActionResult<Tag>, ActionFailure<Tag>>;
+  ) => Effect.Effect<ServerOnlyResult<Tag>, ServerOnlyFailure<Tag>>;
 };
 
 interface CommandRpcClientShape {
@@ -50,12 +50,12 @@ interface CommandRpcClientShape {
     payload: Rpc.Payload<SyncPushRpc>,
     options: CommandRpcOptions
   ) => Effect.Effect<Rpc.Success<SyncPushRpc>, SyncPushFailure>;
-  readonly send: <Command extends ActionCommand>(
+  readonly send: <Command extends ServerOnlyCommand>(
     envelope: CommandEnvelopeOf<Command>,
     options: CommandRpcOptions
   ) => Effect.Effect<
-    ActionResult<Command["_tag"]>,
-    ActionFailure<Command["_tag"]>
+    ServerOnlyResult<Command["_tag"]>,
+    ServerOnlyFailure<Command["_tag"]>
   >;
 }
 
@@ -66,18 +66,21 @@ export class CommandRpcClient extends Context.Service<
   static readonly layer = Layer.effect(
     CommandRpcClient,
     Effect.gen(function* () {
-      const actionRpcs: ActionRpcCalls = yield* RpcClient.make(ActionRpcs);
+      const serverOnlyRpcs: ServerOnlyCommandRpcCalls = yield* RpcClient.make(
+        ServerOnlyCommandRpcs
+      );
+
       const syncClient = yield* RpcClient.make(SyncClientRpcs);
 
-      const sendTagged = <Tag extends ActionCommandTag>(
+      const sendTagged = <Tag extends ServerOnlyCommandTag>(
         tag: Tag,
-        envelope: CommandEnvelopeOf<ActionCommands[Tag]["Type"]>,
+        envelope: CommandEnvelopeOf<ServerOnlyCommands[Tag]["Type"]>,
         options: CommandRpcOptions
-      ) => actionRpcs[tag](envelope, options);
+      ) => serverOnlyRpcs[tag](envelope, options);
 
       return CommandRpcClient.of({
         push: (payload, options) => syncClient["sync/push"](payload, options),
-        send: <Command extends ActionCommand>(
+        send: <Command extends ServerOnlyCommand>(
           envelope: CommandEnvelopeOf<Command>,
           options: CommandRpcOptions
         ) =>

@@ -25,7 +25,7 @@ export const SendWorkspaceInvitationCommand = WorkspaceCommand(
     email: EmailAddress,
   },
   {
-    lane: "action",
+    lane: "server-only",
     access: workspaceMembersWith("manageWorkspaceMembers"),
     rejects: [WorkspaceInvitationAlreadyMemberError],
     success: WorkspaceInvitation,
@@ -39,7 +39,7 @@ export const ResendWorkspaceInvitationCommand = WorkspaceCommand(
   "workspace-invitation/ResendWorkspaceInvitation",
   { workspaceInvitationId: WorkspaceInvitationId },
   {
-    lane: "action",
+    lane: "server-only",
     access: workspaceMembersWith("manageWorkspaceMembers"),
     rejects: [
       WorkspaceInvitationNotFoundError,
@@ -56,7 +56,7 @@ export const RevokeWorkspaceInvitationCommand = WorkspaceCommand(
   "workspace-invitation/RevokeWorkspaceInvitation",
   { workspaceInvitationId: WorkspaceInvitationId },
   {
-    lane: "action",
+    lane: "server-only",
     access: workspaceMembersWith("manageWorkspaceMembers"),
     rejects: [
       WorkspaceInvitationNotFoundError,

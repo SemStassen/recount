@@ -15,6 +15,6 @@ Do not reuse numbers. When a decision is replaced, delete its record. Git histor
 | [0008: Authoritative capability operations](0008-authoritative-capability-operations.md) | Write interfaces, cross-capability calls, policy, transaction boundary |
 | [0009: Credential-independent Project identity](0009-credential-independent-project-identity.md) | Imports, External Scope, disconnection |
 | [0010: Package-owned test support](0010-package-owned-test-support-and-explicit-fidelity.md) | Test helper ownership, actor isolation, fidelity |
-| [0012: Two write lanes and idempotent responses](0012-two-write-lanes-and-idempotent-responses.md) | Sync Commands vs Actions, per-request idempotency keys, idempotent responses, saves across owners, split RPC groups |
+| [0012: Two write lanes and idempotent responses](0012-two-write-lanes-and-idempotent-responses.md) | Sync Commands vs Server-only Commands, per-request idempotency keys, idempotent responses, saves across owners, split RPC groups |
 | [0013: Workspace Permissions](0013-workspace-permissions.md) | Roles, what each role may do, hiding UI by role |
 | [0014: Invariants live on values](0014-invariants-live-on-values.md) | Field checks, value objects, typed refusals, row codecs, Struct over Class |

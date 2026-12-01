@@ -9,7 +9,7 @@ import {
 } from "@recount/kernel";
 import { Exit, Option, Predicate, Schema } from "effect";
 
-import { ActionRpcs, AppRpcs, QueryRpcs } from "#rpc/index.ts";
+import { ServerOnlyCommandRpcs, AppRpcs, QueryRpcs } from "#rpc/index.ts";
 import { WorkspaceRpcMiddleware } from "#rpc/middleware.ts";
 import {
   maxSyncPushCommands,
@@ -21,20 +21,22 @@ import {
 
 import { domainEntryPoints } from "./harness/domain-entry-points.ts";
 
-// An Action RPC submits its Command in an envelope.
-const commandRpcs = [...ActionRpcs.requests.values()].flatMap((rpc) => {
-  const payload = rpc.payloadSchema;
+// A Server-only Command RPC submits its Command in an envelope.
+const commandRpcs = [...ServerOnlyCommandRpcs.requests.values()].flatMap(
+  (rpc) => {
+    const payload = rpc.payloadSchema;
 
-  if (
-    Predicate.hasProperty(payload, "fields") &&
-    Predicate.hasProperty(payload.fields, "command") &&
-    isWorkspaceCommand(payload.fields.command)
-  ) {
-    return [{ rpc, command: payload.fields.command }];
+    if (
+      Predicate.hasProperty(payload, "fields") &&
+      Predicate.hasProperty(payload.fields, "command") &&
+      isWorkspaceCommand(payload.fields.command)
+    ) {
+      return [{ rpc, command: payload.fields.command }];
+    }
+
+    return [];
   }
-
-  return [];
-});
+);
 
 const domainCommandTags = Object.values(domainEntryPoints).flatMap((module) =>
   Object.values(module).flatMap((exported) => {
@@ -66,7 +68,7 @@ const errorMembers = (schema: Schema.Top): ReadonlyArray<Schema.Top> => {
 };
 
 describe("Command RPCs", () => {
-  it("assigns every domain Command once to either SyncCommand or ActionRpcs, and keeps QueryRpcs free of Commands", () => {
+  it("assigns every domain Command once to either SyncCommand or ServerOnlyCommandRpcs, and keeps QueryRpcs free of Commands", () => {
     expect(new Set(domainCommandTags).size).toBe(domainCommandTags.length);
 
     const syncTags = new Set<string>(
@@ -75,7 +77,7 @@ describe("Command RPCs", () => {
 
     const rpcTags = new Set<string>(commandRpcs.map(({ rpc }) => rpc._tag));
 
-    expect(rpcTags.size).toBe(ActionRpcs.requests.size);
+    expect(rpcTags.size).toBe(ServerOnlyCommandRpcs.requests.size);
     expect(QueryRpcs.requests.has("sync/push")).toBe(false);
 
     for (const rpc of QueryRpcs.requests.values()) {
@@ -84,7 +86,7 @@ describe("Command RPCs", () => {
 
     expect(AppRpcs.requests.size).toBe(
       QueryRpcs.requests.size +
-        ActionRpcs.requests.size +
+        ServerOnlyCommandRpcs.requests.size +
         SyncRpcs.requests.size
     );
 

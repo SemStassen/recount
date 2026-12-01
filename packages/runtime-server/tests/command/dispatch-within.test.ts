@@ -4,7 +4,7 @@ import type { CreateProjectCommand } from "@recount/domain/project";
 import type { WorkspaceCommandSchema } from "@recount/kernel";
 import { workspaceMembersWith } from "@recount/kernel";
 
-import type { DispatchWithin } from "#command/workspace-action-operation";
+import type { DispatchWithin } from "#command/workspace-server-only-operation";
 
 describe("Dispatch within permissions", () => {
   it("accepts only the Sync Commands that the permissions cover", () => {

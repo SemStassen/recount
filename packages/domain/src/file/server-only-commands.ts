@@ -22,7 +22,7 @@ export const CreateFileCommand = WorkspaceCommand(
     contentType: File.fields.contentType,
   },
   {
-    lane: "action",
+    lane: "server-only",
     access: anyWorkspaceMember,
     rejects: [],
     success: FileUpload,

@@ -26,7 +26,7 @@ export const ConnectIntegrationCommand = WorkspaceCommand(
     credentials: LinearCredentials,
   },
   {
-    lane: "action",
+    lane: "server-only",
     access: workspaceMembersWith("manageIntegrations"),
     rejects: [ProviderCredentialsRejectedError, ProviderUnavailableError],
     success: IntegrationSummary,
@@ -39,7 +39,7 @@ export const DisconnectIntegrationCommand = WorkspaceCommand(
   "integration/DisconnectIntegration",
   { integrationId: IntegrationId },
   {
-    lane: "action",
+    lane: "server-only",
     access: workspaceMembersWith("manageIntegrations"),
     rejects: [IntegrationNotFoundError],
     success: Schema.Void,

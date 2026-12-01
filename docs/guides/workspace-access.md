@@ -4,15 +4,15 @@ This guide covers Workspace creation, membership self-updates, invitations, susp
 
 ## Authority and entry points
 
-| Action | Trusted scope | Implementation |
+| Request | Trusted scope | Implementation |
 | --- | --- | --- |
 | Create/list Workspaces | User, without existing membership | [Workspace runtime](../../packages/runtime-server/src/capabilities/workspace/index.ts) |
 | Rename Workspace | Admin or Owner (`manageWorkspace`) | [Shared Workspace operations](../../packages/domain/src/workspace/workspace-sync-operations.ts) |
 | Update own username | Workspace Member. The actor gives the target. | [Shared membership operations](../../packages/domain/src/workspace-member/workspace-member-sync-operations.ts) |
 | Send, resend, revoke, list invitations | Admin or Owner (`manageWorkspaceMembers`) | [Invitation runtime](../../packages/runtime-server/src/capabilities/workspace-invitation/index.ts) |
-| Leave Workspace | Every Workspace role. The actor gives the target. | [Workspace Member Action Operations](../../packages/runtime-server/src/capabilities/workspace-member/workspace-member-action-operations.ts) |
-| Suspend a Workspace Member | Admin or Owner (`manageWorkspaceMembers`), with a role at least as high as the target's | Workspace Member Action Operations |
-| Change a role | Admin or Owner (`manageWorkspaceMembers`), up to its own role, for a Workspace Member whose role is not above its own | Workspace Member Action Operations |
+| Leave Workspace | Every Workspace role. The actor gives the target. | [Workspace Member Server-only Operations](../../packages/runtime-server/src/capabilities/workspace-member/workspace-member-server-only-operations.ts) |
+| Suspend a Workspace Member | Admin or Owner (`manageWorkspaceMembers`), with a role at least as high as the target's | Workspace Member Server-only Operations |
+| Change a role | Admin or Owner (`manageWorkspaceMembers`), up to its own role, for a Workspace Member whose role is not above its own | Workspace Member Server-only Operations |
 | List Workspace Members | Every Workspace role | Workspace Member queries |
 | Preview invitation | Public, by invitation ID | Recipient queries via the preview RPC group |
 | Accept invitation | User with a verified matching email. No membership is necessary. | [Invitation Recipient Operations](../../packages/runtime-server/src/capabilities/workspace-invitation/workspace-invitation-recipient-operations.ts) via `withUserExecution` |
@@ -33,7 +33,7 @@ Serialization of acceptance, revocation and replacement is not built. Concurrent
 
 ## Suspension, leaving and roles
 
-`LeaveWorkspace`, `SuspendWorkspaceMember` and `ChangeWorkspaceMemberRole` are server-only Commands, because a change of access must never replay from a device. Each transition holds its own rule (`leaveWorkspace`, `suspendWorkspaceMember`, `claimWorkspaceMember`, `changeWorkspaceMemberRole`).
+`LeaveWorkspace`, `SuspendWorkspaceMember` and `ChangeWorkspaceMemberRole` are server-only Commands. A device cannot apply a change to Workspace access on its own. Each transition holds its own rule (`leaveWorkspace`, `suspendWorkspaceMember`, `claimWorkspaceMember`, `changeWorkspaceMemberRole`).
 
 ```mermaid
 stateDiagram-v2
