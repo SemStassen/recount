@@ -154,7 +154,7 @@ type DeliveryError<Command extends WorkspaceCommand> =
 
 /**
  * Delivers a Command of either lane under the envelope's key, as its RPC does: a Sync Command as a
- * push of one, whose rejection fails the delivery, and an Action as itself.
+ * push of one, whose rejection fails the delivery, and a Server-only Command as itself.
  */
 export function deliverEnvelope<Command extends WorkspaceCommand>(
   dispatcher: WorkspaceCommandDispatcher["Service"],
