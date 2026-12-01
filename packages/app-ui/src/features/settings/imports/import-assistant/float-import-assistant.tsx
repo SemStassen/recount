@@ -1,14 +1,14 @@
+import { FloatCredentials } from "@recount/domain/connector";
+import type { ImportPreview } from "@recount/domain/import";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import type { ImportPreview } from "@recount/protocol/rpc";
-import { ImportSourceCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
-import { previewImportMutation } from "#atoms/import.ts";
+import { previewImportRequest } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
@@ -28,13 +28,10 @@ import {
   unimportedProjectIds,
 } from "./import-projects-step.tsx";
 
-const FloatCredentialsForm = ImportSourceCredentials.cases.float.fields.secrets;
+const FloatCredentialsForm = FloatCredentials.fields.secrets;
 
 interface FloatSource {
-  readonly credentials: Extract<
-    ImportSourceCredentials,
-    { readonly provider: "float" }
-  >;
+  readonly credentials: FloatCredentials;
   readonly preview: ImportPreview;
 }
 
@@ -51,7 +48,7 @@ function FloatCredentialsStep({
 }: FloatCredentialsStepProps) {
   const exitToast = useExitToast();
 
-  const previewImport = useWorkspaceAtomSet(previewImportMutation, {
+  const previewImport = useWorkspaceAtomSet(previewImportRequest, {
     mode: "promiseExit",
   });
 
@@ -80,7 +77,10 @@ function FloatCredentialsStep({
 
       exitToast(exit, {
         failure: "Couldn't read from Float",
-        errorMessages: { BadRequest: "Check the API key and try again." },
+        errorMessages: {
+          "connector/ProviderCredentialsRejectedError":
+            "Check the API key and try again.",
+        },
       });
 
       if (Exit.isSuccess(exit)) {

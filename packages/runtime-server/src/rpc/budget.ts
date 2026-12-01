@@ -1,6 +1,5 @@
-import { BudgetRpcs } from "@recount/protocol/rpc";
+import { BudgetRpcs } from "@recount/protocol/rpc/budget";
 import { Effect } from "effect";
-import { HttpApiError } from "effect/http-api";
 
 import { BudgetQueries } from "#capabilities/budget";
 import { withWorkspaceExecution } from "#execution";
@@ -12,10 +11,6 @@ export const budgetRpcHandlersLayer = BudgetRpcs.toLayer({
 
       return yield* budgetQueries.listProjectBurns;
     },
-    withWorkspaceExecution,
-    Effect.catchTags({
-      "authorization/AuthorizationError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
-    })
+    withWorkspaceExecution
   ),
 });

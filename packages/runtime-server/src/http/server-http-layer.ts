@@ -1,6 +1,12 @@
 import type { DatabaseOptions } from "@recount/db";
-import { Database, transactionPgLayer, PgPool } from "@recount/db";
-import { AppRpcs, DesktopVersion } from "@recount/protocol/rpc";
+import {
+  afterCommitPgLayer,
+  Database,
+  transactionPgLayer,
+  PgPool,
+} from "@recount/db";
+import { AppRpcs } from "@recount/protocol/rpc";
+import { DesktopVersion } from "@recount/protocol/rpc/desktop-version";
 import { Layer, Schema } from "effect";
 import { FetchHttpClient, HttpMiddleware, HttpRouter } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
@@ -8,9 +14,11 @@ import type { RpcGroup } from "effect/rpc";
 
 import { BetterAuth, WorkspaceActorResolver } from "#auth";
 import type { BetterAuthOptions } from "#auth";
+import { LinearApiClient } from "#capabilities/connector/adapters";
 import { FileUrls } from "#capabilities/file";
 import { Encryption } from "#encryption";
 import type { EncryptionOptions } from "#encryption";
+import { statelessCapabilitiesLayer } from "#execution";
 import { appRpcHandlersLayer } from "#rpc";
 import { sessionRpcMiddlewareLayer } from "#rpc/session";
 
@@ -49,7 +57,8 @@ const runtimeServicesLayer = Layer.succeed(
 
 const applicationServicesLayer = Layer.mergeAll(
   serverErrorReporterLayer,
-  WorkspaceActorResolver.layer
+  WorkspaceActorResolver.layer,
+  statelessCapabilitiesLayer
 );
 
 /** Where uploaded files are served: by the API itself at a path, or by a domain of the bucket. */
@@ -79,14 +88,16 @@ export const serverHttpLayer = (config: ServerHttpConfig) => {
     PgPool.layer(config.db)
   );
 
-  const databaseServicesLayer = transactionPgLayer.pipe(
-    Layer.provideMerge(databaseLayer)
-  );
+  const databaseServicesLayer = Layer.merge(
+    transactionPgLayer,
+    afterCommitPgLayer
+  ).pipe(Layer.provideMerge(databaseLayer));
 
   const configuredServicesLayer = Layer.mergeAll(
     BetterAuth.layer(config.auth),
     Encryption.layer(config.encryption),
     FileUrls.layer({ baseUrl: uploadsUrl }),
+    LinearApiClient.layer,
     FetchHttpClient.layer
   );
 

@@ -1,110 +1,28 @@
-import { WorkspaceInvitationManagementRpcs } from "@recount/protocol/rpc";
 import {
-  WorkspaceInvitationAlreadyMemberError,
-  WorkspaceInvitationNotFoundError,
-  WorkspaceInvitationNotPendingError,
-} from "@recount/protocol/rpc/errors";
-import { Effect, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/http-api";
+  WorkspaceInvitationManagementActionRpcs,
+  WorkspaceInvitationManagementQueryRpcs,
+} from "@recount/protocol/rpc/workspace-invitation-management";
+import { Effect, Layer } from "effect";
 
-import {
-  SendWorkspaceInvitationCommand,
-  ResendWorkspaceInvitationCommand,
-  RevokeWorkspaceInvitationCommand,
-  WorkspaceInvitationManagementOperations,
-  WorkspaceInvitationManagementQueries,
-} from "#capabilities/workspace-invitation";
+import { WorkspaceInvitationManagementQueries } from "#capabilities/workspace-invitation";
 import { withWorkspaceExecution } from "#execution";
 
-export const workspaceInvitationManagementRpcHandlersLayer =
-  WorkspaceInvitationManagementRpcs.toLayer({
+import { workspaceActionRpcHandler } from "./workspace-action-rpc-handler.ts";
+
+export const workspaceInvitationManagementRpcHandlersLayer = Layer.merge(
+  WorkspaceInvitationManagementQueryRpcs.toLayer({
     "workspace-invitation/list-pending": Effect.fn(
       "Rpc.WorkspaceInvitation.listPending"
-    )(
-      function* () {
-        const workspaceInvitationManagementQueries =
-          yield* WorkspaceInvitationManagementQueries;
+    )(function* () {
+      const workspaceInvitationManagementQueries =
+        yield* WorkspaceInvitationManagementQueries;
 
-        return yield* workspaceInvitationManagementQueries.listPending;
-      },
-      withWorkspaceExecution,
-      Effect.catchTags({
-        "authorization/AuthorizationError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
-      })
-    ),
-    "workspace-invitation/send": Effect.fn("Rpc.WorkspaceInvitation.send")(
-      function* (payload) {
-        const workspaceInvitationManagementOperations =
-          yield* WorkspaceInvitationManagementOperations;
-
-        const command = yield* SendWorkspaceInvitationCommand.makeEffect({
-          input: payload,
-        });
-
-        return yield* workspaceInvitationManagementOperations.send(command);
-      },
-      withWorkspaceExecution,
-      Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
-      ),
-      Effect.catchTags({
-        "authorization/AuthorizationError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
-        "workspace-invitation/WorkspaceInvitationAlreadyMemberError": () =>
-          Effect.fail(new WorkspaceInvitationAlreadyMemberError()),
-      })
-    ),
-    "workspace-invitation/resend": Effect.fn("Rpc.WorkspaceInvitation.resend")(
-      function* (payload) {
-        const workspaceInvitationManagementOperations =
-          yield* WorkspaceInvitationManagementOperations;
-
-        const command = yield* ResendWorkspaceInvitationCommand.makeEffect({
-          input: payload,
-        });
-
-        return yield* workspaceInvitationManagementOperations.resend(command);
-      },
-      withWorkspaceExecution,
-      Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
-      ),
-      Effect.catchTags({
-        "authorization/AuthorizationError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
-        "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
-          Effect.fail(new WorkspaceInvitationNotFoundError()),
-        "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>
-          Effect.fail(
-            new WorkspaceInvitationNotPendingError({ status: error.status })
-          ),
-      })
-    ),
-    "workspace-invitation/revoke": Effect.fn("Rpc.WorkspaceInvitation.revoke")(
-      function* (payload) {
-        const workspaceInvitationManagementOperations =
-          yield* WorkspaceInvitationManagementOperations;
-
-        const command = yield* RevokeWorkspaceInvitationCommand.makeEffect({
-          input: payload,
-        });
-
-        return yield* workspaceInvitationManagementOperations.revoke(command);
-      },
-      withWorkspaceExecution,
-      Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
-      ),
-      Effect.catchTags({
-        "authorization/AuthorizationError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
-        "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
-          Effect.fail(new WorkspaceInvitationNotFoundError()),
-        "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>
-          Effect.fail(
-            new WorkspaceInvitationNotPendingError({ status: error.status })
-          ),
-      })
-    ),
-  });
+      return yield* workspaceInvitationManagementQueries.listPending;
+    }, withWorkspaceExecution),
+  }),
+  WorkspaceInvitationManagementActionRpcs.toLayer({
+    "workspace-invitation/SendWorkspaceInvitation": workspaceActionRpcHandler,
+    "workspace-invitation/ResendWorkspaceInvitation": workspaceActionRpcHandler,
+    "workspace-invitation/RevokeWorkspaceInvitation": workspaceActionRpcHandler,
+  })
+);

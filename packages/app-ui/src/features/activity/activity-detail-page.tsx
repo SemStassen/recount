@@ -9,6 +9,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Schema } from "effect";
 
 import { getActivityQuery } from "#atoms/activity.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
@@ -22,7 +23,6 @@ import {
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { deleteActivityDialogHandle } from "./delete-activity-dialog.tsx";
@@ -52,7 +52,7 @@ export function ActivityDetailPage() {
     getActivityQuery(workspaceId, { id: activityId })
   );
 
-  const update = usePushCommands();
+  const { mutate } = useMutate();
 
   const activityArchive = useActivityArchive();
 
@@ -78,9 +78,9 @@ export function ActivityDetailPage() {
         return;
       }
 
-      const exit = await update.pushCommands([
-        UpdateActivityCommand.make({ input: { id: activity.id, patch } }),
-      ]);
+      const exit = await mutate(
+        UpdateActivityCommand.make({ activityId: activity.id, patch })
+      );
 
       exitToast(exit, {
         success: "Activity updated",

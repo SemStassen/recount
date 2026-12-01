@@ -7,10 +7,10 @@ import type { TimeEntryId } from "@recount/kernel";
 import { Exit } from "effect";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { track } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import type { TimeEntryForm } from "./time-entry-form-schema.ts";
 
@@ -36,14 +36,15 @@ export function useTimeEntryWrites() {
     getSelfWorkspaceMemberQuery
   );
 
-  const { pushCommands, isPending } = usePushCommands();
+  const { mutate, isPending } = useMutate();
 
   async function create(input: TimeEntryForm) {
-    const exit = await pushCommands([
+    const exit = await mutate(
       CreateTimeEntryCommand.make({
-        input: { ...input, workspaceMemberId: selfWorkspaceMember.id },
-      }),
-    ]);
+        ...input,
+        workspaceMemberId: selfWorkspaceMember.id,
+      })
+    );
 
     exitToast(exit, {
       failure: "Couldn't save time entry",
@@ -58,9 +59,9 @@ export function useTimeEntryWrites() {
   }
 
   async function update(id: TimeEntryId, patch: Partial<TimeEntryForm>) {
-    const exit = await pushCommands([
-      UpdateTimeEntryCommand.make({ input: { id, patch } }),
-    ]);
+    const exit = await mutate(
+      UpdateTimeEntryCommand.make({ timeEntryId: id, patch })
+    );
 
     exitToast(exit, {
       failure: "Couldn't save time entry",
@@ -74,9 +75,7 @@ export function useTimeEntryWrites() {
   }
 
   async function remove(id: TimeEntryId) {
-    const exit = await pushCommands([
-      DeleteTimeEntryCommand.make({ input: { id } }),
-    ]);
+    const exit = await mutate(DeleteTimeEntryCommand.make({ timeEntryId: id }));
 
     exitToast(exit, {
       failure: "Couldn't delete time entry",

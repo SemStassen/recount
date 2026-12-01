@@ -13,11 +13,11 @@ import {
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
+import { useMutate } from "#command/use-mutate.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export const createClientDialogHandle = createDialogHandle();
 
@@ -30,7 +30,7 @@ export function CreateClientDialog() {
 
   const exitToast = useExitToast();
 
-  const { pushCommands } = usePushCommands();
+  const { mutate } = useMutate();
 
   const defaultValues: typeof CreateClientForm.Encoded = {
     name: "",
@@ -48,8 +48,7 @@ export function CreateClientDialog() {
         Schema.decodeEffect(CreateClientForm)(value)
       );
 
-      const command = CreateClientCommand.make({ input });
-      const exit = await pushCommands([command]);
+      const exit = await mutate(CreateClientCommand.make(input));
 
       exitToast(exit, {
         failure: "Couldn't create client",
@@ -60,7 +59,7 @@ export function CreateClientDialog() {
         void navigate({
           to: "/$workspaceSlug/clients/$clientId",
           params: {
-            clientId: command.input.id,
+            clientId: exit.value.id,
           },
         });
       }

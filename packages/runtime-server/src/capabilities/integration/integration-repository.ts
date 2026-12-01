@@ -3,15 +3,15 @@ import {
   integrationCredentialsTable,
   integrationsTable,
 } from "@recount/db";
+import type { LinearCredentials } from "@recount/domain/connector";
+import { IntegrationNotFoundError } from "@recount/domain/integration";
 import { IntegrationId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import type { LinearCredentials } from "#capabilities/connector";
 import { Encryption } from "#encryption";
 
-import { IntegrationNotFoundError } from "./integration-errors.ts";
 import {
   IntegrationCredentialsRow,
   LinearSecretsJson,

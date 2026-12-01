@@ -1,4 +1,4 @@
-import { TimeEntryRpcs } from "@recount/protocol/rpc";
+import { TimeEntryRpcs } from "@recount/protocol/rpc/time-entry";
 import { Effect } from "effect";
 
 import { TimeEntryQueries } from "#capabilities/time-entry";

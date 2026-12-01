@@ -1,23 +1,15 @@
-import { ActivityRpcs } from "@recount/protocol/rpc";
-import { ActivityNotFoundError } from "@recount/protocol/rpc/errors";
+import { ActivityRpcs } from "@recount/protocol/rpc/activity";
 import { Effect } from "effect";
 
 import { ActivityQueries } from "#capabilities/activity";
 import { withWorkspaceExecution } from "#execution";
 
 export const activityRpcHandlersLayer = ActivityRpcs.toLayer({
-  "activity/get": Effect.fn("Rpc.Activity.get")(
-    function* (payload) {
-      const activityQueries = yield* ActivityQueries;
+  "activity/get": Effect.fn("Rpc.Activity.get")(function* (payload) {
+    const activityQueries = yield* ActivityQueries;
 
-      return yield* activityQueries.getById(payload.id);
-    },
-    withWorkspaceExecution,
-    Effect.catchTags({
-      "activity/ActivityNotFoundError": () =>
-        Effect.fail(new ActivityNotFoundError()),
-    })
-  ),
+    return yield* activityQueries.getById(payload.id);
+  }, withWorkspaceExecution),
   "activity/list": Effect.fn("Rpc.Activity.list")(function* () {
     const activityQueries = yield* ActivityQueries;
 

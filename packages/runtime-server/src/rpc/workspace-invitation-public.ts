@@ -1,5 +1,4 @@
-import { WorkspaceInvitationPublicRpcs } from "@recount/protocol/rpc";
-import { WorkspaceInvitationNotFoundError } from "@recount/protocol/rpc/errors";
+import { WorkspaceInvitationPublicRpcs } from "@recount/protocol/rpc/workspace-invitation-public";
 import { Effect, Layer } from "effect";
 
 import { WorkspaceInvitationRecipientQueries } from "#capabilities/workspace-invitation";
@@ -12,10 +11,6 @@ export const workspaceInvitationPublicRpcHandlersLayer =
           yield* WorkspaceInvitationRecipientQueries;
 
         return yield* workspaceInvitationRecipientQueries.getById(id);
-      },
-      Effect.catchTags({
-        "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
-          Effect.fail(new WorkspaceInvitationNotFoundError()),
-      })
+      }
     ),
   }).pipe(Layer.provide(WorkspaceInvitationRecipientQueries.layer));

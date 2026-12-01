@@ -1,5 +1,5 @@
+import type { ImportPreview } from "@recount/domain/import";
 import type { ExternalProjectId } from "@recount/kernel";
-import type { ImportPreview } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Switch } from "@recount/ui/switch";
 import { $color } from "@recount/ui/tokens.stylex";

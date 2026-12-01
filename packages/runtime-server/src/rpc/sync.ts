@@ -1,33 +1,27 @@
-import { CommandOutcome, SyncRpcs } from "@recount/protocol/rpc";
-import { Effect, Result } from "effect";
+import {
+  AppliedPushOutcome,
+  RejectedPushOutcome,
+  SyncRpcs,
+} from "@recount/protocol/rpc/sync";
+import { Effect } from "effect";
 
+import { WorkspaceCommandDispatcher } from "#command";
 import { withWorkspaceExecution } from "#execution";
-import { CommandDispatcher } from "#sync";
 
 export const syncRpcHandlersLayer = SyncRpcs.toLayer({
-  "sync/push": Effect.fn("Rpc.Sync.push")(function* ({ commands }) {
-    const commandDispatcher = yield* CommandDispatcher;
+  "sync/push": Effect.fn("Rpc.Sync.push")(function* ({
+    idempotencyKey,
+    commands,
+  }) {
+    const workspaceCommandDispatcher = yield* WorkspaceCommandDispatcher;
 
-    return yield* Effect.forEach(
-      commands,
-      Effect.fnUntraced(function* (command) {
-        const { commandId } = command;
-
-        const result = yield* Effect.result(
-          // oxlint-disable-next-line recount/no-raw-command-dispatch -- The push handler applies each pushed Command on its own.
-          commandDispatcher.dispatch(command)
-        );
-
-        return Result.match(result, {
-          onSuccess: (receipt) =>
-            receipt === "Applied"
-              ? CommandOutcome.cases.Applied.make({ commandId })
-              : CommandOutcome.cases.Duplicate.make({ commandId }),
-          onFailure: (error) =>
-            CommandOutcome.cases.Rejected.make({ commandId, error }),
-        });
-      }),
-      { concurrency: 1 }
-    );
+    return yield* workspaceCommandDispatcher
+      .dispatchSyncGroup({ idempotencyKey, commands })
+      .pipe(
+        Effect.map((results) => AppliedPushOutcome.make({ results })),
+        Effect.catchTag("command/GroupNotAppliedError", ({ index, error }) =>
+          Effect.succeed(RejectedPushOutcome.make({ index, error }))
+        )
+      );
   }, withWorkspaceExecution),
 });

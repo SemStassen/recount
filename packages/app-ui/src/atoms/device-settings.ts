@@ -1,7 +1,7 @@
 import { Effect, Schema } from "effect";
 import { Atom } from "effect/reactivity";
 
-import { localStorageAtomRuntime } from "#runtime/local-storage-atom-runtime.ts";
+import { localStorageAtomRuntime } from "#runtime/runtime.ts";
 
 export const ThemePreference = Schema.Literals(["light", "dark", "system"]);
 

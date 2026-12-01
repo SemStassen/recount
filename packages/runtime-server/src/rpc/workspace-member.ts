@@ -1,22 +1,16 @@
 import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
-import { WorkspaceMemberRpcs } from "@recount/protocol/rpc";
 import {
-  LastWorkspaceOwnerError,
-  WorkspaceMemberNotFoundError,
-} from "@recount/protocol/rpc/errors";
-import { Effect, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/http-api";
+  WorkspaceMemberActionRpcs,
+  WorkspaceMemberQueryRpcs,
+} from "@recount/protocol/rpc/workspace-member";
+import { Effect, Layer } from "effect";
 
 import { FileUrls } from "#capabilities/file";
-import {
-  ChangeWorkspaceMemberRoleCommand,
-  LeaveWorkspaceCommand,
-  SuspendWorkspaceMemberCommand,
-  WorkspaceMemberManagementOperations,
-  WorkspaceMemberQueries,
-} from "#capabilities/workspace-member";
+import { WorkspaceMemberQueries } from "#capabilities/workspace-member";
 import { withWorkspaceExecution } from "#execution";
+
+import { workspaceActionRpcHandler } from "./workspace-action-rpc-handler.ts";
 
 const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
   Variant extends WorkspaceMember,
@@ -36,85 +30,34 @@ const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
   };
 });
 
-export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
-  "workspace-member/get-self": Effect.fn("Rpc.WorkspaceMember.getSelf")(
-    function* () {
-      const workspaceMemberQueries = yield* WorkspaceMemberQueries;
+export const workspaceMemberRpcHandlersLayer = Layer.merge(
+  WorkspaceMemberQueryRpcs.toLayer({
+    "workspace-member/get-self": Effect.fn("Rpc.WorkspaceMember.getSelf")(
+      function* () {
+        const workspaceMemberQueries = yield* WorkspaceMemberQueries;
 
-      const activeWorkspaceMember = yield* workspaceMemberQueries.getSelf;
+        const activeWorkspaceMember = yield* workspaceMemberQueries.getSelf;
 
-      return yield* toWorkspaceMemberResponse(activeWorkspaceMember);
-    },
-    withWorkspaceExecution
-  ),
-  "workspace-member/list": Effect.fn("Rpc.WorkspaceMember.list")(function* () {
-    const workspaceMemberQueries = yield* WorkspaceMemberQueries;
-
-    const members = yield* workspaceMemberQueries.list;
-
-    return yield* Effect.forEach(members, toWorkspaceMemberResponse, {
-      concurrency: 1,
-    });
-  }, withWorkspaceExecution),
-  "workspace-member/change-role": Effect.fn("Rpc.WorkspaceMember.changeRole")(
-    function* (payload) {
-      const workspaceMemberManagementOperations =
-        yield* WorkspaceMemberManagementOperations;
-
-      const command = yield* ChangeWorkspaceMemberRoleCommand.makeEffect({
-        input: payload,
-      });
-
-      return yield* workspaceMemberManagementOperations.changeRole(command);
-    },
-    withWorkspaceExecution,
-    Effect.catchIf(SchemaIssue.isIssue, () =>
-      Effect.fail(new HttpApiError.BadRequest())
+        return yield* toWorkspaceMemberResponse(activeWorkspaceMember);
+      },
+      withWorkspaceExecution
     ),
-    Effect.catchTags({
-      "authorization/AuthorizationError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
-      "workspace-member/WorkspaceMemberNotFoundError": () =>
-        Effect.fail(new WorkspaceMemberNotFoundError()),
-      "workspace-member/LastWorkspaceOwnerError": () =>
-        Effect.fail(new LastWorkspaceOwnerError()),
-    })
-  ),
-  "workspace-member/leave": Effect.fn("Rpc.WorkspaceMember.leave")(
-    function* () {
-      const workspaceMemberManagementOperations =
-        yield* WorkspaceMemberManagementOperations;
+    "workspace-member/list": Effect.fn("Rpc.WorkspaceMember.list")(
+      function* () {
+        const workspaceMemberQueries = yield* WorkspaceMemberQueries;
 
-      return yield* workspaceMemberManagementOperations.leave(
-        LeaveWorkspaceCommand.make({ input: {} })
-      );
-    },
-    withWorkspaceExecution,
-    Effect.catchTags({
-      "workspace-member/LastWorkspaceOwnerError": () =>
-        Effect.fail(new LastWorkspaceOwnerError()),
-    })
-  ),
-  "workspace-member/suspend": Effect.fn("Rpc.WorkspaceMember.suspend")(
-    function* (payload) {
-      const workspaceMemberManagementOperations =
-        yield* WorkspaceMemberManagementOperations;
+        const members = yield* workspaceMemberQueries.list;
 
-      const command = yield* SuspendWorkspaceMemberCommand.makeEffect({
-        input: payload,
-      });
-
-      return yield* workspaceMemberManagementOperations.suspend(command);
-    },
-    withWorkspaceExecution,
-    Effect.catchIf(SchemaIssue.isIssue, () =>
-      Effect.fail(new HttpApiError.BadRequest())
+        return yield* Effect.forEach(members, toWorkspaceMemberResponse, {
+          concurrency: 1,
+        });
+      },
+      withWorkspaceExecution
     ),
-    Effect.catchTags({
-      "authorization/AuthorizationError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
-      "workspace-member/WorkspaceMemberNotFoundError": () =>
-        Effect.fail(new WorkspaceMemberNotFoundError()),
-    })
-  ),
-});
+  }),
+  WorkspaceMemberActionRpcs.toLayer({
+    "workspace-member/ChangeWorkspaceMemberRole": workspaceActionRpcHandler,
+    "workspace-member/LeaveWorkspace": workspaceActionRpcHandler,
+    "workspace-member/SuspendWorkspaceMember": workspaceActionRpcHandler,
+  })
+);

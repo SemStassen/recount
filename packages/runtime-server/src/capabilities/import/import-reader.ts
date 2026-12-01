@@ -1,13 +1,13 @@
-import type { ProviderExternalScope } from "@recount/domain/connector";
+import type {
+  ProviderCredentials,
+  ProviderCredentialsRejectedError,
+  ProviderExternalScope,
+  ProviderUnavailableError,
+} from "@recount/domain/connector";
 import { Context, Effect, Layer } from "effect";
 
 import { Connectors } from "#capabilities/connector";
-import type {
-  ExternalClient,
-  ExternalProject,
-  ProviderCredentials,
-  ProviderCredentialsRejectedError,
-} from "#capabilities/connector";
+import type { ExternalClient, ExternalProject } from "#capabilities/connector";
 
 export interface ExternalRecords extends ProviderExternalScope {
   readonly clients: ReadonlyArray<ExternalClient>;
@@ -17,7 +17,10 @@ export interface ExternalRecords extends ProviderExternalScope {
 interface ImportReaderShape {
   readonly readExternalRecords: (
     credentials: ProviderCredentials
-  ) => Effect.Effect<ExternalRecords, ProviderCredentialsRejectedError>;
+  ) => Effect.Effect<
+    ExternalRecords,
+    ProviderCredentialsRejectedError | ProviderUnavailableError
+  >;
 }
 
 export class ImportReader extends Context.Service<

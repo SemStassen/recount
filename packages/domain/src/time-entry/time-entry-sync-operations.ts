@@ -1,0 +1,124 @@
+import { makeWorkspaceSyncOperation } from "@recount/kernel";
+import type {
+  ActivityId,
+  WorkspaceSyncOperationsOf,
+  ProjectId,
+} from "@recount/kernel";
+import { Context, Effect, Layer } from "effect";
+
+import { ActivityLookupRepository } from "#activity/operations";
+import { ProjectLookupRepository } from "#project/operations";
+import { WorkspaceMemberLookupRepository } from "#workspace-member/operations";
+
+import * as syncCommands from "./sync-commands.ts";
+import {
+  ActivityNotAssignableError,
+  ProjectNotAssignableError,
+} from "./time-entry-errors.ts";
+import { TimeEntryRepository } from "./time-entry-repository.ts";
+import {
+  canAssignActivity,
+  canAssignProject,
+  TimeEntry,
+} from "./time-entry.ts";
+
+export class TimeEntrySyncOperations extends Context.Service<
+  TimeEntrySyncOperations,
+  WorkspaceSyncOperationsOf<typeof syncCommands>
+>()("@recount/domain/time-entry/TimeEntrySyncOperations") {
+  static readonly layer = Layer.effect(
+    TimeEntrySyncOperations,
+    Effect.gen(function* () {
+      const timeEntryRepository = yield* TimeEntryRepository;
+      const activityLookupRepository = yield* ActivityLookupRepository;
+      const projectLookupRepository = yield* ProjectLookupRepository;
+
+      const workspaceMemberLookupRepository =
+        yield* WorkspaceMemberLookupRepository;
+
+      const checkProjectAssignment = Effect.fnUntraced(function* (
+        projectId: ProjectId
+      ) {
+        const project = yield* projectLookupRepository.getById(projectId);
+
+        if (!canAssignProject(project)) {
+          return yield* new ProjectNotAssignableError({
+            projectId: project.id,
+          });
+        }
+
+        return yield* Effect.void;
+      });
+
+      const checkActivityAssignment = Effect.fnUntraced(function* (
+        activityId: ActivityId
+      ) {
+        const activity = yield* activityLookupRepository.getById(activityId);
+
+        if (!canAssignActivity(activity)) {
+          return yield* new ActivityNotAssignableError({
+            activityId: activity.id,
+          });
+        }
+
+        return yield* Effect.void;
+      });
+
+      return TimeEntrySyncOperations.of({
+        "time-entry/CreateTimeEntry": yield* makeWorkspaceSyncOperation(
+          syncCommands.CreateTimeEntryCommand,
+          function* ({ timeEntryId, ...fields }) {
+            const timeEntry = TimeEntry.make({ ...fields, id: timeEntryId });
+
+            yield* workspaceMemberLookupRepository.getById(
+              timeEntry.workspaceMemberId
+            );
+
+            if (timeEntry.projectId !== null) {
+              yield* checkProjectAssignment(timeEntry.projectId);
+            }
+
+            if (timeEntry.activityId !== null) {
+              yield* checkActivityAssignment(timeEntry.activityId);
+            }
+
+            return yield* timeEntryRepository.insert(timeEntry);
+          }
+        ),
+        "time-entry/UpdateTimeEntry": yield* makeWorkspaceSyncOperation(
+          syncCommands.UpdateTimeEntryCommand,
+          function* ({ timeEntryId, patch }) {
+            const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
+
+            const updated = TimeEntry.make({ ...timeEntry, ...patch });
+
+            // Existing links stay valid after a Project or Activity is archived.
+            if (
+              updated.projectId !== null &&
+              updated.projectId !== timeEntry.projectId
+            ) {
+              yield* checkProjectAssignment(updated.projectId);
+            }
+
+            if (
+              updated.activityId !== null &&
+              updated.activityId !== timeEntry.activityId
+            ) {
+              yield* checkActivityAssignment(updated.activityId);
+            }
+
+            return yield* timeEntryRepository.update(updated);
+          }
+        ),
+        "time-entry/DeleteTimeEntry": yield* makeWorkspaceSyncOperation(
+          syncCommands.DeleteTimeEntryCommand,
+          function* ({ timeEntryId }) {
+            const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
+
+            return yield* timeEntryRepository.delete(timeEntry);
+          }
+        ),
+      });
+    })
+  );
+}

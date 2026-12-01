@@ -4,8 +4,8 @@ import {
 } from "@recount/domain/activity";
 import type { ActivityId } from "@recount/kernel";
 
+import { useMutate } from "#command/use-mutate.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
 
 const activityFailureMessages = {
   "activity/ActivityNotFoundError": "This activity no longer exists.",
@@ -13,12 +13,10 @@ const activityFailureMessages = {
 
 export function useActivityArchive() {
   const exitToast = useExitToast();
-  const { pushCommands, isPending } = usePushCommands();
+  const { mutate, isPending } = useMutate();
 
   const archive = async (id: ActivityId) => {
-    const exit = await pushCommands([
-      ArchiveActivityCommand.make({ input: { id } }),
-    ]);
+    const exit = await mutate(ArchiveActivityCommand.make({ activityId: id }));
 
     exitToast(exit, {
       success: "Activity archived",
@@ -28,9 +26,9 @@ export function useActivityArchive() {
   };
 
   const unarchive = async (id: ActivityId) => {
-    const exit = await pushCommands([
-      UnarchiveActivityCommand.make({ input: { id } }),
-    ]);
+    const exit = await mutate(
+      UnarchiveActivityCommand.make({ activityId: id })
+    );
 
     exitToast(exit, {
       success: "Activity unarchived",

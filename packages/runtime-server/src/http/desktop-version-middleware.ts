@@ -2,7 +2,7 @@ import {
   DesktopVersion,
   desktopVersionHeader,
   outdatedDesktopStatus,
-} from "@recount/protocol/rpc";
+} from "@recount/protocol/rpc/desktop-version";
 import { Effect, Option, Order, Schema } from "effect";
 import {
   Headers,

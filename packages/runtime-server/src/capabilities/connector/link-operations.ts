@@ -1,16 +1,17 @@
-import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ClientLinkRepository } from "./client/client-link-repository.ts";
-import { LinkClientCommand, LinkProjectCommand } from "./commands.ts";
+import type { ClientLink } from "./client/client-link.ts";
 import { ProjectLinkRepository } from "./project/project-link-repository.ts";
+import type { ProjectLink } from "./project/project-link.ts";
 
 interface LinkOperationsShape {
-  readonly linkClient: CommandOperation<typeof LinkClientCommand, void>;
-  readonly linkProject: CommandOperation<typeof LinkProjectCommand, void>;
+  /** A later link for the same external client replaces it. */
+  readonly linkClient: (link: ClientLink) => Effect.Effect<void>;
+  readonly linkProject: (link: ProjectLink) => Effect.Effect<void>;
 }
 
+/** Writes Client and Project Links. Only Imports call it, inside their Command's transaction. */
 export class LinkOperations extends Context.Service<
   LinkOperations,
   LinkOperationsShape
@@ -18,25 +19,16 @@ export class LinkOperations extends Context.Service<
   static readonly layer = Layer.effect(
     LinkOperations,
     Effect.gen(function* () {
-      const workspaceActor = yield* WorkspaceActor;
       const clientLinkRepository = yield* ClientLinkRepository;
       const projectLinkRepository = yield* ProjectLinkRepository;
 
       return LinkOperations.of({
-        linkClient: makeCommandOperation(
-          LinkClientCommand,
-          workspaceActor,
-          Effect.fn("LinkOperations.linkClient")(function* ({ input }) {
-            yield* clientLinkRepository.upsert(input);
-          })
-        ),
-        linkProject: makeCommandOperation(
-          LinkProjectCommand,
-          workspaceActor,
-          Effect.fn("LinkOperations.linkProject")(function* ({ input }) {
-            yield* projectLinkRepository.insert(input);
-          })
-        ),
+        linkClient: Effect.fn("LinkOperations.linkClient")(function* (link) {
+          yield* clientLinkRepository.upsert(link);
+        }),
+        linkProject: Effect.fn("LinkOperations.linkProject")(function* (link) {
+          yield* projectLinkRepository.insert(link);
+        }),
       });
     })
   );

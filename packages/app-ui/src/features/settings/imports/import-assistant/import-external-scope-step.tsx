@@ -1,9 +1,9 @@
-import type { ExternalScopeId } from "@recount/kernel";
 import type {
-  ImportPreview,
-  ImportSourceCredentials,
   ExternalScope,
-} from "@recount/protocol/rpc";
+  ImportSourceCredentials,
+} from "@recount/domain/connector";
+import type { ImportPreview } from "@recount/domain/import";
+import type { ExternalScopeId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Field, FieldLabel } from "@recount/ui/field";
 import {
@@ -18,7 +18,7 @@ import {
 import { Exit } from "effect";
 import { useState } from "react";
 
-import { previewImportMutation } from "#atoms/import.ts";
+import { previewImportRequest } from "#atoms/import.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
 
@@ -59,7 +59,7 @@ export function ImportExternalScopeStep<
   const exitToast = useExitToast();
 
   const [previewImportResult, previewImport] = useWorkspaceAtom(
-    previewImportMutation,
+    previewImportRequest,
     { mode: "promiseExit" }
   );
 
@@ -102,7 +102,13 @@ export function ImportExternalScopeStep<
 
               const exit = await previewImport({ credentials });
 
-              exitToast(exit, { failure: `Couldn't read ${sourceLabel}` });
+              exitToast(exit, {
+                failure: `Couldn't read ${sourceLabel}`,
+                errorMessages: {
+                  "connector/ProviderCredentialsRejectedError":
+                    "Go back and check the credentials, then try again.",
+                },
+              });
 
               if (Exit.isSuccess(exit)) {
                 onContinue({ credentials, preview: exit.value });

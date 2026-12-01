@@ -1,11 +1,11 @@
+import { ApplyIntegrationImportCommand } from "@recount/domain/import";
 import { plural } from "@recount/kernel";
 import type { IntegrationId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { applyIntegrationImportMutation } from "#atoms/import.ts";
-import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { track } from "#runtime/runtime.ts";
 
@@ -18,13 +18,12 @@ export function IntegrationImportButton({
 }: IntegrationImportButtonProps) {
   const toastManager = useToastManager();
 
-  const [importProjectsResult, importProjects] = useWorkspaceAtom(
-    applyIntegrationImportMutation,
-    { mode: "promiseExit" }
-  );
+  const { mutate, isPending } = useMutate();
 
   const handleImport = async () => {
-    const exit = await importProjects({ id: integrationId });
+    const exit = await mutate(
+      ApplyIntegrationImportCommand.make({ integrationId })
+    );
 
     Exit.match(exit, {
       onSuccess: (result) => {
@@ -49,8 +48,10 @@ export function IntegrationImportButton({
           type: "error",
           title: "Couldn't import projects",
           description: failureMessage(cause, {
-            "rpc/IntegrationNotFoundError":
+            "integration/IntegrationNotFoundError":
               "This integration no longer exists.",
+            "connector/ProviderCredentialsRejectedError":
+              "The provider rejected the saved API key. Disconnect and connect again with a new key.",
           }),
         });
       },
@@ -58,12 +59,8 @@ export function IntegrationImportButton({
   };
 
   return (
-    <Button
-      type="button"
-      disabled={importProjectsResult.waiting}
-      onClick={handleImport}
-    >
-      {importProjectsResult.waiting ? "Importing..." : "Import projects"}
+    <Button type="button" disabled={isPending} onClick={handleImport}>
+      {isPending ? "Importing..." : "Import projects"}
     </Button>
   );
 }

@@ -13,9 +13,9 @@ import {
 } from "@recount/ui/dialog";
 import { Exit } from "effect";
 
+import { useMutate } from "#command/use-mutate.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export const deleteActivityDialogHandle = createDialogHandle<ActivityId>();
 
@@ -24,16 +24,14 @@ export function DeleteActivityDialog() {
 
   const exitToast = useExitToast();
 
-  const { pushCommands, isPending } = usePushCommands();
+  const { mutate, isPending } = useMutate();
 
   const handleDeleteActivity = async (id: ActivityId) => {
-    const exit = await pushCommands([
+    const exit = await mutate(
       DeleteActivityCommand.make({
-        input: {
-          id,
-        },
-      }),
-    ]);
+        activityId: id,
+      })
+    );
 
     exitToast(exit, {
       failure: "Couldn't delete activity",

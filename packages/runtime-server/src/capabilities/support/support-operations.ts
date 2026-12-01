@@ -1,19 +1,16 @@
-import {
-  makeCommandOperation,
-  UserActor,
-  WorkspaceActor,
-} from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
+import type { SupportMessage } from "@recount/domain/support";
+import { TooManyRequestsError, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, Effect, Layer } from "effect";
 
-import { SendSupportMessageCommand } from "./commands.ts";
+import { makeGetActingUser } from "#capabilities/workspace-member";
+import { RateLimits } from "#rate-limits";
 
 interface SupportOperationsShape {
-  readonly sendMessage: CommandOperation<
-    typeof SendSupportMessageCommand,
-    void
-  >;
+  /** Mails the message from the acting member's User. It writes no Workspace data, so it is not a Command. */
+  readonly sendMessage: (
+    message: SupportMessage
+  ) => Effect.Effect<void, TooManyRequestsError>;
 }
 
 export class SupportOperations extends Context.Service<
@@ -24,27 +21,27 @@ export class SupportOperations extends Context.Service<
     SupportOperations,
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
-      const userActor = yield* UserActor;
 
       const mailer = yield* Mailer;
+      const rateLimits = yield* RateLimits;
+
+      const getActingUser = yield* makeGetActingUser;
 
       return SupportOperations.of({
-        sendMessage: makeCommandOperation(
-          SendSupportMessageCommand,
-          workspaceActor,
-          Effect.fn("SupportOperations.sendMessage")(function* ({
-            input: { message },
-          }) {
-            yield* mailer.sendSupportMessage({
+        sendMessage: Effect.fn("SupportOperations.sendMessage")(
+          function* (message) {
+            const user = yield* getActingUser();
+
+            if (!(yield* rateLimits.allows("supportMessage", user.id))) {
+              return yield* new TooManyRequestsError();
+            }
+
+            return yield* mailer.sendSupportMessage({
               message,
-              sender: {
-                id: userActor.userId,
-                fullName: userActor.fullName,
-                email: userActor.email,
-              },
+              sender: user,
               workspaceId: workspaceActor.workspaceId,
             });
-          })
+          }
         ),
       });
     })

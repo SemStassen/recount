@@ -1,48 +1,23 @@
-import { WorkspaceInvitationRecipientRpcs } from "@recount/protocol/rpc";
-import {
-  WorkspaceNotFoundError,
-  WorkspaceInvitationNotFoundError,
-  WorkspaceInvitationNotPendingError,
-  WorkspaceInvitationExpiredError,
-} from "@recount/protocol/rpc/errors";
-import { Effect, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/http-api";
+import { WorkspaceInvitationRecipientRpcs } from "@recount/protocol/rpc/workspace-invitation-recipient";
+import { Effect } from "effect";
 
-import {
-  AcceptWorkspaceInvitationCommand,
-  WorkspaceInvitationRecipientOperations,
-} from "#capabilities/workspace-invitation";
+import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-invitation";
 import { withUserExecution } from "#execution";
 
 export const workspaceInvitationRecipientRpcHandlersLayer =
   WorkspaceInvitationRecipientRpcs.toLayer({
     "workspace-invitation/accept": Effect.fn("Rpc.WorkspaceInvitation.accept")(
-      function* (payload) {
+      function* ({ workspaceInvitationId }) {
         const workspaceInvitationRecipientOperations =
           yield* WorkspaceInvitationRecipientOperations;
 
-        const command =
-          yield* AcceptWorkspaceInvitationCommand.makeEffect(payload);
+        const workspace =
+          yield* workspaceInvitationRecipientOperations.acceptWorkspaceInvitation(
+            workspaceInvitationId
+          );
 
-        return yield* workspaceInvitationRecipientOperations.accept(command);
+        return { workspaceId: workspace.id, workspaceSlug: workspace.slug };
       },
-      withUserExecution,
-      Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
-      ),
-      Effect.catchTags({
-        "authorization/AuthorizationError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
-        "workspace/WorkspaceNotFoundError": () =>
-          Effect.fail(new WorkspaceNotFoundError()),
-        "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
-          Effect.fail(new WorkspaceInvitationNotFoundError()),
-        "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>
-          Effect.fail(
-            new WorkspaceInvitationNotPendingError({ status: error.status })
-          ),
-        "workspace-invitation/WorkspaceInvitationExpiredError": () =>
-          Effect.fail(new WorkspaceInvitationExpiredError()),
-      })
+      withUserExecution
     ),
   });

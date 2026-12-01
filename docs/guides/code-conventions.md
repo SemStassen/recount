@@ -5,8 +5,9 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 ## Names and types
 
 - Name things for what they are, not their origin or a sample value. One function does one thing.
+- A Command is what a surface sends. A step that runs only inside another Command's Operation is not a Command. It takes the value it writes, such as a `ClientLink`, or a parameter type whose name does not end in `Command`, such as `NewWorkspaceMember`.
 - Use the terms of [CONTEXT.md](../../CONTEXT.md) in every name: modules, Commands, Operations, RPC paths, tables, errors, variables, comments and UI copy. A term in an _Avoid_ list does not appear in a name.
-- When the glossary has a verb for an action, use it for the Command, the Operation, the RPC path and the UI, such as `SuspendWorkspaceMember` or `integration/connect`. Use `create`, `update` and `delete` only where the domain has no other verb.
+- When the glossary has a verb for an action, use it for the Command, the Operation, the RPC path and the UI, such as `SuspendWorkspaceMember` or `integration/ConnectIntegration`. Use `create`, `update` and `delete` only where the domain has no other verb.
 - "Member" alone names the Workspace Role. Name the person `workspaceMember`, also in tests and comments. UI copy can say "member".
 - UI copy uses the glossary words in plain English with sentence case: "Screen capture", "Enable screen capture". Capitalize glossary terms only in code, comments and docs.
 - Name functions by their operation or result. Name predicate functions with `is` or `has`.
@@ -21,7 +22,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Put the unit in plain numeric names, such as `edgePixels` or `topPercent`. Use `Duration` for time spans where possible.
 - Name files in kebab-case.
 - Type from schemas, library runtime exports, or a `Record` over a literal union. Narrow with schemas or type predicates, not casts.
-- Define each type once. Import or derive it, for example with `typeof X.Type` or schema fields. A protocol schema and its mapped server Command are deliberate copies at a contract seam.
+- Define each type once. Import or derive it, for example with `typeof X.Type` or schema fields. Shared domain schemas (entities, value objects, errors and Commands) live in `@recount/domain/<capability>` or `@recount/kernel`, and protocol contracts import them.
 - A domain function takes the whole entity when every caller has it. It takes `Pick<Entity, ...>` only when a caller reaches it with part of an entity, such as a row that selects a few columns or the actor's `role`. Inputs from different sources form a plain object type, such as `{ budget, spent }`.
 - Compute a derived value with one pure domain function that server and client both call, such as `isProjectBudgetOverspent` or `projectBudgetSpentRatio`. Do not send it on the wire, keep it in an atom, or compute it again in another file.
 - Store persisted and wire enums as names, such as `"monday"`, not numbers with conventional meanings.
@@ -29,14 +30,16 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 ## Services and Layers
 
 - Keep each service in its own file, with its Shape and implementation together. Shared PostgreSQL adapters use `<service>.pg.ts` beside their contract's `<service>.ts` in runtime-server.
+- Pass the Shape as the second type argument of `Context.Service`: a named `<Service>Shape` interface or a derived type. Use the `{ make }` form, which infers the Shape, only for a service that wraps a vendor client whose type the vendor defines, such as the authentication clients and the Integration Provider API clients.
 - Name adapter constants and factories `<token>[Implementation]Layer`. PostgreSQL adapters use `PgLayer`.
 
 ## Effect execution
 
-- Use `Effect.fn` for service methods, Operations, RPC handlers, jobs and script entry points. Use `Effect.fnUntraced` for internal helpers, including seeds and harnesses. A helper that sends only one HTTP request or SQL query is untraced because the client already adds a span. Inline callbacks, such as `it.effect(() => Effect.gen(...))`, remain arrows.
+- Use `Effect.fn` for service methods, RPC handlers, jobs and script entry points. Use `Effect.fnUntraced` for internal helpers, including seeds and harnesses. A helper that sends only one HTTP request or SQL query is untraced because the client already adds a span. Inline callbacks, such as `it.effect(() => Effect.gen(...))`, remain arrows.
+- The body of a Command Operation is a plain generator function, and its builder traces it. `makeWorkspaceSyncOperation` names its span `Operation.<tag>`, such as `Operation.project/CreateProject`. `makeWorkspaceActionOperation` takes generator methods, `*prepare(command)` when the Action has one and `*apply(command, context)`, and names their spans `Operation.<tag>.prepare` and `Operation.<tag>.apply`. The access check of an Action runs under the dispatcher's span. The `Operation.` prefix keeps an Operation span apart from the RPC span of the same tag.
 - Fibers share one process or Worker runtime and lose in-memory state when it exits. `Scope` attaches cleanup finalizers to a lifetime; it does not restart failed work or persist accepted work.
 - `Effect.timeout` stops the caller's wait. An in-flight remote request or provider mutation can still finish on the receiver.
-- `Effect.retry` runs the Effect again. Retry only idempotent reads, or writes whose receiver deduplicates an explicit idempotency key (such as `commandId` on `sync/push`).
+- `Effect.retry` runs the Effect again. Retry only idempotent reads, or writes whose receiver deduplicates an explicit idempotency key (such as `idempotencyKey` on `sync/push`).
 - `Transaction.withTransaction` covers only SQL statements on that connection. Run external HTTP and mail calls outside the transaction so they do not hold the Workspace write order or repeat on rollback.
 
 ## Failures and schemas
@@ -54,7 +57,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Choose a union's shape by what it holds. Variants of a value are `Schema.TaggedUnion` (`_tag`, PascalCase names). A stored lifecycle is a struct per state with a lowercase `status: Schema.Literal(...)` and `toTaggedUnion("status")`. A union keyed by an outside vocabulary keeps its own field, such as `toTaggedUnion("provider")`. State that never crosses a boundary is a TypeScript union on `kind`.
 - Spell a discriminant with `Schema.Literal`. `toTaggedUnion` fails at load on a `.pick` of one name. Annotate a union before `toTaggedUnion`, because `.annotate` drops the helpers it adds.
 - Check a typed union value with `match` or `isAnyOf([...])`, in statements as well as callbacks, not by comparing its `status` or `_tag`. A plain literal field that discriminates no union, such as a Workspace Invitation's `status`, is compared directly. `guards` takes `unknown` and parses the whole member, so a value that fails a field check takes the other branch (`recount/no-tagged-union-guards`). Decode unknown input with `Schema.is(X.cases.Y)`.
-- Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.
+- Keep RPC group internals private unless a caller needs them. An error on the wire carries only what its caller sent or may read.
 
 ## File order
 
