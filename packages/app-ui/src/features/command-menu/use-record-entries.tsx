@@ -6,9 +6,9 @@ import { useMemo } from "react";
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listClientsQuery } from "#atoms/client.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { ColorDot } from "#components/color-dot.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
 import type { CommandMenuEntryGroup } from "./use-action-entries.tsx";
 
@@ -30,6 +30,7 @@ export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
           const detail = project.archivedAt === null ? undefined : "Archived";
 
           return {
+            kind: "action" as const,
             id: `project:${project.id}`,
             label: project.name,
             searchText: `${project.name} Projects${detail === undefined ? "" : ` ${detail}`}`,
@@ -54,6 +55,7 @@ export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
           const detail = client.archivedAt === null ? undefined : "Archived";
 
           return {
+            kind: "action" as const,
             id: `client:${client.id}`,
             label: client.name,
             searchText: `${client.name} Clients${detail === undefined ? "" : ` ${detail}`}`,
@@ -78,6 +80,7 @@ export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
           const detail = activity.archivedAt === null ? undefined : "Archived";
 
           return {
+            kind: "action" as const,
             id: `activity:${activity.id}`,
             label: activity.name,
             searchText: `${activity.name} Activities${detail === undefined ? "" : ` ${detail}`}`,

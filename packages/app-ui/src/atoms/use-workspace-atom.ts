@@ -5,8 +5,9 @@ import { AtomRegistry } from "effect/reactivity";
 import type { AsyncResult, Atom } from "effect/reactivity";
 import { useContext } from "react";
 
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
+
 import { useQuerySuspense } from "./use-query-suspense.ts";
-import { useWorkspaceId } from "./use-workspace-id.ts";
 
 /** Returns a stable atom for each workspace, usually through Atom.family. */
 type WorkspaceAtom<A extends Atom.Atom<unknown>> = (

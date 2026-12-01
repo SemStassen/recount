@@ -5,10 +5,10 @@ import { Link } from "@tanstack/react-router";
 import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
+import { ActionMenu } from "#action/action-menu.tsx";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { ActionMenu } from "#components/action-menu.tsx";
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { clientActions } from "./client-actions.ts";

@@ -19,7 +19,7 @@ import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { workspaceRoute } from "#lib/workspace-route.ts";
-import { navigateTo, showExitToast } from "#runtime/action-services.ts";
+import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
 
 export const createProjectDialogHandle = createDialogHandle();
 

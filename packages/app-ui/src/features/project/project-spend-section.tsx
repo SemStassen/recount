@@ -4,12 +4,12 @@ import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Array, Option } from "effect";
 
+import { ActionButton } from "#action/action-button.tsx";
 import { listViewableSpendsQuery } from "#atoms/spend.ts";
-import { ActionButton } from "#components/action-button.tsx";
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { addSpendAction } from "#features/spend/spend-actions.ts";
 import { SpendsTable } from "#features/spend/spends-table.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
 const styles = stylex.create({
   section: {

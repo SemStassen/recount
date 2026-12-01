@@ -12,9 +12,9 @@ import { useRef, useState } from "react";
 
 import { uploadAvatarMutation } from "#atoms/file.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
-import { useRunEffect } from "#hooks/use-run-effect.ts";
-import { showExitToast } from "#runtime/action-services.ts";
-import type { ActionServices } from "#runtime/action-services.ts";
+import { showExitToast } from "#runtime/ui-services.ts";
+import type { UiServices } from "#runtime/ui-services.ts";
+import { useRunEffect } from "#runtime/use-run-effect.ts";
 
 import { CropImageDialog } from "./crop-image-dialog.tsx";
 
@@ -27,9 +27,7 @@ interface AvatarUploadProps {
   imageUrl: string | null;
   name: string;
   shape: NonNullable<AvatarProps["shape"]>;
-  onChange: (
-    fileId: FileId | null
-  ) => Effect.Effect<void, never, ActionServices>;
+  onChange: (fileId: FileId | null) => Effect.Effect<void, never, UiServices>;
 }
 
 const styles = stylex.create({

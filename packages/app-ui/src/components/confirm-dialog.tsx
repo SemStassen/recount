@@ -21,7 +21,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import type { ActionConfirmation } from "#runtime/action-services.ts";
+import type { ActionConfirmation } from "#runtime/ui-services.ts";
 
 interface ConfirmQuestion {
   readonly confirmation: ActionConfirmation;

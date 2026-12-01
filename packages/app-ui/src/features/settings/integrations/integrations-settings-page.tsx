@@ -3,9 +3,9 @@ import { ConnectIntegrationCommand } from "@recount/domain/integration";
 import type { IntegrationSummary } from "@recount/domain/integration";
 import { Effect } from "effect";
 
+import { ActionButton } from "#action/action-button.tsx";
 import { listIntegrationsQuery } from "#atoms/integration.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { ActionButton } from "#components/action-button.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
@@ -17,7 +17,7 @@ import {
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { showExitToast } from "#runtime/action-services.ts";
+import { showExitToast } from "#runtime/ui-services.ts";
 
 import {
   disconnectIntegrationAction,

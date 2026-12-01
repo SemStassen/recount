@@ -19,8 +19,8 @@ import { Exit, Schema, Effect } from "effect";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useAppForm } from "#components/app-form.tsx";
-import { showExitToast } from "#runtime/action-services.ts";
 import { track } from "#runtime/runtime.ts";
+import { showExitToast } from "#runtime/ui-services.ts";
 
 const InviteWorkspaceMemberForm = Schema.Struct({
   email: WorkspaceInvitation.fields.email,

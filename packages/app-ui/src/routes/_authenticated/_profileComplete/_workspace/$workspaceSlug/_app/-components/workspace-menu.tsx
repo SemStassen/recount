@@ -13,12 +13,12 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 
+import { ActionMenuItems } from "#action/action-menu.tsx";
+import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
-import { ActionMenuItems } from "#components/action-menu.tsx";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { endSessionAction } from "#features/auth/end-session-action.ts";
 import { supportDialogHandle } from "#features/support/support-dialog.tsx";
-import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 
 export function WorkspaceMenu() {

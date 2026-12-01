@@ -215,8 +215,8 @@ function appUiBoundaryViolation(
   target: Owner
 ): string | undefined {
   if (
-    target.file === "src/hooks/use-run-action.ts" &&
-    !/^src\/(?:components\/action-|features\/command-menu\/)/u.test(source.file)
+    target.file === "src/action/use-run-action.ts" &&
+    !/^src\/(?:action\/|features\/command-menu\/)/u.test(source.file)
   ) {
     return "Run an action through ActionButton, ActionMenu or ActionMenuItems, which check it, run it and show its pending state.";
   }
@@ -306,7 +306,7 @@ export const appUiSealedSeamAllowlist = new Set([
 
 function mayReachAtomSeam(file: string): boolean {
   return (
-    /^src\/(?:atoms|command|runtime|hooks|routes)\//u.test(file) ||
+    /^src\/(?:action|atoms|command|runtime|hooks|routes)\//u.test(file) ||
     /^src\/features\/.+-(?:state|query)\.ts$/u.test(file) ||
     file === "src/main.tsx" ||
     file === "src/components/query-result.tsx" ||

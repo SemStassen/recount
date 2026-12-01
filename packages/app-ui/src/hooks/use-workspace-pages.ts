@@ -3,9 +3,8 @@ import type { WorkspacePermission } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 import type { HotkeySequence } from "@tanstack/react-hotkeys";
 
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
-
-import { useWorkspaceAtomSuspense } from "./use-workspace-atom.ts";
 
 export interface WorkspacePage {
   readonly label: string;

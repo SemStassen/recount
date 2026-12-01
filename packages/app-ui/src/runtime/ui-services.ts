@@ -55,7 +55,7 @@ export class Confirm extends Context.Service<Confirm, ConfirmShape>()(
   "@recount/app-ui/Confirm"
 ) {}
 
-export type ActionServices =
+export type UiServices =
   | CommandClient
   | AtomRpcClient
   | BetterAuthClient

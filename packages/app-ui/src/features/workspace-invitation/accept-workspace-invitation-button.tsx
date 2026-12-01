@@ -3,7 +3,7 @@ import { Effect, Exit, Schema } from "effect";
 
 import { acceptWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import { useAppForm } from "#components/app-form.tsx";
-import { navigateTo, showExitToast } from "#runtime/action-services.ts";
+import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
 
 const AcceptWorkspaceInvitationForm = Schema.Struct({});
 

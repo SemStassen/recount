@@ -12,6 +12,7 @@ import {
   CommandMenuItemIcon,
   CommandMenuItemLabel,
   CommandMenuList,
+  CommandMenuPageBadge,
   CommandMenuShortcut,
   CommandMenuShortcutSeparator,
 } from "@recount/ui/command-menu";
@@ -25,16 +26,20 @@ import {
 import type { Hotkey } from "@tanstack/react-hotkeys";
 import { Fragment, useState } from "react";
 
-import { workingRunKeysAtom } from "#atoms/action-run.ts";
+import { workingActionKeysAtom } from "#action/action-runs.ts";
 
 import { useActionEntries } from "./use-action-entries.tsx";
 import type {
   CommandMenuEntry,
   CommandMenuEntryGroup,
+  CommandMenuPage,
 } from "./use-action-entries.tsx";
 import { useRecordEntries } from "./use-record-entries.tsx";
 
-function toHotkeys(groups: ReadonlyArray<CommandMenuEntryGroup>) {
+function toHotkeys(
+  groups: ReadonlyArray<CommandMenuEntryGroup>,
+  openPage: (page: CommandMenuPage) => void
+) {
   return groups.flatMap((group) =>
     group.items.flatMap((entry) => {
       if (entry.hotkey === undefined) {
@@ -45,7 +50,11 @@ function toHotkeys(groups: ReadonlyArray<CommandMenuEntryGroup>) {
         {
           hotkey: entry.hotkey,
           callback: () => {
-            entry.run();
+            if (entry.kind === "page") {
+              openPage(entry.page);
+            } else {
+              entry.run();
+            }
           },
           options: { ignoreInputs: true, meta: { name: entry.label } },
         },
@@ -96,34 +105,77 @@ function CommandMenuCloseHotkey({ close }: CommandMenuCloseHotkeyProps) {
 
 interface CommandMenuSearchProps {
   actions: ReadonlyArray<CommandMenuEntryGroup>;
+  initialPage?: CommandMenuPage | undefined;
   close: () => void;
 }
 
-function CommandMenuSearch({ actions, close }: CommandMenuSearchProps) {
+function CommandMenuSearch({
+  actions,
+  initialPage,
+  close,
+}: CommandMenuSearchProps) {
   const [query, setQuery] = useState("");
-  const workingRunKeys = useAtomValue(workingRunKeysAtom);
+
+  const [pages, setPages] = useState<ReadonlyArray<CommandMenuPage>>(() =>
+    initialPage === undefined ? [] : [initialPage]
+  );
+
+  const workingActionKeys = useAtomValue(workingActionKeysAtom);
   const records = useRecordEntries();
 
-  let groups = actions;
+  const activePage = pages.at(-1);
 
-  if (query.trim() !== "") {
-    groups = [...actions, ...records];
-  }
+  const pushPage = (page: CommandMenuPage) => {
+    setPages((current) => [...current, page]);
+    setQuery("");
+  };
+
+  const popPage = () => {
+    setPages((current) => current.slice(0, -1));
+    setQuery("");
+  };
+
+  const rootGroups = query.trim() === "" ? actions : [...actions, ...records];
+  const groups = activePage === undefined ? rootGroups : activePage.groups;
 
   return (
     <HotkeysProvider scope="command-menu" exclusive={true}>
       <CommandMenuContent
-        label="Command menu"
+        label={activePage?.title ?? "Command menu"}
         items={groups}
         value={query}
-        onValueChange={setQuery}
+        onValueChange={(nextQuery, details) => {
+          if (details.reason !== "item-press") {
+            setQuery(nextQuery);
+          }
+        }}
         itemToStringValue={(entry: CommandMenuEntry) => entry.searchText}
       >
         <CommandMenuCloseHotkey close={close} />
         <CommandMenuInput
-          aria-label="Search actions"
-          placeholder="Type a command or search…"
-        />
+          aria-label={activePage?.title ?? "Search actions"}
+          placeholder={activePage?.placeholder ?? "Type a command or search…"}
+          onKeyDown={(event) => {
+            if (activePage === undefined) {
+              return;
+            }
+
+            if (event.key === "Backspace" && query === "") {
+              event.preventDefault();
+              popPage();
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              popPage();
+            }
+          }}
+        >
+          {activePage !== undefined && (
+            <CommandMenuPageBadge onClick={popPage}>
+              {activePage.title}
+            </CommandMenuPageBadge>
+          )}
+        </CommandMenuInput>
         <CommandMenuEmpty>No results</CommandMenuEmpty>
         <CommandMenuList>
           {(group: CommandMenuEntryGroup) => (
@@ -135,12 +187,17 @@ function CommandMenuSearch({ actions, close }: CommandMenuSearchProps) {
                     key={entry.id}
                     value={entry}
                     disabled={
+                      entry.kind === "action" &&
                       entry.runKey !== undefined &&
-                      workingRunKeys.has(entry.runKey)
+                      workingActionKeys.has(entry.runKey)
                     }
                     onClick={() => {
-                      close();
-                      entry.run();
+                      if (entry.kind === "page") {
+                        pushPage(entry.page);
+                      } else {
+                        close();
+                        entry.run();
+                      }
                     }}
                   >
                     <CommandMenuItemIcon>{entry.icon}</CommandMenuItemIcon>
@@ -166,22 +223,42 @@ function CommandMenuSearch({ actions, close }: CommandMenuSearchProps) {
 
 export function CommandMenu() {
   const [isOpen, setIsOpen] = useState(false);
+  const [initialPage, setInitialPage] = useState<CommandMenuPage | undefined>();
   const actions = useActionEntries();
 
+  const close = () => {
+    setIsOpen(false);
+    setInitialPage(undefined);
+  };
+
   useHotkey("Mod+K", () => {
+    setInitialPage(undefined);
     setIsOpen(true);
   });
 
-  useHotkeys(toHotkeys(actions));
+  useHotkeys(
+    toHotkeys(actions, (page) => {
+      setInitialPage(page);
+      setIsOpen(true);
+    })
+  );
 
   return (
-    <CommandMenuRoot open={isOpen} onOpenChange={setIsOpen}>
+    <CommandMenuRoot
+      open={isOpen}
+      onOpenChange={(nextOpen) => {
+        if (nextOpen) {
+          setIsOpen(true);
+        } else {
+          close();
+        }
+      }}
+    >
       {isOpen && (
         <CommandMenuSearch
           actions={actions}
-          close={() => {
-            setIsOpen(false);
-          }}
+          initialPage={initialPage}
+          close={close}
         />
       )}
     </CommandMenuRoot>

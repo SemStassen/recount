@@ -7,23 +7,23 @@ const actionRunsAtom = Atom.make(HashMap.empty<string, ActionRunPhase>()).pipe(
   Atom.keepAlive
 );
 
-export const actionRunPhaseAtom = Atom.family((runKey: string) =>
+const actionRunPhaseAtom = Atom.family((runKey: string) =>
   Atom.make((get) => Option.getOrNull(HashMap.get(get(actionRunsAtom), runKey)))
+);
+
+export const isActionWorkingAtom = Atom.family((runKey: string) =>
+  Atom.make((get) => get(actionRunPhaseAtom(runKey)) === "working")
 );
 
 export const isAnyActionWorkingAtom = Atom.family((joinedRunKeys: string) => {
   const keys = joinedRunKeys === "" ? [] : joinedRunKeys.split("\0");
 
-  return Atom.make((get) => {
-    const runs = get(actionRunsAtom);
-
-    return keys.some(
-      (key) => Option.getOrNull(HashMap.get(runs, key)) === "working"
-    );
-  });
+  return Atom.make((get) =>
+    keys.some((key) => get(actionRunPhaseAtom(key)) === "working")
+  );
 });
 
-export const workingRunKeysAtom = Atom.make(
+export const workingActionKeysAtom = Atom.make(
   (get) =>
     new Set(
       HashMap.keys(

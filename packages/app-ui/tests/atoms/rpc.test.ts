@@ -25,10 +25,10 @@ import {
   workspaceQuery,
 } from "../../src/atoms/rpc.ts";
 import { updateUserPreferencesMutation } from "../../src/atoms/user-preferences.ts";
-import type { RunServices } from "../../src/hooks/use-run-effect.ts";
 import type { AtomRpcTag } from "../../src/runtime/atom-rpc-client.ts";
 import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
 import { appAtomRuntime } from "../../src/runtime/runtime.ts";
+import type { RunServices } from "../../src/runtime/use-run-effect.ts";
 import { fakeAtomRpcClient } from "../harness/rpc-client.ts";
 import { testAppLayer } from "../harness/test-app-layer.ts";
 

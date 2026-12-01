@@ -25,6 +25,8 @@ import { listClientsQuery } from "#atoms/client.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
 import { listTimeEntriesQuery } from "#atoms/time-entry.ts";
+import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import {
@@ -35,8 +37,6 @@ import {
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
-import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { startOfDayInZone, weekdayIndex } from "#lib/date-time.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";

@@ -10,8 +10,8 @@ import { DateTime } from "effect";
 
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { calendarDayCountAtom } from "#atoms/device-settings.ts";
+import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
-import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useTimeFormat } from "#hooks/use-time-format.ts";
 import { isSameDayInZone } from "#lib/date-time.ts";
 

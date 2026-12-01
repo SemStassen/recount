@@ -3,6 +3,8 @@ import { Outlet } from "@tanstack/react-router";
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listClientsQuery } from "#atoms/client.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
+import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { CreateActivityDialog } from "#features/activity/create-activity-dialog.tsx";
 import { CreateClientDialog } from "#features/client/create-client-dialog.tsx";
@@ -12,10 +14,9 @@ import { SpendDialog } from "#features/spend/spend-dialog.tsx";
 import { SupportDialog } from "#features/support/support-dialog.tsx";
 import { useRequestedReviewDay } from "#features/time-entry/work-suggestions/use-requested-review-day.ts";
 import { useShareActiveWorkspaceWithHost } from "#features/time-entry/work-suggestions/use-share-active-workspace-with-host.ts";
-import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { useReloadRoutesOnRoleChange } from "#hooks/use-reload-routes-on-role-change.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
+
+import { useReloadRoutesOnRoleChange } from "./use-reload-routes-on-role-change.ts";
 
 export function WorkspaceLayout() {
   const workspace = useWorkspace();

@@ -7,10 +7,10 @@ import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
 
+import { defineAction } from "#action/action.ts";
+import type { Action } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { defineAction } from "#lib/action.ts";
-import type { Action } from "#lib/action.ts";
-import { askConfirmation, showExitToast } from "#runtime/action-services.ts";
+import { askConfirmation, showExitToast } from "#runtime/ui-services.ts";
 
 const invitationFailureMessages = {
   "workspace-invitation/WorkspaceInvitationNotFoundError":

@@ -39,8 +39,8 @@ import { useTimeEntryEditor } from "../../../src/features/time-entry/time-entry-
 import type { TimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-preview.ts";
 import type { ToastContent } from "../../../src/lib/exit-toast.ts";
-import type { Toasts } from "../../../src/runtime/action-services.ts";
 import type { CurrentWorkspace } from "../../../src/runtime/current-workspace.ts";
+import type { Toasts } from "../../../src/runtime/ui-services.ts";
 
 vi.mock(import("../../../src/env.ts"), () => ({
   env: {
@@ -133,12 +133,12 @@ async function send(command: SyncCommand) {
 }
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#hooks/use-run-effect.ts", async () => {
+vi.mock("#runtime/use-run-effect.ts", async () => {
   const { isSyncCommand } = await import("@recount/domain/command");
   const effect = await import("effect");
   const { CommandClient } = await import("#command/command-client.ts");
   const { CurrentWorkspace } = await import("#runtime/current-workspace.ts");
-  const { Toasts } = await import("#runtime/action-services.ts");
+  const { Toasts } = await import("#runtime/ui-services.ts");
 
   function mutate(
     workspaceId: WorkspaceId,
@@ -206,7 +206,7 @@ vi.mock("#atoms/workspace-member.ts", () => ({
 }));
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#hooks/use-workspace-atom.ts", () => ({
+vi.mock("#atoms/use-workspace-atom.ts", () => ({
   useWorkspaceAtomSuspense: () => ({
     id: "00000000-0000-7000-8000-000000000003",
   }),

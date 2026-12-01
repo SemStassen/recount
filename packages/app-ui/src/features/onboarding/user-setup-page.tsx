@@ -5,8 +5,8 @@ import { Effect, Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
 import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
-import { navigateTo, showExitToast } from "#runtime/action-services.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
+import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
 
 const UpdateUserForm = Schema.Struct({
   fullName: User.fields.fullName,

@@ -9,14 +9,14 @@ import type { ProjectView } from "@recount/protocol/rpc/project";
 import { Icons } from "@recount/ui/icons";
 import { Effect, Exit } from "effect";
 
+import { defineAction } from "#action/action.ts";
+import type { Action } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { defineAction } from "#lib/action.ts";
-import type { Action } from "#lib/action.ts";
 import {
   askConfirmation,
   navigateAwayFrom,
   showExitToast,
-} from "#runtime/action-services.ts";
+} from "#runtime/ui-services.ts";
 
 import { createProjectDialogHandle } from "./create-project-dialog.tsx";
 

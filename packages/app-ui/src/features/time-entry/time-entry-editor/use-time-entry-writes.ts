@@ -7,16 +7,16 @@ import type { TimeEntryId } from "@recount/kernel";
 import { Effect, Exit } from "effect";
 import { useTransition } from "react";
 
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
-import { mutateWorkspace } from "#command/command-client.ts";
-import { useRunEffect } from "#hooks/use-run-effect.ts";
 import {
   useWorkspaceAtomSuspense,
   useWorkspaceQuerySettled,
-} from "#hooks/use-workspace-atom.ts";
-import { showExitToast } from "#runtime/action-services.ts";
-import type { ActionServices } from "#runtime/action-services.ts";
+} from "#atoms/use-workspace-atom.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { track } from "#runtime/runtime.ts";
+import { showExitToast } from "#runtime/ui-services.ts";
+import type { UiServices } from "#runtime/ui-services.ts";
+import { useRunEffect } from "#runtime/use-run-effect.ts";
 
 import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
 import type { TimeEntryForm } from "./time-entry-form-schema.ts";
@@ -48,7 +48,7 @@ export function useTimeEntryWrites() {
   const [isWriting, startTransition] = useTransition();
 
   const pushUntilShown = async (
-    push: Effect.Effect<boolean, never, ActionServices>
+    push: Effect.Effect<boolean, never, UiServices>
   ) => {
     const exit = await runEffect(push);
     const isWritten = Exit.isSuccess(exit) && exit.value;
@@ -60,7 +60,7 @@ export function useTimeEntryWrites() {
     return isWritten;
   };
 
-  const write = async (push: Effect.Effect<boolean, never, ActionServices>) => {
+  const write = async (push: Effect.Effect<boolean, never, UiServices>) => {
     const isWritten = pushUntilShown(push);
 
     startTransition(async () => {
