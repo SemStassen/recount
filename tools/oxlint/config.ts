@@ -29,14 +29,22 @@ const restrictedImportPatterns = [
   },
 ];
 
+const backendRestrictedImportPaths = [
+  {
+    name: "vitest",
+    message: "Import test APIs from @effect/vitest.",
+  },
+  {
+    name: "vite-plus/test",
+    message: "Import test APIs from @effect/vitest.",
+  },
+];
+
 const scopedRecountRules = new Set([
   "effect-die-requires-error",
   "effect-requires-concurrency",
-  "no-classname-assertions",
   "no-manual-effect-runtime-in-tests",
-  "no-raw-command-dispatch",
-  "no-source-text-assertions",
-  "no-weak-only-assertions",
+  "test-quality",
 ]);
 
 const recountRules = Object.fromEntries(
@@ -102,16 +110,7 @@ export const lintConfig = {
     "eslint/no-restricted-imports": [
       "error",
       {
-        paths: [
-          {
-            name: "vitest",
-            message: "Import test APIs from @effect/vitest.",
-          },
-          {
-            name: "vite-plus/test",
-            message: "Import test APIs from @effect/vitest.",
-          },
-        ],
+        paths: backendRestrictedImportPaths,
         patterns: restrictedImportPatterns,
       },
     ],
@@ -134,6 +133,15 @@ export const lintConfig = {
     "landmines-structure/colocated-tests": "off",
     // Fakes sit at Effect Layers and the typed app-ui RPC client, not MSW (docs/guides/testing.md).
     "landmines-testing/no-test-doubles": "off",
+    // The Command conformance check runs every Workspace Command in one test, 3 to 4 seconds when idle.
+    "landmines-testing/no-flake-masking": [
+      "error",
+      {
+        allow: {
+          "packages/runtime-server/tests/command/command-fuzz.test.ts": 1,
+        },
+      },
+    ],
     // A service's `XShape` interface is the repository convention.
     "anti-slop/no-shape-in-symbol-names": "off",
     "vite-plus/prefer-vite-plus-imports": "error",
@@ -210,32 +218,31 @@ export const lintConfig = {
       rules: {
         "recount/effect-requires-concurrency": "error",
         "recount/effect-die-requires-error": "error",
-        "recount/no-raw-command-dispatch": "error",
         "ratstack/no-shared-pending-cache": "error",
         "ratstack/no-sleep-in-loop": "error",
         "ratstack/shared-waiters": "error",
       },
     },
     {
-      // Tests and their harness dispatch single Commands the way a push does.
-      files: ["**/tests/**"],
-      rules: { "recount/no-raw-command-dispatch": "off" },
-    },
-    {
       files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
       rules: {
         "recount/effect-requires-concurrency": "off",
-        "recount/no-classname-assertions": "error",
-        "recount/no-dynamic-import": "off",
         "recount/no-manual-effect-runtime-in-tests": "error",
-        "recount/no-source-text-assertions": "error",
-        "recount/no-weak-only-assertions": "error",
+        "recount/test-quality": "error",
         "ratstack/no-shared-pending-cache": "off",
         "ratstack/no-sleep-in-loop": "off",
         "ratstack/shared-waiters": "off",
         // Fixtures build fixed dates; tests control "now" through TestClock.
         "effecttsgo/global-date": "off",
         "effecttsgo/global-date-in-effect": "off",
+      },
+    },
+    {
+      files: ["**/tests/**/*.ts", "**/tests/**/*.tsx"],
+      rules: {
+        "ratstack/no-shared-pending-cache": "off",
+        "ratstack/no-sleep-in-loop": "off",
+        "ratstack/shared-waiters": "off",
       },
     },
     {
@@ -273,6 +280,7 @@ export const lintConfig = {
       // Package entry points are barrels by design.
       files: [
         "packages/*/src/**/index.ts",
+        "packages/*/src/**/operations.ts",
         "packages/*/src/**/ports.ts",
         "packages/*/src/**/adapters.ts",
       ],

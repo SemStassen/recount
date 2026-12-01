@@ -22,7 +22,7 @@ describe("Patch schemas", () => {
     ["UserPreferencesPatch", UserPreferencesPatch],
     ["WorkspaceMemberPatch", WorkspaceMemberPatch],
     ["WorkspacePatch", WorkspacePatch],
-  ])("%s adds no field to an empty patch", (_name, Patch) => {
+  ])("%s adds no field to an empty patch", (_, Patch) => {
     expect(Patch.make({})).toStrictEqual({});
   });
 });

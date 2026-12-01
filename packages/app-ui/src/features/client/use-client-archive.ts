@@ -4,8 +4,8 @@ import {
 } from "@recount/domain/client";
 import type { ClientId } from "@recount/kernel";
 
+import { useMutate } from "#command/use-mutate.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
 
 const clientFailureMessages = {
   "client/ClientNotFoundError": "This client no longer exists.",
@@ -13,12 +13,10 @@ const clientFailureMessages = {
 
 export function useClientArchive() {
   const exitToast = useExitToast();
-  const { pushCommands, isPending } = usePushCommands();
+  const { mutate, isPending } = useMutate();
 
   const archive = async (id: ClientId) => {
-    const exit = await pushCommands([
-      ArchiveClientCommand.make({ input: { id } }),
-    ]);
+    const exit = await mutate(ArchiveClientCommand.make({ clientId: id }));
 
     exitToast(exit, {
       success: "Client archived",
@@ -28,9 +26,7 @@ export function useClientArchive() {
   };
 
   const unarchive = async (id: ClientId) => {
-    const exit = await pushCommands([
-      UnarchiveClientCommand.make({ input: { id } }),
-    ]);
+    const exit = await mutate(UnarchiveClientCommand.make({ clientId: id }));
 
     exitToast(exit, {
       success: "Client unarchived",

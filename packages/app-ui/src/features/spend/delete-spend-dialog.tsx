@@ -13,19 +13,17 @@ import {
 } from "@recount/ui/dialog";
 import { Exit } from "effect";
 
+import { useMutate } from "#command/use-mutate.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export const deleteSpendDialogHandle = createDialogHandle<SpendId>();
 
 export function DeleteSpendDialog() {
   const exitToast = useExitToast();
-  const { pushCommands, isPending } = usePushCommands();
+  const { mutate, isPending } = useMutate();
 
   const handleDelete = async (id: SpendId) => {
-    const exit = await pushCommands([
-      DeleteSpendCommand.make({ input: { id } }),
-    ]);
+    const exit = await mutate(DeleteSpendCommand.make({ spendId: id }));
 
     exitToast(exit, {
       failure: "Couldn't delete spend",

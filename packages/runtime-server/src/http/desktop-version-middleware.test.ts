@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   desktopVersionHeader,
   outdatedDesktopStatus,
-} from "@recount/protocol/rpc";
+} from "@recount/protocol/rpc/desktop-version";
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 

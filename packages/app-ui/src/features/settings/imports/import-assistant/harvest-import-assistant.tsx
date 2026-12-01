@@ -1,18 +1,18 @@
+import type {
+  ExternalScope,
+  UnscopedImportCredentials,
+} from "@recount/domain/connector";
+import { HarvestCredentials } from "@recount/domain/connector";
+import type { ImportPreview } from "@recount/domain/import";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import type {
-  ImportPreview,
-  ImportSourceCredentials,
-  ExternalScope,
-} from "@recount/protocol/rpc";
-import { ExternalScopeListCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
-import { listExternalScopesMutation } from "#atoms/import.ts";
+import { listExternalScopesRequest } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
@@ -34,12 +34,11 @@ import {
   unimportedProjectIds,
 } from "./import-projects-step.tsx";
 
-const HarvestCredentialsForm =
-  ExternalScopeListCredentials.cases.harvest.fields.secrets;
+const HarvestCredentialsForm = HarvestCredentials.fields.secrets;
 
 interface HarvestSource {
   readonly credentials: Extract<
-    ExternalScopeListCredentials,
+    UnscopedImportCredentials,
     { readonly provider: "harvest" }
   >;
   readonly externalScopes: ReadonlyArray<ExternalScope>;
@@ -58,7 +57,7 @@ function HarvestCredentialsStep({
 }: HarvestCredentialsStepProps) {
   const exitToast = useExitToast();
 
-  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesMutation, {
+  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesRequest, {
     mode: "promiseExit",
   });
 
@@ -89,7 +88,10 @@ function HarvestCredentialsStep({
 
       exitToast(exit, {
         failure: "Couldn't read from Harvest",
-        errorMessages: { BadRequest: "Check the token and try again." },
+        errorMessages: {
+          "connector/ProviderCredentialsRejectedError":
+            "Check the token and try again.",
+        },
       });
 
       if (Exit.isSuccess(exit)) {
@@ -129,9 +131,7 @@ function HarvestCredentialsStep({
   );
 }
 
-type HarvestExternalScopePreview = ExternalScopePreview<
-  Extract<ImportSourceCredentials, { readonly provider: "harvest" }>
->;
+type HarvestExternalScopePreview = ExternalScopePreview<HarvestCredentials>;
 
 type HarvestStep =
   | {

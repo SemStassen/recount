@@ -1,14 +1,40 @@
+import { ProviderUnavailableError } from "@recount/domain/connector";
+import {
+  AuthorizationError,
+  IdempotencyConflictError,
+  IdempotencyExpiredError,
+  TooManyRequestsError,
+  WorkspaceAccessDeniedError,
+  WorkspaceBusyError,
+} from "@recount/kernel";
+import { outdatedDesktopStatus } from "@recount/protocol/rpc/desktop-version";
+import { UnknownRejection } from "@recount/protocol/rpc/sync";
 import { Cause, Option, Predicate, Schema } from "effect";
 import type { Types } from "effect";
+import { HttpApiError } from "effect/http-api";
 import { RpcClientError } from "effect/rpc";
 
 import { reportUnexpectedFailure } from "#runtime/runtime.ts";
+
+import { isTransportFailure, rpcClientStatus } from "./rpc-client-error.ts";
+
+const errorTag = <Tag extends string>(schema: {
+  readonly fields: {
+    // oxlint-disable-next-line anti-slop-effect/no-manual-tagged-type -- Structural constraint reading the literal _tag from any TaggedError schema.
+    readonly _tag: { readonly schema: { readonly literal: Tag } };
+  };
+}): Tag => schema.fields._tag.schema.literal;
 
 const sharedMessages = {
   offline: "Can't reach Recount. Check your connection and try again.",
   signedOut: "Your session has ended. Sign in again to continue.",
   forbidden: "You don't have access to this.",
   unavailable: "Recount is having trouble right now. Try again in a moment.",
+  workspaceBusy: "This Workspace is busy right now. Try again in a moment.",
+  providerUnavailable:
+    "The provider is having trouble right now. Try again in a moment.",
+  outdatedClient:
+    "A newer version of Recount is required for this action. Refresh or update the app.",
   tooManyRequests: "Too many requests. Wait a minute and try again.",
   unexpected: "Something went wrong. Try again.",
 };
@@ -27,22 +53,28 @@ const failureTag = (cause: Cause.Cause<unknown>): string | undefined => {
   return undefined;
 };
 
-const isTransportFailure = (error: RpcClientError.RpcClientError) =>
-  Predicate.isTagged(error.reason, "HttpError") &&
-  error.reason.kind === "TransportError";
+const idempotencyConflictTag = errorTag(IdempotencyConflictError);
+const idempotencyExpiredTag = errorTag(IdempotencyExpiredError);
 
 const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
-  ["Unauthorized", sharedMessages.signedOut],
-  ["Forbidden", sharedMessages.forbidden],
-  ["authorization/AuthorizationError", sharedMessages.forbidden],
-  ["InternalServerError", sharedMessages.unavailable],
-  ["TimeoutError", sharedMessages.offline],
+  [errorTag(HttpApiError.Unauthorized), sharedMessages.signedOut],
+  [errorTag(WorkspaceAccessDeniedError), sharedMessages.forbidden],
+  [errorTag(AuthorizationError), sharedMessages.forbidden],
+  [errorTag(WorkspaceBusyError), sharedMessages.workspaceBusy],
+  [errorTag(HttpApiError.InternalServerError), sharedMessages.unavailable],
+  [new Cause.TimeoutError()._tag, sharedMessages.offline],
   ["BetterAuthTransportError", sharedMessages.offline],
-  ["rpc/TooManyRequestsError", sharedMessages.tooManyRequests],
+  [errorTag(TooManyRequestsError), sharedMessages.tooManyRequests],
+  [errorTag(ProviderUnavailableError), sharedMessages.providerUnavailable],
+  [errorTag(UnknownRejection), sharedMessages.outdatedClient],
 ]);
 
 // A failure that only gets the generic text was not expected, so it is also reported.
 export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
+  if (Cause.hasInterruptsOnly(cause)) {
+    return sharedMessages.unexpected;
+  }
+
   const error = Cause.findErrorOption(cause);
 
   if (
@@ -53,6 +85,10 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
       return sharedMessages.offline;
     }
 
+    if (rpcClientStatus(error.value) === outdatedDesktopStatus) {
+      return sharedMessages.outdatedClient;
+    }
+
     // Any other client failure means the request or response was not what the contract says.
     reportUnexpectedFailure(cause);
 
@@ -60,6 +96,12 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
   }
 
   const tag = failureTag(cause);
+
+  if (tag === idempotencyConflictTag || tag === idempotencyExpiredTag) {
+    reportUnexpectedFailure(cause);
+
+    return sharedMessages.unavailable;
+  }
 
   const sharedMessage =
     tag === undefined ? undefined : sharedMessagesByTag.get(tag);

@@ -9,13 +9,13 @@ describe("no-tagged-union-guards", () => {
     noTaggedUnionGuardsRule,
     {
       valid: [
-        `outcomes.every(CommandOutcome.isAnyOf(["Rejected"]));`,
+        `outcomes.every(SyncPushOutcome.isAnyOf(["Rejected"]));`,
         `if (workspaceMember.status !== "active") {}`,
         `Schema.is(CaptureStatus.cases.Ready)(input);`,
         `const guards = routeGuards.admin;`,
       ],
       invalid: [
-        { code: `outcomes.find(CommandOutcome.guards.Rejected);`, errors: 1 },
+        { code: `outcomes.find(SyncPushOutcome.guards.Rejected);`, errors: 1 },
         {
           code: `if (WorkspaceMember.guards.active(workspaceMember)) {}`,
           errors: 1,

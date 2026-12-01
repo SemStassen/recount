@@ -56,7 +56,10 @@
       "project": ["src/**/*.ts!", "*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
     },
     "packages/domain": {
-      "project": ["src/**/*.ts!", "*.ts", "fixtures/**/*.ts", "tests/**/*.ts"]
+      "project": ["src/**/*.ts!", "fixtures/**/*.ts", "tests/**/*.ts"]
+    },
+    "packages/protocol": {
+      "project": ["src/**/*.ts!", "tests/**/*.ts"]
     },
     "packages/runtime-server": {
       "project": ["src/**/*.ts!", "seed/**/*.ts!", "*.ts", "tests/**/*.ts"]
@@ -73,7 +76,6 @@
       "project": ["**/*.ts"]
     },
     "tools/scripts": {
-      "entry": ["bun-test-guard.ts"],
       "project": ["**/*.ts"]
     }
   }

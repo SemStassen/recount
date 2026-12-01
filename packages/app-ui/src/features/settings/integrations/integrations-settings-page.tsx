@@ -1,14 +1,13 @@
-import type { IntegrationSummary } from "@recount/protocol/rpc";
-import { IntegrationCredentials } from "@recount/protocol/rpc";
+import { LinearCredentials } from "@recount/domain/connector";
+import { ConnectIntegrationCommand } from "@recount/domain/integration";
+import type { IntegrationSummary } from "@recount/domain/integration";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Schema } from "effect";
 
-import {
-  connectIntegrationMutation,
-  listIntegrationsQuery,
-} from "#atoms/integration.ts";
+import { listIntegrationsQuery } from "#atoms/integration.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
@@ -21,10 +20,7 @@ import {
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomValue,
-} from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceAtomValue } from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import {
@@ -36,7 +32,7 @@ const providerLabels = {
   linear: "Linear",
 } satisfies Record<IntegrationSummary["provider"], string>;
 
-const ConnectIntegrationSecretsForm = IntegrationCredentials.fields.secrets;
+const ConnectIntegrationSecretsForm = LinearCredentials.fields.secrets;
 
 interface ConnectIntegrationFormProps {
   provider: IntegrationSummary["provider"];
@@ -45,9 +41,7 @@ interface ConnectIntegrationFormProps {
 function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
   const exitToast = useExitToast();
 
-  const connectIntegration = useWorkspaceAtomSet(connectIntegrationMutation, {
-    mode: "promiseExit",
-  });
+  const { mutate } = useMutate();
 
   const defaultValues: typeof ConnectIntegrationSecretsForm.Encoded = {
     apiKey: "",
@@ -65,13 +59,17 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
         Schema.decodeEffect(ConnectIntegrationSecretsForm)(value)
       );
 
-      const exit = await connectIntegration({
-        credentials: { provider, secrets },
-      });
+      const exit = await mutate(
+        ConnectIntegrationCommand.make({ credentials: { provider, secrets } })
+      );
 
       exitToast(exit, {
         success: `${providerLabels[provider]} connected`,
         failure: `Couldn't connect ${providerLabels[provider]}`,
+        errorMessages: {
+          "connector/ProviderCredentialsRejectedError":
+            "Check the API key and try again.",
+        },
       });
     },
   });

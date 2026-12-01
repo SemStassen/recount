@@ -8,7 +8,7 @@ export const UserPreferences = Schema.Struct({
   clockFormat: ClockFormat.pipe(
     Schema.withConstructorDefault(Effect.succeed("24h" as const))
   ),
-});
+}).annotate({ identifier: "UserPreferences" });
 
 export type UserPreferences = typeof UserPreferences.Type;
 

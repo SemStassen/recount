@@ -1,3 +1,5 @@
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
+import type { FloatCredentials } from "@recount/domain/connector";
 import {
   Context,
   Effect,
@@ -10,9 +12,6 @@ import {
 } from "effect";
 import type { HttpClientError } from "effect/http";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-
-import { ProviderCredentialsRejectedError } from "../connector.ts";
-import type { FloatCredentials } from "../provider-credentials.ts";
 
 /**
  * Float caps a page at 200 records.

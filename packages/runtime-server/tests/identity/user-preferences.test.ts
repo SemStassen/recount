@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
-import {
-  UserPreferencesOperations,
-  UserPreferencesPatch,
-} from "@recount/domain/identity";
+import { UserPreferencesPatch } from "@recount/domain/identity";
 import { Effect } from "effect";
 
-import { UserPreferencesQueries } from "#capabilities/identity";
+import {
+  UserPreferencesOperations,
+  UserPreferencesQueries,
+} from "#capabilities/identity";
 
 import { seedUser } from "../../seed/user.ts";
 import { asUser, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
@@ -18,7 +18,9 @@ describe("user preferences", () => {
 
       const update = (patch: UserPreferencesPatch) =>
         UserPreferencesOperations.pipe(
-          Effect.flatMap((operations) => operations.update({ patch })),
+          Effect.flatMap((userPreferencesOperations) =>
+            userPreferencesOperations.updateUserPreferences(patch)
+          ),
           asUser(actingUser)
         );
 

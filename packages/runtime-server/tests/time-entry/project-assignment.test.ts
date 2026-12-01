@@ -15,7 +15,7 @@ import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-q
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 const missingProjectId = ProjectId.make(generateUuid());
@@ -50,7 +50,7 @@ describe("Time Entry project assignment", () => {
 
         const database = yield* Database;
 
-        const dispatch = dispatchAs(member);
+        const dispatch = dispatchAsWorkspaceMember(member);
 
         const timeEntryQueries = yield* TimeEntryQueries.pipe(
           asWorkspaceMember(member)
@@ -59,13 +59,11 @@ describe("Time Entry project assignment", () => {
         for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
           const error = yield* dispatch(
             CreateTimeEntryCommand.make({
-              input: {
-                id: TimeEntryId.make(generateUuid()),
-                workspaceMemberId: member.activeWorkspaceMember.id,
-                projectId,
-                activityId: null,
-                interval: { start: startedAt, end: stoppedAt },
-              },
+              timeEntryId: TimeEntryId.make(generateUuid()),
+              workspaceMemberId: member.activeWorkspaceMember.id,
+              projectId,
+              activityId: null,
+              interval: { start: startedAt, end: stoppedAt },
             })
           ).pipe(Effect.flip);
 
@@ -81,13 +79,11 @@ describe("Time Entry project assignment", () => {
 
         for (const projectId of [workspaceProject.id, null]) {
           const command = CreateTimeEntryCommand.make({
-            input: {
-              id: TimeEntryId.make(generateUuid()),
-              workspaceMemberId: member.activeWorkspaceMember.id,
-              projectId,
-              activityId: null,
-              interval: { start: startedAt, end: stoppedAt },
-            },
+            timeEntryId: TimeEntryId.make(generateUuid()),
+            workspaceMemberId: member.activeWorkspaceMember.id,
+            projectId,
+            activityId: null,
+            interval: { start: startedAt, end: stoppedAt },
           });
 
           yield* dispatch(command);
@@ -95,7 +91,7 @@ describe("Time Entry project assignment", () => {
           const timeEntries = yield* timeEntryQueries.list(range);
 
           expect(
-            timeEntries.find(({ id }) => id === command.input.id)?.projectId
+            timeEntries.find(({ id }) => id === command.timeEntryId)?.projectId
           ).toBe(projectId);
         }
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -110,7 +106,7 @@ describe("Time Entry project assignment", () => {
 
         const database = yield* Database;
 
-        const dispatch = dispatchAs(member);
+        const dispatch = dispatchAsWorkspaceMember(member);
 
         const timeEntryQueries = yield* TimeEntryQueries.pipe(
           asWorkspaceMember(member)
@@ -120,23 +116,19 @@ describe("Time Entry project assignment", () => {
 
         yield* dispatch(
           CreateTimeEntryCommand.make({
-            input: {
-              id: entryId,
-              workspaceMemberId: member.activeWorkspaceMember.id,
-              projectId: null,
-              activityId: null,
-              interval: { start: startedAt, end: stoppedAt },
-            },
+            timeEntryId: entryId,
+            workspaceMemberId: member.activeWorkspaceMember.id,
+            projectId: null,
+            activityId: null,
+            interval: { start: startedAt, end: stoppedAt },
           })
         );
 
         for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
           const error = yield* dispatch(
             UpdateTimeEntryCommand.make({
-              input: {
-                id: entryId,
-                patch: { projectId },
-              },
+              timeEntryId: entryId,
+              patch: { projectId },
             })
           ).pipe(Effect.flip);
 
@@ -152,11 +144,9 @@ describe("Time Entry project assignment", () => {
 
         yield* dispatch(
           UpdateTimeEntryCommand.make({
-            input: {
-              id: entryId,
-              patch: {
-                projectId: workspaceProject.id,
-              },
+            timeEntryId: entryId,
+            patch: {
+              projectId: workspaceProject.id,
             },
           })
         );
@@ -167,10 +157,8 @@ describe("Time Entry project assignment", () => {
 
         yield* dispatch(
           UpdateTimeEntryCommand.make({
-            input: {
-              id: entryId,
-              patch: {},
-            },
+            timeEntryId: entryId,
+            patch: {},
           })
         );
 
@@ -179,11 +167,9 @@ describe("Time Entry project assignment", () => {
 
         yield* dispatch(
           UpdateTimeEntryCommand.make({
-            input: {
-              id: entryId,
-              patch: {
-                projectId: null,
-              },
+            timeEntryId: entryId,
+            patch: {
+              projectId: null,
             },
           })
         );

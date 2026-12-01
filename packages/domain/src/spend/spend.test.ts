@@ -12,7 +12,7 @@ describe("Spend period", () => {
   it.each([
     ["one day", { firstDay: firstOfOctober, lastDay: firstOfOctober }],
     ["a month", { firstDay: firstOfOctober, lastDay: lastOfOctober }],
-  ])("accepts %s", (_name, period) => {
+  ])("accepts %s", (_, period) => {
     expect(Option.isSome(Spend.fields.period.makeOption(period))).toBe(true);
   });
 

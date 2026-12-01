@@ -20,38 +20,22 @@ export class LinearConnector extends Context.Service<
 
           return Effect.succeed({
             getExternalScopeId: Effect.gen(function* () {
-              const organization = yield* linear.use(
-                async (client) => await client.organization
-              );
+              const organization = yield* linear.getOrganization;
 
               return ExternalScopeId.make(organization.id);
             }).pipe(Effect.withSpan("LinearConnector.getExternalScopeId")),
             listClients: Effect.succeed([]),
             listProjects: Effect.gen(function* () {
-              const projects = yield* linear.use(async (client) => {
-                const projectConnection = await client.projects({
-                  includeArchived: false,
-                });
-
-                // @see https://linear.app/developers/pagination
-                while (projectConnection.pageInfo.hasNextPage) {
-                  // oxlint-disable-next-line eslint/no-await-in-loop -- Cursor pagination depends on the preceding response.
-                  await projectConnection.fetchNext();
-                }
-
-                return projectConnection.nodes.map(
-                  ({ id, name, color, description }) => ({
-                    externalId: id,
-                    name,
-                    color,
-                    summary: description,
-                    externalClientId: null,
-                  })
-                );
-              });
+              const projects = yield* linear.listActiveProjects;
 
               return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
-                projects
+                projects.map(({ id, name, color, description }) => ({
+                  externalId: id,
+                  name,
+                  color,
+                  summary: description,
+                  externalClientId: null,
+                }))
               ).pipe(Effect.orDie);
             }).pipe(Effect.withSpan("LinearConnector.listProjects")),
           });

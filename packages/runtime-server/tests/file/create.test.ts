@@ -1,6 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Database, filesTable } from "@recount/db";
+import { Database, filesTable, workspaceMembersTable } from "@recount/db";
+import { CreateFileCommand } from "@recount/domain/file";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
+import {
+  Transaction,
+  WorkspaceAccessDeniedError,
+  WorkspaceBusyError,
+} from "@recount/kernel";
+import { eq } from "drizzle-orm";
 import { Effect, Exit } from "effect";
 
 import { FileStorage } from "#file-storage";
@@ -8,18 +15,14 @@ import { FileStorage } from "#file-storage";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
-  CreateFileCommand,
-  FileOperations,
-} from "../../src/capabilities/file/index.ts";
-import {
-  asWorkspaceMember,
-  dispatchAs,
+  dispatchAsWorkspaceMember,
+  makeSignedUpload,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
 const fileStorage = FileStorage.of({
   createSignedUploadUrl: ({ key }) =>
-    Effect.succeed(`https://uploads.test/${key}`),
+    makeSignedUpload(`https://uploads.test/${key}`),
   get: () => Effect.die(new Error("Unexpected file read")),
 });
 
@@ -34,26 +37,90 @@ describe("creating a File", () => {
         role: "member",
       });
 
-      const file = yield* FileOperations.pipe(
-        Effect.flatMap((fileOperations) =>
-          fileOperations.create(
-            CreateFileCommand.make({ input: { contentType: "image/webp" } })
-          )
-        ),
-        asWorkspaceMember(member)
-      );
+      const command = CreateFileCommand.make({
+        contentType: "image/webp",
+      });
 
-      expect(file.signedUploadUrl).toBe(
-        `https://uploads.test/${workspace.id}/${file.id}`
+      const { signedUploadUrl } =
+        yield* dispatchAsWorkspaceMember(member)(command);
+
+      expect(signedUploadUrl).toBe(
+        `https://uploads.test/${workspace.id}/${command.fileId}`
       );
       const rows = yield* database.drizzle.select().from(filesTable).execute();
       expect(rows).toMatchObject([
-        { id: file.id, workspaceId: workspace.id, contentType: "image/webp" },
+        {
+          id: command.fileId,
+          workspaceId: workspace.id,
+          contentType: "image/webp",
+        },
       ]);
     }).pipe(
       Effect.provideService(FileStorage, fileStorage),
       Effect.provide(pgliteRuntimeTestLayer)
     )
+  );
+
+  it.effect(
+    "refuses a member whose access was revoked before acquiring the Workspace lock",
+    () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const transaction = yield* Transaction;
+        const workspace = yield* seedWorkspace();
+
+        const member = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        yield* database.drizzle
+          .update(workspaceMembersTable)
+          .set({ status: "inactive", role: null })
+          .where(eq(workspaceMembersTable.id, member.activeWorkspaceMember.id))
+          .execute()
+          .pipe(transaction.withTransaction(workspace.id));
+
+        const error = yield* dispatchAsWorkspaceMember(member)(
+          CreateFileCommand.make({ contentType: "image/png" })
+        ).pipe(Effect.flip);
+
+        expect(error).toBeInstanceOf(WorkspaceAccessDeniedError);
+      }).pipe(
+        Effect.provideService(FileStorage, fileStorage),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
+  );
+
+  it.effect(
+    "returns WorkspaceBusyError when a member's role was promoted before acquiring the Workspace lock",
+    () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const transaction = yield* Transaction;
+        const workspace = yield* seedWorkspace();
+
+        const member = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        yield* database.drizzle
+          .update(workspaceMembersTable)
+          .set({ role: "admin" })
+          .where(eq(workspaceMembersTable.id, member.activeWorkspaceMember.id))
+          .execute()
+          .pipe(transaction.withTransaction(workspace.id));
+
+        const error = yield* dispatchAsWorkspaceMember(member)(
+          CreateFileCommand.make({ contentType: "image/png" })
+        ).pipe(Effect.flip);
+
+        expect(error).toBeInstanceOf(WorkspaceBusyError);
+      }).pipe(
+        Effect.provideService(FileStorage, fileStorage),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
   );
 
   it.effect("cannot be used as another Workspace's logo", () =>
@@ -71,18 +138,15 @@ describe("creating a File", () => {
         role: "owner",
       });
 
-      const file = yield* FileOperations.pipe(
-        Effect.flatMap((fileOperations) =>
-          fileOperations.create(
-            CreateFileCommand.make({ input: { contentType: "image/png" } })
-          )
-        ),
-        asWorkspaceMember(member)
-      );
+      const command = CreateFileCommand.make({
+        contentType: "image/png",
+      });
 
-      const exit = yield* dispatchAs(otherWorkspaceMember)(
+      yield* dispatchAsWorkspaceMember(member)(command);
+
+      const exit = yield* dispatchAsWorkspaceMember(otherWorkspaceMember)(
         UpdateWorkspaceCommand.make({
-          input: { patch: { logoFileId: file.id } },
+          patch: { logoFileId: command.fileId },
         })
       ).pipe(Effect.exit);
 

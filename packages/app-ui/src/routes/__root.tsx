@@ -23,7 +23,6 @@ const hasDeveloperTools =
 
 // React Scan hooks into React on import, so it loads before the app renders.
 if (hasDeveloperTools) {
-  // oxlint-disable-next-line recount/no-dynamic-import -- Keep React Scan out of production bundles.
   await import("react-scan");
 }
 
@@ -41,7 +40,6 @@ const styles = stylex.create({
 const DeveloperTools = hasDeveloperTools
   ? lazy(async () => {
       const module =
-        // oxlint-disable-next-line recount/no-dynamic-import -- Lazy-load the developer tools.
         await import("#features/developer-tools/developer-tools.tsx");
 
       return { default: module.DeveloperTools };

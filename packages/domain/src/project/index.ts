@@ -7,14 +7,10 @@ export {
 
 export * from "./project-errors.ts";
 
-export { ProjectLookupRepository } from "./project-lookup-repository.ts";
-
 export {
   ArchiveProjectCommand,
   UnarchiveProjectCommand,
   CreateProjectCommand,
   UpdateProjectCommand,
   DeleteProjectCommand,
-} from "./commands.ts";
-
-export { ProjectOperations } from "./project-operations.ts";
+} from "./sync-commands.ts";

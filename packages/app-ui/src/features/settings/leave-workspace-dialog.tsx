@@ -1,3 +1,4 @@
+import { LeaveWorkspaceCommand } from "@recount/domain/workspace-member";
 import { Button } from "@recount/ui/button";
 import {
   createDialogHandle,
@@ -10,11 +11,9 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { Exit } from "effect";
-import { AsyncResult } from "effect/reactivity";
 
-import { leaveWorkspaceMutation } from "#atoms/workspace-member.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 
@@ -25,23 +24,21 @@ export function LeaveWorkspaceDialog() {
   const navigate = workspaceRoute.useNavigate();
   const exitToast = useExitToast();
 
-  const [leaveResult, leaveWorkspace] = useWorkspaceAtom(
-    leaveWorkspaceMutation,
-    { mode: "promiseExit" }
-  );
+  const { mutate, isPending } = useMutate();
 
   const handleLeave = async () => {
-    const exit = await leaveWorkspace();
+    const exit = await mutate(LeaveWorkspaceCommand.make({}));
 
     exitToast(exit, {
       failure: "Couldn't leave workspace",
       errorMessages: {
-        "rpc/LastWorkspaceOwnerError":
+        "workspace-member/LastWorkspaceOwnerError":
           "You are the only owner of this workspace. Make someone else an owner first.",
       },
     });
 
     if (Exit.isSuccess(exit)) {
+      leaveWorkspaceDialogHandle.close();
       // A full load, so no open page of this Workspace reads the Workspace list without it.
       void navigate({ to: "/", reloadDocument: true });
     }
@@ -61,8 +58,7 @@ export function LeaveWorkspaceDialog() {
           <DialogClose render={<Button variant="ghost">Cancel</Button>} />
           <Button
             variant="primary"
-            // Stays disabled after success, until the reload replaces the page.
-            disabled={leaveResult.waiting || AsyncResult.isSuccess(leaveResult)}
+            disabled={isPending}
             onClick={() => {
               void handleLeave();
             }}

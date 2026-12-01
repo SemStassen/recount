@@ -20,7 +20,7 @@ export const Project = Schema.Struct({
   archivedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
-});
+}).annotate({ identifier: "Project" });
 
 export type Project = typeof Project.Type;
 

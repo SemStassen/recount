@@ -1,5 +1,5 @@
 import { Context } from "effect";
-import type { Effect, Option } from "effect";
+import type { DateTime, Effect, Option } from "effect";
 
 interface StoredFile {
   readonly bytes: Uint8Array;
@@ -8,11 +8,14 @@ interface StoredFile {
 
 /** Storage failures are defects. */
 interface FileStorageShape {
-  /** Returns a URL that accepts one `PUT` of a file with this content type. */
+  /** Returns a presigned `PUT` URL for this content type and its expiration time. */
   readonly createSignedUploadUrl: (params: {
     key: string;
     contentType: string;
-  }) => Effect.Effect<string>;
+  }) => Effect.Effect<{
+    readonly signedUploadUrl: string;
+    readonly expiresAt: DateTime.Utc;
+  }>;
   readonly get: (key: string) => Effect.Effect<Option.Option<StoredFile>>;
 }
 

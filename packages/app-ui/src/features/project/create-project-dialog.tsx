@@ -17,11 +17,11 @@ import {
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
+import { useMutate } from "#command/use-mutate.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export const createProjectDialogHandle = createDialogHandle();
 
@@ -35,7 +35,7 @@ export function CreateProjectDialog() {
 
   const exitToast = useExitToast();
 
-  const { pushCommands } = usePushCommands();
+  const { mutate } = useMutate();
 
   const defaultValues: typeof CreateProjectForm.Encoded = {
     name: "",
@@ -54,8 +54,7 @@ export function CreateProjectDialog() {
         Schema.decodeEffect(CreateProjectForm)(value)
       );
 
-      const command = CreateProjectCommand.make({ input });
-      const exit = await pushCommands([command]);
+      const exit = await mutate(CreateProjectCommand.make(input));
 
       exitToast(exit, {
         failure: "Couldn't create project",
@@ -71,7 +70,7 @@ export function CreateProjectDialog() {
         void navigate({
           to: "/$workspaceSlug/projects/$projectId",
           params: {
-            projectId: command.input.id,
+            projectId: exit.value.id,
           },
         });
       }

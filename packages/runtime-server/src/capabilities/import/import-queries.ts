@@ -4,11 +4,15 @@ import {
   clientsTable,
   projectLinksTable,
 } from "@recount/db";
-import {
-  ClientLink,
-  ProjectLink,
-  ProviderExternalScope,
+import type {
+  ExternalScope,
+  ImportSourceCredentials,
+  ProviderCredentialsRejectedError,
+  ProviderUnavailableError,
+  UnscopedImportCredentials,
 } from "@recount/domain/connector";
+import { ProviderExternalScope } from "@recount/domain/connector";
+import type { ImportPreview } from "@recount/domain/import";
 import { requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
@@ -16,45 +20,27 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { ClientRow } from "#capabilities/client/adapters";
-import { Connectors } from "#capabilities/connector";
-import type {
-  ExternalScope,
-  ExternalScopeListCredentials,
-  ImportSourceCredentials,
-  ProviderCredentialsRejectedError,
-} from "#capabilities/connector";
+import { ClientLink, Connectors, ProjectLink } from "#capabilities/connector";
 
 import { linkExternalRecords } from "./import-links.ts";
-import type {
-  LinkedExternalClient,
-  LinkedExternalProject,
-} from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";
-
-interface ImportPreview {
-  readonly clients: ReadonlyArray<
-    Pick<LinkedExternalClient, "externalId" | "name" | "clientId">
-  >;
-  readonly projects: ReadonlyArray<
-    Pick<
-      LinkedExternalProject,
-      "externalId" | "name" | "externalClientId" | "projectId"
-    >
-  >;
-}
 
 interface ImportQueriesShape {
   readonly listExternalScopes: (
-    credentials: ExternalScopeListCredentials
+    credentials: UnscopedImportCredentials
   ) => Effect.Effect<
     ReadonlyArray<ExternalScope>,
-    AuthorizationError | ProviderCredentialsRejectedError
+    | AuthorizationError
+    | ProviderCredentialsRejectedError
+    | ProviderUnavailableError
   >;
   readonly preview: (
     credentials: ImportSourceCredentials
   ) => Effect.Effect<
     ImportPreview,
-    AuthorizationError | ProviderCredentialsRejectedError
+    | AuthorizationError
+    | ProviderCredentialsRejectedError
+    | ProviderUnavailableError
   >;
 }
 

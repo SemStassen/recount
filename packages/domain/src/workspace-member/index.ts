@@ -14,10 +14,10 @@ export {
 
 export * from "./workspace-member-errors.ts";
 
-export { UpdateSelfWorkspaceMemberCommand } from "./commands.ts";
+export {
+  ChangeWorkspaceMemberRoleCommand,
+  LeaveWorkspaceCommand,
+  SuspendWorkspaceMemberCommand,
+} from "./action-commands.ts";
 
-export { WorkspaceMemberOperations } from "./workspace-member-operations.ts";
-
-export { WorkspaceMemberLookupRepository } from "./workspace-member-lookup-repository.ts";
-
-export { SelfWorkspaceMemberLookupRepository } from "./self-workspace-member-lookup-repository.ts";
+export { UpdateSelfWorkspaceMemberCommand } from "./sync-commands.ts";

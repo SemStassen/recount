@@ -1,8 +1,9 @@
 import { Database, projectLinksTable } from "@recount/db";
-import { ProjectLink } from "@recount/domain/connector";
 import { WorkspaceActor } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { ProjectLink } from "./project-link.ts";
 
 interface ProjectLinkRepositoryShape {
   readonly insert: (projectLink: ProjectLink) => Effect.Effect<ProjectLink>;

@@ -1,22 +1,22 @@
+import { CreateFileCommand } from "@recount/domain/file";
 import type { WorkspaceId } from "@recount/kernel";
 import { Effect } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { Atom } from "effect/reactivity";
 
-import { AppRpcClient } from "#runtime/app-rpc-client.ts";
+import { CommandClient } from "#command/command-client.ts";
+import { appAtomRuntime } from "#runtime/runtime.ts";
 import { cropImage } from "#utils/crop-image.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
-
-import { workspaceHeaders } from "./workspace-rpc.ts";
 
 interface UploadAvatarInput extends ImageCrop {
   readonly image: Blob;
 }
 
 export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
-  AppRpcClient.runtime.fn(
+  appAtomRuntime.fn(
     Effect.fnUntraced(function* ({ image, area, rotation }: UploadAvatarInput) {
-      const appRpcClient = yield* AppRpcClient;
+      const commandClient = yield* CommandClient;
       const httpClient = yield* HttpClient.HttpClient;
 
       const avatar = yield* cropImage(image, {
@@ -26,10 +26,13 @@ export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
         height: 256,
       });
 
-      const { id, signedUploadUrl } = yield* appRpcClient(
-        "file/create",
-        { contentType: avatar.contentType },
-        { headers: workspaceHeaders(workspaceId) }
+      const command = CreateFileCommand.make({
+        contentType: avatar.contentType,
+      });
+
+      const { signedUploadUrl } = yield* commandClient.mutate(
+        workspaceId,
+        command
       );
 
       const arrayBuffer = yield* Effect.promise(
@@ -52,7 +55,7 @@ export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
           Effect.provideService(HttpClient.TracerPropagationEnabled, false)
         );
 
-      return id;
+      return command.fileId;
     }, Effect.provide(FetchHttpClient.layer))
   )
 );

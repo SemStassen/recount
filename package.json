@@ -10,7 +10,7 @@
   ],
   "type": "module",
   "scripts": {
-    "ready": "vp run docs:check && vp check && knip && knip --production --exclude types && knip --include-entry-exports --include exports,types && TZ=Asia/Kathmandu vp run --concurrency-limit 1 -r test",
+    "ready": "vp run docs:check && vp check && knip && knip --production && knip --include-entry-exports --include exports,types && TZ=Asia/Kathmandu vp run --concurrency-limit 1 -r test",
     "docs:check": "vp run @tools/scripts#check-docs",
     "clean": "vp run @tools/scripts#clean",
     "generate-icons": "vp run @tools/scripts#generate-icons",
@@ -37,13 +37,13 @@
     "alchemy": "catalog:alchemy",
     "knip": "^6.44.1",
     "lefthook": "^2.2.2",
-    "oxlint-tsgolint": "7.0.2007",
+    "oxlint-tsgolint": "7.0.2008",
     "typescript": "7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "overrides": {
-    "@effect/platform-node-shared": "4.1.2",
+    "@effect/platform-node-shared": "4.1.7",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
     "vitest": "5.1.0"
   },
@@ -63,8 +63,8 @@
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "better-auth": "^1.7.15",
-    "drizzle-kit": "1.0.0-rc.5-5935859",
-    "drizzle-orm": "1.0.0-rc.5-5935859",
+    "drizzle-kit": "1.0.0-rc.6",
+    "drizzle-orm": "1.0.0-rc.6",
     "pg": "^8.23.1",
     "ultracite": "8.3.1",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
@@ -80,15 +80,15 @@
       "alchemy": "2.0.0-beta.85"
     },
     "effect": {
-      "@effect/atom-react": "4.1.2",
-      "@effect/vitest": "4.1.2",
-      "@effect/platform-bun": "4.1.2",
-      "@effect/platform-node": "4.1.2",
-      "@effect/sql-pg": "4.1.2",
-      "@effect/sql-pglite": "4.1.2",
-      "@electric-sql/pglite": "0.5.14",
-      "@effect/tsgo": "0.70.0",
-      "effect": "4.1.2"
+      "@effect/atom-react": "4.1.7",
+      "@effect/vitest": "4.1.7",
+      "@effect/platform-bun": "4.1.7",
+      "@effect/platform-node": "4.1.7",
+      "@effect/sql-pg": "4.1.7",
+      "@effect/sql-pglite": "4.1.7",
+      "@electric-sql/pglite": "0.5.17",
+      "@effect/tsgo": "0.73.7",
+      "effect": "4.1.7"
     },
     "react": {
       "@base-ui/react": "^1.9.0",
@@ -103,8 +103,5 @@
       "react": "^19.3.1",
       "react-dom": "^19.3.1"
     }
-  },
-  "patchedDependencies": {
-    "drizzle-orm@1.0.0-rc.5-5935859": "patches/drizzle-orm@1.0.0-rc.5-5935859.patch"
   }
 }

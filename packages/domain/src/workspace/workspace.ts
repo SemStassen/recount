@@ -13,7 +13,7 @@ export const Workspace = Schema.Struct({
   slug: Slug,
   logoFileId: Schema.NullOr(FileId),
   timeZone: Schema.TimeZoneNamed,
-});
+}).annotate({ identifier: "Workspace" });
 
 export type Workspace = typeof Workspace.Type;
 
