@@ -14,6 +14,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 
 import { ActionMenuItems } from "#action/action-menu.tsx";
+import { ActionShortcut } from "#action/action-shortcut.tsx";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
@@ -43,7 +44,14 @@ export function WorkspaceMenu() {
       />
       <MenuContent>
         <MenuSubmenu>
-          <MenuSubmenuTrigger>Switch workspace</MenuSubmenuTrigger>
+          <MenuSubmenuTrigger>
+            Switch workspace
+            <ActionShortcut
+              hotkey={["O", "W"]}
+              variant="menu"
+              xstyle={styles.shortcut}
+            />
+          </MenuSubmenuTrigger>
           <MenuSubmenuContent>
             {workspaces.map((w) => (
               <MenuLinkItem
@@ -96,5 +104,8 @@ export function WorkspaceMenu() {
 const styles = stylex.create({
   trigger: {
     alignSelf: "start",
+  },
+  shortcut: {
+    marginInlineStart: "auto",
   },
 });
