@@ -4,15 +4,22 @@ import type {
 } from "@recount/domain/command";
 import { ServerOnlyCommandRpcs } from "@recount/protocol/rpc";
 import { Effect } from "effect";
+import type { Headers } from "effect/http";
 import { RpcClient } from "effect/rpc";
 import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
-import type { CommandRpcOptions } from "./command-rpc-options.ts";
+export interface CommandRpcOptions {
+  readonly headers: Headers.Input;
+}
 
 type ServerOnlyCommandRpc = RpcGroup.Rpcs<typeof ServerOnlyCommandRpcs>;
 
 type ServerOnlyCommandRpcsByTag = Rpc.ByTag<ServerOnlyCommandRpc>;
 
+/**
+ * Each RPC tag indexes `ServerOnlyCommands` below, and each `ServerOnlyCommand` tag indexes
+ * `ServerOnlyCommandRpcsByTag`, so an unregistered Command or missing RPC does not compile.
+ */
 type ServerOnlyCommandTag = ServerOnlyCommandRpc["_tag"];
 
 export type ServerOnlyResult<Tag extends ServerOnlyCommandTag> = Rpc.Success<
