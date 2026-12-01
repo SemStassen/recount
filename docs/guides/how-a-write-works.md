@@ -32,7 +32,7 @@ sequenceDiagram
     participant DB as Repository and PostgreSQL
     Screen->>Client: mutate(command)
     Client->>Handler: sync/push or Server-only Command RPC, with idempotencyKey
-    Handler->>Dispatcher: dispatchSyncGroup or dispatchServerOnly
+    Handler->>Dispatcher: dispatchSyncGroup or dispatchServerOnlyCommand
     alt Server-only Command has prepare
         Dispatcher->>DB: Lock, verify membership and role, early lookup
         alt Early lookup hit
@@ -94,7 +94,7 @@ Only the differences from example 1:
 1. [avatar-upload.tsx](../../packages/app-ui/src/features/settings/avatar-upload.tsx) calls `uploadAvatarMutation` in [atoms/file.ts](../../packages/app-ui/src/atoms/file.ts). The atom crops the image and builds `CreateFileCommand.make({ contentType })`, which makes the `fileId` on the client.
 2. The atom calls `CommandClient.mutate`. A Server-only Command does not go through the outbox: `CommandClient` wraps it in an envelope (`{ idempotencyKey, command }`) and sends it as its own RPC, `file/CreateFile`, through `deliverUntilKnown` with a longer timeout.
 3. [protocol rpc/file.ts](../../packages/protocol/src/rpc/file.ts) defines the RPC with `workspaceServerOnlyCommandRpc(CreateFileCommand)`: the payload is the envelope, the success is the Command's `success`, the error is the Command's `error`. There are no outcomes.
-4. [runtime-server rpc/file.ts](../../packages/runtime-server/src/rpc/file.ts) maps the tag to `workspaceServerOnlyCommandRpcHandler`, which calls `dispatchServerOnly`.
+4. [runtime-server rpc/file.ts](../../packages/runtime-server/src/rpc/file.ts) maps the tag to `workspaceServerOnlyCommandRpcHandler`, which calls `dispatchServerOnlyCommand`.
 5. The dispatcher opens `WorkspaceTransaction` and looks up `idempotencyKey`. On a hit, it answers with the stored response without running `prepare` or `apply`.
 6. On a miss, [file-server-only-operations.ts](../../packages/runtime-server/src/capabilities/file/file-server-only-operations.ts) (built with `makeWorkspaceServerOnlyOperation`) checks `access` and runs `prepare` outside the transaction: it asks file storage for a signed upload URL. After successful preparation, the dispatcher opens `WorkspaceTransaction` again and rechecks `idempotent_responses`. On a hit, it returns the stored response without applying or storing again. On a miss, `apply` inserts the File row and returns the URL; the dispatcher stores the response until the signed URL expires (`responseExpiresAt`). Only the delivery that applies the write can register `AfterCommit` work. The general diagram above shows typed preparation failures for Commands that have them.
 7. The RPC answers with the result or the domain error directly. The atom uploads the bytes to the URL, and the profile page then sets the avatar with a Sync Command, `UpdateSelfWorkspaceMember`.
@@ -146,7 +146,7 @@ Each verb has one meaning in this code:
 | `deliver` | Send with retries, with the same envelope each time (`deliverUntilKnown`). |
 | `push` | The `sync/push` request, which carries a group of Sync Commands. |
 | `send` | One RPC call (`CommandRpcClient.send`, `AtomRpcClient.send`). |
-| `dispatch` | The server doors that run Commands (`dispatchServerOnly`, `dispatchSyncGroup`), and a Server-only Command's call to run a nested Sync Command. |
+| `dispatch` | The server doors that run Commands (`dispatchServerOnlyCommand`, `dispatchSyncGroup`), and a Server-only Command's call to run a nested Sync Command. |
 | `apply` | Change rows inside the transaction. |
 | `prepare` | Read before the transaction, outside the lock. |
 

@@ -1,10 +1,10 @@
 import { SyncCommand, workspaceCommandsByTag } from "@recount/domain/command";
 import type {
-  ServerOnlyCommand,
-  ServerOnlyCommands,
   CommandEnvelopeOf,
   CommandRejectionOf,
   CommandResultOf,
+  ServerOnlyCommand,
+  ServerOnlyCommands,
   SyncCommandTag,
   WorkspaceCommand,
 } from "@recount/domain/command";
@@ -80,7 +80,7 @@ const syncGroupCodec: IdempotentResponseCodec<
 > = makeResponseCodec(StoredSyncGroupResponse);
 
 interface WorkspaceCommandDispatcherShape {
-  readonly dispatchServerOnly: <Command extends ServerOnlyCommand>(
+  readonly dispatchServerOnlyCommand: <Command extends ServerOnlyCommand>(
     envelope: CommandEnvelopeOf<Command>
   ) => Effect.Effect<CommandResultOf<Command>, DispatchError<Command>>;
   readonly dispatchSyncGroup: (request: {
@@ -123,7 +123,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
           })
         );
 
-      const bindServerOnly = <Tag extends ServerOnlyCommandTag>(
+      const bindServerOnlyCommand = <Tag extends ServerOnlyCommandTag>(
         tag: Tag,
         command: ServerOnlyCommands[Tag]["Type"]
       ) => {
@@ -147,11 +147,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
           readonly codec: IdempotentResponseCodec<A>;
           readonly expiresAt?: DateTime.Utc | undefined;
         },
-        apply: Effect.Effect<A, E>,
-        firstResponse: (
-          applied: A,
-          encoded: Schema.Json | null
-        ) => Effect.Effect<A>
+        apply: Effect.Effect<A, E>
       ) =>
         workspaceTransaction
           .withTransaction(
@@ -169,7 +165,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
                 value: applied,
               });
 
-              const response = yield* firstResponse(applied, encoded);
+              const response = yield* request.codec.decode(encoded);
 
               return { value: response, returnedStoredResponse: false };
             })
@@ -182,8 +178,8 @@ export class WorkspaceCommandDispatcher extends Context.Service<
             )
           );
 
-      const runServerOnly = Effect.fn(
-        "WorkspaceCommandDispatcher.dispatchServerOnly"
+      const runServerOnlyCommand = Effect.fn(
+        "WorkspaceCommandDispatcher.dispatchServerOnlyCommand"
       )(function* ({
         command,
         idempotencyKey,
@@ -203,26 +199,22 @@ export class WorkspaceCommandDispatcher extends Context.Service<
 
         const findStored = idempotentResponses.find(responseRequest);
 
-        const applyServerOnly = (
+        const applyServerOnlyCommand = (
           apply: Effect.Effect<
             CommandResultOf<ServerOnlyCommand>,
             CommandRejectionOf<ServerOnlyCommand>
           >,
           expiresAt?: DateTime.Utc
         ) =>
-          withIdempotentResponse(
-            { ...responseRequest, expiresAt },
-            apply,
-            (_, encoded) => codec.decode(encoded)
-          ).pipe(
+          withIdempotentResponse({ ...responseRequest, expiresAt }, apply).pipe(
             // Work after commit, such as mail, logs its failure with these annotations.
             Effect.annotateLogs({ commandTag: command._tag, idempotencyKey })
           );
 
-        const operation = bindServerOnly(command._tag, command);
+        const operation = bindServerOnlyCommand(command._tag, command);
 
         if (operation.prepare === undefined) {
-          return yield* applyServerOnly(Effect.suspend(operation.apply));
+          return yield* applyServerOnlyCommand(Effect.suspend(operation.apply));
         }
 
         const stored = yield* workspaceTransaction.withTransaction(findStored);
@@ -253,23 +245,23 @@ export class WorkspaceCommandDispatcher extends Context.Service<
         const { apply, responseExpiresAt } = prepared.success;
 
         // Another delivery of this envelope may have applied while this one prepared.
-        return yield* applyServerOnly(
+        return yield* applyServerOnlyCommand(
           Effect.suspend(() => apply({ dispatch: dispatchNested })),
           responseExpiresAt
         );
       });
 
-      function dispatchServerOnly<Command extends ServerOnlyCommand>(
+      function dispatchServerOnlyCommand<Command extends ServerOnlyCommand>(
         envelope: CommandEnvelopeOf<Command>
       ): Effect.Effect<CommandResultOf<Command>, DispatchError<Command>>;
-      function dispatchServerOnly(
+      function dispatchServerOnlyCommand(
         envelope: CommandEnvelopeOf<ServerOnlyCommand>
       ): Effect.Effect<unknown, DispatchError<ServerOnlyCommand>> {
-        return runServerOnly(envelope);
+        return runServerOnlyCommand(envelope);
       }
 
       return WorkspaceCommandDispatcher.of({
-        dispatchServerOnly,
+        dispatchServerOnlyCommand,
         dispatchSyncGroup: Effect.fn(
           "WorkspaceCommandDispatcher.dispatchSyncGroup"
         )(function* ({ idempotencyKey, commands }) {
@@ -299,8 +291,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
                   })
                 ),
               { concurrency: 1 }
-            ),
-            Effect.succeed
+            )
           );
         }),
       });

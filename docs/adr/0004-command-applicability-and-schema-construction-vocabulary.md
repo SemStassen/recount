@@ -4,7 +4,7 @@ status: accepted
 
 # Commands at every operation; decode at edges, make inside
 
-See [Architecture: Operations](../architecture.md#operations) for how Command payloads and Server-only builder callbacks become dispatcher-facing `prepare` and `apply` calls. A step that runs only inside another Command's Operation, such as writing an external link, is not a Command, because no surface sends it. A Command is a `WorkspaceCommand`. A write that a User makes outside any Workspace, such as creating one, is a plain RPC, not a Command ([ADR-0012](0012-two-write-lanes-and-idempotent-responses.md)). One calling convention lets future runtimes execute the same intent, and the tag-keyed Operations types hold it. Transport payloads and trusted values require different construction paths:
+See [Architecture: Operations](../architecture.md#operations) for how Command payloads and Server-only Command Operation callbacks become dispatcher-facing `prepare` and `apply` calls. A step that runs only inside another Command's Operation, such as writing an external link, is not a Command, because no surface sends it. A Command is a `WorkspaceCommand`. A write that a User makes outside any Workspace, such as creating one, is a plain RPC, not a Command ([ADR-0012](0012-two-write-lanes-and-idempotent-responses.md)). One calling convention lets future runtimes execute the same intent, and the tag-keyed Operations types hold it. Transport payloads and trusted values require different construction paths:
 
 - Decode untrusted payloads and persisted rows with `decodeUnknown`.
 - Use `.make` for trusted canonical values. A construction failure is a defect.

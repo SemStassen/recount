@@ -14,7 +14,7 @@ import { Atom, AtomRegistry } from "effect/reactivity";
 import type { AsyncResult } from "effect/reactivity";
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
-import { rpcQuery, rpcMutation } from "../../src/atoms/rpc.ts";
+import { rpcMutation, rpcQuery } from "../../src/atoms/rpc.ts";
 import type { AtomRpcTag } from "../../src/runtime/atom-rpc-client.ts";
 import { appAtomRuntime } from "../../src/runtime/runtime.ts";
 import { fakeAtomRpcClient } from "../harness/rpc-client.ts";

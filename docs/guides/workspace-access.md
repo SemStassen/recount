@@ -33,7 +33,7 @@ Serialization of acceptance, revocation and replacement is not built. Concurrent
 
 ## Suspension, leaving and roles
 
-`LeaveWorkspace`, `SuspendWorkspaceMember` and `ChangeWorkspaceMemberRole` are server-only Commands. A device cannot apply a change to Workspace access on its own. Each transition holds its own rule (`leaveWorkspace`, `suspendWorkspaceMember`, `claimWorkspaceMember`, `changeWorkspaceMemberRole`).
+`LeaveWorkspace`, `SuspendWorkspaceMember` and `ChangeWorkspaceMemberRole` are Server-only Commands. A device cannot apply a change to Workspace access on its own. Each transition holds its own rule (`leaveWorkspace`, `suspendWorkspaceMember`, `claimWorkspaceMember`, `changeWorkspaceMemberRole`).
 
 ```mermaid
 stateDiagram-v2

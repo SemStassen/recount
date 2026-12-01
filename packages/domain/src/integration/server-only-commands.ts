@@ -1,8 +1,8 @@
 import {
   generateUuid,
   IntegrationId,
-  workspaceMembersWith,
   WorkspaceCommand,
+  workspaceMembersWith,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 

@@ -1,9 +1,9 @@
 import {
   anyWorkspaceMember,
   AuthorizationError,
-  workspaceMembersWith,
   WorkspaceCommand,
   WorkspaceMemberId,
+  workspaceMembersWith,
   WorkspaceRole,
 } from "@recount/kernel";
 import { Schema } from "effect";

@@ -30,7 +30,9 @@ interface WorkspaceServerOnlyContext<Command extends WorkspaceCommandSchema> {
   readonly dispatch: DispatchWithin<Command["access"]["permissions"][number]>;
 }
 
-interface PreparedWorkspaceServerOnly<Command extends WorkspaceCommandSchema> {
+interface PreparedWorkspaceServerOnlyCommand<
+  Command extends WorkspaceCommandSchema,
+> {
   readonly apply: (
     context: WorkspaceServerOnlyContext<Command>
   ) => Effect.Effect<Command["success"]["Type"], CommandRejection<Command>>;
@@ -62,7 +64,7 @@ export type WorkspaceServerOnlyOperation<
       readonly prepare: (
         command: Command["Type"]
       ) => Effect.Effect<
-        PreparedWorkspaceServerOnly<Command>,
+        PreparedWorkspaceServerOnlyCommand<Command>,
         CommandRejection<Command>
       >;
       readonly apply?: never;

@@ -1,8 +1,8 @@
 import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
 import {
-  WorkspaceMemberServerOnlyCommandRpcs,
   WorkspaceMemberQueryRpcs,
+  WorkspaceMemberServerOnlyCommandRpcs,
 } from "@recount/protocol/rpc/workspace-member";
 import { Effect, Layer } from "effect";
 
