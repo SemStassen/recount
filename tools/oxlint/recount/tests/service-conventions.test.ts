@@ -22,9 +22,9 @@ describe("service-conventions", () => {
           filename: "packages/domain/src/client/client-sync-operations.ts",
         },
         {
-          code: `class ImportActionOperations extends Context.Service<ImportActionOperations, ImportActionOperationsShape>()("@recount/runtime-server/import/ImportActionOperations") {}`,
+          code: `class ImportServerOnlyOperations extends Context.Service<ImportServerOnlyOperations, ImportServerOnlyOperationsShape>()("@recount/runtime-server/import/ImportServerOnlyOperations") {}`,
           filename:
-            "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
+            "packages/runtime-server/src/capabilities/import/import-server-only-operations.ts",
         },
       ],
       invalid: [
@@ -49,10 +49,10 @@ describe("service-conventions", () => {
           filename: "packages/domain/src/client/client-sync-operations.ts",
         },
         {
-          code: `class ImportActionOperations extends Context.Service<ImportActionOperations, ImportActionOperationsShape>()("@recount/runtime-server/ImportActionOperations") {}`,
+          code: `class ImportServerOnlyOperations extends Context.Service<ImportServerOnlyOperations, ImportServerOnlyOperationsShape>()("@recount/runtime-server/ImportServerOnlyOperations") {}`,
           errors: 1,
           filename:
-            "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
+            "packages/runtime-server/src/capabilities/import/import-server-only-operations.ts",
         },
       ],
     }

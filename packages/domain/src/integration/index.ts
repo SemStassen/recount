@@ -5,4 +5,4 @@ export { IntegrationSummary } from "./integration-summary.ts";
 export {
   ConnectIntegrationCommand,
   DisconnectIntegrationCommand,
-} from "./action-commands.ts";
+} from "./server-only-commands.ts";

@@ -6,7 +6,7 @@ import {
   WorkspaceInvitationAlreadyMemberError,
   workspaceInvitationExpiresAt,
 } from "@recount/domain/workspace-invitation";
-import * as actionCommands from "@recount/domain/workspace-invitation/action-commands";
+import * as serverOnlyCommands from "@recount/domain/workspace-invitation/server-only-commands";
 import {
   findWorkspaceMemberForEmail,
   WorkspaceMember,
@@ -18,19 +18,19 @@ import { Mailer } from "@recount/notifications-shared";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { makeGetActingUser } from "#capabilities/workspace-member";
-import { makeWorkspaceActionOperation } from "#command/workspace-action-operation";
-import type { WorkspaceActionOperationsOf } from "#command/workspace-action-operation";
+import { makeWorkspaceServerOnlyOperation } from "#command/workspace-server-only-operation";
+import type { WorkspaceServerOnlyOperationsOf } from "#command/workspace-server-only-operation";
 
 import { WorkspaceInvitationRepository } from "./workspace-invitation-repository.ts";
 
-export class WorkspaceInvitationActionOperations extends Context.Service<
-  WorkspaceInvitationActionOperations,
-  WorkspaceActionOperationsOf<typeof actionCommands>
+export class WorkspaceInvitationServerOnlyOperations extends Context.Service<
+  WorkspaceInvitationServerOnlyOperations,
+  WorkspaceServerOnlyOperationsOf<typeof serverOnlyCommands>
 >()(
-  "@recount/runtime-server/workspace-invitation/WorkspaceInvitationActionOperations"
+  "@recount/runtime-server/workspace-invitation/WorkspaceInvitationServerOnlyOperations"
 ) {
   static readonly layer = Layer.effect(
-    WorkspaceInvitationActionOperations,
+    WorkspaceInvitationServerOnlyOperations,
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
 
@@ -66,10 +66,10 @@ export class WorkspaceInvitationActionOperations extends Context.Service<
         });
       });
 
-      return WorkspaceInvitationActionOperations.of({
+      return WorkspaceInvitationServerOnlyOperations.of({
         "workspace-invitation/SendWorkspaceInvitation":
-          yield* makeWorkspaceActionOperation(
-            actionCommands.SendWorkspaceInvitationCommand,
+          yield* makeWorkspaceServerOnlyOperation(
+            serverOnlyCommands.SendWorkspaceInvitationCommand,
             {
               *apply(command) {
                 const matchingWorkspaceMembers =
@@ -128,8 +128,8 @@ export class WorkspaceInvitationActionOperations extends Context.Service<
             }
           ),
         "workspace-invitation/ResendWorkspaceInvitation":
-          yield* makeWorkspaceActionOperation(
-            actionCommands.ResendWorkspaceInvitationCommand,
+          yield* makeWorkspaceServerOnlyOperation(
+            serverOnlyCommands.ResendWorkspaceInvitationCommand,
             {
               *apply({ workspaceInvitationId }) {
                 const storedInvitation =
@@ -156,8 +156,8 @@ export class WorkspaceInvitationActionOperations extends Context.Service<
             }
           ),
         "workspace-invitation/RevokeWorkspaceInvitation":
-          yield* makeWorkspaceActionOperation(
-            actionCommands.RevokeWorkspaceInvitationCommand,
+          yield* makeWorkspaceServerOnlyOperation(
+            serverOnlyCommands.RevokeWorkspaceInvitationCommand,
             {
               *apply({ workspaceInvitationId }) {
                 const invitation = yield* workspaceInvitationRepository.getById(

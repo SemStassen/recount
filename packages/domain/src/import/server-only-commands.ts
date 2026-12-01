@@ -1,7 +1,7 @@
 import {
   IntegrationId,
-  workspaceMembersWith,
   WorkspaceCommand,
+  workspaceMembersWith,
 } from "@recount/kernel";
 import { Schema } from "effect";
 
@@ -33,7 +33,7 @@ export const ApplyIntegrationImportCommand = WorkspaceCommand(
     integrationId: IntegrationId,
   },
   {
-    lane: "action",
+    lane: "server-only",
     access: workspaceMembersWith("manageImports", "manageProjects"),
     rejects: [
       IntegrationNotFoundError,
@@ -54,7 +54,7 @@ export const ApplyImportCommand = WorkspaceCommand(
     ...ImportSelection.fields,
   },
   {
-    lane: "action",
+    lane: "server-only",
     access: workspaceMembersWith(
       "manageImports",
       "manageClients",

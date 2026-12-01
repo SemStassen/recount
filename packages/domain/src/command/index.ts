@@ -1,13 +1,13 @@
-export { ActionCommand } from "./action-command.ts";
+export { ServerOnlyCommand } from "./server-only-command.ts";
 
-export type { ActionCommands } from "./action-command.ts";
+export type { ServerOnlyCommands } from "./server-only-command.ts";
 
 export {
-  WorkspaceCommand,
-  workspaceCommandsByTag,
   commandEnvelopeOf,
   isSyncCommand,
   makeCommandEnvelope,
+  WorkspaceCommand,
+  workspaceCommandsByTag,
 } from "./workspace-command.ts";
 
 export type {

@@ -1,13 +1,13 @@
-import { IdempotencyKey, generateUuid } from "@recount/kernel";
+import { generateUuid, IdempotencyKey } from "@recount/kernel";
 import type { CommandRejection } from "@recount/kernel";
 import { Schema } from "effect";
 
-import { ActionCommand } from "./action-command.ts";
+import { ServerOnlyCommand } from "./server-only-command.ts";
 import { SyncCommand } from "./sync-command.ts";
 
 export const WorkspaceCommand = Schema.Union([
   ...SyncCommand.members,
-  ...ActionCommand.members,
+  ...ServerOnlyCommand.members,
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
 export type WorkspaceCommand = typeof WorkspaceCommand.Type;

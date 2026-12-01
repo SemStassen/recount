@@ -27,7 +27,7 @@ export interface IdempotentResponseCodec<A> {
 
 /**
  * Builds a JSON codec for a stored response. Decoders ignore excess properties so an older worker
- * can replay a row that a newer worker stored with additive fields during a rolling deploy.
+ * can read a response that a newer worker stored with additive fields during a rolling deploy.
  */
 export function makeResponseCodec<
   S extends Schema.Top & {

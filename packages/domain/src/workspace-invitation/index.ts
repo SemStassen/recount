@@ -1,11 +1,11 @@
 export {
-  WorkspaceInvitation,
-  PendingWorkspaceInvitation,
-  requirePendingWorkspaceInvitation,
   markWorkspaceInvitationAccepted,
   markWorkspaceInvitationRevoked,
-  workspaceInvitationStatusAt,
+  PendingWorkspaceInvitation,
+  requirePendingWorkspaceInvitation,
+  WorkspaceInvitation,
   workspaceInvitationExpiresAt,
+  workspaceInvitationStatusAt,
 } from "./workspace-invitation.ts";
 
 export * from "./workspace-invitation-errors.ts";
@@ -14,4 +14,4 @@ export {
   ResendWorkspaceInvitationCommand,
   RevokeWorkspaceInvitationCommand,
   SendWorkspaceInvitationCommand,
-} from "./action-commands.ts";
+} from "./server-only-commands.ts";

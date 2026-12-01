@@ -10,7 +10,7 @@ import type { DateTime, Schema } from "effect";
 
 /**
  * Dispatches only the Sync Commands that these permissions cover. A nested rejection is a defect
- * so an Action cannot catch it and commit partial work.
+ * so a Server-only Command cannot catch it and commit partial work.
  */
 export type DispatchWithin<Permission extends WorkspacePermission> = <
   Command extends PermittedSyncCommand<Permission>,
@@ -26,51 +26,55 @@ type PermittedSyncCommand<Permission extends WorkspacePermission> = {
     : never;
 }[keyof SyncCommands];
 
-interface WorkspaceActionContext<Command extends WorkspaceCommandSchema> {
+interface WorkspaceServerOnlyContext<Command extends WorkspaceCommandSchema> {
   readonly dispatch: DispatchWithin<Command["access"]["permissions"][number]>;
 }
 
-interface PreparedWorkspaceAction<Command extends WorkspaceCommandSchema> {
+interface PreparedWorkspaceServerOnlyCommand<
+  Command extends WorkspaceCommandSchema,
+> {
   readonly apply: (
-    context: WorkspaceActionContext<Command>
+    context: WorkspaceServerOnlyContext<Command>
   ) => Effect.Effect<Command["success"]["Type"], CommandRejection<Command>>;
   readonly responseExpiresAt?: DateTime.Utc | undefined;
 }
 
-const WorkspaceActionOperationTypeId: unique symbol = Symbol.for(
-  "@recount/runtime-server/WorkspaceActionOperation"
+const WorkspaceServerOnlyOperationTypeId: unique symbol = Symbol.for(
+  "@recount/runtime-server/WorkspaceServerOnlyOperation"
 );
 
 /**
- * The Operation that runs one Action. Only `makeWorkspaceActionOperation` builds one, so it always
+ * The Operation that runs one Server-only Command. Only `makeWorkspaceServerOnlyOperation` builds one, so it always
  * checks the Command's access against the `WorkspaceActor` of its layer before running. Single-phase
- * Actions carry `apply` directly; two-phase Actions carry `prepare`, which runs outside the
+ * Server-only Commands carry `apply` directly; two-phase Server-only Commands carry `prepare`, which runs outside the
  * Workspace transaction and returns `apply` for the dispatcher to run inside it.
  */
-export type WorkspaceActionOperation<Command extends WorkspaceCommandSchema> =
+export type WorkspaceServerOnlyOperation<
+  Command extends WorkspaceCommandSchema,
+> =
   | {
       readonly apply: (
         command: Command["Type"],
-        context: WorkspaceActionContext<Command>
+        context: WorkspaceServerOnlyContext<Command>
       ) => Effect.Effect<Command["success"]["Type"], CommandRejection<Command>>;
       readonly prepare?: never;
-      readonly [WorkspaceActionOperationTypeId]: Command;
+      readonly [WorkspaceServerOnlyOperationTypeId]: Command;
     }
   | {
       readonly prepare: (
         command: Command["Type"]
       ) => Effect.Effect<
-        PreparedWorkspaceAction<Command>,
+        PreparedWorkspaceServerOnlyCommand<Command>,
         CommandRejection<Command>
       >;
       readonly apply?: never;
-      readonly [WorkspaceActionOperationTypeId]: Command;
+      readonly [WorkspaceServerOnlyOperationTypeId]: Command;
     };
 
-type PreparedWorkspaceActionContext<
+type PreparedWorkspaceServerOnlyContext<
   Command extends WorkspaceCommandSchema,
   Prepared,
-> = WorkspaceActionContext<Command> & { readonly prepared: Prepared };
+> = WorkspaceServerOnlyContext<Command> & { readonly prepared: Prepared };
 
 interface PreparingPhases<
   Command extends WorkspaceCommandSchema,
@@ -88,7 +92,7 @@ interface PreparingPhases<
   readonly responseExpiresAt?: (prepared: Prepared) => DateTime.Utc;
   readonly apply: (
     command: Command["Type"],
-    context: PreparedWorkspaceActionContext<Command, Prepared>
+    context: PreparedWorkspaceServerOnlyContext<Command, Prepared>
   ) => Effect.fn.Return<Command["success"]["Type"], Rejection>;
 }
 
@@ -96,25 +100,25 @@ interface ApplyingPhase<Command extends WorkspaceCommandSchema, Rejection> {
   readonly prepare?: never;
   readonly apply: (
     command: Command["Type"],
-    context: WorkspaceActionContext<Command>
+    context: WorkspaceServerOnlyContext<Command>
   ) => Effect.fn.Return<Command["success"]["Type"], Rejection>;
 }
 
-type ActionCommandSchema<
+type ServerOnlyCommandSchema<
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
 > = WorkspaceCommandSchema<AccessRejects, Rejects> & {
-  readonly lane: "action";
+  readonly lane: "server-only";
 };
 
 /**
  * `AccessRejects` and `Rejects` are inferred next to `Command`, so the two sources of a rejection
  * keep their exact types inside the phases, as in `makeWorkspaceSyncOperation`.
  */
-export function makeWorkspaceActionOperation<
+export function makeWorkspaceServerOnlyOperation<
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
-  Command extends ActionCommandSchema<AccessRejects, Rejects>,
+  Command extends ServerOnlyCommandSchema<AccessRejects, Rejects>,
   Prepared,
 >(
   command: Command & WorkspaceCommandSchema<AccessRejects, Rejects>,
@@ -123,22 +127,22 @@ export function makeWorkspaceActionOperation<
     Prepared,
     AccessRejects[number]["Type"] | Rejects[number]["Type"]
   >
-): Effect.Effect<WorkspaceActionOperation<Command>, never, WorkspaceActor>;
-export function makeWorkspaceActionOperation<
+): Effect.Effect<WorkspaceServerOnlyOperation<Command>, never, WorkspaceActor>;
+export function makeWorkspaceServerOnlyOperation<
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
-  Command extends ActionCommandSchema<AccessRejects, Rejects>,
+  Command extends ServerOnlyCommandSchema<AccessRejects, Rejects>,
 >(
   command: Command & WorkspaceCommandSchema<AccessRejects, Rejects>,
   phases: ApplyingPhase<
     Command,
     AccessRejects[number]["Type"] | Rejects[number]["Type"]
   >
-): Effect.Effect<WorkspaceActionOperation<Command>, never, WorkspaceActor>;
-export function makeWorkspaceActionOperation<
+): Effect.Effect<WorkspaceServerOnlyOperation<Command>, never, WorkspaceActor>;
+export function makeWorkspaceServerOnlyOperation<
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
-  Command extends ActionCommandSchema<AccessRejects, Rejects>,
+  Command extends ServerOnlyCommandSchema<AccessRejects, Rejects>,
   Prepared,
 >(
   command: Command & WorkspaceCommandSchema<AccessRejects, Rejects>,
@@ -152,7 +156,7 @@ export function makeWorkspaceActionOperation<
         Command,
         AccessRejects[number]["Type"] | Rejects[number]["Type"]
       >
-): Effect.Effect<WorkspaceActionOperation<Command>, never, WorkspaceActor> {
+): Effect.Effect<WorkspaceServerOnlyOperation<Command>, never, WorkspaceActor> {
   const applySpan = `Operation.${command.tag}.apply`;
 
   return Effect.gen(function* () {
@@ -164,13 +168,13 @@ export function makeWorkspaceActionOperation<
       return {
         apply: Effect.fnUntraced(function* (
           input: Command["Type"],
-          context: WorkspaceActionContext<Command>
+          context: WorkspaceServerOnlyContext<Command>
         ) {
           yield* command.access.authorize(workspaceActor);
 
           return yield* apply(input, context);
         }),
-        [WorkspaceActionOperationTypeId]: command,
+        [WorkspaceServerOnlyOperationTypeId]: command,
       };
     }
 
@@ -187,20 +191,20 @@ export function makeWorkspaceActionOperation<
         const prepared = yield* prepare(input);
 
         return {
-          apply: (context: WorkspaceActionContext<Command>) =>
+          apply: (context: WorkspaceServerOnlyContext<Command>) =>
             apply(input, { ...context, prepared }),
           responseExpiresAt: phases.responseExpiresAt?.(prepared),
         };
       }),
-      [WorkspaceActionOperationTypeId]: command,
+      [WorkspaceServerOnlyOperationTypeId]: command,
     };
   });
 }
 
-export type WorkspaceActionOperationsOf<
+export type WorkspaceServerOnlyOperationsOf<
   Commands extends Record<string, WorkspaceCommandSchema>,
 > = {
   readonly [
     Name in keyof Commands as Commands[Name]["tag"]
-  ]: WorkspaceActionOperation<Commands[Name]>;
+  ]: WorkspaceServerOnlyOperation<Commands[Name]>;
 };
