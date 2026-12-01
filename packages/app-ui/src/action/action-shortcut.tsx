@@ -32,7 +32,7 @@ const styles = stylex.create({
 
 interface ActionShortcutProps extends StyleXProps {
   readonly hotkey: Hotkey;
-  readonly variant: "menu" | "tooltip";
+  readonly variant: "command-menu" | "menu" | "tooltip";
 }
 
 export function ActionShortcut({
@@ -68,6 +68,7 @@ export function ActionShortcut({
             {keys.map((key) => (
               <Kbd
                 key={key}
+                variant={variant === "menu" ? "ghost" : "outline"}
                 xstyle={variant === "tooltip" ? styles.kbdTooltip : undefined}
               >
                 {key}

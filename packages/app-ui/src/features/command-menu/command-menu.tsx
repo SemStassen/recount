@@ -163,7 +163,10 @@ function CommandMenuSearch({
                       </CommandMenuItemDetail>
                     )}
                     {entry.hotkey !== undefined && (
-                      <ActionShortcut hotkey={entry.hotkey} variant="menu" />
+                      <ActionShortcut
+                        hotkey={entry.hotkey}
+                        variant="command-menu"
+                      />
                     )}
                   </CommandMenuItem>
                 )}
