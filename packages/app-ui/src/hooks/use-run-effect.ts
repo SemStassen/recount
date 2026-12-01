@@ -1,6 +1,6 @@
 import { useToastManager } from "@recount/ui/toast";
 import { useMatch, useRouter } from "@tanstack/react-router";
-import { Cause, Effect, ErrorReporter, Ref } from "effect";
+import { Cause, Effect, Ref } from "effect";
 import type { Exit } from "effect";
 
 import { useConfirmDialog } from "#components/confirm-dialog.tsx";
@@ -12,7 +12,7 @@ import type {
 } from "#runtime/action-services.ts";
 import { Confirm, Navigation, Toasts } from "#runtime/action-services.ts";
 import { CurrentWorkspace } from "#runtime/current-workspace.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { appRuntime, reportUnexpectedCause } from "#runtime/runtime.ts";
 
 const noWorkspace = {
   get id(): never {
@@ -55,15 +55,16 @@ export function useRunEffect<const IsOutsideWorkspace extends boolean = false>(
         const run: Effect.Effect<A, never, ActionServices> = effect;
 
         return yield* run.pipe(
-          Effect.tapCause((cause) => {
-            if (Cause.hasInterruptsOnly(cause)) {
-              return Effect.void;
-            }
-
-            toastManager.add({ type: "error", title: failureMessage(cause) });
-
-            return ErrorReporter.report(cause);
-          }),
+          Effect.tapCause((cause) =>
+            Cause.hasInterruptsOnly(cause)
+              ? Effect.void
+              : Effect.sync(() => {
+                  toastManager.add({
+                    type: "error",
+                    title: failureMessage(cause),
+                  });
+                }).pipe(Effect.andThen(reportUnexpectedCause(cause)))
+          ),
           Effect.provideService(CurrentWorkspace, currentWorkspace),
           Effect.provideService(Confirm, {
             ask: Effect.fnUntraced(function* (

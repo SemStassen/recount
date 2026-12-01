@@ -1,4 +1,4 @@
-import { Exit, Predicate } from "effect";
+import { Cause, Exit, Predicate } from "effect";
 
 import { failureMessage } from "./failure-message.ts";
 import type {
@@ -32,9 +32,13 @@ export const exitToast = <A, E, const M extends PartialFailureMessages<E>>(
 
       return success?.(value);
     },
-    onFailure: (cause) => ({
-      type: "error",
-      title: failure,
-      description: failureMessage(cause, errorMessages),
-    }),
+    onFailure: (cause) =>
+      // Effect reports a canceled fiber (such as a superseded request or HMR) as an interrupt-only failure.
+      Cause.hasInterruptsOnly(cause)
+        ? undefined
+        : {
+            type: "error",
+            title: failure,
+            description: failureMessage(cause, errorMessages),
+          },
   });

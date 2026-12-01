@@ -12,7 +12,7 @@ export const noExitMatchToastRule = defineRule({
     schema: [],
     messages: {
       exitMatchToast:
-        "Pass the Exit to exitToast, which maps declared errors to messages by tag. Match an Exit by hand only when the result needs more than a toast.",
+        "`Exit.match` adding toasts duplicates failure formatting and skips unexpected-failure reporting. Fix: pass the `Exit` to `yield* showExitToast(exit, { failure: ..., errorMessages: ... })`.",
     },
   },
   createOnce(context) {

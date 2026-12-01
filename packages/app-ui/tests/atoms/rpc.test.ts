@@ -1,26 +1,48 @@
+import { Activity, ActivityName } from "@recount/domain/activity";
 import type { ActionCommand } from "@recount/domain/command";
+import { SupportMessage } from "@recount/domain/support";
 import { WorkspaceName } from "@recount/domain/workspace";
 import {
+  ActivityId,
   generateUuid,
   Slug,
   WorkspaceBusyError,
   WorkspaceId,
 } from "@recount/kernel";
 import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
+import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { DateTime, Effect } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import type { AsyncResult } from "effect/reactivity";
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
-import { rpcMutation, rpcQuery } from "../../src/atoms/rpc.ts";
+import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
+import {
+  rpcMutation,
+  rpcQuery,
+  workspaceMutation,
+  workspaceQuery,
+} from "../../src/atoms/rpc.ts";
+import { updateUserPreferencesMutation } from "../../src/atoms/user-preferences.ts";
+import type { RunServices } from "../../src/hooks/use-run-effect.ts";
 import type { AtomRpcTag } from "../../src/runtime/atom-rpc-client.ts";
+import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
 import { appAtomRuntime } from "../../src/runtime/runtime.ts";
 import { fakeAtomRpcClient } from "../harness/rpc-client.ts";
 import { testAppLayer } from "../harness/test-app-layer.ts";
 
+const firstWorkspaceId = WorkspaceId.make(generateUuid());
+const secondWorkspaceId = WorkspaceId.make(generateUuid());
+const activityId = ActivityId.make(generateUuid());
+
+const activity = Activity.make({
+  id: activityId,
+  name: ActivityName.make("Design"),
+});
+
 const workspace: WorkspaceView = {
-  id: WorkspaceId.make(generateUuid()),
+  id: firstWorkspaceId,
   name: WorkspaceName.make("Design"),
   slug: Slug.make("design"),
   logoUrl: null,
@@ -39,17 +61,22 @@ const testAtomRegistry = (
     ],
   });
 
-describe("unscoped RPC wrappers", () => {
-  it("reads a query with its payload and headers", async () => {
+describe("rpcQuery and rpcMutation", () => {
+  it("reads a query with its payload and headers and deduplicates equal keys", async () => {
     const atomRpcClient = fakeAtomRpcClient({
       "workspace/list": () => Effect.succeed([workspace]),
     });
 
     const registry = testAtomRegistry(atomRpcClient);
 
-    const query = rpcQuery("workspace/list", {
+    const listWorkspaces = rpcQuery("workspace/list", {
       reactivityKeys: ["workspaces"],
-    })(undefined, { headers: { "x-test": "value" } });
+    });
+
+    const query = listWorkspaces(undefined, { headers: { "x-test": "value" } });
+
+    expect(listWorkspaces(undefined)).toBe(listWorkspaces(undefined));
+    expect(query).not.toBe(listWorkspaces(undefined));
 
     try {
       await expect(
@@ -70,34 +97,21 @@ describe("unscoped RPC wrappers", () => {
     }
   });
 
-  it("gives one atom to equal payloads and options, and another to different ones", () => {
-    const listWorkspaces = rpcQuery("workspace/list", {
-      reactivityKeys: ["workspaces"],
-    });
+  it("retries rpcMutation on WorkspaceBusyError, does not retry unknown outcomes, and invalidates keys", async () => {
+    const payload = {
+      name: WorkspaceName.make("Design"),
+      slug: workspace.slug,
+      timeZone: workspace.timeZone,
+    };
 
-    const query = listWorkspaces(undefined);
+    const answers = [
+      Effect.fail(new WorkspaceBusyError()),
+      Effect.succeed(workspace),
+    ];
 
-    expect(listWorkspaces(undefined)).toBe(query);
-    expect(
-      listWorkspaces(undefined, { headers: { "x-test": "value" } })
-    ).not.toBe(query);
-    expect(listWorkspaces(undefined, { reactivityKeys: ["other"] })).not.toBe(
-      query
-    );
-  });
-
-  it("rejects Workspace-scoped RPC tags at the type level", () => {
-    expectTypeOf<"activity/list">().not.toExtend<
-      Parameters<typeof rpcQuery>[0]
-    >();
-    expectTypeOf<"support/send-message">().not.toExtend<
-      Parameters<typeof rpcMutation>[0]
-    >();
-  });
-
-  it("returns the mutation result and invalidates its keys", async () => {
-    const atomRpcClient = fakeAtomRpcClient({
-      "workspace/create": () => Effect.succeed(workspace),
+    const retryingClient = fakeAtomRpcClient({
+      "workspace/create": () =>
+        answers.shift() ?? Effect.die(new Error("Sent too often")),
     });
 
     const invalidated: Array<string> = [];
@@ -114,11 +128,125 @@ describe("unscoped RPC wrappers", () => {
           invalidated.push("workspaces");
         });
 
-        return yield* createWorkspace({
-          name: WorkspaceName.make("Design"),
-          slug: workspace.slug,
-          timeZone: workspace.timeZone,
-        });
+        return yield* createWorkspace(payload);
+      }).pipe(
+        Effect.provide([
+          retryingClient.layer,
+          Reactivity.layer,
+          AtomRegistry.layer,
+        ])
+      )
+    );
+
+    expect(result).toStrictEqual(workspace);
+    expect(retryingClient.calls).toHaveLength(2);
+    expect(invalidated).toStrictEqual(["workspaces"]);
+
+    const failure = new HttpApiError.InternalServerError();
+
+    const failingClient = fakeAtomRpcClient({
+      "workspace/create": () => Effect.fail(failure),
+    });
+
+    await expect(
+      Effect.runPromise(
+        Effect.flip(
+          createWorkspace(payload).pipe(
+            Effect.provide([
+              failingClient.layer,
+              Reactivity.layer,
+              AtomRegistry.layer,
+            ])
+          )
+        )
+      )
+    ).resolves.toBe(failure);
+    expect(failingClient.calls).toHaveLength(1);
+  });
+});
+
+describe("workspaceQuery and workspaceMutation", () => {
+  it("scopes queries by Workspace header and invalidates only that Workspace's keys", async () => {
+    const atomRpcClient = fakeAtomRpcClient({
+      "activity/get": () => Effect.succeed(activity),
+    });
+
+    const registry = testAtomRegistry(atomRpcClient);
+
+    const invalidate = appAtomRuntime.fn<ReadonlyArray<string>>()((keys) =>
+      Reactivity.invalidate(keys)
+    );
+
+    const activityKeys = workspaceReactivityKeys("activities");
+
+    const getActivity = workspaceQuery("activity/get", {
+      reactivityKeys: activityKeys,
+    });
+
+    const firstQuery = getActivity(firstWorkspaceId, { id: activityId });
+
+    expect(firstQuery).toBe(getActivity(firstWorkspaceId, { id: activityId }));
+    expect(firstQuery).not.toBe(
+      getActivity(secondWorkspaceId, { id: activityId })
+    );
+
+    try {
+      registry.mount(firstQuery);
+      registry.mount(invalidate);
+
+      await expect(
+        Effect.runPromise(AtomRegistry.getResult(registry, firstQuery))
+      ).resolves.toStrictEqual(activity);
+
+      registry.set(invalidate, activityKeys(secondWorkspaceId));
+      await Effect.runPromise(AtomRegistry.getResult(registry, invalidate));
+      expect(atomRpcClient.calls).toHaveLength(1);
+
+      registry.set(invalidate, activityKeys(firstWorkspaceId));
+      await Effect.runPromise(AtomRegistry.getResult(registry, invalidate));
+      await Effect.runPromise(
+        AtomRegistry.getResult(registry, firstQuery, { suspendOnWaiting: true })
+      );
+
+      expect(atomRpcClient.calls).toHaveLength(2);
+      expect(atomRpcClient.calls[0]?.options).toStrictEqual({
+        headers: { [workspaceIdHeader]: firstWorkspaceId },
+      });
+    } finally {
+      registry.dispose();
+    }
+  });
+
+  it("sends each Workspace's header from CurrentWorkspace and invalidates only its keys", async () => {
+    const atomRpcClient = fakeAtomRpcClient({
+      "support/send-message": () => Effect.void,
+    });
+
+    const invalidated: Array<WorkspaceId> = [];
+
+    const sendSupportMessage = workspaceMutation("support/send-message", {
+      reactivityKeys: workspaceReactivityKeys("activities"),
+    });
+
+    const workspaceIds = [firstWorkspaceId, secondWorkspaceId];
+    const message = SupportMessage.make("Hello");
+
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const reactivity = yield* Reactivity.Reactivity;
+
+        reactivity.registerUnsafe(
+          workspaceReactivityKeys("activities")(firstWorkspaceId),
+          () => {
+            invalidated.push(firstWorkspaceId);
+          }
+        );
+
+        yield* Effect.forEach(workspaceIds, (workspaceId) =>
+          sendSupportMessage({ message }).pipe(
+            Effect.provideService(CurrentWorkspace, { id: workspaceId })
+          )
+        );
       }).pipe(
         Effect.provide([
           atomRpcClient.layer,
@@ -128,91 +256,47 @@ describe("unscoped RPC wrappers", () => {
       )
     );
 
-    expect(result).toStrictEqual(workspace);
-    expect(invalidated).toStrictEqual(["workspaces"]);
-    expect(atomRpcClient.calls).toStrictEqual([
-      {
-        tag: "workspace/create",
-        payload: {
-          name: "Design",
-          slug: workspace.slug,
-          timeZone: workspace.timeZone,
-        },
-        options: { headers: undefined },
-      },
-    ]);
-  });
-});
-
-describe("a write sent by rpcMutation", () => {
-  const createWorkspacePayload = {
-    name: WorkspaceName.make("Design"),
-    slug: workspace.slug,
-    timeZone: workspace.timeZone,
-  };
-
-  it("is sent again after WorkspaceBusyError, which the server answers before it applies anything", async () => {
-    const answers = [
-      Effect.fail(new WorkspaceBusyError()),
-      Effect.succeed(workspace),
-    ];
-
-    const atomRpcClient = fakeAtomRpcClient({
-      "workspace/create": () =>
-        answers.shift() ?? Effect.die(new Error("Sent too often")),
-    });
-
-    const createWorkspace = rpcMutation("workspace/create", {
-      reactivityKeys: ["workspaces"],
-    });
-
-    const result = await Effect.runPromise(
-      createWorkspace(createWorkspacePayload).pipe(
-        Effect.provide([
-          atomRpcClient.layer,
-          Reactivity.layer,
-          AtomRegistry.layer,
-        ])
-      )
+    expect(invalidated).toStrictEqual([firstWorkspaceId]);
+    expect(atomRpcClient.calls).toStrictEqual(
+      workspaceIds.map((workspaceId) => ({
+        tag: "support/send-message",
+        payload: { message },
+        options: { headers: { [workspaceIdHeader]: workspaceId } },
+      }))
     );
-
-    expect(result).toStrictEqual(workspace);
-    expect(atomRpcClient.calls).toHaveLength(2);
   });
 
-  it("is sent once when its outcome is unknown, because it carries no idempotencyKey the server could replay", async () => {
-    const failure = new HttpApiError.InternalServerError();
-
-    const atomRpcClient = fakeAtomRpcClient({
-      "workspace/create": () => Effect.fail(failure),
-    });
-
-    const createWorkspace = rpcMutation("workspace/create", {
-      reactivityKeys: ["workspaces"],
-    });
-
-    await expect(
-      Effect.runPromise(
-        Effect.flip(
-          createWorkspace(createWorkspacePayload).pipe(
-            Effect.provide([
-              atomRpcClient.layer,
-              Reactivity.layer,
-              AtomRegistry.layer,
-            ])
-          )
-        )
-      )
-    ).resolves.toBe(failure);
-    expect(atomRpcClient.calls).toHaveLength(1);
-  });
-});
-
-describe("the RPCs that atoms call", () => {
-  it("leave out every RPC that carries a Workspace Command, which only command/ sends", () => {
+  it("enforces RPC scope and excludes Workspace Command RPCs at the type level", () => {
     expectTypeOf<
       Extract<AtomRpcTag, ActionCommand["_tag"] | "sync/push">
     >().toBeNever();
-    expectTypeOf<"client/list">().toExtend<AtomRpcTag>();
+    expectTypeOf<"activity/list">().not.toExtend<
+      Parameters<typeof rpcQuery>[0]
+    >();
+    expectTypeOf<"support/send-message">().not.toExtend<
+      Parameters<typeof rpcMutation>[0]
+    >();
+    expectTypeOf<"workspace/list">().not.toExtend<
+      Parameters<typeof workspaceQuery>[0]
+    >();
+    expectTypeOf<"identity/update-user-preferences">().not.toExtend<
+      Parameters<typeof workspaceMutation>[0]
+    >();
+
+    const sendSupportMessage = workspaceMutation("support/send-message", {
+      reactivityKeys: workspaceReactivityKeys("activities"),
+    });
+
+    const message = SupportMessage.make("Hello");
+
+    expectTypeOf(sendSupportMessage({ message })).not.toExtend<
+      Effect.Effect<unknown, unknown, RunServices<true>>
+    >();
+    expectTypeOf(sendSupportMessage({ message })).toExtend<
+      Effect.Effect<unknown, unknown, RunServices<false>>
+    >();
+    expectTypeOf(
+      updateUserPreferencesMutation({ patch: { clockFormat: "24h" } })
+    ).toExtend<Effect.Effect<unknown, unknown, RunServices<true>>>();
   });
 });

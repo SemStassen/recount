@@ -141,7 +141,6 @@ export const appUiRpcSeam = new Set([
   "src/runtime/atom-rpc-client.ts",
   "src/runtime/protocol-http-layer.ts",
   "src/atoms/rpc.ts",
-  "src/atoms/workspace-rpc.ts",
   "src/atoms/reactivity-keys.ts",
   "src/atoms/with-revalidation.ts",
 ]);

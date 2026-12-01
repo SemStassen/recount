@@ -1,44 +1,13 @@
 import { it } from "@effect/vitest";
-import { Project, projectDefaults, ProjectName } from "@recount/domain/project";
-import { generateUuid, ProjectId } from "@recount/kernel";
-import { Array, Deferred, Effect, Fiber, Option } from "effect";
+import { Deferred, Effect, Fiber } from "effect";
 import { AtomRegistry } from "effect/reactivity";
-import { describe, expect, vi } from "vite-plus/test";
+import { describe, expect } from "vite-plus/test";
 
 import {
   actionRunPhaseAtom,
   isAnyActionWorkingAtom,
   withActionRun,
 } from "../../src/atoms/action-run.ts";
-import { projectActions } from "../../src/features/project/project-actions.ts";
-
-vi.mock(import("../../src/env.ts"), () => ({
-  env: {
-    VITE_BACKEND_URL: "http://localhost:3001",
-    VITE_POSTHOG_KEY: "test-key",
-    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
-  },
-}));
-
-const project = (name: string) => ({
-  ...Project.make({
-    id: ProjectId.make(generateUuid()),
-    ...projectDefaults,
-    name: ProjectName.make(name),
-  }),
-  externalProject: null,
-});
-
-const website = project("Website");
-
-const projectAction = (id: string) =>
-  Array.findFirst(projectActions, (action) => action.id === id).pipe(
-    Option.getOrThrow
-  );
-
-const deleteProjectAction = projectAction("project.delete");
-
-const archiveProjectAction = projectAction("project.archive");
 
 const phaseOf = Effect.fnUntraced(function* (runKey: string) {
   const atomRegistry = yield* AtomRegistry.AtomRegistry;
@@ -62,7 +31,7 @@ describe(withActionRun, () => {
     Effect.gen(function* () {
       const gate = yield* Deferred.make<boolean>();
       const started: Array<string> = [];
-      const runKey = deleteProjectAction.runKey(website);
+      const runKey = "project.delete:1";
 
       const first = yield* startRun(runKey, gate, started);
       const second = yield* startRun(runKey, gate, started);
@@ -87,9 +56,9 @@ describe(withActionRun, () => {
         const started: Array<string> = [];
 
         const runKeys = [
-          deleteProjectAction.runKey(website),
-          archiveProjectAction.runKey(website),
-          deleteProjectAction.runKey(project("Mobile app")),
+          "project.delete:1",
+          "project.archive:1",
+          "project.delete:2",
         ];
 
         const fibers = yield* Effect.forEach(
@@ -107,7 +76,7 @@ describe(withActionRun, () => {
 
   it.effect("clears the run when it is interrupted or dies", () =>
     Effect.gen(function* () {
-      const runKey = deleteProjectAction.runKey(website);
+      const runKey = "project.delete:1";
 
       const interrupted = yield* withActionRun(runKey, () => Effect.never).pipe(
         Effect.forkChild({ startImmediately: true })
@@ -123,46 +92,27 @@ describe(withActionRun, () => {
     }).pipe(Effect.provide(AtomRegistry.layer))
   );
 
-  it.effect("is not working while the run waits for an answer", () =>
-    withActionRun(deleteProjectAction.runKey(website), (actionRun) =>
-      Effect.gen(function* () {
-        yield* actionRun.setPhase("asking");
-        expect(yield* phaseOf(deleteProjectAction.runKey(website))).toBe(
-          "asking"
-        );
-      })
-    ).pipe(Effect.provide(AtomRegistry.layer))
-  );
+  it.effect("is not working while waiting for confirmation", () =>
+    Effect.gen(function* () {
+      const atomRegistry = yield* AtomRegistry.AtomRegistry;
+      const deleteKey = "project.delete:1";
+      const rowAtom = isAnyActionWorkingAtom(`${deleteKey}\0project.archive:1`);
+      const otherRowAtom = isAnyActionWorkingAtom("project.delete:2");
 
-  it.effect(
-    "tracks whether any key in a row's action set is working via isAnyActionWorkingAtom",
-    () =>
-      Effect.gen(function* () {
-        const atomRegistry = yield* AtomRegistry.AtomRegistry;
-        const other = project("Mobile app");
-        const websiteDelete = deleteProjectAction.runKey(website);
-        const websiteArchive = archiveProjectAction.runKey(website);
-        const otherDelete = deleteProjectAction.runKey(other);
+      expect(atomRegistry.get(rowAtom)).toBe(false);
 
-        const websiteRowAtom = isAnyActionWorkingAtom(
-          `${websiteDelete}\0${websiteArchive}`
-        );
+      yield* withActionRun(deleteKey, (actionRun) =>
+        Effect.gen(function* () {
+          expect(atomRegistry.get(rowAtom)).toBe(true);
+          expect(atomRegistry.get(otherRowAtom)).toBe(false);
 
-        const otherRowAtom = isAnyActionWorkingAtom(otherDelete);
+          yield* actionRun.setPhase("asking");
+          expect(yield* phaseOf(deleteKey)).toBe("asking");
+          expect(atomRegistry.get(rowAtom)).toBe(false);
+        })
+      );
 
-        expect(atomRegistry.get(websiteRowAtom)).toBe(false);
-
-        yield* withActionRun(websiteDelete, (actionRun) =>
-          Effect.gen(function* () {
-            expect(atomRegistry.get(websiteRowAtom)).toBe(true);
-            expect(atomRegistry.get(otherRowAtom)).toBe(false);
-
-            yield* actionRun.setPhase("asking");
-            expect(atomRegistry.get(websiteRowAtom)).toBe(false);
-          })
-        );
-
-        expect(atomRegistry.get(websiteRowAtom)).toBe(false);
-      }).pipe(Effect.provide(AtomRegistry.layer))
+      expect(atomRegistry.get(rowAtom)).toBe(false);
+    }).pipe(Effect.provide(AtomRegistry.layer))
   );
 });

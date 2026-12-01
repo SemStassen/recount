@@ -49,4 +49,10 @@ describe(exitToast, () => {
       description: "The source refused the import.",
     });
   });
+
+  it("shows no toast for an interrupt-only failure", () => {
+    expect(
+      exitToast(Exit.interrupt(), { failure: "Couldn't import" })
+    ).toBeUndefined();
+  });
 });

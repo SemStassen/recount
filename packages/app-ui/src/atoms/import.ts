@@ -1,5 +1,5 @@
 import { noReactivityKeys } from "./reactivity-keys.ts";
-import { workspaceMutation } from "./workspace-rpc.ts";
+import { workspaceMutation } from "./rpc.ts";
 
 // Not queries: a query would keep the typed credentials as its key and call the provider on every refetch.
 export const listExternalScopesRequest = workspaceMutation(
