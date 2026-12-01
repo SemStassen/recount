@@ -1,5 +1,5 @@
-import { timeRangeContains } from "@recount/kernel";
-import type { CalendarDate, ProjectId, TimeRange } from "@recount/kernel";
+import { ProjectId, timeRangeContains } from "@recount/kernel";
+import type { CalendarDate, TimeRange } from "@recount/kernel";
 import type { Option } from "effect";
 import {
   Array,
@@ -9,14 +9,15 @@ import {
   Number,
   Order,
   Record,
+  Schema,
 } from "effect";
 
 import { currencyMinorUnits } from "#billing";
 import type { CurrencyCode } from "#billing";
 import type { TimeEntry } from "#time-entry";
 
-import { SpendTarget } from "./spend.ts";
-import type { Spend, SpendAmount } from "./spend.ts";
+import { Spend, SpendTarget } from "./spend.ts";
+import type { SpendAmount } from "./spend.ts";
 
 /** Midnight in the zone, `daysLater` calendar days after the given day. */
 function midnight(
@@ -36,10 +37,12 @@ function midnight(
   );
 }
 
-export interface SpendShare {
-  readonly projectId: ProjectId;
-  readonly amount: BigDecimal.BigDecimal;
-}
+const SpendShare = Schema.Struct({
+  projectId: ProjectId,
+  amount: Schema.BigDecimal,
+});
+
+export type SpendShare = typeof SpendShare.Type;
 
 /**
  * Each share is the running total rounded down to the currency, minus the running total before it,
@@ -100,11 +103,13 @@ function splitByTime(
   return shares.filter((share) => !BigDecimal.isZero(share.amount));
 }
 
-export interface SpendAllocation {
-  readonly spend: Spend;
+export const SpendAllocation = Schema.Struct({
+  spend: Spend,
   /** Empty for a Workspace Member's Spend in a period without Project time: it is Unassigned. */
-  readonly shares: ReadonlyArray<SpendShare>;
-}
+  shares: Schema.Array(SpendShare),
+}).annotate({ identifier: "SpendAllocation" });
+
+export type SpendAllocation = typeof SpendAllocation.Type;
 
 /**
  * A Project's Spend goes to that Project. A Workspace Member's Spend is split by their Project time

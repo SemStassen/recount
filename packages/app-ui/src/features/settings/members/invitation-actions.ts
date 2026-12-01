@@ -1,31 +1,37 @@
-import { hasPermission } from "@recount/kernel";
-import type { WorkspaceInvitationView } from "@recount/protocol/rpc";
+import {
+  ResendWorkspaceInvitationCommand,
+  RevokeWorkspaceInvitationCommand,
+} from "@recount/domain/workspace-invitation";
+import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
+import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
 
-import {
-  resendWorkspaceInvitationMutation,
-  revokeWorkspaceInvitationMutation,
-} from "#atoms/workspace-invitation.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
 import { askConfirmation, showExitToast } from "#runtime/action-services.ts";
 
 const invitationFailureMessages = {
-  "rpc/WorkspaceInvitationNotFoundError": "This invitation no longer exists.",
-  "rpc/WorkspaceInvitationNotPendingError":
+  "workspace-invitation/WorkspaceInvitationNotFoundError":
+    "This invitation no longer exists.",
+  "workspace-invitation/WorkspaceInvitationNotPendingError":
     "This invitation was already accepted or revoked.",
 } as const;
 
-const resendInvitationAction = defineAction<WorkspaceInvitationView>({
+const resendInvitationAction = defineAction<WorkspaceInvitation>({
   id: "invitation.resend",
   label: { short: "Resend", full: "Resend invitation" },
   icon: Icons.Rotate,
   isAvailable: (_, { self }) =>
-    hasPermission(self.role, "manageWorkspaceMembers"),
+    mayRunCommand(self.role, ResendWorkspaceInvitationCommand),
   run: Effect.fnUntraced(function* (invitation) {
     const exit = yield* Effect.exit(
-      resendWorkspaceInvitationMutation({ id: invitation.id })
+      mutateWorkspace(
+        ResendWorkspaceInvitationCommand.make({
+          workspaceInvitationId: invitation.id,
+        })
+      )
     );
 
     yield* showExitToast(exit, {
@@ -36,12 +42,12 @@ const resendInvitationAction = defineAction<WorkspaceInvitationView>({
   }),
 });
 
-const revokeInvitationAction = defineAction<WorkspaceInvitationView>({
+const revokeInvitationAction = defineAction<WorkspaceInvitation>({
   id: "invitation.revoke",
   label: { short: "Revoke", full: "Revoke invitation" },
   icon: Icons.Close,
   isAvailable: (_, { self }) =>
-    hasPermission(self.role, "manageWorkspaceMembers"),
+    mayRunCommand(self.role, RevokeWorkspaceInvitationCommand),
   run: Effect.fnUntraced(function* (invitation) {
     const isConfirmed = yield* askConfirmation({
       title: `Revoke invitation for ${invitation.email}`,
@@ -55,7 +61,11 @@ const revokeInvitationAction = defineAction<WorkspaceInvitationView>({
     }
 
     const exit = yield* Effect.exit(
-      revokeWorkspaceInvitationMutation({ id: invitation.id })
+      mutateWorkspace(
+        RevokeWorkspaceInvitationCommand.make({
+          workspaceInvitationId: invitation.id,
+        })
+      )
     );
 
     yield* showExitToast(exit, {
@@ -66,5 +76,7 @@ const revokeInvitationAction = defineAction<WorkspaceInvitationView>({
   }),
 });
 
-export const invitationActions: ReadonlyArray<Action<WorkspaceInvitationView>> =
-  [resendInvitationAction, revokeInvitationAction];
+export const invitationActions: ReadonlyArray<Action<WorkspaceInvitation>> = [
+  resendInvitationAction,
+  revokeInvitationAction,
+];

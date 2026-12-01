@@ -1,22 +1,21 @@
+import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
 import {
   assignableWorkspaceRoles,
   canSuspendWorkspaceMember,
+  ChangeWorkspaceMemberRoleCommand,
+  LeaveWorkspaceCommand,
+  SuspendWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
-import { hasPermission } from "@recount/kernel";
+import { mayRunCommand } from "@recount/kernel";
 import type { EmailAddress, WorkspaceRole } from "@recount/kernel";
 import type {
   ActiveWorkspaceMemberView,
   InactiveWorkspaceMemberView,
-} from "@recount/protocol/rpc";
+} from "@recount/protocol/rpc/workspace-member";
 import { Icons } from "@recount/ui/icons";
 import { Effect, Exit } from "effect";
 
-import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
-import {
-  changeWorkspaceMemberRoleMutation,
-  leaveWorkspaceMutation,
-  suspendWorkspaceMemberMutation,
-} from "#atoms/workspace-member.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { defineAction } from "#lib/action.ts";
 import type { Action, ActionViewer } from "#lib/action.ts";
 import {
@@ -37,18 +36,21 @@ const changeMemberRoleTo = (role: WorkspaceRole) => ({
     workspaceMember: ActiveWorkspaceMemberView
   ) {
     const exit = yield* Effect.exit(
-      changeWorkspaceMemberRoleMutation({
-        workspaceMemberId: workspaceMember.id,
-        role,
-      })
+      mutateWorkspace(
+        ChangeWorkspaceMemberRoleCommand.make({
+          workspaceMemberId: workspaceMember.id,
+          role,
+        })
+      )
     );
 
     yield* showExitToast(exit, {
       failure: "Couldn't change role",
       errorMessages: {
-        "rpc/LastWorkspaceOwnerError":
+        "workspace-member/LastWorkspaceOwnerError":
           "A workspace needs an owner. Make someone else an owner first.",
-        "rpc/WorkspaceMemberNotFoundError": "This member no longer has access.",
+        "workspace-member/WorkspaceMemberNotFoundError":
+          "This member no longer has access.",
       },
     });
   }),
@@ -92,12 +94,14 @@ export const leaveWorkspaceAction = defineAction<ActiveWorkspaceMemberView>({
       return;
     }
 
-    const exit = yield* Effect.exit(leaveWorkspaceMutation());
+    const exit = yield* Effect.exit(
+      mutateWorkspace(LeaveWorkspaceCommand.make({}))
+    );
 
     yield* showExitToast(exit, {
       failure: "Couldn't leave workspace",
       errorMessages: {
-        "rpc/LastWorkspaceOwnerError":
+        "workspace-member/LastWorkspaceOwnerError":
           "You are the only owner of this workspace. Make someone else an owner first.",
       },
     });
@@ -126,15 +130,18 @@ const suspendMemberAction = defineAction<ActiveWorkspaceMemberView>({
     }
 
     const exit = yield* Effect.exit(
-      suspendWorkspaceMemberMutation({
-        workspaceMemberId: workspaceMember.id,
-      })
+      mutateWorkspace(
+        SuspendWorkspaceMemberCommand.make({
+          workspaceMemberId: workspaceMember.id,
+        })
+      )
     );
 
     yield* showExitToast(exit, {
       failure: "Couldn't suspend member",
       errorMessages: {
-        "rpc/WorkspaceMemberNotFoundError": "This member no longer exists.",
+        "workspace-member/WorkspaceMemberNotFoundError":
+          "This member no longer exists.",
       },
     });
   }),
@@ -161,9 +168,11 @@ export const inviteMemberAction = defineAction<InactiveMemberEmail>({
   icon: Icons.Plus,
   runKey: ({ email }) => email,
   isAvailable: (_, { self }) =>
-    hasPermission(self.role, "manageWorkspaceMembers"),
+    mayRunCommand(self.role, SendWorkspaceInvitationCommand),
   run: Effect.fnUntraced(function* ({ workspaceMember, email }) {
-    const exit = yield* Effect.exit(sendWorkspaceInvitationMutation({ email }));
+    const exit = yield* Effect.exit(
+      mutateWorkspace(SendWorkspaceInvitationCommand.make({ email }))
+    );
 
     yield* showExitToast(exit, {
       success: () => ({
@@ -173,7 +182,7 @@ export const inviteMemberAction = defineAction<InactiveMemberEmail>({
       }),
       failure: "Couldn't invite member",
       errorMessages: {
-        "rpc/WorkspaceInvitationAlreadyMemberError": `${workspaceMember.username} has already joined the workspace.`,
+        "workspace-invitation/WorkspaceInvitationAlreadyMemberError": `${workspaceMember.username} has already joined the workspace.`,
       },
     });
 

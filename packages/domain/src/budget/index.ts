@@ -12,6 +12,4 @@ export {
   projectBurnSpent,
 } from "./project-burn.ts";
 
-export { SetProjectBudgetCommand } from "./commands.ts";
-
-export { BudgetOperations } from "./budget-operations.ts";
+export { SetProjectBudgetCommand } from "./sync-commands.ts";

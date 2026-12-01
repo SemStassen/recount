@@ -1,5 +1,5 @@
 import { Database, projectsTable, projectLinksTable } from "@recount/db";
-import { ProjectLink } from "@recount/domain/connector";
+import { IntegrationProvider } from "@recount/domain/connector";
 import { ProjectNotFoundError } from "@recount/domain/project";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq, getTableColumns } from "drizzle-orm";
@@ -12,7 +12,7 @@ const ProjectView = Schema.Struct({
   ...ProjectRow.fields,
   externalProject: Schema.NullOr(
     Schema.Struct({
-      provider: ProjectLink.fields.provider,
+      provider: IntegrationProvider,
     })
   ),
 });

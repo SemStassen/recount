@@ -13,6 +13,7 @@ import { Array, Option, Schema, Effect } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/client.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -28,7 +29,6 @@ import { useActionScope } from "#hooks/use-action-scope.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import { showExitToast } from "#runtime/action-services.ts";
-import { pushCommands } from "#sync/command-outbox.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { clientActions } from "./client-actions.ts";
@@ -91,12 +91,13 @@ export function ClientDetailPage() {
       const commands = [
         ...(Object.keys(patch).length === 0
           ? []
-          : [UpdateClientCommand.make({ input: { id: client.id, patch } })]),
+          : [UpdateClientCommand.make({ clientId: client.id, patch })]),
         ...(hourlyRate === undefined
           ? []
           : [
               SetHourlyRateCommand.make({
-                input: { target: rateTarget, amount: hourlyRate },
+                target: rateTarget,
+                amount: hourlyRate,
               }),
             ]),
       ];
@@ -105,7 +106,7 @@ export function ClientDetailPage() {
         return;
       }
 
-      const exit = yield* Effect.exit(pushCommands(commands));
+      const exit = yield* Effect.exit(mutateWorkspace(commands));
 
       yield* showExitToast(exit, {
         success: "Client updated",

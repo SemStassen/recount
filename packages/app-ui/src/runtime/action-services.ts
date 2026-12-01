@@ -4,14 +4,14 @@ import type {
   ToOptions,
 } from "@tanstack/react-router";
 import { Context, Effect, Exit } from "effect";
-import type { Reactivity } from "effect/reactivity";
+import type { AtomRegistry, Reactivity } from "effect/reactivity";
 
+import type { CommandClient } from "#command/command-client.ts";
 import { exitToast } from "#lib/exit-toast.ts";
 import type { ExitToastOptions, ToastContent } from "#lib/exit-toast.ts";
 import type { PartialFailureMessages } from "#lib/failure-message.ts";
-import type { CommandOutbox } from "#sync/command-outbox.ts";
 
-import type { AppRpcRequest } from "./app-rpc-client.ts";
+import type { AtomRpcClient } from "./atom-rpc-client.ts";
 import type { BetterAuthClient } from "./better-auth-client.ts";
 import type { CurrentWorkspace } from "./current-workspace.ts";
 import { reportUnexpectedCause } from "./runtime.ts";
@@ -56,10 +56,11 @@ export class Confirm extends Context.Service<Confirm, ConfirmShape>()(
 ) {}
 
 export type ActionServices =
-  | CommandOutbox
-  | AppRpcRequest
+  | CommandClient
+  | AtomRpcClient
   | BetterAuthClient
   | Reactivity.Reactivity
+  | AtomRegistry.AtomRegistry
   | CurrentWorkspace
   | Navigation
   | Toasts

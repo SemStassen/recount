@@ -1,12 +1,12 @@
+import { EarlyCredentials } from "@recount/domain/connector";
 import { planImport } from "@recount/domain/import";
+import type { ImportPreview } from "@recount/domain/import";
 import type { ExternalProjectId } from "@recount/kernel";
-import type { ImportPreview } from "@recount/protocol/rpc";
-import { ImportSourceCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Exit, Redacted, Effect } from "effect";
 import { useState } from "react";
 
-import { previewImportMutation } from "#atoms/import.ts";
+import { previewImportRequest } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { showExitToast } from "#runtime/action-services.ts";
 
@@ -19,13 +19,10 @@ import {
   unimportedProjectIds,
 } from "./import-projects-step.tsx";
 
-const EarlyCredentialsForm = ImportSourceCredentials.cases.early.fields.secrets;
+const EarlyCredentialsForm = EarlyCredentials.fields.secrets;
 
 interface EarlySource {
-  readonly credentials: Extract<
-    ImportSourceCredentials,
-    { readonly provider: "early" }
-  >;
+  readonly credentials: EarlyCredentials;
   readonly preview: ImportPreview;
 }
 
@@ -58,12 +55,13 @@ function EarlyCredentialsStep({
     onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
       const credentials = { provider: "early", secrets } as const;
 
-      const exit = yield* Effect.exit(previewImportMutation({ credentials }));
+      const exit = yield* Effect.exit(previewImportRequest({ credentials }));
 
       yield* showExitToast(exit, {
         failure: "Couldn't read from Early",
         errorMessages: {
-          BadRequest: "Check the API key and secret and try again.",
+          "connector/ProviderCredentialsRejectedError":
+            "Check the API key and secret and try again.",
         },
       });
 

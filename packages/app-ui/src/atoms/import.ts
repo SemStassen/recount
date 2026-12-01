@@ -1,25 +1,12 @@
-import {
-  noReactivityKeys,
-  workspaceReactivityKeys,
-} from "./reactivity-keys.ts";
+import { noReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceMutation } from "./workspace-rpc.ts";
 
-const importedReactivityKeys = workspaceReactivityKeys("clients", "projects");
-
-export const applyIntegrationImportMutation = workspaceMutation(
-  "import/apply-integration",
-  { reactivityKeys: importedReactivityKeys }
-);
-
-export const listExternalScopesMutation = workspaceMutation(
+// Not queries: a query would keep the typed credentials as its key and call the provider on every refetch.
+export const listExternalScopesRequest = workspaceMutation(
   "import/list-external-scopes",
   { reactivityKeys: noReactivityKeys }
 );
 
-export const previewImportMutation = workspaceMutation("import/preview", {
+export const previewImportRequest = workspaceMutation("import/preview", {
   reactivityKeys: noReactivityKeys,
-});
-
-export const applyImportMutation = workspaceMutation("import/apply", {
-  reactivityKeys: importedReactivityKeys,
 });

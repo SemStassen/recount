@@ -41,7 +41,9 @@ export function WeekStartSelect() {
           void runEffect(
             Effect.gen(function* () {
               const exit = yield* Effect.exit(
-                updateUserPreferencesMutation({ weekStartsOn: value })
+                updateUserPreferencesMutation({
+                  patch: { weekStartsOn: value },
+                })
               );
 
               yield* showExitToast(exit, {

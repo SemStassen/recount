@@ -2,10 +2,11 @@ import {
   WorkspaceMemberUsername,
   UpdateSelfWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
-import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc";
+import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
 import { Schema, Effect } from "effect";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
@@ -20,7 +21,6 @@ import {
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { showExitToast } from "#runtime/action-services.ts";
-import { pushCommands } from "#sync/command-outbox.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const UpdateWorkspaceMemberForm = Schema.Struct({
@@ -48,9 +48,7 @@ function UpdateSelfWorkspaceMemberForm({
       }
 
       const exit = yield* Effect.exit(
-        pushCommands([
-          UpdateSelfWorkspaceMemberCommand.make({ input: { patch } }),
-        ])
+        mutateWorkspace(UpdateSelfWorkspaceMemberCommand.make({ patch }))
       );
 
       yield* showExitToast(exit, {
@@ -71,11 +69,11 @@ function UpdateSelfWorkspaceMemberForm({
               shape="circle"
               onChange={Effect.fnUntraced(function* (avatarFileId) {
                 const exit = yield* Effect.exit(
-                  pushCommands([
+                  mutateWorkspace(
                     UpdateSelfWorkspaceMemberCommand.make({
-                      input: { patch: { avatarFileId } },
-                    }),
-                  ])
+                      patch: { avatarFileId },
+                    })
+                  )
                 );
 
                 yield* showExitToast(exit, {

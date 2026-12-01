@@ -1,4 +1,5 @@
 import { defineRule } from "vite-plus/lint/plugins";
+import type { ESTree } from "vite-plus/lint/plugins";
 
 import { capability, importedFile, owner } from "./import-ownership.ts";
 
@@ -10,29 +11,56 @@ function role(filename: string): "operations" | "queries" | undefined {
   return filename.endsWith("-queries.ts") ? "queries" : undefined;
 }
 
+function isActorScoped(filename: string): boolean {
+  const source = owner(filename);
+
+  return (
+    (source?.name === "domain" && source.file.startsWith("src/")) ||
+    (source?.name === "runtime-server" &&
+      source.file.startsWith("src/capabilities/"))
+  );
+}
+
 export const capabilityRolesRule = defineRule({
   meta: {
     type: "problem",
     docs: {
       description:
-        "Keep the command side and the read side apart, and keep each repository inside its capability.",
+        "Keep the command side and read side apart, keep repositories inside their capability, and keep WorkspaceActor files free of UserActor.",
     },
     schema: [],
     messages: {
       operationsUseQueries:
-        "Operations read through repositories and lookup ports, not through `{{name}}`.",
+        "Operations import `{{name}}` from the read side. Coupling writes to query views mixes read projections into domain state transitions. Fix: read through repositories or lookup ports instead of `{{name}}`.",
       foreignRepository:
-        "`{{name}}` belongs to another capability. Read through its lookup port, and write through its Operations.",
+        "This capability imports `{{name}}` from another capability. Direct cross-capability repository writes bypass the owning capability's invariants. Fix: read through its lookup port or write through its Operations.",
       queriesUseCommandSide:
-        "Queries read with their own SQL. They do not use `{{name}}`.",
+        "Queries import `{{name}}` from the command side. Coupling read queries to repositories or Operations mixes write abstractions into SQL projections. Fix: query the required tables directly in SQL.",
+      userActorBesideWorkspaceActor:
+        "This file references `UserActor` alongside `WorkspaceActor`. Mixing User-scoped and Workspace-scoped actors blurs the authorization boundary. Fix: take what the Workspace Operation needs from `WorkspaceActor`, and keep User-scoped logic in its own file.",
     },
   },
   createOnce(context) {
-    return {
-      ImportDeclaration(node) {
-        const fileRole = role(context.filename);
-        const fileCapability = capability(owner(context.filename));
+    let fileRole: "operations" | "queries" | undefined;
+    let fileCapability: string | undefined;
+    let isActorScopedFile = false;
+    let isWorkspaceFile = false;
+    let userActorReference: ESTree.Node | undefined;
 
+    return {
+      before() {
+        fileRole = role(context.filename);
+        fileCapability = capability(owner(context.filename));
+        isActorScopedFile = isActorScoped(context.filename);
+        isWorkspaceFile = false;
+        userActorReference = undefined;
+
+        return (
+          isActorScopedFile ||
+          (fileRole !== undefined && fileCapability !== undefined)
+        );
+      },
+      ImportDeclaration(node) {
         if (fileRole === undefined || fileCapability === undefined) {
           return;
         }
@@ -79,6 +107,34 @@ export const capabilityRolesRule = defineRule({
               data: { name },
             });
           }
+        }
+      },
+      Identifier(node) {
+        if (!isActorScopedFile) {
+          return;
+        }
+
+        if (
+          node.parent.type === "Property" &&
+          node.parent.key === node &&
+          !node.parent.computed &&
+          !node.parent.shorthand
+        ) {
+          return;
+        }
+
+        if (node.name === "WorkspaceActor") {
+          isWorkspaceFile = true;
+        } else if (node.name === "UserActor") {
+          userActorReference ??= node;
+        }
+      },
+      "Program:exit"() {
+        if (isWorkspaceFile && userActorReference !== undefined) {
+          context.report({
+            node: userActorReference,
+            messageId: "userActorBesideWorkspaceActor",
+          });
         }
       },
     };

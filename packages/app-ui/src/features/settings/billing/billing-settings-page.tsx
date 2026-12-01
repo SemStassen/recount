@@ -9,6 +9,7 @@ import {
 import { Array, Schema, Effect } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
@@ -20,7 +21,6 @@ import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import { showExitToast } from "#runtime/action-services.ts";
-import { pushCommands } from "#sync/command-outbox.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const BillingForm = Schema.Struct({
@@ -70,14 +70,15 @@ export function BillingSettingsPage() {
           ? []
           : [
               UpdateBillingSettingsCommand.make({
-                input: { patch: { currency } },
+                patch: { currency },
               }),
             ]),
         ...(defaultHourlyRate === undefined
           ? []
           : [
               SetHourlyRateCommand.make({
-                input: { target: workspaceTarget, amount: defaultHourlyRate },
+                target: workspaceTarget,
+                amount: defaultHourlyRate,
               }),
             ]),
       ];
@@ -86,7 +87,7 @@ export function BillingSettingsPage() {
         return;
       }
 
-      const exit = yield* Effect.exit(pushCommands(commands));
+      const exit = yield* Effect.exit(mutateWorkspace(commands));
 
       yield* showExitToast(exit, {
         success: "Billing updated",

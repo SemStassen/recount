@@ -70,6 +70,6 @@ export const ExternalClientId = Schema.NonEmptyString.pipe(
 
 export type ExternalClientId = typeof ExternalClientId.Type;
 
-export const CommandId = UuidV7.pipe(Schema.brand("CommandId"));
+export const IdempotencyKey = UuidV7.pipe(Schema.brand("IdempotencyKey"));
 
-export type CommandId = typeof CommandId.Type;
+export type IdempotencyKey = typeof IdempotencyKey.Type;

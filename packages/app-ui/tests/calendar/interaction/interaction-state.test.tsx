@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { RegistryContext } from "@effect/atom-react";
+import type { SyncCommand } from "@recount/domain/command";
 import { makeTimeEntryFixture } from "@recount/domain/fixtures/time-entry";
-import type { SyncCommand } from "@recount/domain/sync";
 import {
   CreateTimeEntryCommand,
   DeleteTimeEntryCommand,
@@ -24,6 +24,10 @@ import {
   vi,
 } from "vite-plus/test";
 
+import type {
+  CommandClient,
+  WorkspaceMutation,
+} from "../../../src/command/command-client.ts";
 import { calendarSelectionAtom } from "../../../src/features/time-entry/calendar-state.ts";
 import {
   calendarDayProps,
@@ -37,7 +41,6 @@ import type { TimeEntryPreview } from "../../../src/features/time-entry/time-ent
 import type { ToastContent } from "../../../src/lib/exit-toast.ts";
 import type { Toasts } from "../../../src/runtime/action-services.ts";
 import type { CurrentWorkspace } from "../../../src/runtime/current-workspace.ts";
-import type { CommandOutbox } from "../../../src/sync/command-outbox.ts";
 
 vi.mock(import("../../../src/env.ts"), () => ({
   env: {
@@ -108,19 +111,22 @@ const mutations = vi.hoisted(() => ({
   toast: vi.fn<(toast: ToastContent) => void>(),
 }));
 
-async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
+async function send(command: SyncCommand) {
   if (Schema.is(CreateTimeEntryCommand)(command)) {
     return await mutations.create(
-      Struct.pick(command.input, ["interval", "projectId", "activityId"])
+      Struct.pick(command, ["interval", "projectId", "activityId"])
     );
   }
 
   if (Schema.is(UpdateTimeEntryCommand)(command)) {
-    return await mutations.update(command.input);
+    return await mutations.update({
+      id: command.timeEntryId,
+      patch: command.patch,
+    });
   }
 
   if (Schema.is(DeleteTimeEntryCommand)(command)) {
-    return await mutations.delete(command.input);
+    return await mutations.delete({ id: command.timeEntryId });
   }
 
   throw new Error(`The editor does not push ${command._tag}`);
@@ -128,33 +134,52 @@ async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#hooks/use-run-effect.ts", async () => {
+  const { isSyncCommand } = await import("@recount/domain/command");
   const effect = await import("effect");
-  const { CommandOutbox } = await import("#sync/command-outbox.ts");
+  const { CommandClient } = await import("#command/command-client.ts");
   const { CurrentWorkspace } = await import("#runtime/current-workspace.ts");
   const { Toasts } = await import("#runtime/action-services.ts");
+
+  function mutate(
+    workspaceId: WorkspaceId,
+    mutation: WorkspaceMutation
+  ): Effect.Effect<never>;
+  function mutate(
+    _workspaceId: WorkspaceId,
+    mutation: WorkspaceMutation
+  ): Effect.Effect<void> {
+    return effect.Effect.gen(function* () {
+      const command = effect.Array.isArray<WorkspaceMutation>(mutation)
+        ? mutation[0]
+        : mutation;
+
+      if (!isSyncCommand(command)) {
+        return yield* effect.Effect.die(
+          new Error(`The editor does not push ${command._tag}`)
+        );
+      }
+
+      const exit = yield* effect.Effect.promise(
+        async () => await send(command)
+      );
+
+      if (effect.Exit.isFailure(exit)) {
+        return yield* effect.Effect.die(exit.cause);
+      }
+
+      return yield* effect.Effect.void;
+    });
+  }
 
   return {
     useRunEffect:
       () =>
       async <A,>(
-        run: Effect.Effect<A, never, CommandOutbox | CurrentWorkspace | Toasts>
+        run: Effect.Effect<A, never, CommandClient | CurrentWorkspace | Toasts>
       ) =>
         await effect.Effect.runPromiseExit(
           run.pipe(
-            effect.Effect.provideService(CommandOutbox, {
-              push: (_, commands) =>
-                effect.Effect.gen(function* () {
-                  const exit = yield* effect.Effect.promise(
-                    async () => await send(commands)
-                  );
-
-                  if (effect.Exit.isFailure(exit)) {
-                    return yield* effect.Effect.die(exit.cause);
-                  }
-
-                  return yield* effect.Effect.void;
-                }),
-            }),
+            effect.Effect.provideService(CommandClient, { mutate }),
             effect.Effect.provideService(CurrentWorkspace, {
               id: WorkspaceId.make("00000000-0000-7000-8000-000000000001"),
             }),
@@ -188,11 +213,15 @@ vi.mock("#hooks/use-workspace-atom.ts", () => ({
   useWorkspaceQuerySettled: () => calendar.settled,
 }));
 
-// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#runtime/runtime.ts", async () => {
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock stubs side-effect helpers while keeping runtime exports like localStorageAtomRuntime.
+vi.mock("#runtime/runtime.ts", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("../../../src/runtime/runtime.ts")>();
+
   const effect = await import("effect");
 
   return {
+    ...actual,
     track: vi.fn<() => void>(),
     reportUnexpectedFailure: vi.fn<() => void>(),
     reportUnexpectedCause: () => effect.Effect.void,
@@ -263,6 +292,7 @@ function Harness({ entries, onRender }: HarnessProps) {
 
 function setup() {
   const registry = AtomRegistry.make();
+
   registry.set(calendarSelectionAtom, { focusedDay: day });
   const container = document.createElement("div");
   document.body.append(container);

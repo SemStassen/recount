@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
+import { ApplyImportCommand } from "@recount/domain/import";
 import { ExternalProjectId } from "@recount/kernel";
 import {
   Cause,
@@ -12,17 +14,16 @@ import {
 } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
+import { Encryption } from "#encryption";
+
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { ProviderCredentialsRejectedError } from "../../src/capabilities/connector/connector.ts";
-import { ApplyImportCommand } from "../../src/capabilities/import/commands.ts";
-import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { Encryption } from "../../src/encryption/encryption.ts";
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 const credentials = {
@@ -126,10 +127,6 @@ describe("Early project import", () => {
         asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const importOperations = yield* ImportOperations.pipe(
-        asWorkspaceMember(ownerWorkspaceMember)
-      );
-
       const projectQueries = yield* ProjectQueries.pipe(
         asWorkspaceMember(ownerWorkspaceMember)
       );
@@ -160,13 +157,11 @@ describe("Early project import", () => {
         "POST /api/v4/developer/logout",
       ]);
 
-      const result = yield* importOperations.apply(
+      const result = yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(
         ApplyImportCommand.make({
-          input: {
-            credentials,
-            externalProjectIds: [ExternalProjectId.make("201")],
-            clients: {},
-          },
+          credentials,
+          externalProjectIds: [ExternalProjectId.make("201")],
+          clients: {},
         })
       );
 

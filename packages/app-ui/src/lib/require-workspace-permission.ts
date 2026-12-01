@@ -8,7 +8,7 @@ import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 /**
- * A route guard for pages that need a permission: it sends everyone else to the Workspace home.
+ * A route guard for pages that need a permission: it renders not found for everyone else.
  */
 export const requireWorkspacePermission =
   (permission: WorkspacePermission) =>

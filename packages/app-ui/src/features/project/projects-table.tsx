@@ -5,7 +5,7 @@ import {
   projectBurnSpent,
 } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
-import type { ProjectView } from "@recount/protocol/rpc";
+import type { ProjectView } from "@recount/protocol/rpc/project";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";

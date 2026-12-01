@@ -9,6 +9,7 @@ import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 import { Effect, Exit } from "effect";
 
+import { mutateWorkspace } from "#command/command-client.ts";
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
 import {
@@ -16,7 +17,6 @@ import {
   navigateAwayFrom,
   showExitToast,
 } from "#runtime/action-services.ts";
-import { pushCommands } from "#sync/command-outbox.ts";
 
 import { createClientDialogHandle } from "./create-client-dialog.tsx";
 
@@ -44,7 +44,7 @@ const archiveClientAction = defineAction<Client>({
     mayRunCommand(self.role, ArchiveClientCommand),
   run: Effect.fnUntraced(function* (client) {
     const exit = yield* Effect.exit(
-      pushCommands([ArchiveClientCommand.make({ input: { id: client.id } })])
+      mutateWorkspace(ArchiveClientCommand.make({ clientId: client.id }))
     );
 
     yield* showExitToast(exit, {
@@ -64,7 +64,7 @@ const unarchiveClientAction = defineAction<Client>({
     mayRunCommand(self.role, UnarchiveClientCommand),
   run: Effect.fnUntraced(function* (client) {
     const exit = yield* Effect.exit(
-      pushCommands([UnarchiveClientCommand.make({ input: { id: client.id } })])
+      mutateWorkspace(UnarchiveClientCommand.make({ clientId: client.id }))
     );
 
     yield* showExitToast(exit, {
@@ -92,7 +92,7 @@ const deleteClientAction = defineAction<Client>({
     }
 
     const exit = yield* Effect.exit(
-      pushCommands([DeleteClientCommand.make({ input: { id: client.id } })])
+      mutateWorkspace(DeleteClientCommand.make({ clientId: client.id }))
     );
 
     yield* showExitToast(exit, {

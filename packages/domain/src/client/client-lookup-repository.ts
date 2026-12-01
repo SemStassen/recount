@@ -9,6 +9,9 @@ interface ClientLookupRepositoryShape {
   readonly getById: (
     id: ClientId
   ) => Effect.Effect<Client, ClientNotFoundError>;
+  readonly listByIds: (
+    ids: ReadonlyArray<ClientId>
+  ) => Effect.Effect<ReadonlyArray<Client>>;
 }
 
 export class ClientLookupRepository extends Context.Service<

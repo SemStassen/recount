@@ -1,21 +1,11 @@
-import { FileId, HttpUrlString } from "@recount/kernel";
-import { Schema } from "effect";
-import { HttpApiError } from "effect/http-api";
-import { Rpc, RpcGroup } from "effect/rpc";
+import { CreateFileCommand } from "@recount/domain/file";
+import { RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+import { workspaceActionRpc } from "./workspace-action-rpc.ts";
 
 export class FileRpcs extends RpcGroup.make(
-  Rpc.make("file/create", {
-    payload: Schema.Struct({
-      contentType: Schema.Literals(["image/png", "image/webp"]),
-    }),
-    success: Schema.Struct({ id: FileId, signedUploadUrl: HttpUrlString }),
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  })
+  workspaceActionRpc(CreateFileCommand)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

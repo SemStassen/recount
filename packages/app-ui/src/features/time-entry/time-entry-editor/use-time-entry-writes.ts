@@ -8,6 +8,7 @@ import { Effect, Exit } from "effect";
 import { useTransition } from "react";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { useRunEffect } from "#hooks/use-run-effect.ts";
 import {
   useWorkspaceAtomSuspense,
@@ -16,7 +17,6 @@ import {
 import { showExitToast } from "#runtime/action-services.ts";
 import type { ActionServices } from "#runtime/action-services.ts";
 import { track } from "#runtime/runtime.ts";
-import { pushCommands } from "#sync/command-outbox.ts";
 
 import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
 import type { TimeEntryForm } from "./time-entry-form-schema.ts";
@@ -74,11 +74,12 @@ export function useTimeEntryWrites() {
     await write(
       Effect.gen(function* () {
         const exit = yield* Effect.exit(
-          pushCommands([
+          mutateWorkspace(
             CreateTimeEntryCommand.make({
-              input: { ...input, workspaceMemberId: selfWorkspaceMember.id },
-            }),
-          ])
+              ...input,
+              workspaceMemberId: selfWorkspaceMember.id,
+            })
+          )
         );
 
         yield* showExitToast(exit, {
@@ -98,7 +99,9 @@ export function useTimeEntryWrites() {
     await write(
       Effect.gen(function* () {
         const exit = yield* Effect.exit(
-          pushCommands([UpdateTimeEntryCommand.make({ input: { id, patch } })])
+          mutateWorkspace(
+            UpdateTimeEntryCommand.make({ timeEntryId: id, patch })
+          )
         );
 
         yield* showExitToast(exit, {
@@ -117,7 +120,7 @@ export function useTimeEntryWrites() {
     await write(
       Effect.gen(function* () {
         const exit = yield* Effect.exit(
-          pushCommands([DeleteTimeEntryCommand.make({ input: { id } })])
+          mutateWorkspace(DeleteTimeEntryCommand.make({ timeEntryId: id }))
         );
 
         yield* showExitToast(exit, {

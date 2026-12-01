@@ -50,10 +50,8 @@ it.effect("a member cannot archive another Workspace's Activity", () =>
       workspace: yield* seedWorkspace(),
     });
 
-    const error = yield* dispatchAs(selfWorkspaceMember)(
-      ArchiveActivityCommand.make({
-        input: { id: otherWorkspaceActivity.id },
-      })
+    const error = yield* dispatchAsWorkspaceMember(selfWorkspaceMember)(
+      ArchiveActivityCommand.make({ activityId: otherWorkspaceActivity.id })
     ).pipe(Effect.flip);
 
     expect(error).toStrictEqual(
@@ -70,9 +68,11 @@ Seeds write rows directly, with no actor. They do not call operations, for these
 - A test of `archive` must not depend on `create`.
 - One actor cannot get to some starting states, such as the rows of a different Workspace.
 
-A test writes through `dispatchAs(member)(command)`, the same path as a push. Only the dispatcher reaches the Operations of synced data, so a test does not get `ActivityOperations` or `ClientOperations` from `asWorkspaceMember`. A test binds `CommandDispatcher` only when it needs `withTransaction`. Services capture their actor when they are built. Thus a test that reads as one person binds its queries once (`yield* ClientQueries.pipe(asWorkspaceMember(ownerWorkspaceMember))`). A test that changes between people wraps each effect (`read.pipe(asWorkspaceMember(memberWithEntry))`). `asWorkspaceMember` uses the database of the caller, so several people act on one database. A new `WorkspaceActor` on an operation that is already built does not bind its repositories again. Refer to [the ownership tests](../../packages/runtime-server/tests/time-entry/ownership.test.ts).
+A test runs a Command of either lane through `dispatchAsWorkspaceMember(member)(command)`, which wraps it in a new envelope and takes the same path as its push or RPC. A test of a plain RPC calls the service method that its handler calls, as the acting person: `WorkspaceCreationOperations.pipe(Effect.flatMap(...), asUser(user))`, or `SupportOperations` under `asWorkspaceMember(member)`. A test of a retry or a reused `idempotencyKey` delivers one envelope several times through `deliverAsWorkspaceMember(member)(envelope)`. Only the dispatcher reaches Command Operations, so a test does not get `ClientSyncOperations` or `ImportActionOperations` from `asWorkspaceMember`. Services capture their actor when they are built. Thus a test that reads as one person binds its queries once (`yield* ClientQueries.pipe(asWorkspaceMember(ownerWorkspaceMember))`). A test that changes between people wraps each effect (`read.pipe(asWorkspaceMember(memberWithEntry))`). `asWorkspaceMember` uses the database of the caller, so several people act on one database. A new `WorkspaceActor` on an operation that is already built does not bind its repositories again. Refer to [the ownership tests](../../packages/runtime-server/tests/time-entry/ownership.test.ts).
 
-A test about a substituted dependency assembles that graph itself. For example, the invitation rollback test does this with a failing repository. To expect or fail `Mailer` or `Encryption`, provide it before `Effect.provide(pgliteRuntimeTestLayer)`. `asWorkspaceMember` selects authority. It does not authenticate. Request-composition tests use the real backend wrapper ([example](../../apps/api/tests/rpc/with-workspace-execution.test.ts)).
+A test about a substituted dependency assembles that graph itself. For example, the invitation rollback test does this with a failing repository. To expect or fail `Mailer`, `Encryption` or `RateLimits`, provide it before `Effect.provide(pgliteRuntimeTestLayer)`. `asWorkspaceMember` selects authority. It does not authenticate. Request-composition tests use the real backend wrapper ([example](../../packages/runtime-server/tests/execution/request-execution.test.ts)).
+
+A test of what an RPC answers with calls `appRpcClientAs(user)`. It runs the production handlers and middleware with only the session replaced, so Workspace access, returned domain errors and the error boundary behave as they do behind HTTP. Pass `inWorkspace(workspaceId)` to a Workspace RPC. Refer to [the wire error tests](../../packages/runtime-server/tests/rpc/wire-errors.test.ts).
 
 A Map repository or an identity `Transaction` stub proves nothing about Workspace predicates, constraints or rollback. Use the real adapters.
 
@@ -126,8 +126,9 @@ it.effect("capture starts only when the user enables it", () =>
 
 ## Frontend: one fake server
 
-- [`fakeAppRpcClient`](../../packages/app-ui/tests/harness/app-rpc-client.ts) answers the RPCs a test names, typed by each RPC's payload, success and errors. It records every call, and an RPC without a handler dies. Provide its `layer` in place of `AppRpcRequest`, and assert on `calls`.
-- A test of the HTTP transport itself provides a fake `FetchHttpClient.Fetch`, such as `refuseOutdatedDesktop`, instead of stubbing the global `fetch`.
+- [`fakeAtomRpcClient`](../../packages/app-ui/tests/harness/rpc-client.ts) answers the RPCs a test names, typed by each RPC's payload, success and errors. It records every call, and an RPC without a handler dies. Assert on `calls`.
+- [`testAppLayer`](../../packages/app-ui/tests/harness/test-app-layer.ts) is the app layer of a test: the fakes it is given, and for every other app service one that dies when called. Give it to the atoms with `Atom.initialValue(appAtomRuntime.layer, testAppLayer(fakes))` in the test registry ([rpc.test.ts](../../packages/app-ui/tests/atoms/rpc.test.ts)). Do not mock `runtime/runtime.ts` to change a service.
+- A test of the HTTP transport itself provides a fake `FetchHttpClient.Fetch`, such as `answerEveryRequest`, instead of stubbing the global `fetch`. To run its retries under the test clock, use `exitWhileTimePasses`, which also waits for each fake answer.
 - Do not use MSW. Effect's `HttpClient` and RPC client are already Layers, so a fake at the network would repeat the RPC wire format by hand.
 
 ## Lifetime and runner rules
@@ -139,5 +140,6 @@ it.effect("capture starts only when the user enables it", () =>
 - In Effect 4, `it.effect` scopes each test. **`layer(...)` and `it.layer(...)` share acquired services across their block**, although each inner test has its own scope. Do not move stateful tests to those blocks without an explicit reset or isolation strategy.
 - Pair acquisition with cleanup before assertions. Close runtimes, fibers, servers or child processes before you remove their files. Do not use arbitrary sleeps as readiness signals.
 - Frontend tests have three levels and no more. Pure functions and schemas get plain tests. Effects (actions, the outbox, write functions) get `it.effect` with test Layers and no React. Components get a test only where the behavior is in the wiring. When a wiring bug first escapes, component tests render under `RegistryContext.Provider` with `AtomRegistry.make({ initialValues })` instead of `vi.mock`.
-- Pure schemas, entity functions, synchronous atoms and value utilities need no test Layers. Test a domain rule next to its file (for example [`commands.test.ts`](../../packages/domain/src/time-entry/commands.test.ts)).
-- Use `it.prop` when a rule holds for every input, such as date and interval arithmetic. Generate inputs from Schemas. Before you trust a new property, put a bug in the code and make sure that the property fails (for example [`date-time.test.ts`](../../packages/app-ui/src/lib/date-time.test.ts)).
+- Pure schemas, entity functions, synchronous atoms and value utilities need no test Layers. Test a domain rule next to its file (for example [`sync-commands.test.ts`](../../packages/domain/src/time-entry/sync-commands.test.ts)).
+- Choose the test shape that matches the guarantee: `it.prop` or `it.effect.prop` over Schema inputs when a rule holds across inputs (for example [`date-time.test.ts`](../../packages/app-ui/src/lib/date-time.test.ts)), command sequences or harnesses for stateful lifecycles and races, and one example test for an adapter seam.
+- Before you keep a new behavioral or property test, break the guarded behavior in the code, run the test to confirm that it fails, and restore the code.

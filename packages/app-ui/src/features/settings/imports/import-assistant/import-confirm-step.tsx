@@ -1,13 +1,11 @@
+import type { ImportSourceCredentials } from "@recount/domain/connector";
+import { ApplyImportCommand, ClientImport } from "@recount/domain/import";
+import type { ImportSelection } from "@recount/domain/import";
 import { plural } from "@recount/kernel";
-import type {
-  ImportSelection,
-  ImportSourceCredentials,
-} from "@recount/protocol/rpc";
-import { ClientImport } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Effect, Exit, Schema } from "effect";
 
-import { applyImportMutation } from "#atoms/import.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 import { navigateTo, showExitToast } from "#runtime/action-services.ts";
@@ -36,7 +34,7 @@ export function ImportConfirmStep({
     defaultValues: {},
     onSubmit: Effect.fnUntraced(function* () {
       const exit = yield* Effect.exit(
-        applyImportMutation({ credentials, ...selection })
+        mutateWorkspace(ApplyImportCommand.make({ credentials, ...selection }))
       );
 
       yield* showExitToast(exit, {
@@ -49,7 +47,8 @@ export function ImportConfirmStep({
         }),
         failure: "Couldn't import",
         errorMessages: {
-          BadRequest: "Go back and check the credentials, then try again.",
+          "connector/ProviderCredentialsRejectedError":
+            "Go back and check the credentials, then try again.",
         },
       });
 
@@ -85,9 +84,17 @@ export function ImportConfirmStep({
         }
         actions={
           <>
-            <Button variant="ghost" onClick={onBack}>
-              Back
-            </Button>
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button
+                  variant="ghost"
+                  disabled={isSubmitting}
+                  onClick={onBack}
+                >
+                  Back
+                </Button>
+              )}
+            </form.Subscribe>
             <form.SubmitButton form={formId}>Import</form.SubmitButton>
           </>
         }

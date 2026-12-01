@@ -1,8 +1,10 @@
 import type * as Cloudflare from "@alchemy.run/cloudflare";
-import { FileStorage } from "@recount/runtime-server/file-storage";
-import { Effect, Layer, Option } from "effect";
+import { FileStorage } from "@recount/runtime-server/ports";
+import { DateTime, Effect, Layer, Option } from "effect";
 
 type R2BucketBinding = Effect.Success<Cloudflare.R2.ReadBucketClient["raw"]>;
+
+const uploadUrlLifetimeSeconds = 300;
 
 export const fileStorageR2Layer = (
   bucket: R2BucketBinding,
@@ -13,8 +15,24 @@ export const fileStorageR2Layer = (
   Layer.succeed(
     FileStorage,
     FileStorage.of({
-      createSignedUploadUrl: (params) =>
-        presignPut({ ...params, expiresIn: 300 }).pipe(Effect.orDie),
+      createSignedUploadUrl: Effect.fn("FileStorage.createSignedUploadUrl")(
+        function* (params) {
+          const signedAt = yield* DateTime.now;
+
+          const signedUploadUrl = yield* presignPut({
+            ...params,
+            expiresIn: uploadUrlLifetimeSeconds,
+          });
+
+          return {
+            signedUploadUrl,
+            expiresAt: DateTime.add(signedAt, {
+              seconds: uploadUrlLifetimeSeconds,
+            }),
+          };
+        },
+        Effect.orDie
+      ),
       get: Effect.fn("FileStorage.get")(function* (key) {
         const object = yield* Effect.promise(async () => await bucket.get(key));
 

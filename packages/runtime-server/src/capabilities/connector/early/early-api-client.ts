@@ -1,9 +1,8 @@
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
+import type { EarlyCredentials } from "@recount/domain/connector";
 import { Context, Effect, Layer, Redacted, Schedule, Schema } from "effect";
 import type { HttpClientError } from "effect/http";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-
-import { ProviderCredentialsRejectedError } from "../connector.ts";
-import type { EarlyCredentials } from "../provider-credentials.ts";
 
 const SignInResponse = Schema.Struct({ token: Schema.NonEmptyString });
 

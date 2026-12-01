@@ -2,6 +2,7 @@ import { Workspace, UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
 import { DateTime, Schema, Effect } from "effect";
 
+import { mutateWorkspace } from "#command/command-client.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
@@ -13,7 +14,6 @@ import {
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { showExitToast } from "#runtime/action-services.ts";
-import { pushCommands } from "#sync/command-outbox.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const UpdateWorkspaceForm = Schema.Struct({
@@ -49,7 +49,7 @@ export function WorkspaceSettingsPage() {
       }
 
       const exit = yield* Effect.exit(
-        pushCommands([UpdateWorkspaceCommand.make({ input: { patch } })])
+        mutateWorkspace(UpdateWorkspaceCommand.make({ patch }))
       );
 
       yield* showExitToast(exit, {
@@ -74,11 +74,11 @@ export function WorkspaceSettingsPage() {
                       shape="square"
                       onChange={Effect.fnUntraced(function* (logoFileId) {
                         const exit = yield* Effect.exit(
-                          pushCommands([
+                          mutateWorkspace(
                             UpdateWorkspaceCommand.make({
-                              input: { patch: { logoFileId } },
-                            }),
-                          ])
+                              patch: { logoFileId },
+                            })
+                          )
                         );
 
                         yield* showExitToast(exit, {

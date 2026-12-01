@@ -1,18 +1,21 @@
 import { Effect, ErrorReporter, Layer, ManagedRuntime } from "effect";
 import type { Cause } from "effect";
-import { AtomRegistry, Reactivity } from "effect/reactivity";
+import { KeyValueStore } from "effect/persistence";
+import { Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
+import { CommandClient } from "#command/command-client.ts";
+import { CommandOutbox } from "#command/command-outbox.ts";
+import { CommandRpcClient } from "#command/command-rpc-client.ts";
 import { env } from "#env.ts";
 import { isUnexpectedFailure } from "#lib/failure-message.ts";
-import { CommandOutbox } from "#sync/command-outbox.ts";
 
 import type { AnalyticsEvent } from "./analytics-event.ts";
 import { analyticsPosthogLayer } from "./analytics.posthog.ts";
 import { Analytics } from "./analytics.ts";
-import { AppRpcRequest } from "./app-rpc-client.ts";
-import { appMemoMap } from "./atom-runtime.ts";
+import { AtomRpcClient } from "./atom-rpc-client.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
+import { protocolHttpLayer } from "./protocol-http-layer.ts";
 
 function analyticsLayer() {
   if (
@@ -35,15 +38,21 @@ function analyticsLayer() {
   });
 }
 
-const appRuntimeLayer = Layer.mergeAll(
-  CommandOutbox.layer.pipe(Layer.provideMerge(AppRpcRequest.layer)),
+const commandLayer = CommandClient.layer.pipe(
+  Layer.provide(CommandOutbox.layer),
+  Layer.provide(CommandRpcClient.layer)
+);
+
+const appLayer = Layer.mergeAll(
+  commandLayer,
+  AtomRpcClient.layer,
   BetterAuthClient.layer,
   analyticsLayer()
 ).pipe(
+  Layer.provide(protocolHttpLayer),
   Layer.provideMerge(
     Layer.mergeAll(
       Reactivity.layer,
-      Layer.succeed(AtomRegistry.AtomRegistry, appAtomRegistry),
       ErrorReporter.layer([
         ErrorReporter.make(({ error }) => {
           console.error(error);
@@ -53,9 +62,32 @@ const appRuntimeLayer = Layer.mergeAll(
   )
 );
 
-export const appRuntime = ManagedRuntime.make(appRuntimeLayer, {
-  memoMap: appMemoMap,
-});
+// Both runtimes build the app layer in this memo map. Thus they share one instance of each
+// service, such as the Reactivity that refreshes queries after a write.
+const memoMap = Layer.makeMemoMapUnsafe();
+const atomContext = Atom.context({ memoMap });
+
+export const appAtomRuntime = atomContext(appLayer);
+
+export const localStorageAtomRuntime = atomContext(
+  Layer.unwrap(
+    Effect.try(() => localStorage).pipe(
+      Effect.match({
+        onFailure: () => KeyValueStore.layerMemory,
+        onSuccess: (storage) => KeyValueStore.layerStorage(() => storage),
+      })
+    )
+  )
+);
+
+export const appRuntime = ManagedRuntime.make(
+  appLayer.pipe(
+    Layer.provideMerge(
+      Layer.succeed(AtomRegistry.AtomRegistry, appAtomRegistry)
+    )
+  ),
+  { memoMap }
+);
 
 /** Sends a product event in the background, so the caller does not wait for it. */
 export const track = (event: AnalyticsEvent): void => {

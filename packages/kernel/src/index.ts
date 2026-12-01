@@ -2,19 +2,25 @@ export type { WorkspaceActorShape } from "./actors.ts";
 
 export { UserActor, WorkspaceActor } from "./actors.ts";
 
-export { Transaction } from "./transaction.ts";
+export { AfterCommit, Transaction, WorkspaceBusyError } from "./transaction.ts";
+
+export { TooManyRequestsError } from "./rate-limits.ts";
 
 export {
-  commandRejections,
+  IdempotencyConflictError,
+  IdempotencyExpiredError,
+  isWorkspaceCommand,
+  makeWorkspaceSyncOperation,
   mayRunCommand,
-  makeCommandOperation,
-  TaggedCommand,
+  WorkspaceCommand,
 } from "./command.ts";
 
 export type {
-  CommandOperation,
+  CommandsByTag,
+  WorkspaceSyncOperation,
+  WorkspaceSyncOperationsOf,
   CommandRejection,
-  CommandSchema,
+  WorkspaceCommandSchema,
 } from "./command.ts";
 
 export {
@@ -22,6 +28,7 @@ export {
   AuthorizationError,
   hasPermission,
   hasRoleAtLeast,
+  WorkspaceAccessDeniedError,
   workspaceMembersWith,
   requirePermission,
   WorkspacePermission,

@@ -135,26 +135,24 @@ export class WorkspaceMemberQueries extends Context.Service<
             )
             .execute()
             .pipe(
-              Effect.flatMap((workspaceMembers) =>
-                listInactiveWorkspaceMemberEmails.pipe(
-                  Effect.map((emails) =>
-                    workspaceMembers.map((workspaceMember) => {
-                      if (workspaceMember.status !== "inactive") {
-                        return workspaceMember;
-                      }
+              Effect.zipWith(
+                listInactiveWorkspaceMemberEmails,
+                (workspaceMembers, emails) =>
+                  workspaceMembers.map((workspaceMember) => {
+                    if (workspaceMember.status !== "inactive") {
+                      return workspaceMember;
+                    }
 
-                      return {
-                        ...workspaceMember,
-                        emails: emails
-                          .filter(
-                            (email) =>
-                              email.workspaceMemberId === workspaceMember.id
-                          )
-                          .map(({ email }) => email),
-                      };
-                    })
-                  )
-                )
+                    return {
+                      ...workspaceMember,
+                      emails: emails
+                        .filter(
+                          (email) =>
+                            email.workspaceMemberId === workspaceMember.id
+                        )
+                        .map(({ email }) => email),
+                    };
+                  })
               )
             ),
       });

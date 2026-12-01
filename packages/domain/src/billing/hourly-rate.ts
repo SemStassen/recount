@@ -26,7 +26,7 @@ export type HourlyRateTarget = typeof HourlyRateTarget.Type;
 export const HourlyRate = Schema.Struct({
   target: HourlyRateTarget,
   amount: HourlyRateAmount,
-});
+}).annotate({ identifier: "HourlyRate" });
 
 export type HourlyRate = typeof HourlyRate.Type;
 

@@ -3,8 +3,10 @@ import { Database, workspaceMembersTable } from "@recount/db";
 import {
   LastWorkspaceOwnerError,
   WorkspaceMemberNotFoundError,
+  ChangeWorkspaceMemberRoleCommand,
+  LeaveWorkspaceCommand,
 } from "@recount/domain/workspace-member";
-import { AuthorizationError } from "@recount/kernel";
+import { AuthorizationError, WorkspaceBusyError } from "@recount/kernel";
 import type { WorkspaceMemberId, WorkspaceRole } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -16,13 +18,8 @@ import {
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
-  ChangeWorkspaceMemberRoleCommand,
-  LeaveWorkspaceCommand,
-  WorkspaceMemberManagementOperations,
-} from "../../src/capabilities/workspace-member/index.ts";
-import {
-  asWorkspaceMember,
   pgliteRuntimeTestLayer,
+  dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
 const changeRole = (
@@ -30,15 +27,11 @@ const changeRole = (
   workspaceMemberId: WorkspaceMemberId,
   role: WorkspaceRole
 ) =>
-  WorkspaceMemberManagementOperations.pipe(
-    Effect.flatMap((operations) =>
-      operations.changeRole(
-        ChangeWorkspaceMemberRoleCommand.make({
-          input: { workspaceMemberId, role },
-        })
-      )
-    ),
-    asWorkspaceMember(by)
+  dispatchAsWorkspaceMember(by)(
+    ChangeWorkspaceMemberRoleCommand.make({
+      workspaceMemberId,
+      role,
+    })
   );
 
 const storedRole = Effect.fnUntraced(function* (
@@ -110,7 +103,7 @@ describe("changing a Workspace Member's role", () => {
           "member"
         ).pipe(Effect.flip);
 
-        expect(afterDemotion).toStrictEqual(new AuthorizationError());
+        expect(afterDemotion).toStrictEqual(new WorkspaceBusyError());
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -172,12 +165,13 @@ describe("changing a Workspace Member's role", () => {
 
         expect(formerOwnerRole).toBe("member");
 
-        yield* WorkspaceMemberManagementOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.leave(LeaveWorkspaceCommand.make({ input: {} }))
-          ),
-          asWorkspaceMember(owner)
-        );
+        yield* dispatchAsWorkspaceMember({
+          ...owner,
+          actor: {
+            ...owner.actor,
+            role: "member",
+          },
+        })(LeaveWorkspaceCommand.make({}));
 
         const successorRole = yield* storedRole(
           successor.activeWorkspaceMember.id

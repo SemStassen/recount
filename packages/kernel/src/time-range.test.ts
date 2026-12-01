@@ -24,7 +24,7 @@ describe(TimeRange, () => {
   it.each([
     ["a forward range", { start: atHour(9), end: atHour(10) }],
     ["an empty range", { start: atHour(9), end: atHour(9) }],
-  ])("accepts %s", (_name, value) => {
+  ])("accepts %s", (_, value) => {
     expect(Option.isSome(TimeRange.makeOption(value))).toBe(true);
   });
 
@@ -56,7 +56,7 @@ describe("comparing time ranges", () => {
     ["ranges that share an hour", { start: atHour(10), end: atHour(12) }, true],
     ["ranges that only touch", { start: atHour(11), end: atHour(12) }, false],
     ["an empty range inside", { start: atHour(10), end: atHour(10) }, false],
-  ])("overlap for %s is %s", (_name, other, expected) => {
+  ])("overlap for %s is %s", (_, other, expected) => {
     expect(
       timeRangesOverlap({ start: atHour(9), end: atHour(11) }, other)
     ).toBe(expected);
