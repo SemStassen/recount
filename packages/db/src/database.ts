@@ -1,8 +1,9 @@
 import { PgClient } from "@effect/sql-pg";
 import * as PgDrizzle from "drizzle-orm/effect-postgres";
+import type { PgQueryResultHKT } from "drizzle-orm/pg-core";
 import type { PgEffectDatabase } from "drizzle-orm/pg-core/effect";
-import { Context, Layer, Effect, Schema } from "effect";
-import { SqlClient } from "effect/sql";
+import { Context, Effect, Layer, Schema } from "effect";
+import type { SqlClient } from "effect/sql";
 
 const PostgresUrlString = Schema.String.check(
   Schema.makeFilter(
@@ -23,17 +24,18 @@ export type DatabaseOptions = typeof DatabaseOptions.Encoded;
 
 /**
  * Both native PostgreSQL and PGlite Drizzle adapters implement this PostgreSQL
- * query interface. Their concrete types differ only by their driver client.
+ * query interface. Their concrete types differ only by their driver client and
+ * raw query result metadata.
  */
 type DrizzleDb = PgEffectDatabase<
   PgDrizzle.EffectPgQueryEffectHKT,
-  PgDrizzle.EffectPgQueryResultHKT
->;
+  PgQueryResultHKT
+> & {
+  $client: SqlClient.SqlClient;
+};
 
 interface DatabaseShape {
   drizzle: DrizzleDb;
-  /** The client Drizzle runs on, so its transactions are this client's. */
-  sqlClient: SqlClient.SqlClient;
 }
 
 export class Database extends Context.Service<Database, DatabaseShape>()(
@@ -44,16 +46,11 @@ export class Database extends Context.Service<Database, DatabaseShape>()(
   ) =>
     Layer.effect(
       Database,
-      Effect.gen(function* () {
-        const drizzle = yield* makeDrizzle;
-        const sqlClient = yield* SqlClient.SqlClient;
-
-        return Database.of({ drizzle, sqlClient });
-      })
+      makeDrizzle.pipe(Effect.map((drizzle) => Database.of({ drizzle })))
     );
 
   static readonly layer = (options: DatabaseOptions) =>
-    Database.layerFromDrizzle(
-      PgDrizzle.make().pipe(Effect.provide(PgDrizzle.DefaultServices))
-    ).pipe(Layer.provide(PgClient.layer({ url: options.connectionString })));
+    Database.layerFromDrizzle(PgDrizzle.makeWithDefaults()).pipe(
+      Layer.provide(PgClient.layer({ url: options.connectionString }))
+    );
 }
