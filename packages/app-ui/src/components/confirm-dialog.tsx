@@ -21,10 +21,10 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import type { ActionConfirmation } from "#runtime/ui-services.ts";
+import type { ConfirmationPrompt } from "#runtime/ui-services.ts";
 
 interface ConfirmQuestion {
-  readonly confirmation: ActionConfirmation;
+  readonly confirmation: ConfirmationPrompt;
   readonly answer: (isConfirmed: boolean) => void;
 }
 
@@ -35,7 +35,7 @@ interface ConfirmAnswer {
 
 interface ConfirmDialog {
   readonly ask: (
-    confirmation: ActionConfirmation
+    confirmation: ConfirmationPrompt
   ) => Effect.Effect<ConfirmAnswer>;
 }
 

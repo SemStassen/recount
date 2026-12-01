@@ -4,15 +4,15 @@ import { AtomRegistry } from "effect/reactivity";
 import { describe, expect } from "vite-plus/test";
 
 import {
-  isActionWorkingAtom,
-  isAnyActionWorkingAtom,
+  isActionPendingAtom,
+  isAnyActionPendingAtom,
   withActionRun,
 } from "../../src/action/action-runs.ts";
 
-const isWorking = Effect.fnUntraced(function* (runKey: string) {
+const isPending = Effect.fnUntraced(function* (runKey: string) {
   const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-  return atomRegistry.get(isActionWorkingAtom(runKey));
+  return atomRegistry.get(isActionPendingAtom(runKey));
 });
 
 const startRun = (
@@ -39,12 +39,12 @@ describe(withActionRun, () => {
       yield* Fiber.join(second);
 
       expect(started).toStrictEqual([runKey]);
-      expect(yield* isWorking(runKey)).toBe(true);
+      expect(yield* isPending(runKey)).toBe(true);
 
       yield* Deferred.succeed(gate, true);
       yield* Fiber.join(first);
 
-      expect(yield* isWorking(runKey)).toBe(false);
+      expect(yield* isPending(runKey)).toBe(false);
     }).pipe(Effect.provide(AtomRegistry.layer))
   );
 
@@ -83,21 +83,21 @@ describe(withActionRun, () => {
       );
 
       yield* Fiber.interrupt(interrupted);
-      expect(yield* isWorking(runKey)).toBe(false);
+      expect(yield* isPending(runKey)).toBe(false);
 
       yield* withActionRun(runKey, () => Effect.die(new Error("broken"))).pipe(
         Effect.exit
       );
-      expect(yield* isWorking(runKey)).toBe(false);
+      expect(yield* isPending(runKey)).toBe(false);
     }).pipe(Effect.provide(AtomRegistry.layer))
   );
 
-  it.effect("is not working while waiting for confirmation", () =>
+  it.effect("is not pending while waiting for confirmation", () =>
     Effect.gen(function* () {
       const atomRegistry = yield* AtomRegistry.AtomRegistry;
       const deleteKey = "project.delete:1";
-      const rowAtom = isAnyActionWorkingAtom(`${deleteKey}\0project.archive:1`);
-      const otherRowAtom = isAnyActionWorkingAtom("project.delete:2");
+      const rowAtom = isAnyActionPendingAtom(`${deleteKey}\0project.archive:1`);
+      const otherRowAtom = isAnyActionPendingAtom("project.delete:2");
 
       expect(atomRegistry.get(rowAtom)).toBe(false);
 
@@ -106,8 +106,8 @@ describe(withActionRun, () => {
           expect(atomRegistry.get(rowAtom)).toBe(true);
           expect(atomRegistry.get(otherRowAtom)).toBe(false);
 
-          yield* actionRun.setPhase("asking");
-          expect(yield* isWorking(deleteKey)).toBe(false);
+          yield* actionRun.setPhase("confirming");
+          expect(yield* isPending(deleteKey)).toBe(false);
           expect(atomRegistry.get(rowAtom)).toBe(false);
         })
       );

@@ -1,7 +1,7 @@
 import { Effect, HashMap, Option } from "effect";
 import { Atom, AtomRegistry } from "effect/reactivity";
 
-export type ActionRunPhase = "asking" | "working";
+export type ActionRunPhase = "confirming" | "pending";
 
 const actionRunsAtom = Atom.make(HashMap.empty<string, ActionRunPhase>()).pipe(
   Atom.keepAlive
@@ -11,23 +11,23 @@ const actionRunPhaseAtom = Atom.family((runKey: string) =>
   Atom.make((get) => Option.getOrNull(HashMap.get(get(actionRunsAtom), runKey)))
 );
 
-export const isActionWorkingAtom = Atom.family((runKey: string) =>
-  Atom.make((get) => get(actionRunPhaseAtom(runKey)) === "working")
+export const isActionPendingAtom = Atom.family((runKey: string) =>
+  Atom.make((get) => get(actionRunPhaseAtom(runKey)) === "pending")
 );
 
-export const isAnyActionWorkingAtom = Atom.family((joinedRunKeys: string) => {
+export const isAnyActionPendingAtom = Atom.family((joinedRunKeys: string) => {
   const keys = joinedRunKeys === "" ? [] : joinedRunKeys.split("\0");
 
   return Atom.make((get) =>
-    keys.some((key) => get(actionRunPhaseAtom(key)) === "working")
+    keys.some((key) => get(actionRunPhaseAtom(key)) === "pending")
   );
 });
 
-export const workingActionKeysAtom = Atom.make(
+export const pendingActionKeysAtom = Atom.make(
   (get) =>
     new Set(
       HashMap.keys(
-        HashMap.filter(get(actionRunsAtom), (phase) => phase === "working")
+        HashMap.filter(get(actionRunsAtom), (phase) => phase === "pending")
       )
     )
 );
@@ -57,7 +57,7 @@ export const withActionRun = Effect.fnUntraced(function* <R>(
           return [false, runs];
         }
 
-        return [true, HashMap.set(runs, runKey, "working")];
+        return [true, HashMap.set(runs, runKey, "pending")];
       })
     ),
     (isStarted) => {

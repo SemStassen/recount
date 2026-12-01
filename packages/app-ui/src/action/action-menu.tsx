@@ -3,7 +3,7 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 
-import { isActionWorkingAtom, isAnyActionWorkingAtom } from "./action-runs.ts";
+import { isActionPendingAtom, isAnyActionPendingAtom } from "./action-runs.ts";
 import type { Action } from "./action.ts";
 import { useRunAction } from "./use-run-action.ts";
 
@@ -17,11 +17,11 @@ function ActionMenuItem<Subject>({
   subject,
 }: ActionMenuItemProps<Subject>) {
   const runAction = useRunAction();
-  const isWorking = useAtomValue(isActionWorkingAtom(action.runKey(subject)));
+  const isPending = useAtomValue(isActionPendingAtom(action.runKey(subject)));
 
   return (
     <MenuItem
-      disabled={isWorking}
+      disabled={isPending}
       onClick={() => {
         runAction.run(action, subject);
       }}
@@ -72,7 +72,7 @@ export function ActionMenu<Subject>({
   const runAction = useRunAction();
 
   const isPending = useAtomValue(
-    isAnyActionWorkingAtom(
+    isAnyActionPendingAtom(
       actions.map((action) => action.runKey(subject)).join("\0")
     )
   );

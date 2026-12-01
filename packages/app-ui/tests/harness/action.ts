@@ -24,7 +24,7 @@ import { BetterAuthClient } from "../../src/runtime/better-auth-client.ts";
 import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
 import { Confirm, Navigation, Toasts } from "../../src/runtime/ui-services.ts";
 import type {
-  ActionConfirmation,
+  ConfirmationPrompt,
   UiServices,
 } from "../../src/runtime/ui-services.ts";
 import { fakeAtomRpcClient, fakeCommandRpcClient } from "./rpc-client.ts";
@@ -80,7 +80,7 @@ export async function runActionTest(
   const pushed: Array<SyncCommand> = [];
   const toasts: Array<ToastContent> = [];
   const visited: Array<string | undefined> = [];
-  const questions: Array<ActionConfirmation> = [];
+  const questions: Array<ConfirmationPrompt> = [];
   const reported: Array<unknown> = [];
 
   const atomRpcClient = fakeAtomRpcClient(rpcHandlers);

@@ -16,7 +16,7 @@ import type { BetterAuthClient } from "./better-auth-client.ts";
 import type { CurrentWorkspace } from "./current-workspace.ts";
 import { reportUnexpectedCause } from "./runtime.ts";
 
-export interface ActionConfirmation {
+export interface ConfirmationPrompt {
   readonly title: string;
   readonly description: string;
   readonly confirmLabel: string;
@@ -48,7 +48,7 @@ export class Toasts extends Context.Service<Toasts, ToastsShape>()(
 ) {}
 
 interface ConfirmShape {
-  readonly ask: (confirmation: ActionConfirmation) => Effect.Effect<boolean>;
+  readonly ask: (confirmation: ConfirmationPrompt) => Effect.Effect<boolean>;
 }
 
 export class Confirm extends Context.Service<Confirm, ConfirmShape>()(
@@ -84,7 +84,7 @@ export const navigateAwayFrom = <
     Effect.flatMap((navigation) => navigation.navigateAwayFrom(from, to))
   );
 
-export const askConfirmation = (confirmation: ActionConfirmation) =>
+export const askConfirmation = (confirmation: ConfirmationPrompt) =>
   Confirm.pipe(Effect.flatMap((service) => service.ask(confirmation)));
 
 export const showExitToast = Effect.fnUntraced(function* <
