@@ -3,41 +3,27 @@ import type {
   ServerOnlyCommands,
   CommandEnvelopeOf,
 } from "@recount/domain/command";
-import { ServerOnlyCommandRpcs, SyncClientRpcs } from "@recount/protocol/rpc";
-import type {
-  ServerOnlyCommandRpcCalls,
-  ServerOnlyCommandRpcOptions,
-} from "@recount/protocol/rpc";
+import { SyncClientRpcs } from "@recount/protocol/rpc";
 import { Context, Effect, Layer } from "effect";
+import type { Headers } from "effect/http";
 import { RpcClient } from "effect/rpc";
 import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
+import { serverOnlyCommandRpcCalls } from "./server-only-command-rpc-calls.ts";
+import type {
+  ServerOnlyFailure,
+  ServerOnlyResult,
+} from "./server-only-command-rpc-calls.ts";
+
 type SyncPushRpc = RpcGroup.Rpcs<typeof SyncClientRpcs>;
-
-type ServerOnlyCommandRpc = RpcGroup.Rpcs<typeof ServerOnlyCommandRpcs>;
-
-type ServerOnlyCommandRpcsByTag = Rpc.ByTag<ServerOnlyCommandRpc>;
-
-/**
- * The tags of the RPCs that send a Server-only Command in its envelope. Each indexes `ServerOnlyCommands` below and
- * each Server-only Command's tag indexes `ServerOnlyCommandRpcsByTag`, so a Server-only Command without its RPC, or an RPC whose
- * Command `ServerOnlyCommand` does not register, does not compile.
- */
-type ServerOnlyCommandTag = ServerOnlyCommandRpc["_tag"];
-
-export type ServerOnlyResult<Tag extends ServerOnlyCommandTag> = Rpc.Success<
-  ServerOnlyCommandRpcsByTag[Tag]
->;
-
-export type ServerOnlyFailure<Tag extends ServerOnlyCommandTag> =
-  | Rpc.Error<ServerOnlyCommandRpcsByTag[Tag]>
-  | RpcClientError.RpcClientError;
 
 export type SyncPushFailure =
   | Rpc.Error<SyncPushRpc>
   | RpcClientError.RpcClientError;
 
-type CommandRpcOptions = ServerOnlyCommandRpcOptions;
+interface CommandRpcOptions {
+  readonly headers: Headers.Input;
+}
 
 interface CommandRpcClientShape {
   readonly push: (
@@ -60,13 +46,11 @@ export class CommandRpcClient extends Context.Service<
   static readonly layer = Layer.effect(
     CommandRpcClient,
     Effect.gen(function* () {
-      const serverOnlyRpcs: ServerOnlyCommandRpcCalls = yield* RpcClient.make(
-        ServerOnlyCommandRpcs
-      );
+      const serverOnlyRpcs = yield* serverOnlyCommandRpcCalls;
 
       const syncClient = yield* RpcClient.make(SyncClientRpcs);
 
-      const sendTagged = <Tag extends ServerOnlyCommandTag>(
+      const sendTagged = <Tag extends ServerOnlyCommand["_tag"]>(
         tag: Tag,
         envelope: CommandEnvelopeOf<ServerOnlyCommands[Tag]["Type"]>,
         options: CommandRpcOptions

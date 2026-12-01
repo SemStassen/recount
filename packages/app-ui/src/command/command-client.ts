@@ -22,7 +22,7 @@ import { CommandRpcClient } from "./command-rpc-client.ts";
 import type {
   ServerOnlyFailure,
   ServerOnlyResult,
-} from "./command-rpc-client.ts";
+} from "./server-only-command-rpc-calls.ts";
 
 export type WorkspaceMutation =
   | ServerOnlyCommand
