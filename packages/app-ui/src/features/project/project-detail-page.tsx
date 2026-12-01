@@ -33,7 +33,7 @@ import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
 import { showExitToast } from "#runtime/ui-services.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
-import { projectActions, projectDetailActions } from "./project-actions.ts";
+import { projectActions } from "./project-actions.ts";
 import { ProjectBudgetSection } from "./project-budget-section.tsx";
 import {
   ProjectPropertiesPanel,
@@ -91,7 +91,7 @@ export function ProjectDetailPage() {
       projectBurnByProject.get(project.id)?.budget ?? null,
   });
 
-  usePageActions(project.id, project.name, projectDetailActions, project);
+  usePageActions(project.id, project.name, projectActions, project);
 
   const defaultValues: UpdateProjectFormValues = {
     clientId: project.clientId,

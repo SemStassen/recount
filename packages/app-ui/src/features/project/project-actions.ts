@@ -11,7 +11,6 @@ import { Effect, Exit } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
-import { toggleProjectPropertiesPanel } from "#atoms/device-settings.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import {
   askConfirmation,
@@ -121,22 +120,8 @@ const deleteProjectAction = defineAction<ProjectView>({
   }),
 });
 
-const toggleDetailsProjectAction = defineAction<ProjectView>({
-  id: "project.toggle-details",
-  label: { short: "Toggle details sidebar", full: "Toggle details sidebar" },
-  icon: Icons.PanelRight,
-  hotkey: "]",
-  isAvailable: () => true,
-  run: () => toggleProjectPropertiesPanel(),
-});
-
 export const projectActions: ReadonlyArray<Action<ProjectView>> = [
   archiveProjectAction,
   unarchiveProjectAction,
   deleteProjectAction,
-];
-
-export const projectDetailActions: ReadonlyArray<Action<ProjectView>> = [
-  ...projectActions,
-  toggleDetailsProjectAction,
 ];

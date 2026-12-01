@@ -12,7 +12,6 @@ import {
   CommandMenuItemIcon,
   CommandMenuItemLabel,
   CommandMenuList,
-  CommandMenuPageBadge,
 } from "@recount/ui/command-menu";
 import {
   HotkeysProvider,
@@ -131,13 +130,7 @@ function CommandMenuSearch({
               popPage();
             }
           }}
-        >
-          {activePage !== undefined && (
-            <CommandMenuPageBadge onClick={popPage}>
-              {activePage.title}
-            </CommandMenuPageBadge>
-          )}
-        </CommandMenuInput>
+        />
         <CommandMenuEmpty>No results</CommandMenuEmpty>
         <CommandMenuList>
           {(group: CommandMenuEntryGroup) => (

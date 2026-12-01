@@ -1,13 +1,16 @@
+import { useAtomSet } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { motionTransitions } from "@recount/ui/motion";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import type { TooltipContentProps } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
-import type { Hotkey } from "@tanstack/react-hotkeys";
 import { AnimatePresence, motion } from "motion/react";
+import { useEffect } from "react";
 
 import { ActionShortcut } from "#action/action-shortcut.tsx";
+import { detailsSidebarAtom } from "#atoms/details-sidebar.ts";
+import type { DetailsSidebarControl } from "#atoms/details-sidebar.ts";
 
 const styles = stylex.create({
   root: {
@@ -49,16 +52,29 @@ type TooltipPositionProps = Pick<
 interface AppPanelToggleProps {
   readonly isOpen: boolean;
   readonly onOpenChange: (isOpen: boolean) => void;
-  readonly hotkey?: Hotkey | undefined;
   readonly tooltip?: TooltipPositionProps | undefined;
 }
 
 export function AppPanelToggle({
   isOpen,
   onOpenChange,
-  hotkey,
   tooltip,
 }: AppPanelToggleProps) {
+  const setDetailsSidebar = useAtomSet(detailsSidebarAtom);
+
+  useEffect(() => {
+    const control: DetailsSidebarControl = {
+      isOpen,
+      setIsOpen: onOpenChange,
+    };
+
+    setDetailsSidebar(control);
+
+    return () => {
+      setDetailsSidebar((current) => (current === control ? null : current));
+    };
+  }, [setDetailsSidebar, isOpen, onOpenChange]);
+
   const label = isOpen ? "Close details sidebar" : "Open details sidebar";
 
   return (
@@ -79,9 +95,7 @@ export function AppPanelToggle({
       />
       <TooltipContent side="bottom" {...tooltip}>
         {label}
-        {hotkey !== undefined && (
-          <ActionShortcut hotkey={hotkey} variant="tooltip" />
-        )}
+        <ActionShortcut hotkey="]" variant="tooltip" />
       </TooltipContent>
     </Tooltip>
   );
