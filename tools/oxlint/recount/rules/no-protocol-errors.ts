@@ -59,6 +59,16 @@ function isTaggedStructCall(
   );
 }
 
+function isCheckedProtocolFile(filename: string): boolean {
+  const source = owner(filename);
+
+  return (
+    source?.name === "protocol" &&
+    source.file.startsWith("src/") &&
+    source.file !== "src/rpc/sync.ts"
+  );
+}
+
 export const noProtocolErrorsRule = defineRule({
   meta: {
     type: "problem",
@@ -69,36 +79,25 @@ export const noProtocolErrorsRule = defineRule({
     schema: [],
     messages: {
       protocolError:
-        "Protocol defines no domain error schemas; only src/rpc/sync.ts defines sync wire-compatibility errors. Define domain errors in the domain capability or kernel module that owns their meaning.",
+        "This protocol module defines a domain error schema. Protocol only references errors owned by domain or kernel (except sync wire-compatibility errors in `src/rpc/sync.ts`). Fix: define the error in the owning domain capability or kernel module and import it here.",
     },
   },
   createOnce(context) {
     const aliasedErrorFactories = new Set<string>();
     const aliasedTaggedStruct = new Set<string>();
 
-    const isInProtocolSrc = () => {
-      const source = owner(context.filename);
-
-      return (
-        source?.name === "protocol" &&
-        source.file.startsWith("src/") &&
-        source.file !== "src/rpc/sync.ts"
-      );
-    };
-
     const checkClass = (node: ESTree.Class) => {
-      if (
-        isInProtocolSrc() &&
-        isEffectErrorSuperClass(node.superClass, aliasedErrorFactories)
-      ) {
+      if (isEffectErrorSuperClass(node.superClass, aliasedErrorFactories)) {
         context.report({ node, messageId: "protocolError" });
       }
     };
 
     return {
-      Program() {
+      before() {
         aliasedErrorFactories.clear();
         aliasedTaggedStruct.clear();
+
+        return isCheckedProtocolFile(context.filename);
       },
       ImportSpecifier(node) {
         if (node.imported.type !== "Identifier") {
@@ -117,7 +116,6 @@ export const noProtocolErrorsRule = defineRule({
       ClassExpression: checkClass,
       VariableDeclarator(node) {
         if (
-          isInProtocolSrc() &&
           node.id.type === "Identifier" &&
           node.id.name.endsWith("Error") &&
           isTaggedStructCall(node.init, aliasedTaggedStruct)

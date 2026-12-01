@@ -11,10 +11,8 @@ export const analyticsPosthogLayer = (options: {
     Effect.gen(function* () {
       const client = yield* Effect.cached(
         Effect.promise(async () => {
-          // oxlint-disable-next-line recount/no-dynamic-import -- Keep PostHog out of the first load.
           const { posthog } = await import("posthog-js");
           // External loading is off, so the bundle carries the script that catches uncaught errors.
-          // oxlint-disable-next-line recount/no-dynamic-import -- Keep PostHog out of the first load.
           await import("posthog-js/dist/exception-autocapture");
 
           // Memory persistence stores nothing on the device, so no consent banner is necessary.

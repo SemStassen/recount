@@ -226,7 +226,6 @@ export const lintConfig = {
       files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
       rules: {
         "recount/effect-requires-concurrency": "off",
-        "recount/no-dynamic-import": "off",
         "recount/no-manual-effect-runtime-in-tests": "error",
         "ratstack/no-shared-pending-cache": "off",
         "ratstack/no-sleep-in-loop": "off",
