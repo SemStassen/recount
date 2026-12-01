@@ -31,7 +31,7 @@ Controls convert between widget values and form input. An option value is an id 
 
 ## Query state and routes
 
-[atoms/rpc.ts](src/atoms/rpc.ts) and [atoms/workspace-rpc.ts](src/atoms/workspace-rpc.ts) supply Workspace transport context: an atom defined with `workspaceQuery` or `workspaceMutation` takes the Workspace as its key and sends it as the header, and a component reads it through `useWorkspaceAtom…`, so neither spells the header. The RPC client decodes each response with its protocol schema, which is built from domain schemas, so an atom adds no schema or type. A component names a response by the type protocol exports with its schema, such as `ProjectView`, or by the domain entity the response reuses.
+[atoms/rpc.ts](src/atoms/rpc.ts) supplies Workspace transport context: an atom defined with `workspaceQuery` or an Effect function defined with `workspaceMutation` sends the Workspace header, and a component reads a Workspace query through `useWorkspaceAtom…`, so neither spells the header. The RPC client decodes each response with its protocol schema, which is built from domain schemas, so an atom adds no schema or type. A component names a response by the type protocol exports with its schema, such as `ProjectView`, or by the domain entity the response reuses.
 
 [runtime.ts](src/runtime/runtime.ts) builds the shared app layer once. `appRuntime` runs it for screens and loaders, and `appAtomRuntime` runs it for atoms: write `appAtomRuntime.atom(...)` or `appAtomRuntime.fn(...)`, and do not build an atom runtime in an atom file. Both build in one memo map, so they share each service instance. Local settings use `localStorageAtomRuntime` so browser storage access only affects those settings.
 

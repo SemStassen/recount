@@ -8,7 +8,8 @@ import {
   ConfirmDialogProvider,
   useConfirmDialog,
 } from "../../src/components/confirm-dialog.tsx";
-import type { ConfirmDialog } from "../../src/components/confirm-dialog.tsx";
+
+type ConfirmDialog = ReturnType<typeof useConfirmDialog>;
 
 const confirmation = {
   title: "Delete Website",

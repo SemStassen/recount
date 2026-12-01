@@ -28,12 +28,12 @@ interface ConfirmQuestion {
   readonly answer: (isConfirmed: boolean) => void;
 }
 
-export interface ConfirmAnswer {
+interface ConfirmAnswer {
   readonly isConfirmed: boolean;
   readonly close: Effect.Effect<void>;
 }
 
-export interface ConfirmDialog {
+interface ConfirmDialog {
   readonly ask: (
     confirmation: ActionConfirmation
   ) => Effect.Effect<ConfirmAnswer>;

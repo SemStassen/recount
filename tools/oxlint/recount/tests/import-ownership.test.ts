@@ -164,7 +164,7 @@ describe("import ownership", () => {
       "packages/app-ui/src/routes/_authenticated/route.tsx",
       "#features/time-entry/work-suggestions/use-requested-review-day.ts",
     ],
-    ["packages/app-ui/src/atoms/project.ts", "./workspace-rpc.ts"],
+    ["packages/app-ui/src/atoms/project.ts", "./rpc.ts"],
     [
       "packages/app-ui/src/command/command-rpc-client.ts",
       "#runtime/protocol-http-layer.ts",
@@ -318,10 +318,7 @@ describe("import ownership", () => {
       "#features/spend/spends-table.tsx",
     ],
     ["packages/app-ui/src/features/spend/spend-page.tsx", "#routes/__root.tsx"],
-    [
-      "packages/app-ui/src/features/spend/spend-page.tsx",
-      "#atoms/workspace-rpc.ts",
-    ],
+    ["packages/app-ui/src/features/spend/spend-page.tsx", "#atoms/rpc.ts"],
     [
       "packages/app-ui/src/features/project/delete-project-dialog.tsx",
       "#command/command-rpc-client.ts",

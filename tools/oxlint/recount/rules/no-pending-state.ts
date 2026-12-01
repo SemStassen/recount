@@ -13,7 +13,7 @@ export const noPendingStateRule = defineRule({
     schema: [],
     messages: {
       pendingState:
-        "Derive {{name}} from the run that owns it: an action (ActionButton, ActionMenu), the form's isSubmitting, or the result's waiting flag.",
+        "Manual pending state `{{name}}` drifts from the running Effect when a write cancels or overlaps. Fix: derive pending from ActionButton/ActionMenu, `form.state.isSubmitting`, or the query result's `waiting` flag.",
     },
   },
   createOnce(context) {
