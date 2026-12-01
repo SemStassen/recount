@@ -130,7 +130,10 @@ function crossesPrivateCapability(
 
 // The cross-area imports app-ui allows: area -> the areas it may import.
 const appUiAreaImports = new Map([
-  ["command-menu", ["activity", "client", "project", "spend"]],
+  [
+    "command-menu",
+    ["activity", "auth", "client", "project", "spend", "support"],
+  ],
   ["project", ["spend"]],
   ["settings", ["auth"]],
   ["reports", ["project"]],

@@ -13,20 +13,16 @@ import {
   CommandMenuItemLabel,
   CommandMenuList,
   CommandMenuPageBadge,
-  CommandMenuShortcut,
-  CommandMenuShortcutSeparator,
 } from "@recount/ui/command-menu";
-import { Kbd, KbdGroup } from "@recount/ui/kbd";
 import {
   HotkeysProvider,
-  useFormatForDisplay,
   useHotkey,
   useHotkeys,
 } from "@tanstack/react-hotkeys";
-import type { Hotkey } from "@tanstack/react-hotkeys";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 
 import { workingActionKeysAtom } from "#action/action-runs.ts";
+import { ActionShortcut } from "#action/action-shortcut.tsx";
 
 import { useActionEntries } from "./use-action-entries.tsx";
 import type {
@@ -60,36 +56,6 @@ function toHotkeys(
         },
       ];
     })
-  );
-}
-
-interface ActionShortcutProps {
-  hotkey: Hotkey;
-}
-
-function ActionShortcut({ hotkey }: ActionShortcutProps) {
-  const formatForDisplay = useFormatForDisplay();
-
-  const steps = formatForDisplay([hotkey].flat(), { parts: true });
-
-  return (
-    <CommandMenuShortcut
-      aria-label={formatForDisplay(hotkey, { sequenceSeparator: " then " })}
-    >
-      {steps.map((keys, step) => (
-        // oxlint-disable-next-line react/no-array-index-key -- A shortcut's steps are fixed and can repeat, such as G then G; position is their identity.
-        <Fragment key={step}>
-          {step > 0 && (
-            <CommandMenuShortcutSeparator>then</CommandMenuShortcutSeparator>
-          )}
-          <KbdGroup aria-hidden={true}>
-            {keys.map((key) => (
-              <Kbd key={key}>{key}</Kbd>
-            ))}
-          </KbdGroup>
-        </Fragment>
-      ))}
-    </CommandMenuShortcut>
   );
 }
 
@@ -208,7 +174,7 @@ function CommandMenuSearch({
                       </CommandMenuItemDetail>
                     )}
                     {entry.hotkey !== undefined && (
-                      <ActionShortcut hotkey={entry.hotkey} />
+                      <ActionShortcut hotkey={entry.hotkey} variant="menu" />
                     )}
                   </CommandMenuItem>
                 )}

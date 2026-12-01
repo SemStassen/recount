@@ -1,8 +1,13 @@
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { motionTransitions } from "@recount/ui/motion";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
+import type { TooltipContentProps } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
+import type { Hotkey } from "@tanstack/react-hotkeys";
 import { AnimatePresence, motion } from "motion/react";
+
+import { ActionShortcut } from "#action/action-shortcut.tsx";
 
 const styles = stylex.create({
   root: {
@@ -13,8 +18,8 @@ const styles = stylex.create({
 });
 
 interface AppPanelProps {
-  children: React.ReactNode;
-  isOpen: boolean;
+  readonly children: React.ReactNode;
+  readonly isOpen: boolean;
 }
 
 /** A panel at the end of `AppPageBody` that slides open and closed. */
@@ -36,21 +41,48 @@ export function AppPanel({ children, isOpen }: AppPanelProps) {
   );
 }
 
+type TooltipPositionProps = Pick<
+  TooltipContentProps,
+  "align" | "alignOffset" | "side" | "sideOffset"
+>;
+
 interface AppPanelToggleProps {
-  isOpen: boolean;
-  onOpenChange: (isOpen: boolean) => void;
+  readonly isOpen: boolean;
+  readonly onOpenChange: (isOpen: boolean) => void;
+  readonly hotkey?: Hotkey | undefined;
+  readonly tooltip?: TooltipPositionProps | undefined;
 }
 
-export function AppPanelToggle({ isOpen, onOpenChange }: AppPanelToggleProps) {
+export function AppPanelToggle({
+  isOpen,
+  onOpenChange,
+  hotkey,
+  tooltip,
+}: AppPanelToggleProps) {
+  const label = isOpen ? "Close details sidebar" : "Open details sidebar";
+
   return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      onClick={() => {
-        onOpenChange(!isOpen);
-      }}
-    >
-      <Icons.PanelRight />
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={label}
+            onClick={() => {
+              onOpenChange(!isOpen);
+            }}
+          >
+            <Icons.PanelRight />
+          </Button>
+        }
+      />
+      <TooltipContent side="bottom" {...tooltip}>
+        {label}
+        {hotkey !== undefined && (
+          <ActionShortcut hotkey={hotkey} variant="tooltip" />
+        )}
+      </TooltipContent>
+    </Tooltip>
   );
 }

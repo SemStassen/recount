@@ -124,16 +124,6 @@ const styles = stylex.create({
     flexShrink: 0,
     fontSize: $fontSize.xs,
   },
-  shortcut: {
-    gap: $spacing[1],
-    alignItems: "center",
-    display: "flex",
-    flexShrink: 0,
-  },
-  shortcutSeparator: {
-    color: $color.mutedForeground,
-    fontSize: $fontSize.xs,
-  },
   empty: {
     padding: $spacing[4],
     color: $color.mutedForeground,
@@ -288,26 +278,4 @@ type CommandMenuItemDetailProps = BaseProps<React.ComponentProps<"span">>;
 
 export function CommandMenuItemDetail(props: CommandMenuItemDetailProps) {
   return <span {...props} {...stylex.props(styles.itemDetail)} />;
-}
-
-type CommandMenuShortcutProps = BaseProps<React.ComponentProps<"span">>;
-
-export function CommandMenuShortcut(props: CommandMenuShortcutProps) {
-  return <span {...props} {...stylex.props(styles.shortcut)} />;
-}
-
-type CommandMenuShortcutSeparatorProps = BaseProps<
-  React.ComponentProps<"span">
->;
-
-export function CommandMenuShortcutSeparator(
-  props: CommandMenuShortcutSeparatorProps
-) {
-  return (
-    <span
-      aria-hidden={true}
-      {...props}
-      {...stylex.props(styles.shortcutSeparator)}
-    />
-  );
 }
