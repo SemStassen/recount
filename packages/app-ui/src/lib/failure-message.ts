@@ -16,7 +16,7 @@ import { RpcClientError } from "effect/rpc";
 
 import { reportUnexpectedFailure } from "#runtime/runtime.ts";
 
-import { isTransportFailure, rpcClientStatus } from "./is-transport-failure.ts";
+import { isTransportFailure, rpcClientStatus } from "./rpc-client-error.ts";
 
 const errorTag = <Tag extends string>(schema: {
   readonly fields: {

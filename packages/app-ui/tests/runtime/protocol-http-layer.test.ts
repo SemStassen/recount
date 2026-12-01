@@ -11,7 +11,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import {
   isRetryableRpcClientError,
   rpcClientStatus,
-} from "../../src/lib/is-transport-failure.ts";
+} from "../../src/lib/rpc-client-error.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
 import { protocolHttpLayer } from "../../src/runtime/protocol-http-layer.ts";
 import { answerEveryRequest } from "../harness/rpc-client.ts";

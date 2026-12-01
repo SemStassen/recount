@@ -4,7 +4,7 @@ import { HttpApiError } from "effect/http-api";
 import type { AtomRegistry } from "effect/reactivity";
 import { RpcClientError } from "effect/rpc";
 
-import { isRetryableRpcClientError } from "#lib/is-transport-failure.ts";
+import { isRetryableRpcClientError } from "#lib/rpc-client-error.ts";
 import { retryUnlessDesktopOutdated } from "#runtime/retry-unless-desktop-outdated.ts";
 
 export const pushTimeout = Duration.seconds(10);
