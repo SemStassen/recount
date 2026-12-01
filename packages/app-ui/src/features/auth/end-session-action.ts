@@ -1,9 +1,9 @@
 import { Icons } from "@recount/ui/icons";
 import { Effect, Exit } from "effect";
 
-import { defineAction } from "#lib/action.ts";
-import { navigateTo, showExitToast } from "#runtime/action-services.ts";
+import { defineAction } from "#action/action.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
+import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
 
 export const endSessionAction = defineAction({
   id: "session.end",

@@ -10,7 +10,7 @@ import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import type {
   ReviewedWorkSuggestion,
   WorkSuggestionDay,

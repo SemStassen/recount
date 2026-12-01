@@ -4,15 +4,15 @@ import { AtomRegistry } from "effect/reactivity";
 import { describe, expect } from "vite-plus/test";
 
 import {
-  actionRunPhaseAtom,
+  isActionWorkingAtom,
   isAnyActionWorkingAtom,
   withActionRun,
-} from "../../src/atoms/action-run.ts";
+} from "../../src/action/action-runs.ts";
 
-const phaseOf = Effect.fnUntraced(function* (runKey: string) {
+const isWorking = Effect.fnUntraced(function* (runKey: string) {
   const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-  return atomRegistry.get(actionRunPhaseAtom(runKey));
+  return atomRegistry.get(isActionWorkingAtom(runKey));
 });
 
 const startRun = (
@@ -39,12 +39,12 @@ describe(withActionRun, () => {
       yield* Fiber.join(second);
 
       expect(started).toStrictEqual([runKey]);
-      expect(yield* phaseOf(runKey)).toBe("working");
+      expect(yield* isWorking(runKey)).toBe(true);
 
       yield* Deferred.succeed(gate, true);
       yield* Fiber.join(first);
 
-      expect(yield* phaseOf(runKey)).toBeNull();
+      expect(yield* isWorking(runKey)).toBe(false);
     }).pipe(Effect.provide(AtomRegistry.layer))
   );
 
@@ -83,12 +83,12 @@ describe(withActionRun, () => {
       );
 
       yield* Fiber.interrupt(interrupted);
-      expect(yield* phaseOf(runKey)).toBeNull();
+      expect(yield* isWorking(runKey)).toBe(false);
 
       yield* withActionRun(runKey, () => Effect.die(new Error("broken"))).pipe(
         Effect.exit
       );
-      expect(yield* phaseOf(runKey)).toBeNull();
+      expect(yield* isWorking(runKey)).toBe(false);
     }).pipe(Effect.provide(AtomRegistry.layer))
   );
 
@@ -107,7 +107,7 @@ describe(withActionRun, () => {
           expect(atomRegistry.get(otherRowAtom)).toBe(false);
 
           yield* actionRun.setPhase("asking");
-          expect(yield* phaseOf(deleteKey)).toBe("asking");
+          expect(yield* isWorking(deleteKey)).toBe(false);
           expect(atomRegistry.get(rowAtom)).toBe(false);
         })
       );

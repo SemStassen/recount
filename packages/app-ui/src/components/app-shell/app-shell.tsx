@@ -14,10 +14,9 @@ import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
-import { useIsMobile } from "#hooks/use-is-mobile.ts";
-
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
+import { useIsMobile } from "./use-is-mobile.ts";
 
 const styles = stylex.create({
   root: {

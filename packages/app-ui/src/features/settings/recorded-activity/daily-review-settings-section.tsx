@@ -18,10 +18,10 @@ import {
   SettingsSection,
   SettingsSubsection,
 } from "#features/settings/settings-section.tsx";
-import { useRunEffect } from "#hooks/use-run-effect.ts";
 import type { DailyReview, DailyReviewSettings } from "#host/daily-review.ts";
 import { instantsEvery } from "#lib/date-time.ts";
-import { showExitToast } from "#runtime/action-services.ts";
+import { showExitToast } from "#runtime/ui-services.ts";
+import { useRunEffect } from "#runtime/use-run-effect.ts";
 import { clockTimesOnDay } from "#utils/time-text.ts";
 
 import { dailyReviewSettingsQuery } from "./daily-review-settings-query.ts";

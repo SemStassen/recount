@@ -15,15 +15,15 @@ import type {
 import { Icons } from "@recount/ui/icons";
 import { Effect, Exit } from "effect";
 
+import { defineAction } from "#action/action.ts";
+import type { Action, ActionViewer } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { defineAction } from "#lib/action.ts";
-import type { Action, ActionViewer } from "#lib/action.ts";
+import { track } from "#runtime/runtime.ts";
 import {
   askConfirmation,
   navigateTo,
   showExitToast,
-} from "#runtime/action-services.ts";
-import { track } from "#runtime/runtime.ts";
+} from "#runtime/ui-services.ts";
 
 const changeMemberRoleTo = (role: WorkspaceRole) => ({
   isAvailable: (

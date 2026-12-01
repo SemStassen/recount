@@ -11,10 +11,12 @@ import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema, Effect } from "effect";
 
+import { ActionButton } from "#action/action-button.tsx";
+import { usePageActions } from "#action/page-actions.ts";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/client.ts";
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { ActionButton } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
@@ -25,10 +27,8 @@ import {
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { useActionScope } from "#hooks/use-action-scope.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { showExitToast } from "#runtime/action-services.ts";
+import { showExitToast } from "#runtime/ui-services.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { clientActions } from "./client-actions.ts";
@@ -73,7 +73,7 @@ export function ClientDetailPage() {
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
 
-  useActionScope(client.id, client.name, clientActions, client);
+  usePageActions(client.id, client.name, clientActions, client);
 
   const form = useAppForm({
     formId: "update-client",

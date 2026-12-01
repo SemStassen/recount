@@ -5,9 +5,10 @@ import {
 import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
 import { Schema, Effect } from "effect";
 
+import { ActionButton } from "#action/action-button.tsx";
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { ActionButton } from "#components/action-button.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { endSessionAction } from "#features/auth/end-session-action.ts";
@@ -19,8 +20,7 @@ import {
   SettingsGroupRow,
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
-import { showExitToast } from "#runtime/action-services.ts";
+import { showExitToast } from "#runtime/ui-services.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const UpdateWorkspaceMemberForm = Schema.Struct({

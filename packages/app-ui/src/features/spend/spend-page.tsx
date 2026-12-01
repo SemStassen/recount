@@ -1,7 +1,8 @@
 import { Array, Option } from "effect";
 
+import { ActionButton } from "#action/action-button.tsx";
 import { listViewableSpendsQuery } from "#atoms/spend.ts";
-import { ActionButton } from "#components/action-button.tsx";
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
@@ -11,7 +12,6 @@ import {
   AppPageHeaderEnd,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
 import { addSpendAction } from "./spend-actions.ts";
 import { SpendsTable } from "./spends-table.tsx";

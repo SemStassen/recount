@@ -13,7 +13,7 @@ import {
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useWorkspace } from "#hooks/use-workspace.ts";
-import { showExitToast } from "#runtime/action-services.ts";
+import { showExitToast } from "#runtime/ui-services.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const UpdateWorkspaceForm = Schema.Struct({

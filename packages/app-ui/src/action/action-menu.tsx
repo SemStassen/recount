@@ -3,12 +3,9 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 
-import {
-  actionRunPhaseAtom,
-  isAnyActionWorkingAtom,
-} from "#atoms/action-run.ts";
-import { useRunAction } from "#hooks/use-run-action.ts";
-import type { Action } from "#lib/action.ts";
+import { isActionWorkingAtom, isAnyActionWorkingAtom } from "./action-runs.ts";
+import type { Action } from "./action.ts";
+import { useRunAction } from "./use-run-action.ts";
 
 interface ActionMenuItemProps<Subject> {
   action: Action<Subject>;
@@ -20,11 +17,11 @@ function ActionMenuItem<Subject>({
   subject,
 }: ActionMenuItemProps<Subject>) {
   const runAction = useRunAction();
-  const phase = useAtomValue(actionRunPhaseAtom(action.runKey(subject)));
+  const isWorking = useAtomValue(isActionWorkingAtom(action.runKey(subject)));
 
   return (
     <MenuItem
-      disabled={phase === "working"}
+      disabled={isWorking}
       onClick={() => {
         runAction.run(action, subject);
       }}

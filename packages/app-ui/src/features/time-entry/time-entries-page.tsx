@@ -4,6 +4,7 @@ import { Icons } from "@recount/ui/icons";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
+import { useWorkspaceAtomValue } from "#atoms/use-workspace-atom.ts";
 import {
   AppPage,
   AppPageBody,
@@ -12,7 +13,6 @@ import {
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
-import { useWorkspaceAtomValue } from "#hooks/use-workspace-atom.ts";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 
 import { calendarSelectionAtom } from "./calendar-state.ts";

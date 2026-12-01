@@ -9,6 +9,7 @@ import {
 import { Array, Schema, Effect } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
@@ -18,9 +19,8 @@ import {
   SettingsGroupRow,
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { showExitToast } from "#runtime/action-services.ts";
+import { showExitToast } from "#runtime/ui-services.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const BillingForm = Schema.Struct({

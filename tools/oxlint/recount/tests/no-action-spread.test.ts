@@ -7,7 +7,7 @@ ruleTester.run("no-action-spread", noActionSpreadRule, {
   valid: [
     {
       code: `const action = { ...action, label: () => label };`,
-      filename: `${app}/lib/action.ts`,
+      filename: `${app}/action/action.ts`,
     },
     {
       code: `const actions = emails.map((email) => bindAction(inviteMemberAction, { email }));`,

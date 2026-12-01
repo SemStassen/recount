@@ -1,14 +1,14 @@
 import { Effect } from "effect";
 
-import { withActionRun } from "#atoms/action-run.ts";
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
-import type { Action, ActionViewer } from "#lib/action.ts";
-import type { ActionConfirmation } from "#runtime/action-services.ts";
-import { Confirm } from "#runtime/action-services.ts";
+import { useWorkspace } from "#hooks/use-workspace.ts";
+import type { ActionConfirmation } from "#runtime/ui-services.ts";
+import { Confirm } from "#runtime/ui-services.ts";
+import { useRunEffect } from "#runtime/use-run-effect.ts";
 
-import { useRunEffect } from "./use-run-effect.ts";
-import { useWorkspaceAtomSuspense } from "./use-workspace-atom.ts";
-import { useWorkspace } from "./use-workspace.ts";
+import { withActionRun } from "./action-runs.ts";
+import type { Action, ActionViewer } from "./action.ts";
 
 export function useRunAction() {
   const runEffect = useRunEffect();

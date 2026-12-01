@@ -1,7 +1,8 @@
 import { Array } from "effect";
 
+import { ActionButton } from "#action/action-button.tsx";
 import { listProjectsQuery } from "#atoms/project.ts";
-import { ActionButton } from "#components/action-button.tsx";
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
@@ -11,7 +12,6 @@ import {
   AppPageHeader,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
 import { createProjectAction } from "./project-actions.ts";
 import { ProjectsTable } from "./projects-table.tsx";

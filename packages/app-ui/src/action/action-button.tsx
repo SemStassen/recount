@@ -1,9 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 
-import { actionRunPhaseAtom } from "#atoms/action-run.ts";
-import { useRunAction } from "#hooks/use-run-action.ts";
-import type { Action } from "#lib/action.ts";
+import { isActionWorkingAtom } from "./action-runs.ts";
+import type { Action } from "./action.ts";
+import { useRunAction } from "./use-run-action.ts";
 
 interface ActionButtonProps<Subject> extends Omit<
   React.ComponentProps<typeof Button>,
@@ -19,7 +19,7 @@ export function ActionButton<Subject>({
   ...props
 }: ActionButtonProps<Subject>) {
   const runAction = useRunAction();
-  const phase = useAtomValue(actionRunPhaseAtom(action.runKey(subject)));
+  const isWorking = useAtomValue(isActionWorkingAtom(action.runKey(subject)));
 
   if (!runAction.isAvailable(action, subject)) {
     return null;
@@ -28,7 +28,7 @@ export function ActionButton<Subject>({
   return (
     <Button
       {...props}
-      aria-busy={phase === "working"}
+      aria-busy={isWorking}
       onClick={() => {
         runAction.run(action, subject);
       }}

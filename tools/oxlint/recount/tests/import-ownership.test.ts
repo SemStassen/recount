@@ -543,11 +543,11 @@ describe("import ownership", () => {
         filename: "packages/app-ui/src/runtime/runtime.ts",
       },
       {
-        code: `import { useRunAction } from "#hooks/use-run-action.ts";`,
-        filename: "packages/app-ui/src/components/action-button.tsx",
+        code: `import { useRunAction } from "./use-run-action.ts";`,
+        filename: "packages/app-ui/src/action/action-button.tsx",
       },
       {
-        code: `import { useRunAction } from "#hooks/use-run-action.ts";`,
+        code: `import { useRunAction } from "#action/use-run-action.ts";`,
         filename:
           "packages/app-ui/src/features/command-menu/use-action-entries.tsx",
       },
@@ -579,7 +579,7 @@ describe("import ownership", () => {
         filename: "packages/app-ui/src/features/project/project-page.tsx",
       },
       {
-        code: `import { useRunAction } from "#hooks/use-run-action.ts";`,
+        code: `import { useRunAction } from "#action/use-run-action.ts";`,
         errors: 1,
         filename: "packages/app-ui/src/features/project/project-page.tsx",
       },

@@ -6,13 +6,11 @@ import type { Exit } from "effect";
 import { useConfirmDialog } from "#components/confirm-dialog.tsx";
 import { failureMessage } from "#lib/failure-message.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
-import type {
-  ActionConfirmation,
-  ActionServices,
-} from "#runtime/action-services.ts";
-import { Confirm, Navigation, Toasts } from "#runtime/action-services.ts";
-import { CurrentWorkspace } from "#runtime/current-workspace.ts";
-import { appRuntime, reportUnexpectedCause } from "#runtime/runtime.ts";
+
+import { CurrentWorkspace } from "./current-workspace.ts";
+import { appRuntime, reportUnexpectedCause } from "./runtime.ts";
+import type { ActionConfirmation, UiServices } from "./ui-services.ts";
+import { Confirm, Navigation, Toasts } from "./ui-services.ts";
 
 const noWorkspace = {
   get id(): never {
@@ -23,8 +21,8 @@ const noWorkspace = {
 export type RunServices<IsOutsideWorkspace extends boolean> = [
   IsOutsideWorkspace,
 ] extends [false]
-  ? ActionServices
-  : Exclude<ActionServices, CurrentWorkspace>;
+  ? UiServices
+  : Exclude<UiServices, CurrentWorkspace>;
 
 interface RunScope<IsOutsideWorkspace extends boolean> {
   readonly outsideWorkspace?: IsOutsideWorkspace | undefined;
@@ -52,7 +50,7 @@ export function useRunEffect<const IsOutsideWorkspace extends boolean = false>(
     await appRuntime.runPromiseExit(
       Effect.gen(function* () {
         const closeConfirmDialog = yield* Ref.make(Effect.void);
-        const run: Effect.Effect<A, never, ActionServices> = effect;
+        const run: Effect.Effect<A, never, UiServices> = effect;
 
         return yield* run.pipe(
           Effect.tapCause((cause) =>

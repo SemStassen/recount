@@ -13,14 +13,14 @@ import { DateTime } from "effect";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
+import { ActionMenu } from "#action/action-menu.tsx";
+import { bindAction } from "#action/action.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
-import { ActionMenu } from "#components/action-menu.tsx";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
-import { bindAction } from "#lib/action.ts";
 
 import { invitationActions } from "./invitation-actions.ts";
 import { activeMemberActions, inviteMemberAction } from "./member-actions.ts";

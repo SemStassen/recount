@@ -45,7 +45,7 @@ export const noActionSpreadRule = defineRule({
 
         if (
           file === undefined ||
-          file === "src/lib/action.ts" ||
+          file === "src/action/action.ts" ||
           node.parent.type !== "ObjectExpression" ||
           !spreadsAction(node.argument)
         ) {

@@ -15,9 +15,9 @@ import { Option } from "effect";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/client.ts";
 import { isProjectPropertiesPanelOpenAtom } from "#atoms/device-settings.ts";
+import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { withForm } from "#components/app-form.tsx";
 import { AppPanel, AppPanelToggle } from "#components/app-panel.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { emptyUpdateProjectFormValues } from "./update-project-form-schema.ts";

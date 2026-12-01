@@ -16,21 +16,17 @@ import type { SyncPushOutcome } from "@recount/protocol/rpc/sync";
 import { DateTime, Effect, ErrorReporter, Layer } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
+import type { ActionViewer } from "../../src/action/action.ts";
 import { CommandClient } from "../../src/command/command-client.ts";
 import { CommandOutbox } from "../../src/command/command-outbox.ts";
-import type { ActionViewer } from "../../src/lib/action.ts";
 import type { ToastContent } from "../../src/lib/exit-toast.ts";
-import {
-  Confirm,
-  Navigation,
-  Toasts,
-} from "../../src/runtime/action-services.ts";
-import type {
-  ActionConfirmation,
-  ActionServices,
-} from "../../src/runtime/action-services.ts";
 import { BetterAuthClient } from "../../src/runtime/better-auth-client.ts";
 import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
+import { Confirm, Navigation, Toasts } from "../../src/runtime/ui-services.ts";
+import type {
+  ActionConfirmation,
+  UiServices,
+} from "../../src/runtime/ui-services.ts";
 import { fakeAtomRpcClient, fakeCommandRpcClient } from "./rpc-client.ts";
 import type { SyncPushHandler } from "./rpc-client.ts";
 
@@ -71,7 +67,7 @@ const applyAll = (commands: ReadonlyArray<SyncCommand>) =>
   });
 
 export async function runActionTest(
-  run: Effect.Effect<void, never, ActionServices>,
+  run: Effect.Effect<void, never, UiServices>,
   {
     answer = "confirm",
     currentRoute,
