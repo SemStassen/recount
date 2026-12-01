@@ -30,11 +30,11 @@ export const effectLint = {
     "effecttsgo/schema-sync": "off",
     // A failure that no caller recovers from dies, so `Effect.try` needs no catch.
     "effecttsgo/effect-try-without-catch": "off",
-    // Conflicts with `recount/prefer-effect-gen`, which keeps pipes short.
+    // Conflicts with `recount/effect-fn-style`, which keeps pipes short.
     "effecttsgo/missed-pipeable-opportunity": "off",
     // Replaced by a recount rule. Each comment names what the vendor rule lacks. When a release
     // closes the gap, delete the recount rule and remove the line here.
-    // keyPatterns cannot namespace by capability: `recount/service-key`.
+    // keyPatterns cannot namespace by capability: `recount/service-conventions`.
     "effecttsgo/deterministic-keys": "off",
     // Misses `import.meta.env`: `recount/no-direct-env`.
     "effecttsgo/process-env": "off",
