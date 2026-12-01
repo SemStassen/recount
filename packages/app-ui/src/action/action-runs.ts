@@ -7,21 +7,24 @@ const actionRunsAtom = Atom.make(HashMap.empty<string, ActionRunPhase>()).pipe(
   Atom.keepAlive
 );
 
-const actionRunPhaseAtom = Atom.family((runKey: string) =>
-  Atom.make((get) => Option.getOrNull(HashMap.get(get(actionRunsAtom), runKey)))
-);
-
 export const isActionPendingAtom = Atom.family((runKey: string) =>
-  Atom.make((get) => get(actionRunPhaseAtom(runKey)) === "pending")
+  Atom.make(
+    (get) =>
+      Option.getOrNull(HashMap.get(get(actionRunsAtom), runKey)) === "pending"
+  )
 );
 
 const isAnyActionPendingByJoinedKeysAtom = Atom.family(
   (joinedRunKeys: string) => {
     const keys = joinedRunKeys === "" ? [] : joinedRunKeys.split("\0");
 
-    return Atom.make((get) =>
-      keys.some((key) => get(actionRunPhaseAtom(key)) === "pending")
-    );
+    return Atom.make((get) => {
+      const runs = get(actionRunsAtom);
+
+      return keys.some(
+        (key) => Option.getOrNull(HashMap.get(runs, key)) === "pending"
+      );
+    });
   }
 );
 
