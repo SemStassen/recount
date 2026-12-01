@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 
 import { bindAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
+import { hotkeys } from "#action/hotkeys.ts";
 import { pageActionsAtom } from "#action/page-actions.ts";
 import { useRunAction } from "#action/use-run-action.ts";
 import { detailsSidebarAtom } from "#atoms/details-sidebar.ts";
@@ -186,7 +187,7 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
         : "Open navigation sidebar",
       searchText: "Close navigation sidebar Open navigation sidebar Navigation",
       icon: <Icons.PanelLeft />,
-      hotkey: "[",
+      hotkey: hotkeys.navigationSidebar,
       run: () => {
         setIsSidebarOpen(!isSidebarOpen);
       },
@@ -202,7 +203,7 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
               : "Open details sidebar",
             searchText: "Close details sidebar Open details sidebar Navigation",
             icon: <Icons.PanelRight />,
-            hotkey: "]" as const,
+            hotkey: hotkeys.detailsSidebar,
             run: () => {
               detailsSidebar.setIsOpen(!detailsSidebar.isOpen);
             },
@@ -225,7 +226,7 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
         />
       ),
       detail: currentWorkspace.name,
-      hotkey: ["O", "W"],
+      hotkey: hotkeys.switchWorkspace,
       page: switchWorkspacePage,
     },
     {

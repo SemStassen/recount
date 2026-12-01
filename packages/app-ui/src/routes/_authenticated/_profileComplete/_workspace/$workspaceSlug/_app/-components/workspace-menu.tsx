@@ -15,6 +15,7 @@ import { Link } from "@tanstack/react-router";
 
 import { ActionMenuItems } from "#action/action-menu.tsx";
 import { ActionShortcut } from "#action/action-shortcut.tsx";
+import { hotkeys } from "#action/hotkeys.ts";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
@@ -47,7 +48,7 @@ export function WorkspaceMenu() {
           <MenuSubmenuTrigger>
             Switch workspace
             <ActionShortcut
-              hotkey={["O", "W"]}
+              hotkey={hotkeys.switchWorkspace}
               variant="menu"
               xstyle={styles.shortcut}
             />
