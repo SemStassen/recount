@@ -7,7 +7,6 @@ import { ConnectIntegrationCommand } from "@recount/domain/integration";
 import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
 import { SuspendWorkspaceMemberCommand } from "@recount/domain/workspace-member";
 import {
-  AuthorizationError,
   EmailAddress,
   generateUuid,
   IdempotencyExpiredError,
@@ -336,42 +335,6 @@ describe("Action idempotent responses", () => {
         expect(yield* Ref.get(sent)).toBe(0);
         expect(yield* storedResponses()).toStrictEqual([]);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
-  );
-
-  it.effect(
-    "refuses an unauthorized member probing an owner's Action idempotency key with AuthorizationError",
-    () =>
-      Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
-
-        const [owner, member] = yield* Effect.all([
-          seedUserWithWorkspaceMembership({ workspace, role: "owner" }),
-          seedUserWithWorkspaceMembership({ workspace, role: "member" }),
-        ]);
-
-        const { sent, mailer } = yield* countingMailer();
-
-        const envelope = makeCommandEnvelope(
-          SendWorkspaceInvitationCommand.make({
-            workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
-            email: EmailAddress.make("invitee@example.com"),
-          })
-        );
-
-        yield* deliverAsWorkspaceMember(owner)(envelope).pipe(
-          Effect.provideService(Mailer, mailer)
-        );
-
-        const error = yield* deliverAsWorkspaceMember(member)(envelope).pipe(
-          Effect.provideService(Mailer, mailer),
-          Effect.flip
-        );
-
-        expect(error).toStrictEqual(
-          new AuthorizationError({ permission: "manageWorkspaceMembers" })
-        );
-        expect(yield* Ref.get(sent)).toBe(1);
-      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(

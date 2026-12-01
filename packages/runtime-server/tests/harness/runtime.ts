@@ -1,14 +1,27 @@
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { postgresDatabaseLayer } from "@recount/db/tests/harness/postgres";
-import { makeCommandEnvelope } from "@recount/domain/command";
+import {
+  isSyncCommand,
+  makeCommandEnvelope,
+  workspaceCommandsByTag,
+} from "@recount/domain/command";
 import type {
-  WorkspaceCommand,
+  CommandEnvelope,
   CommandEnvelopeOf,
+  CommandRejectionOf,
+  CommandResultOf,
+  WorkspaceCommand,
 } from "@recount/domain/command";
 import type { User } from "@recount/domain/identity";
 import { UserActor, WorkspaceActor } from "@recount/kernel";
+import type {
+  IdempotencyConflictError,
+  IdempotencyExpiredError,
+  WorkspaceAccessDeniedError,
+  WorkspaceBusyError,
+} from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
-import { DateTime, Effect, Layer } from "effect";
+import { DateTime, Effect, Layer, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
 import { LinearApiClient } from "#capabilities/connector/adapters";
@@ -133,14 +146,49 @@ export const asWorkspaceMember = ({ user, actor }: SeededWorkspaceMember) => {
     );
 };
 
+type DeliveryError<Command extends WorkspaceCommand> =
+  | CommandRejectionOf<Command>
+  | WorkspaceAccessDeniedError
+  | WorkspaceBusyError
+  | IdempotencyConflictError
+  | IdempotencyExpiredError;
+
+/**
+ * Delivers a Command of either lane under the envelope's key, as its RPC does: a Sync Command as a
+ * push of one, whose rejection fails the delivery, and an Action as itself.
+ */
+export function deliverEnvelope<Command extends WorkspaceCommand>(
+  dispatcher: WorkspaceCommandDispatcher["Service"],
+  envelope: CommandEnvelopeOf<Command>
+): Effect.Effect<CommandResultOf<Command>, DeliveryError<Command>>;
+export function deliverEnvelope(
+  dispatcher: WorkspaceCommandDispatcher["Service"],
+  { idempotencyKey, command }: CommandEnvelope
+): Effect.Effect<unknown, DeliveryError<WorkspaceCommand>> {
+  if (!isSyncCommand(command)) {
+    return dispatcher.dispatchAction({ idempotencyKey, command });
+  }
+
+  return dispatcher
+    .dispatchSyncGroup({ idempotencyKey, commands: [command] })
+    .pipe(
+      Effect.catchTag("command/GroupNotAppliedError", ({ error }) =>
+        Effect.fail(error)
+      ),
+      Effect.flatMap(([applied]) =>
+        Schema.decodeEffect(
+          Schema.toCodecJson(workspaceCommandsByTag[command._tag].success)
+        )(applied?.result ?? null).pipe(Effect.orDie)
+      )
+    );
+}
+
 /** Delivers an envelope as its RPC does. A retry delivers the same envelope again. */
 export const deliverAsWorkspaceMember = (member: SeededWorkspaceMember) =>
   Effect.fnUntraced(function* <Command extends WorkspaceCommand>(
     envelope: CommandEnvelopeOf<Command>
   ) {
-    const workspaceCommandDispatcher = yield* WorkspaceCommandDispatcher;
-
-    return yield* workspaceCommandDispatcher.dispatch(envelope);
+    return yield* deliverEnvelope(yield* WorkspaceCommandDispatcher, envelope);
   }, asWorkspaceMember(member));
 
 /** Runs a Command of either lane in a new envelope, as its RPC does, and returns its result. */
