@@ -20,6 +20,14 @@ const styles = stylex.create({
     fontSize: $fontSize.xs,
     justifyContent: "center",
   },
+  group: {
+    gap: $spacing[1],
+    alignItems: "center",
+    display: "inline-flex",
+  },
+});
+
+const variantStyles = stylex.create({
   outline: {
     borderColor: $color.border,
     borderRadius: $radius.sm,
@@ -33,21 +41,19 @@ const styles = stylex.create({
     borderWidth: 0,
     paddingInline: 0,
   },
-  group: {
-    gap: $spacing[1],
-    alignItems: "center",
-    display: "inline-flex",
-  },
 });
 
 export interface KbdProps
   extends BaseProps<ComponentProps<"kbd">>, StyleXProps {
-  readonly variant: "outline" | "ghost";
+  readonly variant: keyof typeof variantStyles;
 }
 
 export function Kbd({ variant, xstyle, ...props }: KbdProps) {
   return (
-    <kbd {...props} {...stylex.props(styles.kbd, styles[variant], xstyle)} />
+    <kbd
+      {...props}
+      {...stylex.props(styles.kbd, variantStyles[variant], xstyle)}
+    />
   );
 }
 
