@@ -84,24 +84,22 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Correction**: A change to a Time Entry made by an authorized Workspace Member other than its owner. It runs the same Command as the owner's change. _Avoid_: Manager Update
 
-**Command**: A named request from a Workspace Member to change the data of their Workspace, such as `project/UpdateProject`. It is its tag and its own fields, and whoever causes it makes it whole, ids and times included. It declares its Lane, who may run it, the refusals it can meet and what it returns. There are two kinds: Sync Command and Action Command. Code and docs also say Workspace Command (`WorkspaceCommand`). Every other request is a plain RPC, not a Command: a read, a request that changes no Workspace data, and a request from a User who acts without a membership, such as creating a Workspace, accepting a Workspace Invitation or changing User Preferences. `mutate` is the verb for a screen that sends Commands (`useMutate`). `rpcMutation` and the `*Mutation` atoms are UI names for atoms that send a plain RPC on demand. _Avoid_: Mutation
+**Workspace Command**: A named write made on behalf of a Workspace Member to change data in their Workspace. A client can make a Command directly, or a Command Operation can make one as part of a larger write. A Command is its tag and fields. Whoever makes it supplies the IDs and times the Command carries. Its definition declares its Lane, permissions, refusals and result. **Command** is the short form. Reads, requests that change no Workspace data, and requests made as a User without acting through a membership are plain RPCs, not Commands. _Avoid_: Mutation
 
-**Lane**: How a Command reaches the server: `sync` (a Sync Command) or `action` (an Action Command).
+**Lane**: A Command's execution category. `sync` means a Sync Command, which a client delivers through `sync/push` today and a Server-only Operation may also dispatch as nested work. `server-only` means a Server-only Command, which a client delivers through its dedicated RPC and only the server can apply.
 
-**Sync Command**: A Workspace Command that a client can apply to its own rows offline. Clients push it through `sync/push`. The server applies the push once and stores its Idempotent Response. "Sync" means that it will sync to a local copy later, not that it runs synchronously.
+**Sync Command**: A Workspace Command designed to be applied to a client's local rows without the server. Today a client delivers it through `sync/push`; a Server-only Operation may also dispatch it as nested work. Local apply is not implemented yet.
 
-**Action Command**: A Workspace Command that only the server can run, such as external provider calls, secrets, mail delivery, signed upload URLs, and Workspace membership and invitation authority. Each has its own RPC, which takes it in an Envelope and returns its typed result or domain error directly. The server stores its Idempotent Response. Short form: Action.
+**Server-only Command**: A Workspace Command that only the server can apply because it needs server resources or authority. Examples include importing Projects from an external provider, creating a File with a signed upload URL, and suspending a Workspace Member. A client delivers it through its dedicated RPC in an Envelope.
 
-**Operation**: The server code that runs one Command. It takes one parameter, its Command. Nothing calls it by name: the dispatcher runs it by the Command's tag.
+**Command Operation**: The implementation that runs a Command. The dispatcher selects it by the Command's tag. A Sync Command Operation is runtime-agnostic so a client can also run it when local apply exists. A Server-only Command Operation runs only on the server. Code also uses `*Operations` for named writes that do not run Commands.
 
-**Idempotency Key**: A client-generated identifier carried on one write request (an Action Envelope or a `sync/push` request) so retries can replay the stored response without running the write again.
+**Idempotency Key**: A client-generated identifier carried on one write request (a Server-only Command Envelope or a `sync/push` request). A retry uses the same key.
 
-**Envelope**: What carries an Action Command to the server: the Command and its Idempotency Key. Whoever delivers the Action makes its Envelope once, and every retry sends the same Envelope.
+**Envelope**: What carries a Server-only Command to the server: the Command and its Idempotency Key. Whoever delivers the Server-only Command makes its Envelope once, and every retry sends the same Envelope.
 
 **Push**: One `sync/push` request: one Idempotency Key and an ordered group of up to 100 Sync Commands. The group applies all or none.
 
-**Replay**: A retry of a write request whose Idempotency Key the Workspace already stores from the same Workspace Member and operation within its retention window. The server answers with the stored response and runs nothing again.
-
-**Idempotent Response**: The time-limited stored outcome of one applied write request (an Action RPC or a `sync/push` group) in a Workspace, keyed by its Idempotency Key with its Workspace Member, operation name, response schema version, and expiration timestamp. It exists only for retry deduplication and expires after its retention window.
+**Idempotent Response**: The time-limited stored outcome of an applied write request (a Server-only Command RPC or a `sync/push` group). When the same Workspace Member retries the same operation with the same Idempotency Key in that Workspace, the server returns the stored outcome without applying the write again.
 
 **Sync**: How a client and the server keep the data of a Workspace the same. It has two directions. A push sends Sync Commands to the server. A pull, which comes with the row feed, gets the changed rows from the server. Only this meaning uses the word. _Avoid_: Sync for an Integration or an Import

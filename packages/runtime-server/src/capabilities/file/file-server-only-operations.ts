@@ -1,28 +1,28 @@
-import * as actionCommands from "@recount/domain/file/action-commands";
+import * as serverOnlyCommands from "@recount/domain/file/server-only-commands";
 import { WorkspaceActor } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { makeWorkspaceActionOperation } from "#command/workspace-action-operation";
-import type { WorkspaceActionOperationsOf } from "#command/workspace-action-operation";
+import { makeWorkspaceServerOnlyOperation } from "#command/workspace-server-only-operation";
+import type { WorkspaceServerOnlyOperationsOf } from "#command/workspace-server-only-operation";
 import { FileStorage } from "#file-storage";
 
 import { FileRepository } from "./file-repository.ts";
 import { fileKey } from "./file.ts";
 
-export class FileActionOperations extends Context.Service<
-  FileActionOperations,
-  WorkspaceActionOperationsOf<typeof actionCommands>
->()("@recount/runtime-server/file/FileActionOperations") {
+export class FileServerOnlyOperations extends Context.Service<
+  FileServerOnlyOperations,
+  WorkspaceServerOnlyOperationsOf<typeof serverOnlyCommands>
+>()("@recount/runtime-server/file/FileServerOnlyOperations") {
   static readonly layer = Layer.effect(
-    FileActionOperations,
+    FileServerOnlyOperations,
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
       const fileRepository = yield* FileRepository;
       const fileStorage = yield* FileStorage;
 
-      return FileActionOperations.of({
-        "file/CreateFile": yield* makeWorkspaceActionOperation(
-          actionCommands.CreateFileCommand,
+      return FileServerOnlyOperations.of({
+        "file/CreateFile": yield* makeWorkspaceServerOnlyOperation(
+          serverOnlyCommands.CreateFileCommand,
           {
             *prepare({ fileId, contentType }) {
               return yield* fileStorage.createSignedUploadUrl({

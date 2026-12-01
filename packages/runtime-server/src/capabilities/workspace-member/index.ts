@@ -4,4 +4,4 @@ export { WorkspaceMemberCreationOperations } from "./workspace-member-creation-o
 
 export { WorkspaceMemberQueries } from "./workspace-member-queries.ts";
 
-export { WorkspaceMemberActionOperations } from "./workspace-member-action-operations.ts";
+export { WorkspaceMemberServerOnlyOperations } from "./workspace-member-server-only-operations.ts";

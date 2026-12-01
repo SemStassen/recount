@@ -59,7 +59,7 @@ describe("Workspace access", () => {
 
   // Live clock: the lock check below polls Postgres on a real schedule.
   it.live(
-    "refuses an Action RPC when a Workspace Member is suspended after middleware resolves",
+    "refuses a Server-only Command RPC when a Workspace Member is suspended after middleware resolves",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -98,7 +98,7 @@ describe("Workspace access", () => {
 
         yield* lockHeld.await;
 
-        const inFlightAction = yield* Effect.forkScoped(
+        const inFlightServerOnlyCommand = yield* Effect.forkScoped(
           client["file/CreateFile"](
             makeCommandEnvelope(
               CreateFileCommand.make({ contentType: "image/png" })
@@ -111,7 +111,10 @@ describe("Workspace access", () => {
         yield* releaseLock.open;
         yield* Fiber.join(lockHolder);
 
-        const error = yield* Fiber.join(inFlightAction).pipe(Effect.flip);
+        const error = yield* Fiber.join(inFlightServerOnlyCommand).pipe(
+          Effect.flip
+        );
+
         expect(error).toStrictEqual(
           new WorkspaceAccessDeniedError({ workspaceId: workspace.id })
         );

@@ -1,10 +1,10 @@
 import { SyncCommand, workspaceCommandsByTag } from "@recount/domain/command";
 import type {
-  ActionCommand,
-  ActionCommands,
   CommandEnvelopeOf,
   CommandRejectionOf,
   CommandResultOf,
+  ServerOnlyCommand,
+  ServerOnlyCommands,
   SyncCommandTag,
   WorkspaceCommand,
 } from "@recount/domain/command";
@@ -17,11 +17,11 @@ import type {
 import type { Array, DateTime } from "effect";
 import { Context, Effect, Layer, Option, Result, Schema } from "effect";
 
-import { FileActionOperations } from "#capabilities/file";
-import { ImportActionOperations } from "#capabilities/import";
-import { IntegrationActionOperations } from "#capabilities/integration";
-import { WorkspaceInvitationActionOperations } from "#capabilities/workspace-invitation";
-import { WorkspaceMemberActionOperations } from "#capabilities/workspace-member";
+import { FileServerOnlyOperations } from "#capabilities/file";
+import { ImportServerOnlyOperations } from "#capabilities/import";
+import { IntegrationServerOnlyOperations } from "#capabilities/integration";
+import { WorkspaceInvitationServerOnlyOperations } from "#capabilities/workspace-invitation";
+import { WorkspaceMemberServerOnlyOperations } from "#capabilities/workspace-member";
 import { WorkspaceTransaction } from "#workspace-transaction";
 import type { WorkspaceTransactionError } from "#workspace-transaction";
 
@@ -30,13 +30,13 @@ import {
   makeResponseCodec,
 } from "./idempotent-responses.ts";
 import type { IdempotentResponseCodec } from "./idempotent-responses.ts";
-import type { WorkspaceActionOperation } from "./workspace-action-operation.ts";
+import type { WorkspaceServerOnlyOperation } from "./workspace-server-only-operation.ts";
 
-type ActionCommandTag = keyof ActionCommands;
+type ServerOnlyCommandTag = keyof ServerOnlyCommands;
 
-type WorkspaceActionOperationsByTag = {
-  readonly [Tag in ActionCommandTag]: WorkspaceActionOperation<
-    ActionCommands[Tag]
+type WorkspaceServerOnlyOperationsByTag = {
+  readonly [Tag in ServerOnlyCommandTag]: WorkspaceServerOnlyOperation<
+    ServerOnlyCommands[Tag]
   >;
 };
 
@@ -80,7 +80,7 @@ const syncGroupCodec: IdempotentResponseCodec<
 > = makeResponseCodec(StoredSyncGroupResponse);
 
 interface WorkspaceCommandDispatcherShape {
-  readonly dispatchAction: <Command extends ActionCommand>(
+  readonly dispatchServerOnly: <Command extends ServerOnlyCommand>(
     envelope: CommandEnvelopeOf<Command>
   ) => Effect.Effect<CommandResultOf<Command>, DispatchError<Command>>;
   readonly dispatchSyncGroup: (request: {
@@ -106,12 +106,12 @@ export class WorkspaceCommandDispatcher extends Context.Service<
       const syncCommandOperations = yield* SyncCommandOperations;
       const workspaceTransaction = yield* WorkspaceTransaction;
 
-      const actionOperations: WorkspaceActionOperationsByTag = {
-        ...(yield* FileActionOperations),
-        ...(yield* ImportActionOperations),
-        ...(yield* IntegrationActionOperations),
-        ...(yield* WorkspaceInvitationActionOperations),
-        ...(yield* WorkspaceMemberActionOperations),
+      const serverOnlyOperations: WorkspaceServerOnlyOperationsByTag = {
+        ...(yield* FileServerOnlyOperations),
+        ...(yield* ImportServerOnlyOperations),
+        ...(yield* IntegrationServerOnlyOperations),
+        ...(yield* WorkspaceInvitationServerOnlyOperations),
+        ...(yield* WorkspaceMemberServerOnlyOperations),
       };
 
       const dispatchNested = (command: SyncCommand) =>
@@ -123,11 +123,11 @@ export class WorkspaceCommandDispatcher extends Context.Service<
           })
         );
 
-      const bindAction = <Tag extends ActionCommandTag>(
+      const bindServerOnlyCommand = <Tag extends ServerOnlyCommandTag>(
         tag: Tag,
-        command: ActionCommands[Tag]["Type"]
+        command: ServerOnlyCommands[Tag]["Type"]
       ) => {
-        const operation = actionOperations[tag];
+        const operation = serverOnlyOperations[tag];
 
         if (operation.prepare === undefined) {
           return {
@@ -140,178 +140,159 @@ export class WorkspaceCommandDispatcher extends Context.Service<
         };
       };
 
-      const runAction = Effect.fn("WorkspaceCommandDispatcher.dispatchAction")(
-        function* ({
-          command,
-          idempotencyKey,
-        }: CommandEnvelopeOf<ActionCommand>) {
-          yield* Effect.annotateCurrentSpan({
-            commandTag: command._tag,
-            idempotencyKey,
-          });
+      const withIdempotentResponse = <A, E>(
+        request: {
+          readonly idempotencyKey: IdempotencyKey;
+          readonly operation: string;
+          readonly codec: IdempotentResponseCodec<A>;
+          readonly expiresAt?: DateTime.Utc | undefined;
+        },
+        apply: Effect.Effect<A, E>
+      ) =>
+        workspaceTransaction
+          .withTransaction(
+            Effect.gen(function* () {
+              const stored = yield* idempotentResponses.find(request);
 
-          const codec = commandCodec(command);
+              if (Option.isSome(stored)) {
+                return { value: stored.value, returnedStoredResponse: true };
+              }
 
-          const findStored = idempotentResponses.find({
-            idempotencyKey,
-            operation: command._tag,
-            codec,
-          });
+              const applied = yield* apply;
 
-          const applyOrReplay = (
-            apply: () => Effect.Effect<
-              CommandResultOf<ActionCommand>,
-              CommandRejectionOf<ActionCommand>
-            >,
-            expiresAt?: DateTime.Utc
-          ) =>
-            workspaceTransaction
-              .withTransaction(
-                Effect.gen(function* () {
-                  const stored = yield* findStored;
+              const encoded = yield* idempotentResponses.store({
+                ...request,
+                value: applied,
+              });
 
-                  if (Option.isSome(stored)) {
-                    return { result: stored.value, isReplay: true };
-                  }
+              const response = yield* request.codec.decode(encoded);
 
-                  const encoded = yield* idempotentResponses.store({
-                    idempotencyKey,
-                    operation: command._tag,
-                    codec,
-                    value: yield* apply(),
-                    expiresAt,
-                  });
-
-                  return {
-                    result: yield* codec.decode(encoded),
-                    isReplay: false,
-                  };
-                })
+              return { value: response, returnedStoredResponse: false };
+            })
+          )
+          .pipe(
+            Effect.flatMap(({ value, returnedStoredResponse }) =>
+              Effect.annotateCurrentSpan({ returnedStoredResponse }).pipe(
+                Effect.as(value)
               )
-              .pipe(
-                // Work after commit, such as mail, logs its failure with these annotations.
-                Effect.annotateLogs({
-                  commandTag: command._tag,
-                  idempotencyKey,
-                })
-              );
-
-          const action = bindAction(command._tag, command);
-
-          if (action.prepare === undefined) {
-            const { result, isReplay } = yield* applyOrReplay(action.apply);
-
-            yield* Effect.annotateCurrentSpan({ isReplay });
-
-            return result;
-          }
-
-          // A replay skips `prepare`, which may read external systems.
-          const stored =
-            yield* workspaceTransaction.withTransaction(findStored);
-
-          if (Option.isSome(stored)) {
-            yield* Effect.annotateCurrentSpan({ isReplay: true });
-
-            return stored.value;
-          }
-
-          const prepared = yield* Effect.result(action.prepare());
-
-          if (Result.isFailure(prepared)) {
-            const storedMeanwhile =
-              yield* workspaceTransaction.withTransaction(findStored);
-
-            if (Option.isSome(storedMeanwhile)) {
-              yield* Effect.annotateCurrentSpan({ isReplay: true });
-
-              return storedMeanwhile.value;
-            }
-
-            return yield* prepared.failure;
-          }
-
-          const { apply, responseExpiresAt } = prepared.success;
-
-          // Another delivery of this envelope may have applied while this one prepared.
-          const { result, isReplay } = yield* applyOrReplay(
-            () => apply({ dispatch: dispatchNested }),
-            responseExpiresAt
+            )
           );
 
-          yield* Effect.annotateCurrentSpan({ isReplay });
+      const runServerOnlyCommand = Effect.fn(
+        "WorkspaceCommandDispatcher.dispatchServerOnly"
+      )(function* ({
+        command,
+        idempotencyKey,
+      }: CommandEnvelopeOf<ServerOnlyCommand>) {
+        yield* Effect.annotateCurrentSpan({
+          commandTag: command._tag,
+          idempotencyKey,
+        });
 
-          return result;
+        const codec = commandCodec(command);
+
+        const responseRequest = {
+          idempotencyKey,
+          operation: command._tag,
+          codec,
+        };
+
+        const findStored = idempotentResponses.find(responseRequest);
+
+        const applyServerOnlyCommand = (
+          apply: Effect.Effect<
+            CommandResultOf<ServerOnlyCommand>,
+            CommandRejectionOf<ServerOnlyCommand>
+          >,
+          expiresAt?: DateTime.Utc
+        ) =>
+          withIdempotentResponse({ ...responseRequest, expiresAt }, apply).pipe(
+            // Work after commit, such as mail, logs its failure with these annotations.
+            Effect.annotateLogs({ commandTag: command._tag, idempotencyKey })
+          );
+
+        const operation = bindServerOnlyCommand(command._tag, command);
+
+        if (operation.prepare === undefined) {
+          return yield* applyServerOnlyCommand(Effect.suspend(operation.apply));
         }
-      );
 
-      function dispatchAction<Command extends ActionCommand>(
+        const stored = yield* workspaceTransaction.withTransaction(findStored);
+
+        if (Option.isSome(stored)) {
+          yield* Effect.annotateCurrentSpan({ returnedStoredResponse: true });
+
+          return stored.value;
+        }
+
+        const prepared = yield* Effect.result(operation.prepare());
+
+        if (Result.isFailure(prepared)) {
+          const storedMeanwhile =
+            yield* workspaceTransaction.withTransaction(findStored);
+
+          if (Option.isSome(storedMeanwhile)) {
+            yield* Effect.annotateCurrentSpan({
+              returnedStoredResponse: true,
+            });
+
+            return storedMeanwhile.value;
+          }
+
+          return yield* prepared.failure;
+        }
+
+        const { apply, responseExpiresAt } = prepared.success;
+
+        // Another delivery of this envelope may have applied while this one prepared.
+        return yield* applyServerOnlyCommand(
+          Effect.suspend(() => apply({ dispatch: dispatchNested })),
+          responseExpiresAt
+        );
+      });
+
+      function dispatchServerOnly<Command extends ServerOnlyCommand>(
         envelope: CommandEnvelopeOf<Command>
       ): Effect.Effect<CommandResultOf<Command>, DispatchError<Command>>;
-      function dispatchAction(
-        envelope: CommandEnvelopeOf<ActionCommand>
-      ): Effect.Effect<unknown, DispatchError<ActionCommand>> {
-        return runAction(envelope);
+      function dispatchServerOnly(
+        envelope: CommandEnvelopeOf<ServerOnlyCommand>
+      ): Effect.Effect<unknown, DispatchError<ServerOnlyCommand>> {
+        return runServerOnlyCommand(envelope);
       }
 
       return WorkspaceCommandDispatcher.of({
-        dispatchAction,
+        dispatchServerOnly,
         dispatchSyncGroup: Effect.fn(
           "WorkspaceCommandDispatcher.dispatchSyncGroup"
         )(function* ({ idempotencyKey, commands }) {
           const operation = syncGroupOperationKey(commands);
 
-          const { results, isReplay } =
-            yield* workspaceTransaction.withTransaction(
-              Effect.gen(function* () {
-                const stored = yield* idempotentResponses.find({
-                  idempotencyKey,
-                  operation,
-                  codec: syncGroupCodec,
-                });
-
-                if (Option.isSome(stored)) {
-                  return { results: stored.value, isReplay: true };
-                }
-
-                const applied = yield* Effect.forEach(
-                  commands,
-                  (command, index) =>
-                    syncCommandOperations.apply(command).pipe(
-                      Effect.flatMap((result) =>
-                        commandCodec(command)
-                          .encode(result)
-                          .pipe(
-                            Effect.map((encoded) => ({
-                              tag: command._tag,
-                              result: encoded,
-                            }))
-                          )
-                      ),
-                      Effect.mapError(
-                        (error) => new GroupNotAppliedError({ index, error })
-                      ),
-                      Effect.withSpan("WorkspaceCommandDispatcher.applySync", {
-                        attributes: { commandTag: command._tag },
-                      })
-                    ),
-                  { concurrency: 1 }
-                );
-
-                yield* idempotentResponses.store({
-                  idempotencyKey,
-                  operation,
-                  codec: syncGroupCodec,
-                  value: applied,
-                });
-
-                return { results: applied, isReplay: false };
-              })
-            );
-
-          yield* Effect.annotateCurrentSpan({ isReplay });
-
-          return results;
+          return yield* withIdempotentResponse(
+            { idempotencyKey, operation, codec: syncGroupCodec },
+            Effect.forEach(
+              commands,
+              (command, index) =>
+                syncCommandOperations.apply(command).pipe(
+                  Effect.flatMap((result) =>
+                    commandCodec(command)
+                      .encode(result)
+                      .pipe(
+                        Effect.map((encoded) => ({
+                          tag: command._tag,
+                          result: encoded,
+                        }))
+                      )
+                  ),
+                  Effect.mapError(
+                    (error) => new GroupNotAppliedError({ index, error })
+                  ),
+                  Effect.withSpan("WorkspaceCommandDispatcher.applySync", {
+                    attributes: { commandTag: command._tag },
+                  })
+                ),
+              { concurrency: 1 }
+            )
+          );
         }),
       });
     })
