@@ -70,7 +70,7 @@ sequenceDiagram
 
 ## Example 1: rename a Project (a Sync Command)
 
-1. [project-detail-page.tsx](../../packages/app-ui/src/features/project/project-detail-page.tsx): `onSubmit` receives the decoded form value, and `changedValues` makes a sparse `patch` that holds only `name`. The page builds `UpdateProjectCommand.make({ projectId, patch })`, adds `SetHourlyRate` or `SetProjectBudget` only if those fields changed, and yields `Effect.exit(mutateWorkspace(commands))`.
+1. [project-detail-page.tsx](../../packages/app-ui/src/features/project/project-detail-page.tsx): `onSubmit` receives the decoded form value, and `changedValues` makes a sparse `patch` that holds only `name`. The page builds `UpdateProjectCommand.make({ projectId, patch })`, adds `SetHourlyRate` or `SetProjectBudget` only if those fields changed, and returns `withExitToast(mutateWorkspace(commands), ...)`.
 2. [command-client.ts](../../packages/app-ui/src/command/command-client.ts) reads `CurrentWorkspace`, calls `CommandClient.mutate`, sees Sync Commands and hands them to the outbox. Whatever the outcome, it then refreshes every mounted query of the Workspace.
 3. [command-outbox.ts](../../packages/app-ui/src/command/command-outbox.ts) generates one `idempotencyKey` for the push group. It waits for the earlier push of the same Workspace, then calls `deliverUntilKnown`, which sends `{ idempotencyKey, commands }` again after a timeout, a lost connection, a `5xx` or `WorkspaceBusyError`.
 4. [CommandRpcClient](../../packages/app-ui/src/command/command-rpc-client.ts) sends `sync/push` with the Workspace header.
