@@ -91,13 +91,7 @@ export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
           <form.AppForm>
             <form.Form>
               <TimeEntryFormFields form={form} zone={selection.zone} />
-              <form.Subscribe selector={(state) => state.isSubmitting}>
-                {(isSubmitting) => (
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Saving…" : submitLabel}
-                  </Button>
-                )}
-              </form.Subscribe>
+              <form.SubmitButton>{submitLabel}</form.SubmitButton>
             </form.Form>
           </form.AppForm>
         </div>

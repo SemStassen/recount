@@ -16,8 +16,7 @@ export const HttpUrlFromString = HttpUrlString.pipe(
 );
 
 export const EmailAddress = Schema.Trim.check(
-  Schema.isPattern(/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/u),
-  Schema.isLowercased()
+  Schema.isPattern(/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/u)
 ).pipe(Schema.brand("EmailAddress"));
 
 export type EmailAddress = typeof EmailAddress.Type;
