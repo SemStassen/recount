@@ -8,7 +8,10 @@ import { CommandClient } from "#command/command-client.ts";
 import { CommandOutbox } from "#command/command-outbox.ts";
 import { CommandRpcClient } from "#command/command-rpc-client.ts";
 import { env } from "#env.ts";
-import { isUnexpectedFailure } from "#lib/failure-message.ts";
+import {
+  isUnexpectedFailure,
+  isUnhandledFailure,
+} from "#lib/failure-message.ts";
 
 import type { AnalyticsEvent } from "./analytics-event.ts";
 import { analyticsPosthogLayer } from "./analytics.posthog.ts";
@@ -97,14 +100,16 @@ export const track = (event: AnalyticsEvent): void => {
 };
 
 /**
- * Reports a defect or a broken contract inside an Effect: to the console, and to PostHog when it
- * is configured. Failures that the operation declares are expected and not reported. A Cause or
- * error object is reported once, however often it is passed.
+ * Reports a defect, broken contract, or declared failure without a user message: to the console,
+ * and to PostHog when configured. A Cause or error object is reported once, however often it is passed.
  */
 export const reportUnexpectedCause = (
-  cause: Cause.Cause<unknown>
+  cause: Cause.Cause<unknown>,
+  errorMessages?: Readonly<Record<string, string | undefined>>
 ): Effect.Effect<void> =>
-  isUnexpectedFailure(cause) ? ErrorReporter.report(cause) : Effect.void;
+  isUnhandledFailure(cause, errorMessages)
+    ? ErrorReporter.report(cause)
+    : Effect.void;
 
 /** Non-Effect boundary entry point for React error boundaries and QueryResult. */
 export const reportUnexpectedFailure = (cause: Cause.Cause<unknown>): void => {

@@ -18,6 +18,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   isUnexpectedFailure,
+  isUnhandledFailure,
   sharedFailureMessage,
 } from "../../src/lib/failure-message.ts";
 
@@ -146,5 +147,39 @@ describe(isUnexpectedFailure, () => {
 
   it("does not count an interruption", () => {
     expect(isUnexpectedFailure(Cause.interrupt())).toBe(false);
+  });
+});
+
+class CustomDomainError extends Schema.TaggedError<CustomDomainError>()(
+  "project/CustomError",
+  {}
+) {}
+
+describe(isUnhandledFailure, () => {
+  it("counts a declared error that has no user message", () => {
+    expect(isUnhandledFailure(Cause.fail(new CustomDomainError()))).toBe(true);
+  });
+
+  it("does not count a declared error covered by errorMessages or shared messages", () => {
+    expect(
+      isUnhandledFailure(Cause.fail(new CustomDomainError()), {
+        "project/CustomError": "Custom message",
+      })
+    ).toBe(false);
+    expect(isUnhandledFailure(Cause.fail(new AuthorizationError()))).toBe(
+      false
+    );
+    expect(
+      isUnhandledFailure(
+        Cause.fail(
+          new UnknownRejection({ tag: "activity/FutureActivityError" })
+        )
+      )
+    ).toBe(false);
+  });
+
+  it("still counts unexpected failures and ignores interruptions", () => {
+    expect(isUnhandledFailure(Cause.die(new Error("Unexpected")))).toBe(true);
+    expect(isUnhandledFailure(Cause.interrupt())).toBe(false);
   });
 });

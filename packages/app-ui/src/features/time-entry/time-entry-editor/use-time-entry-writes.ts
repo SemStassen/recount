@@ -14,8 +14,8 @@ import {
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { track } from "#runtime/runtime.ts";
-import { showExitToast } from "#runtime/ui-services.ts";
-import type { UiServices } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
+import type { HandledFailure, UiServices } from "#runtime/ui-services.ts";
 import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
 
 import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
@@ -48,10 +48,10 @@ export function useTimeEntryWrites() {
   const [isWriting, startTransition] = useTransition();
 
   const pushUntilShown = async (
-    push: Effect.Effect<boolean, never, UiServices>
+    push: Effect.Effect<unknown, HandledFailure, UiServices>
   ) => {
     const exit = await runEffect(push);
-    const isWritten = Exit.isSuccess(exit) && exit.value;
+    const isWritten = Exit.isSuccess(exit);
 
     if (isWritten) {
       await calendarSettled();
@@ -60,7 +60,9 @@ export function useTimeEntryWrites() {
     return isWritten;
   };
 
-  const write = async (push: Effect.Effect<boolean, never, UiServices>) => {
+  const write = async (
+    push: Effect.Effect<unknown, HandledFailure, UiServices>
+  ) => {
     const isWritten = pushUntilShown(push);
 
     startTransition(async () => {
@@ -72,66 +74,53 @@ export function useTimeEntryWrites() {
 
   const create = async (input: TimeEntryForm) =>
     await write(
-      Effect.gen(function* () {
-        const exit = yield* Effect.exit(
-          mutateWorkspace(
-            CreateTimeEntryCommand.make({
-              ...input,
-              workspaceMemberId: selfWorkspaceMember.id,
-            })
-          )
-        );
-
-        yield* showExitToast(exit, {
+      withExitToast(
+        mutateWorkspace(
+          CreateTimeEntryCommand.make({
+            ...input,
+            workspaceMemberId: selfWorkspaceMember.id,
+          })
+        ),
+        {
           failure: "Couldn't save time entry",
           errorMessages: fieldFailureMessages,
-        });
-
-        if (Exit.isSuccess(exit)) {
-          track({ name: "time_entry_created" });
         }
-
-        return Exit.isSuccess(exit);
-      })
+      ).pipe(
+        Effect.tap(() =>
+          Effect.sync(() => {
+            track({ name: "time_entry_created" });
+          })
+        )
+      )
     );
 
   const update = async (id: TimeEntryId, patch: Partial<TimeEntryForm>) =>
     await write(
-      Effect.gen(function* () {
-        const exit = yield* Effect.exit(
-          mutateWorkspace(
-            UpdateTimeEntryCommand.make({ timeEntryId: id, patch })
-          )
-        );
-
-        yield* showExitToast(exit, {
+      withExitToast(
+        mutateWorkspace(
+          UpdateTimeEntryCommand.make({ timeEntryId: id, patch })
+        ),
+        {
           failure: "Couldn't save time entry",
           errorMessages: {
             ...fieldFailureMessages,
             "time-entry/TimeEntryNotFoundError": notFoundMessage,
           },
-        });
-
-        return Exit.isSuccess(exit);
-      })
+        }
+      )
     );
 
   const remove = async (id: TimeEntryId) =>
     await write(
-      Effect.gen(function* () {
-        const exit = yield* Effect.exit(
-          mutateWorkspace(DeleteTimeEntryCommand.make({ timeEntryId: id }))
-        );
-
-        yield* showExitToast(exit, {
+      withExitToast(
+        mutateWorkspace(DeleteTimeEntryCommand.make({ timeEntryId: id })),
+        {
           failure: "Couldn't delete time entry",
           errorMessages: {
             "time-entry/TimeEntryNotFoundError": notFoundMessage,
           },
-        });
-
-        return Exit.isSuccess(exit);
-      })
+        }
+      )
     );
 
   return { isWriting, create, update, remove };

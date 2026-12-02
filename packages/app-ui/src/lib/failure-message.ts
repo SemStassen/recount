@@ -90,6 +90,39 @@ export function isUnexpectedFailure(cause: Cause.Cause<unknown>): boolean {
   return error.value instanceof Schema.SchemaError;
 }
 
+export function isUnhandledFailure(
+  cause: Cause.Cause<unknown>,
+  errorMessages?: Readonly<Record<string, string | undefined>>
+): boolean {
+  if (Cause.hasInterruptsOnly(cause)) {
+    return false;
+  }
+
+  if (isUnexpectedFailure(cause)) {
+    return true;
+  }
+
+  const error = Cause.findErrorOption(cause);
+
+  if (
+    Option.isSome(error) &&
+    Schema.is(RpcClientError.RpcClientError)(error.value)
+  ) {
+    return false;
+  }
+
+  const tag = failureTag(cause);
+
+  if (
+    tag !== undefined &&
+    (errorMessages?.[tag] !== undefined || sharedMessagesByTag.has(tag))
+  ) {
+    return false;
+  }
+
+  return true;
+}
+
 export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
   if (Cause.hasInterruptsOnly(cause)) {
     return sharedMessages.unexpected;

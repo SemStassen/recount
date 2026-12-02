@@ -13,13 +13,13 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { Exit, Schema, Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
 import { workspaceRoute } from "#lib/workspace-route.ts";
-import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
+import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
 
 export const createProjectDialogHandle = createDialogHandle();
 
@@ -38,28 +38,28 @@ export function CreateProjectDialog() {
       name: "",
       isBillable: projectDefaults.isBillable,
     },
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
-      const exit = yield* Effect.exit(
-        mutateWorkspace(CreateProjectCommand.make(value))
-      );
-
-      yield* showExitToast(exit, {
+    onSubmit: ({ value }) =>
+      withExitToast(mutateWorkspace(CreateProjectCommand.make(value)), {
         failure: "Couldn't create project",
         errorMessages: {
           "client/ClientNotFoundError": "The selected client no longer exists.",
           "project/ClientNotAssignableError":
             "Archived clients can't be assigned to projects.",
         },
-      });
+      }).pipe(
+        Effect.flatMap((project) => {
+          if (!createProjectDialogHandle.isOpen) {
+            return Effect.void;
+          }
 
-      if (Exit.isSuccess(exit)) {
-        createProjectDialogHandle.close();
-        yield* navigateTo({
-          to: "/$workspaceSlug/projects/$projectId",
-          params: { workspaceSlug, projectId: exit.value.id },
-        });
-      }
-    }),
+          createProjectDialogHandle.close();
+
+          return navigateTo({
+            to: "/$workspaceSlug/projects/$projectId",
+            params: { workspaceSlug, projectId: project.id },
+          });
+        })
+      ),
   });
 
   return (

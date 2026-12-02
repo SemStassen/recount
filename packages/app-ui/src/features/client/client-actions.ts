@@ -7,7 +7,7 @@ import {
 import type { Client } from "@recount/domain/client";
 import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
-import { Effect, Exit } from "effect";
+import { Effect } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
@@ -15,7 +15,7 @@ import { mutateWorkspace } from "#command/command-client.ts";
 import {
   askConfirmation,
   navigateAwayFrom,
-  showExitToast,
+  withExitToast,
 } from "#runtime/ui-services.ts";
 
 import { createClientDialogHandle } from "./create-client-dialog.tsx";
@@ -42,17 +42,15 @@ const archiveClientAction = defineAction<Client>({
   isAvailable: (client, { self }) =>
     client.archivedAt === null &&
     mayRunCommand(self.role, ArchiveClientCommand),
-  run: Effect.fnUntraced(function* (client) {
-    const exit = yield* Effect.exit(
-      mutateWorkspace(ArchiveClientCommand.make({ clientId: client.id }))
-    );
-
-    yield* showExitToast(exit, {
-      success: "Client archived",
-      failure: "Couldn't archive client",
-      errorMessages: notFoundMessages,
-    });
-  }),
+  run: (client) =>
+    withExitToast(
+      mutateWorkspace(ArchiveClientCommand.make({ clientId: client.id })),
+      {
+        success: "Client archived",
+        failure: "Couldn't archive client",
+        errorMessages: notFoundMessages,
+      }
+    ),
 });
 
 const unarchiveClientAction = defineAction<Client>({
@@ -62,17 +60,15 @@ const unarchiveClientAction = defineAction<Client>({
   isAvailable: (client, { self }) =>
     client.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveClientCommand),
-  run: Effect.fnUntraced(function* (client) {
-    const exit = yield* Effect.exit(
-      mutateWorkspace(UnarchiveClientCommand.make({ clientId: client.id }))
-    );
-
-    yield* showExitToast(exit, {
-      success: "Client unarchived",
-      failure: "Couldn't unarchive client",
-      errorMessages: notFoundMessages,
-    });
-  }),
+  run: (client) =>
+    withExitToast(
+      mutateWorkspace(UnarchiveClientCommand.make({ clientId: client.id })),
+      {
+        success: "Client unarchived",
+        failure: "Couldn't unarchive client",
+        errorMessages: notFoundMessages,
+      }
+    ),
 });
 
 const deleteClientAction = defineAction<Client>({
@@ -91,32 +87,29 @@ const deleteClientAction = defineAction<Client>({
       return;
     }
 
-    const exit = yield* Effect.exit(
-      mutateWorkspace(DeleteClientCommand.make({ clientId: client.id }))
+    yield* withExitToast(
+      mutateWorkspace(DeleteClientCommand.make({ clientId: client.id })),
+      {
+        failure: "Couldn't delete client",
+        errorMessages: {
+          ...notFoundMessages,
+          "client/ClientInUseError":
+            "This client has projects. Archive it instead.",
+        },
+      }
     );
 
-    yield* showExitToast(exit, {
-      failure: "Couldn't delete client",
-      errorMessages: {
-        ...notFoundMessages,
-        "client/ClientInUseError":
-          "This client has projects. Archive it instead.",
+    yield* navigateAwayFrom(
+      {
+        to: "/$workspaceSlug/clients/$clientId",
+        params: { workspaceSlug: workspace.slug, clientId: client.id },
       },
-    });
-
-    if (Exit.isSuccess(exit)) {
-      yield* navigateAwayFrom(
-        {
-          to: "/$workspaceSlug/clients/$clientId",
-          params: { workspaceSlug: workspace.slug, clientId: client.id },
-        },
-        {
-          to: "/$workspaceSlug/clients",
-          params: { workspaceSlug: workspace.slug },
-          replace: true,
-        }
-      );
-    }
+      {
+        to: "/$workspaceSlug/clients",
+        params: { workspaceSlug: workspace.slug },
+        replace: true,
+      }
+    );
   }),
 });
 

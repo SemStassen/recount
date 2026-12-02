@@ -9,13 +9,13 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { Exit, Schema, Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
 import { workspaceRoute } from "#lib/workspace-route.ts";
-import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
+import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
 
 export const createClientDialogHandle = createDialogHandle();
 
@@ -32,23 +32,23 @@ export function CreateClientDialog() {
     defaultValues: {
       name: "",
     },
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
-      const exit = yield* Effect.exit(
-        mutateWorkspace(CreateClientCommand.make(value))
-      );
-
-      yield* showExitToast(exit, {
+    onSubmit: ({ value }) =>
+      withExitToast(mutateWorkspace(CreateClientCommand.make(value)), {
         failure: "Couldn't create client",
-      });
+      }).pipe(
+        Effect.flatMap((client) => {
+          if (!createClientDialogHandle.isOpen) {
+            return Effect.void;
+          }
 
-      if (Exit.isSuccess(exit)) {
-        createClientDialogHandle.close();
-        yield* navigateTo({
-          to: "/$workspaceSlug/clients/$clientId",
-          params: { workspaceSlug, clientId: exit.value.id },
-        });
-      }
-    }),
+          createClientDialogHandle.close();
+
+          return navigateTo({
+            to: "/$workspaceSlug/clients/$clientId",
+            params: { workspaceSlug, clientId: client.id },
+          });
+        })
+      ),
   });
 
   return (

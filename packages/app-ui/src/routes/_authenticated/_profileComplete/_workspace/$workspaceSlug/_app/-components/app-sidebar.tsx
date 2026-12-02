@@ -16,7 +16,6 @@ import {
   SidebarHeader,
   SidebarLink,
 } from "#components/app-shell/sidebar.tsx";
-import { ShortcutTooltip } from "#components/shortcut-tooltip.tsx";
 import { useWorkspacePages } from "#hooks/use-workspace-pages.ts";
 
 import { WorkspaceMenu } from "./workspace-menu.tsx";
@@ -53,21 +52,20 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup label="Monitor">
           {pages.map((page) => (
-            <ShortcutTooltip
+            <SidebarLink
               key={page.to}
-              label={`Go to ${page.label}`}
-              hotkey={page.hotkey}
-              side="right"
+              from="/$workspaceSlug"
+              to={page.to}
+              activeOptions={{ exact: page.to === "/$workspaceSlug" }}
+              tooltip={{
+                label: `Go to ${page.label}`,
+                hotkey: page.hotkey,
+                side: "right",
+              }}
             >
-              <SidebarLink
-                from="/$workspaceSlug"
-                to={page.to}
-                activeOptions={{ exact: page.to === "/$workspaceSlug" }}
-              >
-                <page.icon />
-                {page.label}
-              </SidebarLink>
-            </ShortcutTooltip>
+              <page.icon />
+              {page.label}
+            </SidebarLink>
           ))}
         </SidebarGroup>
       </SidebarContent>

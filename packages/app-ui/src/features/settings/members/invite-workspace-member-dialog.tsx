@@ -14,13 +14,13 @@ import {
   DialogTrigger,
 } from "@recount/ui/dialog";
 import { Icons } from "@recount/ui/icons";
-import { Exit, Schema, Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
 import { track } from "#runtime/runtime.ts";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 
 const InviteWorkspaceMemberForm = Schema.Struct({
   email: WorkspaceInvitation.fields.email,
@@ -33,29 +33,29 @@ export function InviteWorkspaceMemberDialog() {
     formId: "invite-workspace-member",
     schema: InviteWorkspaceMemberForm,
     defaultValues: { email: "" },
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
-      const exit = yield* Effect.exit(
-        mutateWorkspace(SendWorkspaceInvitationCommand.make(value))
-      );
-
-      yield* showExitToast(exit, {
-        success: () => ({
-          type: "success",
-          title: "Invitation sent",
-          description: `An invitation for ${value.email} has been created.`,
-        }),
-        failure: "Couldn't invite member",
-        errorMessages: {
-          "workspace-invitation/WorkspaceInvitationAlreadyMemberError":
-            "This user is already a member of the workspace.",
-        },
-      });
-
-      if (Exit.isSuccess(exit)) {
-        track({ name: "member_invited" });
-        inviteWorkspaceMemberDialogHandle.close();
-      }
-    }),
+    onSubmit: ({ value }) =>
+      withExitToast(
+        mutateWorkspace(SendWorkspaceInvitationCommand.make(value)),
+        {
+          success: () => ({
+            type: "success",
+            title: "Invitation sent",
+            description: `An invitation for ${value.email} has been created.`,
+          }),
+          failure: "Couldn't invite member",
+          errorMessages: {
+            "workspace-invitation/WorkspaceInvitationAlreadyMemberError":
+              "This user is already a member of the workspace.",
+          },
+        }
+      ).pipe(
+        Effect.tap(() =>
+          Effect.sync(() => {
+            track({ name: "member_invited" });
+            inviteWorkspaceMemberDialogHandle.close();
+          })
+        )
+      ),
   });
 
   return (

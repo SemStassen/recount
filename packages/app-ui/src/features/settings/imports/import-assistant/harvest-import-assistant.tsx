@@ -7,14 +7,14 @@ import type { ImportPreview } from "@recount/domain/import";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Exit, Redacted, Effect } from "effect";
+import { Effect, Redacted } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
 import { listExternalScopesRequest } from "#atoms/import.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -61,25 +61,23 @@ function HarvestCredentialsStep({
           ? ""
           : Redacted.value(source.credentials.secrets.accessToken),
     },
-    onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
+    onSubmit: ({ value: secrets }) => {
       const credentials = { provider: "harvest", secrets } as const;
 
-      const exit = yield* Effect.exit(
-        listExternalScopesRequest({ credentials })
-      );
-
-      yield* showExitToast(exit, {
+      return withExitToast(listExternalScopesRequest({ credentials }), {
         failure: "Couldn't read from Harvest",
         errorMessages: {
           "connector/ProviderCredentialsRejectedError":
             "Check the token and try again.",
         },
-      });
-
-      if (Exit.isSuccess(exit)) {
-        onSourceRead({ credentials, externalScopes: exit.value });
-      }
-    }),
+      }).pipe(
+        Effect.tap((externalScopes) =>
+          Effect.sync(() => {
+            onSourceRead({ credentials, externalScopes });
+          })
+        )
+      );
+    },
   });
 
   return (

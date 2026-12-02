@@ -10,7 +10,7 @@ import { Effect } from "effect";
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { askConfirmation, showExitToast } from "#runtime/ui-services.ts";
+import { askConfirmation, withExitToast } from "#runtime/ui-services.ts";
 
 const workspaceInvitationFailureMessages = {
   "workspace-invitation/WorkspaceInvitationNotFoundError":
@@ -25,21 +25,19 @@ const resendWorkspaceInvitationAction = defineAction<WorkspaceInvitation>({
   icon: Icons.Rotate,
   isAvailable: (_, { self }) =>
     mayRunCommand(self.role, ResendWorkspaceInvitationCommand),
-  run: Effect.fnUntraced(function* (invitation) {
-    const exit = yield* Effect.exit(
+  run: (invitation) =>
+    withExitToast(
       mutateWorkspace(
         ResendWorkspaceInvitationCommand.make({
           workspaceInvitationId: invitation.id,
         })
-      )
-    );
-
-    yield* showExitToast(exit, {
-      success: `Invitation sent to ${invitation.email} again`,
-      failure: "Couldn't resend invitation",
-      errorMessages: workspaceInvitationFailureMessages,
-    });
-  }),
+      ),
+      {
+        success: `Invitation sent to ${invitation.email} again`,
+        failure: "Couldn't resend invitation",
+        errorMessages: workspaceInvitationFailureMessages,
+      }
+    ),
 });
 
 const revokeWorkspaceInvitationAction = defineAction<WorkspaceInvitation>({
@@ -60,19 +58,18 @@ const revokeWorkspaceInvitationAction = defineAction<WorkspaceInvitation>({
       return;
     }
 
-    const exit = yield* Effect.exit(
+    yield* withExitToast(
       mutateWorkspace(
         RevokeWorkspaceInvitationCommand.make({
           workspaceInvitationId: invitation.id,
         })
-      )
+      ),
+      {
+        success: `Invitation for ${invitation.email} revoked`,
+        failure: "Couldn't revoke invitation",
+        errorMessages: workspaceInvitationFailureMessages,
+      }
     );
-
-    yield* showExitToast(exit, {
-      success: `Invitation for ${invitation.email} revoked`,
-      failure: "Couldn't revoke invitation",
-      errorMessages: workspaceInvitationFailureMessages,
-    });
   }),
 });
 

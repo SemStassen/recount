@@ -20,7 +20,7 @@ import {
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { activityActions } from "./activity-actions.ts";
@@ -56,27 +56,26 @@ export function ActivityDetailPage() {
     defaultValues: {
       name: activity.name,
     },
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
+    onSubmit: ({ value }) => {
       const patch = changedValues(activity, value);
 
       if (Object.keys(patch).length === 0) {
-        return;
+        return Effect.void;
       }
 
-      const exit = yield* Effect.exit(
+      return withExitToast(
         mutateWorkspace(
           UpdateActivityCommand.make({ activityId: activity.id, patch })
-        )
+        ),
+        {
+          success: "Activity updated",
+          failure: "Couldn't update activity",
+          errorMessages: {
+            "activity/ActivityNotFoundError": "This activity no longer exists.",
+          },
+        }
       );
-
-      yield* showExitToast(exit, {
-        success: "Activity updated",
-        failure: "Couldn't update activity",
-        errorMessages: {
-          "activity/ActivityNotFoundError": "This activity no longer exists.",
-        },
-      });
-    }),
+    },
   });
 
   return (

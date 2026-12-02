@@ -9,13 +9,13 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { Exit, Schema, Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
 import { workspaceRoute } from "#lib/workspace-route.ts";
-import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
+import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
 
 export const createActivityDialogHandle = createDialogHandle();
 
@@ -32,23 +32,23 @@ export function CreateActivityDialog() {
     defaultValues: {
       name: "",
     },
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
-      const exit = yield* Effect.exit(
-        mutateWorkspace(CreateActivityCommand.make(value))
-      );
-
-      yield* showExitToast(exit, {
+    onSubmit: ({ value }) =>
+      withExitToast(mutateWorkspace(CreateActivityCommand.make(value)), {
         failure: "Couldn't create activity",
-      });
+      }).pipe(
+        Effect.flatMap((activity) => {
+          if (!createActivityDialogHandle.isOpen) {
+            return Effect.void;
+          }
 
-      if (Exit.isSuccess(exit)) {
-        createActivityDialogHandle.close();
-        yield* navigateTo({
-          to: "/$workspaceSlug/activities/$activityId",
-          params: { workspaceSlug, activityId: exit.value.id },
-        });
-      }
-    }),
+          createActivityDialogHandle.close();
+
+          return navigateTo({
+            to: "/$workspaceSlug/activities/$activityId",
+            params: { workspaceSlug, activityId: activity.id },
+          });
+        })
+      ),
   });
 
   return (

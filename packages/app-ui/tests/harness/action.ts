@@ -29,6 +29,7 @@ import {
 } from "../../src/runtime/ui-services.ts";
 import type {
   ConfirmationPrompt,
+  HandledFailure,
   UiServices,
 } from "../../src/runtime/ui-services.ts";
 import { fakeAtomRpcClient, fakeCommandRpcClient } from "./rpc-client.ts";
@@ -73,7 +74,7 @@ const applyAll = (commands: ReadonlyArray<SyncCommand>) =>
   });
 
 export async function runActionTest(
-  run: Effect.Effect<void, never, UiServices>,
+  run: Effect.Effect<unknown, HandledFailure, UiServices>,
   {
     answer = "confirm",
     currentRoute,
@@ -153,7 +154,12 @@ export async function runActionTest(
     )
   );
 
-  await Effect.runPromise(run.pipe(Effect.provide(actionTestLayer)));
+  await Effect.runPromise(
+    run.pipe(
+      Effect.catchTag("HandledFailure", () => Effect.void),
+      Effect.provide(actionTestLayer)
+    )
+  );
 
   return {
     pushed,

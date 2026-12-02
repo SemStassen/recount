@@ -1,7 +1,6 @@
 import { LinearCredentials } from "@recount/domain/connector";
 import { ConnectIntegrationCommand } from "@recount/domain/integration";
 import type { IntegrationSummary } from "@recount/domain/integration";
-import { Effect } from "effect";
 
 import { ActionButton } from "#action/action-button.tsx";
 import { listIntegrationsQuery } from "#atoms/integration.ts";
@@ -17,7 +16,7 @@ import {
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 
 import {
   disconnectIntegrationAction,
@@ -38,24 +37,22 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
     defaultValues: {
       apiKey: "",
     },
-    onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
-      const exit = yield* Effect.exit(
+    onSubmit: ({ value: secrets }) =>
+      withExitToast(
         mutateWorkspace(
           ConnectIntegrationCommand.make({
             credentials: { provider, secrets },
           })
-        )
-      );
-
-      yield* showExitToast(exit, {
-        success: `${providerLabels[provider]} connected`,
-        failure: `Couldn't connect ${providerLabels[provider]}`,
-        errorMessages: {
-          "connector/ProviderCredentialsRejectedError":
-            "Check the API key and try again.",
-        },
-      });
-    }),
+        ),
+        {
+          success: `${providerLabels[provider]} connected`,
+          failure: `Couldn't connect ${providerLabels[provider]}`,
+          errorMessages: {
+            "connector/ProviderCredentialsRejectedError":
+              "Check the API key and try again.",
+          },
+        }
+      ),
   });
 
   return (

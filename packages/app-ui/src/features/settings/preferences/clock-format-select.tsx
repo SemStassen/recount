@@ -8,14 +8,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@recount/ui/select";
-import { Effect } from "effect";
 
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import {
   getUserPreferencesQuery,
   updateUserPreferencesRequest,
 } from "#atoms/user-preferences.ts";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 import { useRunUserEffect } from "#runtime/use-run-effect.ts";
 
 const clockFormatItems: ReadonlyArray<{ label: string; value: ClockFormat }> = [
@@ -34,17 +33,12 @@ export function ClockFormatSelect() {
       onValueChange={(value) => {
         if (value !== null) {
           void runEffect(
-            Effect.gen(function* () {
-              const exit = yield* Effect.exit(
-                updateUserPreferencesRequest({
-                  patch: { clockFormat: value },
-                })
-              );
-
-              yield* showExitToast(exit, {
-                failure: "Couldn't change your time format",
-              });
-            })
+            withExitToast(
+              updateUserPreferencesRequest({
+                patch: { clockFormat: value },
+              }),
+              { failure: "Couldn't change your time format" }
+            )
           );
         }
       }}

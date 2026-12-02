@@ -3,12 +3,12 @@ import { DisconnectIntegrationCommand } from "@recount/domain/integration";
 import type { IntegrationSummary } from "@recount/domain/integration";
 import { mayRunCommand, plural } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
-import { Effect, Exit } from "effect";
+import { Effect } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { track } from "#runtime/runtime.ts";
-import { askConfirmation, showExitToast } from "#runtime/ui-services.ts";
+import { askConfirmation, withExitToast } from "#runtime/ui-services.ts";
 
 export const providerLabels = {
   linear: "Linear",
@@ -20,46 +20,46 @@ export const importIntegrationAction = defineAction<IntegrationSummary>({
   icon: Icons.Download,
   isAvailable: (_, { self }) =>
     mayRunCommand(self.role, ApplyIntegrationImportCommand),
-  run: Effect.fnUntraced(function* (integration) {
-    const exit = yield* Effect.exit(
+  run: (integration) =>
+    withExitToast(
       mutateWorkspace(
         ApplyIntegrationImportCommand.make({ integrationId: integration.id })
+      ),
+      {
+        success: ({ imported, skipped }) => {
+          const title = plural(imported, {
+            one: "Imported 1 project",
+            other: `Imported ${imported} projects`,
+          });
+
+          if (skipped === 0) {
+            return { type: "success", title };
+          }
+
+          return {
+            type: "success",
+            title,
+            description: plural(skipped, {
+              one: "1 was already imported.",
+              other: `${skipped} were already imported.`,
+            }),
+          };
+        },
+        failure: "Couldn't import projects",
+        errorMessages: {
+          "integration/IntegrationNotFoundError":
+            "This integration no longer exists.",
+          "connector/ProviderCredentialsRejectedError":
+            "The provider rejected the saved API key. Disconnect and connect again with a new key.",
+        },
+      }
+    ).pipe(
+      Effect.tap(({ imported }) =>
+        Effect.sync(() => {
+          track({ name: "projects_imported", count: imported });
+        })
       )
-    );
-
-    yield* showExitToast(exit, {
-      success: ({ imported, skipped }) => {
-        const title = plural(imported, {
-          one: "Imported 1 project",
-          other: `Imported ${imported} projects`,
-        });
-
-        if (skipped === 0) {
-          return { type: "success", title };
-        }
-
-        return {
-          type: "success",
-          title,
-          description: plural(skipped, {
-            one: "1 was already imported.",
-            other: `${skipped} were already imported.`,
-          }),
-        };
-      },
-      failure: "Couldn't import projects",
-      errorMessages: {
-        "integration/IntegrationNotFoundError":
-          "This integration no longer exists.",
-        "connector/ProviderCredentialsRejectedError":
-          "The provider rejected the saved API key. Disconnect and connect again with a new key.",
-      },
-    });
-
-    if (Exit.isSuccess(exit)) {
-      track({ name: "projects_imported", count: exit.value.imported });
-    }
-  }),
+    ),
 });
 
 export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
@@ -80,18 +80,17 @@ export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
       return;
     }
 
-    const exit = yield* Effect.exit(
+    yield* withExitToast(
       mutateWorkspace(
         DisconnectIntegrationCommand.make({ integrationId: integration.id })
-      )
+      ),
+      {
+        failure: "Couldn't disconnect integration",
+        errorMessages: {
+          "integration/IntegrationNotFoundError":
+            "This integration no longer exists.",
+        },
+      }
     );
-
-    yield* showExitToast(exit, {
-      failure: "Couldn't disconnect integration",
-      errorMessages: {
-        "integration/IntegrationNotFoundError":
-          "This integration no longer exists.",
-      },
-    });
   }),
 });

@@ -7,7 +7,7 @@ import {
 import type { Activity } from "@recount/domain/activity";
 import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
-import { Effect, Exit } from "effect";
+import { Effect } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
@@ -15,7 +15,7 @@ import { mutateWorkspace } from "#command/command-client.ts";
 import {
   askConfirmation,
   navigateAwayFrom,
-  showExitToast,
+  withExitToast,
 } from "#runtime/ui-services.ts";
 
 import { createActivityDialogHandle } from "./create-activity-dialog.tsx";
@@ -42,17 +42,15 @@ const archiveActivityAction = defineAction<Activity>({
   isAvailable: (activity, { self }) =>
     activity.archivedAt === null &&
     mayRunCommand(self.role, ArchiveActivityCommand),
-  run: Effect.fnUntraced(function* (activity) {
-    const exit = yield* Effect.exit(
-      mutateWorkspace(ArchiveActivityCommand.make({ activityId: activity.id }))
-    );
-
-    yield* showExitToast(exit, {
-      success: "Activity archived",
-      failure: "Couldn't archive activity",
-      errorMessages: notFoundMessages,
-    });
-  }),
+  run: (activity) =>
+    withExitToast(
+      mutateWorkspace(ArchiveActivityCommand.make({ activityId: activity.id })),
+      {
+        success: "Activity archived",
+        failure: "Couldn't archive activity",
+        errorMessages: notFoundMessages,
+      }
+    ),
 });
 
 const unarchiveActivityAction = defineAction<Activity>({
@@ -62,19 +60,17 @@ const unarchiveActivityAction = defineAction<Activity>({
   isAvailable: (activity, { self }) =>
     activity.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveActivityCommand),
-  run: Effect.fnUntraced(function* (activity) {
-    const exit = yield* Effect.exit(
+  run: (activity) =>
+    withExitToast(
       mutateWorkspace(
         UnarchiveActivityCommand.make({ activityId: activity.id })
-      )
-    );
-
-    yield* showExitToast(exit, {
-      success: "Activity unarchived",
-      failure: "Couldn't unarchive activity",
-      errorMessages: notFoundMessages,
-    });
-  }),
+      ),
+      {
+        success: "Activity unarchived",
+        failure: "Couldn't unarchive activity",
+        errorMessages: notFoundMessages,
+      }
+    ),
 });
 
 const deleteActivityAction = defineAction<Activity>({
@@ -93,32 +89,29 @@ const deleteActivityAction = defineAction<Activity>({
       return;
     }
 
-    const exit = yield* Effect.exit(
-      mutateWorkspace(DeleteActivityCommand.make({ activityId: activity.id }))
+    yield* withExitToast(
+      mutateWorkspace(DeleteActivityCommand.make({ activityId: activity.id })),
+      {
+        failure: "Couldn't delete activity",
+        errorMessages: {
+          ...notFoundMessages,
+          "activity/ActivityInUseError":
+            "This activity has time entries. Archive it instead.",
+        },
+      }
     );
 
-    yield* showExitToast(exit, {
-      failure: "Couldn't delete activity",
-      errorMessages: {
-        ...notFoundMessages,
-        "activity/ActivityInUseError":
-          "This activity has time entries. Archive it instead.",
+    yield* navigateAwayFrom(
+      {
+        to: "/$workspaceSlug/activities/$activityId",
+        params: { workspaceSlug: workspace.slug, activityId: activity.id },
       },
-    });
-
-    if (Exit.isSuccess(exit)) {
-      yield* navigateAwayFrom(
-        {
-          to: "/$workspaceSlug/activities/$activityId",
-          params: { workspaceSlug: workspace.slug, activityId: activity.id },
-        },
-        {
-          to: "/$workspaceSlug/activities",
-          params: { workspaceSlug: workspace.slug },
-          replace: true,
-        }
-      );
-    }
+      {
+        to: "/$workspaceSlug/activities",
+        params: { workspaceSlug: workspace.slug },
+        replace: true,
+      }
+    );
   }),
 });
 

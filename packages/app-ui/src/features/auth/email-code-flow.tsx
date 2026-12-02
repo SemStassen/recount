@@ -23,7 +23,11 @@ import {
   BetterAuthClientError,
   BetterAuthClient,
 } from "#runtime/better-auth-client.ts";
-import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
+import {
+  navigateTo,
+  showExitToast,
+  withExitToast,
+} from "#runtime/ui-services.ts";
 
 /**
  * Log in and sign up are one flow. Better Auth's email code sign-in creates the account
@@ -117,27 +121,27 @@ function EnterEmailStep({
     defaultValues: {
       email: email ?? "",
     },
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
-      const exit = yield* Effect.exit(
-        Effect.gen(function* () {
-          const betterAuthClient = yield* BetterAuthClient;
-
-          yield* betterAuthClient.use(
-            async (client) =>
-              await client.emailOtp.sendVerificationOtp({
-                email: value.email,
-                type: "sign-in",
-              })
-          );
-        })
-      );
-
-      yield* showExitToast(exit, { failure: "Couldn't send a login code" });
-
-      if (Exit.isSuccess(exit)) {
-        onEnterEmail(value.email);
-      }
-    }),
+    onSubmit: ({ value }) =>
+      withExitToast(
+        BetterAuthClient.pipe(
+          Effect.flatMap((betterAuthClient) =>
+            betterAuthClient.use(
+              async (client) =>
+                await client.emailOtp.sendVerificationOtp({
+                  email: value.email,
+                  type: "sign-in",
+                })
+            )
+          )
+        ),
+        { failure: "Couldn't send a login code" }
+      ).pipe(
+        Effect.tap(() =>
+          Effect.sync(() => {
+            onEnterEmail(value.email);
+          })
+        )
+      ),
   });
 
   return (
@@ -184,6 +188,45 @@ const codeFailureMessages: Record<typeof EmailOtpErrorCode.Type, string> = {
   TOO_MANY_ATTEMPTS: "Too many wrong codes. Go back to request a new one.",
 };
 
+const submitCheckVerificationOtp = Effect.fnUntraced(function* (
+  email: EmailAddress,
+  otp: string,
+  resumeNavigation: ReturnType<typeof useResumeNavigation>
+) {
+  const exit = yield* Effect.exit(
+    Effect.gen(function* () {
+      const betterAuthClient = yield* BetterAuthClient;
+
+      yield* betterAuthClient.use(
+        async (client) =>
+          await client.signIn.emailOtp({
+            otp,
+            email,
+          })
+      );
+    })
+  );
+
+  if (Exit.isSuccess(exit)) {
+    yield* navigateTo(resumeNavigation);
+
+    return;
+  }
+
+  const error = Option.getOrUndefined(Cause.findErrorOption(exit.cause));
+
+  const code = Schema.is(BetterAuthClientError)(error) ? error.code : undefined;
+
+  yield* showExitToast(exit, {
+    failure: "Couldn't verify the code",
+    errorMessages: {
+      BetterAuthClientError: Schema.is(EmailOtpErrorCode)(code)
+        ? codeFailureMessages[code]
+        : sharedFailureMessage(exit.cause),
+    },
+  });
+});
+
 interface ConfirmEmailStepProps {
   email: EmailAddress;
   backLabel: string;
@@ -198,42 +241,8 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
     defaultValues: {
       otp: "",
     },
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
-      const exit = yield* Effect.exit(
-        Effect.gen(function* () {
-          const betterAuthClient = yield* BetterAuthClient;
-
-          yield* betterAuthClient.use(
-            async (client) =>
-              await client.signIn.emailOtp({
-                otp: value.otp,
-                email,
-              })
-          );
-        })
-      );
-
-      if (Exit.isSuccess(exit)) {
-        yield* navigateTo(resumeNavigation);
-
-        return;
-      }
-
-      const error = Option.getOrUndefined(Cause.findErrorOption(exit.cause));
-
-      const code = Schema.is(BetterAuthClientError)(error)
-        ? error.code
-        : undefined;
-
-      yield* showExitToast(exit, {
-        failure: "Couldn't verify the code",
-        errorMessages: {
-          BetterAuthClientError: Schema.is(EmailOtpErrorCode)(code)
-            ? codeFailureMessages[code]
-            : sharedFailureMessage(exit.cause),
-        },
-      });
-    }),
+    onSubmit: ({ value }) =>
+      submitCheckVerificationOtp(email, value.otp, resumeNavigation),
   });
 
   return (

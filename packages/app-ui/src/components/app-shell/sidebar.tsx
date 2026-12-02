@@ -5,6 +5,8 @@ import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
 
+import { ShortcutTooltip } from "#components/shortcut-tooltip.tsx";
+
 import { $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
@@ -39,10 +41,6 @@ const styles = stylex.create({
   groupLabel: {
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
-  },
-  groupList: {
-    display: "flex",
-    flexDirection: "column",
   },
   // The router marks the link to the current page with aria-current.
   link: {
@@ -91,22 +89,39 @@ export function SidebarGroup({ label, children }: SidebarGroupProps) {
   return (
     <div>
       <div {...stylex.props(styles.groupLabel)}>{label}</div>
-      <div {...stylex.props(styles.groupList)}>{children}</div>
+      <ul>{children}</ul>
     </div>
   );
 }
 
 type SidebarLinkProps = LinkProps & {
   readonly children: React.ReactNode;
+  readonly tooltip?:
+    | Omit<React.ComponentProps<typeof ShortcutTooltip>, "children">
+    | undefined;
 };
 
-export function SidebarLink({ children, ...linkProps }: SidebarLinkProps) {
-  return (
+export function SidebarLink({
+  children,
+  tooltip,
+  ...linkProps
+}: SidebarLinkProps) {
+  const button = (
     <Button
       nativeButton={false}
       variant="ghost"
       xstyle={styles.link}
       render={<Link {...linkProps}>{children}</Link>}
     />
+  );
+
+  return (
+    <li>
+      {tooltip === undefined ? (
+        button
+      ) : (
+        <ShortcutTooltip {...tooltip}>{button}</ShortcutTooltip>
+      )}
+    </li>
   );
 }

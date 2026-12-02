@@ -1,12 +1,12 @@
 import { User } from "@recount/domain/identity";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Effect, Exit, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { useUserForm } from "#components/app-form.tsx";
 import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
-import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
+import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
 
 const UpdateUserForm = Schema.Struct({
   fullName: User.fields.fullName,
@@ -47,26 +47,20 @@ export function UserSetupPage() {
     defaultValues: {
       fullName: "",
     },
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
-      const exit = yield* Effect.exit(
-        Effect.gen(function* () {
-          const betterAuthClient = yield* BetterAuthClient;
-
-          yield* betterAuthClient.use(
-            async (client) =>
-              await client.updateUser({
-                name: value.fullName,
-              })
-          );
-        })
-      );
-
-      yield* showExitToast(exit, { failure: "Couldn't save your name" });
-
-      if (Exit.isSuccess(exit)) {
-        yield* navigateTo(resumeNavigation);
-      }
-    }),
+    onSubmit: ({ value }) =>
+      withExitToast(
+        BetterAuthClient.pipe(
+          Effect.flatMap((betterAuthClient) =>
+            betterAuthClient.use(
+              async (client) =>
+                await client.updateUser({
+                  name: value.fullName,
+                })
+            )
+          )
+        ),
+        { failure: "Couldn't save your name" }
+      ).pipe(Effect.andThen(navigateTo(resumeNavigation))),
   });
 
   return (

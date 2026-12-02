@@ -5,12 +5,12 @@ import { Input } from "@recount/ui/input";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { DateTime, Exit, Schema, Effect } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
 import { createWorkspaceRequest } from "#atoms/workspace.ts";
 import { FormField, useUserForm } from "#components/app-form.tsx";
 import { track } from "#runtime/runtime.ts";
-import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
+import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
 import { slugify } from "#utils/slugify.ts";
 
 const CreateWorkspaceForm = Schema.Struct({
@@ -63,31 +63,30 @@ export function CreateWorkspacePage() {
       name: "",
       slug: "",
     },
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
-      const exit = yield* Effect.exit(
+    onSubmit: ({ value }) =>
+      withExitToast(
         createWorkspaceRequest({
           ...value,
           timeZone: DateTime.zoneMakeLocal(),
+        }),
+        {
+          failure: "Couldn't create workspace",
+          errorMessages: {
+            "workspace/WorkspaceSlugTakenError":
+              "That slug is already in use. Choose a different one.",
+          },
+        }
+      ).pipe(
+        Effect.flatMap((workspace) => {
+          track({ name: "workspace_created" });
+
+          // Keep the form submitting until the new Workspace has loaded.
+          return navigateTo({
+            to: "/$workspaceSlug",
+            params: { workspaceSlug: workspace.slug },
+          });
         })
-      );
-
-      yield* showExitToast(exit, {
-        failure: "Couldn't create workspace",
-        errorMessages: {
-          "workspace/WorkspaceSlugTakenError":
-            "That slug is already in use. Choose a different one.",
-        },
-      });
-
-      if (Exit.isSuccess(exit)) {
-        track({ name: "workspace_created" });
-        // Keep the form submitting until the new Workspace has loaded.
-        yield* navigateTo({
-          to: "/$workspaceSlug",
-          params: { workspaceSlug: exit.value.slug },
-        });
-      }
-    }),
+      ),
   });
 
   return (
