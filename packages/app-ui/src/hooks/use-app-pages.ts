@@ -74,7 +74,6 @@ const workspacePages: ReadonlyArray<WorkspacePage> = [
 
 export interface SettingsPage {
   readonly label: string;
-  readonly labelOutsideSettings?: string;
   readonly group: "Account" | "Workspace";
   readonly to: Extract<WorkspacePageTo, `/$workspaceSlug/settings/${string}`>;
   readonly permission: WorkspacePermission | null;
@@ -101,7 +100,6 @@ const settingsPages: ReadonlyArray<SettingsPage> = [
   },
   {
     label: "General",
-    labelOutsideSettings: "Workspace",
     group: "Workspace",
     to: "/$workspaceSlug/settings/workspace",
     permission: workspacePagePermissions.workspaceSettings,
