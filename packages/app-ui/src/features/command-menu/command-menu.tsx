@@ -43,7 +43,7 @@ function resolveActivePage(
 
   for (const pageId of pageIds) {
     const match = currentGroups
-      .flatMap((group) => group.entries)
+      .flatMap((group) => group.items)
       .find(
         (
           entry
@@ -67,7 +67,7 @@ function toHotkeys(
   openPage: (pageId: string) => void
 ) {
   return groups.flatMap((group) =>
-    group.entries.flatMap((entry) => {
+    group.items.flatMap((entry) => {
       if (entry.hotkey === undefined) {
         return [];
       }
@@ -122,9 +122,7 @@ function CommandMenuSearch({
   const rootGroups =
     query.trim() === "" ? entryGroups : [...entryGroups, ...recordEntryGroups];
 
-  const groups = (
-    activePage === undefined ? rootGroups : activePage.groups
-  ).map((group) => ({ ...group, items: group.entries }));
+  const groups = activePage === undefined ? rootGroups : activePage.groups;
 
   return (
     <HotkeysProvider scope="command-menu" exclusive={true}>
@@ -157,7 +155,7 @@ function CommandMenuSearch({
         <CommandMenuEmpty>No results</CommandMenuEmpty>
         <CommandMenuList>
           {(group: CommandMenuEntryGroup) => (
-            <CommandMenuGroup key={group.id} items={group.entries}>
+            <CommandMenuGroup key={group.id} items={group.items}>
               <CommandMenuGroupLabel>{group.label}</CommandMenuGroupLabel>
               <CommandMenuCollection>
                 {(entry: CommandMenuEntry) => (

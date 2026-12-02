@@ -52,7 +52,7 @@ export type CommandMenuEntry =
 export interface CommandMenuEntryGroup {
   readonly id: string;
   readonly label: string;
-  readonly entries: ReadonlyArray<CommandMenuEntry>;
+  readonly items: ReadonlyArray<CommandMenuEntry>;
 }
 
 function toActionEntries(
@@ -93,7 +93,7 @@ function toActionGroup(
   return {
     id,
     label,
-    entries: toActionEntries(id, label, actions, actionRunner),
+    items: toActionEntries(id, label, actions, actionRunner),
   };
 }
 
@@ -137,7 +137,7 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
       {
         id: "workspaces",
         label: "Workspaces",
-        entries: workspaces.map((workspace) => ({
+        items: workspaces.map((workspace) => ({
           kind: "command",
           id: `workspace:${workspace.id}`,
           label: workspace.name,
@@ -215,8 +215,8 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
 
   return [
     ...onScreen,
-    { id: "navigation", label: "Navigation", entries: navigation },
-    { id: "workspace", label: "Workspace", entries: workspaceEntries },
+    { id: "navigation", label: "Navigation", items: navigation },
+    { id: "workspace", label: "Workspace", items: workspaceEntries },
     toActionGroup("project", "Project", [createProjectAction], actionRunner),
     toActionGroup("client", "Client", [createClientAction], actionRunner),
     toActionGroup("activity", "Activity", [createActivityAction], actionRunner),
@@ -228,5 +228,5 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
     ),
     toActionGroup("help", "Help", [contactSupportAction], actionRunner),
     toActionGroup("account", "Account", [signOutSessionAction], actionRunner),
-  ].filter((group) => group.entries.length > 0);
+  ].filter((group) => group.items.length > 0);
 }
