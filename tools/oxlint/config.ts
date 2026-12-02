@@ -296,8 +296,8 @@ export const lintConfig = {
       rules: { "import/no-default-export": "off" },
     },
     {
-      // Electron's main process and its fakes run on Node, where events are EventEmitters.
-      files: ["apps/desktop/src/main/**", "apps/desktop/tests/**"],
+      // Electron's test harness fakes run on Node, where events are EventEmitters.
+      files: ["apps/desktop/tests/harness/electron.ts"],
       rules: { "unicorn/prefer-event-target": "off" },
     },
     {
