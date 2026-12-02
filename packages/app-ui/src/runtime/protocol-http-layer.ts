@@ -1,3 +1,4 @@
+import { formatSemVersion } from "@recount/kernel";
 import {
   desktopVersionHeader,
   outdatedDesktopStatus,
@@ -27,7 +28,7 @@ const httpClientLayer = Layer.effect(
           ? identity
           : HttpClientRequest.setHeader(
               desktopVersionHeader,
-              env.VITE_DESKTOP_VERSION
+              formatSemVersion(env.VITE_DESKTOP_VERSION)
             )
       ),
       HttpClient.tap((response) =>

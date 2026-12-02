@@ -1,4 +1,4 @@
-import { EmailAddress, HttpUrlString } from "@recount/kernel";
+import { EmailAddress, HttpUrlFromString } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer, Schema } from "effect";
 import type { ReactElement } from "react";
@@ -12,7 +12,7 @@ import { WorkspaceInvitationEmail } from "./emails/workspace-invitation-email.ts
 import { WorkspaceMemberSuspendedEmail } from "./emails/workspace-member-suspended-email.tsx";
 
 const MailerOptions = Schema.Struct({
-  webAppOrigin: HttpUrlString,
+  webAppOrigin: HttpUrlFromString,
   supportRecipient: EmailAddress,
 });
 

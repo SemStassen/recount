@@ -46,10 +46,7 @@ const check = Effect.gen(function* () {
   assert.equal(summary.frameCount, 0);
   assert.deepEqual(summary.apps, []);
 
-  const evidence = yield* client.getRecordedActivityEvidence({
-    start: DateTime.toEpochMillis(start),
-    end: DateTime.toEpochMillis(end),
-  });
+  const evidence = yield* client.getRecordedActivityEvidence({ start, end });
 
   assert.equal(evidence.observations.length, 0);
   // The engine acknowledges repeated stops, and the database and query server keep running.
