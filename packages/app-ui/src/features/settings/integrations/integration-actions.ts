@@ -8,7 +8,11 @@ import { Effect } from "effect";
 import { defineAction } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { track } from "#runtime/runtime.ts";
-import { askConfirmation, withExitToast } from "#runtime/ui-services.ts";
+import {
+  askConfirmation,
+  showExitToast,
+  withExitToast,
+} from "#runtime/ui-services.ts";
 
 export const providerLabels = {
   linear: "Linear",
@@ -80,17 +84,18 @@ export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
       return;
     }
 
-    yield* withExitToast(
+    const exit = yield* Effect.exit(
       mutateWorkspace(
         DisconnectIntegrationCommand.make({ integrationId: integration.id })
-      ),
-      {
-        failure: "Couldn't disconnect integration",
-        errorMessages: {
-          "integration/IntegrationNotFoundError":
-            "This integration no longer exists.",
-        },
-      }
+      )
     );
+
+    yield* showExitToast(exit, {
+      failure: "Couldn't disconnect integration",
+      errorMessages: {
+        "integration/IntegrationNotFoundError":
+          "This integration no longer exists.",
+      },
+    });
   }),
 });

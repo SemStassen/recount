@@ -7,14 +7,16 @@ import {
 import { mayRunCommand } from "@recount/kernel";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { Icons } from "@recount/ui/icons";
-import { Effect } from "effect";
+import { Effect, Exit } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import {
   askConfirmation,
-  navigateAwayFrom,
+  isOnRoute,
+  navigateTo,
+  showExitToast,
   withExitToast,
 } from "#runtime/ui-services.ts";
 
@@ -76,7 +78,7 @@ const deleteProjectAction = defineAction<ProjectView>({
   label: { short: "Delete", full: "Delete project" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteProjectCommand),
-  run: Effect.fnUntraced(function* (project, { workspace }) {
+  run: Effect.fnUntraced(function* (project) {
     const isConfirmed = yield* askConfirmation({
       title: `Delete ${project.name}`,
       description: "Deleted projects are permanently lost.",
@@ -87,29 +89,36 @@ const deleteProjectAction = defineAction<ProjectView>({
       return;
     }
 
-    yield* withExitToast(
-      mutateWorkspace(DeleteProjectCommand.make({ projectId: project.id })),
-      {
-        failure: "Couldn't delete project",
-        errorMessages: {
-          ...notFoundMessages,
-          "project/ProjectInUseError":
-            "This project has time entries or spend. Archive it instead.",
-        },
-      }
+    const exit = yield* Effect.exit(
+      mutateWorkspace(DeleteProjectCommand.make({ projectId: project.id }))
     );
 
-    yield* navigateAwayFrom(
-      {
-        to: "/$workspaceSlug/projects/$projectId",
-        params: { workspaceSlug: workspace.slug, projectId: project.id },
+    yield* showExitToast(exit, {
+      failure: "Couldn't delete project",
+      errorMessages: {
+        ...notFoundMessages,
+        "project/ProjectInUseError":
+          "This project has time entries or spend. Archive it instead.",
       },
-      {
+    });
+
+    if (Exit.isFailure(exit)) {
+      return;
+    }
+
+    if (
+      yield* isOnRoute({
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/projects/$projectId",
+        params: { projectId: project.id },
+      })
+    ) {
+      yield* navigateTo({
+        from: "/$workspaceSlug",
         to: "/$workspaceSlug/projects",
-        params: { workspaceSlug: workspace.slug },
         replace: true,
-      }
-    );
+      });
+    }
   }),
 });
 

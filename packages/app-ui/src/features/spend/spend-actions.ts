@@ -12,7 +12,7 @@ import { Effect } from "effect";
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { askConfirmation, withExitToast } from "#runtime/ui-services.ts";
+import { askConfirmation, showExitToast } from "#runtime/ui-services.ts";
 
 import { spendDialogHandle } from "./spend-dialog.tsx";
 
@@ -63,15 +63,16 @@ const deleteSpendAction = defineAction<Spend>({
       return;
     }
 
-    yield* withExitToast(
-      mutateWorkspace(DeleteSpendCommand.make({ spendId: spend.id })),
-      {
-        failure: "Couldn't delete spend",
-        errorMessages: {
-          "spend/SpendNotFoundError": "This spend no longer exists.",
-        },
-      }
+    const exit = yield* Effect.exit(
+      mutateWorkspace(DeleteSpendCommand.make({ spendId: spend.id }))
     );
+
+    yield* showExitToast(exit, {
+      failure: "Couldn't delete spend",
+      errorMessages: {
+        "spend/SpendNotFoundError": "This spend no longer exists.",
+      },
+    });
   }),
 });
 

@@ -1,14 +1,14 @@
 import { LeaveWorkspaceCommand } from "@recount/domain/workspace-member";
 import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { Icons } from "@recount/ui/icons";
-import { Effect } from "effect";
+import { Effect, Exit } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import {
   askConfirmation,
   navigateTo,
-  withExitToast,
+  showExitToast,
 } from "#runtime/ui-services.ts";
 
 export const leaveWorkspaceAction = defineAction<WorkspaceView>({
@@ -28,13 +28,21 @@ export const leaveWorkspaceAction = defineAction<WorkspaceView>({
       return;
     }
 
-    yield* withExitToast(mutateWorkspace(LeaveWorkspaceCommand.make({})), {
+    const exit = yield* Effect.exit(
+      mutateWorkspace(LeaveWorkspaceCommand.make({}))
+    );
+
+    yield* showExitToast(exit, {
       failure: "Couldn't leave workspace",
       errorMessages: {
         "workspace-member/LastWorkspaceOwnerError":
           "You are the only owner of this workspace. Make someone else an owner first.",
       },
     });
+
+    if (Exit.isFailure(exit)) {
+      return;
+    }
 
     yield* navigateTo({ to: "/", reloadDocument: true });
   }),

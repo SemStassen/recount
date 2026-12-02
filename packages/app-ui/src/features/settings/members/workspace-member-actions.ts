@@ -18,7 +18,11 @@ import { defineAction } from "#action/action.ts";
 import type { Action, ActionViewer } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { track } from "#runtime/runtime.ts";
-import { askConfirmation, withExitToast } from "#runtime/ui-services.ts";
+import {
+  askConfirmation,
+  showExitToast,
+  withExitToast,
+} from "#runtime/ui-services.ts";
 
 const changeWorkspaceMemberRoleTo = (role: WorkspaceRole) => ({
   isAvailable: (
@@ -89,20 +93,21 @@ export const suspendWorkspaceMemberAction =
         return;
       }
 
-      yield* withExitToast(
+      const exit = yield* Effect.exit(
         mutateWorkspace(
           SuspendWorkspaceMemberCommand.make({
             workspaceMemberId: workspaceMember.id,
           })
-        ),
-        {
-          failure: "Couldn't suspend member",
-          errorMessages: {
-            "workspace-member/WorkspaceMemberNotFoundError":
-              "This member no longer exists.",
-          },
-        }
+        )
       );
+
+      yield* showExitToast(exit, {
+        failure: "Couldn't suspend member",
+        errorMessages: {
+          "workspace-member/WorkspaceMemberNotFoundError":
+            "This member no longer exists.",
+        },
+      });
     }),
   });
 

@@ -14,7 +14,6 @@ import { Effect, Schema } from "effect";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { workspaceRoute } from "#lib/workspace-route.ts";
 import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
 
 export const createActivityDialogHandle = createDialogHandle();
@@ -24,8 +23,6 @@ const CreateActivityForm = Schema.Struct({
 });
 
 export function CreateActivityDialog() {
-  const { workspaceSlug } = workspaceRoute.useParams();
-
   const form = useWorkspaceForm({
     formId: "create-activity",
     schema: CreateActivityForm,
@@ -44,8 +41,9 @@ export function CreateActivityDialog() {
           createActivityDialogHandle.close();
 
           return navigateTo({
+            from: "/$workspaceSlug",
             to: "/$workspaceSlug/activities/$activityId",
-            params: { workspaceSlug, activityId: activity.id },
+            params: { activityId: activity.id },
           });
         })
       ),
