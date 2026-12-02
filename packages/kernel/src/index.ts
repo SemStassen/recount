@@ -11,7 +11,6 @@ export {
   IdempotencyExpiredError,
   isWorkspaceCommand,
   makeWorkspaceSyncOperation,
-  mayRunCommand,
   WorkspaceCommand,
 } from "./command.ts";
 
@@ -28,6 +27,7 @@ export {
   AuthorizationError,
   hasPermission,
   hasRoleAtLeast,
+  mayRunCommand,
   WorkspaceAccessDeniedError,
   workspaceMembersWith,
   requirePermission,

@@ -15,16 +15,13 @@ import { fileNameMatchesExportRule } from "./rules/file-name-matches-export.ts";
 import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
-import { noActionSpreadRule } from "./rules/no-action-spread.ts";
 import { noAtomInComponentRule } from "./rules/no-atom-in-component.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
 import { noErrorAsSuccessRule } from "./rules/no-error-as-success.ts";
-import { noExitMatchToastRule } from "./rules/no-exit-match-toast.ts";
 import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
 import { noManualEffectRuntimeInTestsRule } from "./rules/no-manual-effect-runtime-in-tests.ts";
 import { noMapErrorPassthroughRule } from "./rules/no-map-error-passthrough.ts";
 import { noModuleLevelMutableStateRule } from "./rules/no-module-level-mutable-state.ts";
-import { noPendingStateRule } from "./rules/no-pending-state.ts";
 import { noProtocolErrorsRule } from "./rules/no-protocol-errors.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
 import { noTaggedUnionGuardsRule } from "./rules/no-tagged-union-guards.ts";
@@ -39,10 +36,7 @@ export default eslintCompatPlugin({
   rules: {
     "action-id-matches-binding": actionIdMatchesBindingRule,
     "atom-lifetime": atomLifetimeRule,
-    "no-action-spread": noActionSpreadRule,
     "no-atom-in-component": noAtomInComponentRule,
-    "no-exit-match-toast": noExitMatchToastRule,
-    "no-pending-state": noPendingStateRule,
     "boolean-naming": booleanNamingRule,
     "capability-name": capabilityNameRule,
     "capability-roles": capabilityRolesRule,

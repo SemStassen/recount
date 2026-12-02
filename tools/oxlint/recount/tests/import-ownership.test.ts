@@ -551,15 +551,6 @@ describe("import ownership", () => {
         code: `import { env } from "#env.ts";`,
         filename: "packages/app-ui/src/runtime/runtime.ts",
       },
-      {
-        code: `import { useRunAction } from "./use-run-action.ts";`,
-        filename: "packages/app-ui/src/action/action-button.tsx",
-      },
-      {
-        code: `import { useRunAction } from "#action/use-run-action.ts";`,
-        filename:
-          "packages/app-ui/src/features/command-menu/use-command-menu-entries.tsx",
-      },
     ],
     invalid: [
       {
@@ -584,11 +575,6 @@ describe("import ownership", () => {
       },
       {
         code: `import { appAtomRegistry } from "../../atoms/app-atom-registry.ts";`,
-        errors: 1,
-        filename: "packages/app-ui/src/features/project/project-page.tsx",
-      },
-      {
-        code: `import { useRunAction } from "#action/use-run-action.ts";`,
         errors: 1,
         filename: "packages/app-ui/src/features/project/project-page.tsx",
       },

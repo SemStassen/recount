@@ -74,7 +74,7 @@ export function ActionProvider({ children }: ActionProviderProps) {
   return <ActionRunnerContext value={runner}>{children}</ActionRunnerContext>;
 }
 
-export function useRunAction(): ActionRunner {
+export function useActionRunner(): ActionRunner {
   const runner = use(ActionRunnerContext);
 
   if (runner === null) {

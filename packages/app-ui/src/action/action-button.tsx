@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Spinner } from "@recount/ui/spinner";
 
-import { useRunAction } from "./action-provider.tsx";
+import { useActionRunner } from "./action-provider.tsx";
 import { isActionPendingAtom } from "./action-runs.ts";
 import { ActionTooltip } from "./action-tooltip.tsx";
 import type { TooltipPositionProps } from "./action-tooltip.tsx";
@@ -23,10 +23,10 @@ export function ActionButton<Subject>({
   tooltip,
   ...props
 }: ActionButtonProps<Subject>) {
-  const runAction = useRunAction();
+  const actionRunner = useActionRunner();
   const isPending = useAtomValue(isActionPendingAtom(action.runKey(subject)));
 
-  if (!runAction.isAvailable(action, subject)) {
+  if (!actionRunner.isAvailable(action, subject)) {
     return null;
   }
 
@@ -37,7 +37,7 @@ export function ActionButton<Subject>({
       {...props}
       aria-busy={isPending}
       onClick={() => {
-        runAction.run(action, subject);
+        actionRunner.run(action, subject);
       }}
     >
       {isPending ? <Spinner size="sm" /> : <action.icon />}

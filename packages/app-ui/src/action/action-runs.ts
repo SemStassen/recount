@@ -14,30 +14,15 @@ export const isActionPendingAtom = Atom.family((runKey: string) =>
   )
 );
 
-const isAnyActionPendingByJoinedKeysAtom = Atom.family(
-  (joinedRunKeys: string) => {
-    const keys = joinedRunKeys === "" ? [] : joinedRunKeys.split("\0");
-
-    return Atom.make((get) => {
+export const isAnyActionPendingAtom = Atom.family(
+  (runKeys: ReadonlyArray<string>) =>
+    Atom.make((get) => {
       const runs = get(actionRunsAtom);
 
-      return keys.some(
+      return runKeys.some(
         (key) => Option.getOrNull(HashMap.get(runs, key)) === "pending"
       );
-    });
-  }
-);
-
-export const isAnyActionPendingAtom = (runKeys: ReadonlyArray<string>) =>
-  isAnyActionPendingByJoinedKeysAtom(runKeys.join("\0"));
-
-export const pendingActionKeysAtom = Atom.make(
-  (get) =>
-    new Set(
-      HashMap.keys(
-        HashMap.filter(get(actionRunsAtom), (phase) => phase === "pending")
-      )
-    )
+    })
 );
 
 interface ActionRunHandle {

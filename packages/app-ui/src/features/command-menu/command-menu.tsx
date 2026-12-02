@@ -1,4 +1,3 @@
-import { useAtomValue } from "@effect/atom-react";
 import {
   CommandMenu as CommandMenuRoot,
   CommandMenuCollection,
@@ -20,7 +19,6 @@ import {
 } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
-import { pendingActionKeysAtom } from "#action/action-runs.ts";
 import { ActionShortcut } from "#action/action-shortcut.tsx";
 import { hotkeys } from "#action/hotkeys.ts";
 
@@ -32,9 +30,41 @@ import type {
 } from "./use-command-menu-entries.tsx";
 import { useRecordEntries } from "./use-record-entries.tsx";
 
+type CommandMenuState =
+  | { readonly status: "closed" }
+  | { readonly status: "open"; readonly pageIds: ReadonlyArray<string> };
+
+function resolveActivePage(
+  groups: ReadonlyArray<CommandMenuEntryGroup>,
+  pageIds: ReadonlyArray<string>
+): CommandMenuPage | undefined {
+  let currentGroups = groups;
+  let activePage: CommandMenuPage | undefined;
+
+  for (const pageId of pageIds) {
+    const match = currentGroups
+      .flatMap((group) => group.items)
+      .find(
+        (
+          entry
+        ): entry is Extract<CommandMenuEntry, { readonly kind: "page" }> =>
+          entry.kind === "page" && entry.page.id === pageId
+      );
+
+    if (match === undefined) {
+      return activePage;
+    }
+
+    activePage = match.page;
+    currentGroups = match.page.groups;
+  }
+
+  return activePage;
+}
+
 function toHotkeys(
   groups: ReadonlyArray<CommandMenuEntryGroup>,
-  openPage: (page: CommandMenuPage) => void
+  openPage: (pageId: string) => void
 ) {
   return groups.flatMap((group) =>
     group.items.flatMap((entry) => {
@@ -47,7 +77,7 @@ function toHotkeys(
           hotkey: entry.hotkey,
           callback: () => {
             if (entry.kind === "page") {
-              openPage(entry.page);
+              openPage(entry.page.id);
             } else {
               entry.run();
             }
@@ -71,24 +101,23 @@ function CommandMenuCloseHotkey({ close }: CommandMenuCloseHotkeyProps) {
 
 interface CommandMenuSearchProps {
   actions: ReadonlyArray<CommandMenuEntryGroup>;
-  pages: ReadonlyArray<CommandMenuPage>;
-  pushPage: (page: CommandMenuPage) => void;
+  pageIds: ReadonlyArray<string>;
+  pushPage: (pageId: string) => void;
   popPage: () => void;
   close: () => void;
 }
 
 function CommandMenuSearch({
   actions,
-  pages,
+  pageIds,
   pushPage,
   popPage,
   close,
 }: CommandMenuSearchProps) {
   const [query, setQuery] = useState("");
-  const pendingActionKeys = useAtomValue(pendingActionKeysAtom);
   const records = useRecordEntries();
 
-  const activePage = pages.at(-1);
+  const activePage = resolveActivePage(actions, pageIds);
   const rootGroups = query.trim() === "" ? actions : [...actions, ...records];
   const groups = activePage === undefined ? rootGroups : activePage.groups;
 
@@ -130,14 +159,9 @@ function CommandMenuSearch({
                   <CommandMenuItem
                     key={entry.id}
                     value={entry}
-                    disabled={
-                      entry.kind === "action" &&
-                      entry.runKey !== undefined &&
-                      pendingActionKeys.has(entry.runKey)
-                    }
                     onClick={() => {
                       if (entry.kind === "page") {
-                        pushPage(entry.page);
+                        pushPage(entry.page.id);
                         setQuery("");
                       } else {
                         close();
@@ -170,43 +194,50 @@ function CommandMenuSearch({
 }
 
 export function CommandMenu() {
-  // null = closed, [] = root menu, [...pages] = nested page stack.
-  const [pages, setPages] = useState<ReadonlyArray<CommandMenuPage> | null>(
-    null
-  );
+  const [state, setState] = useState<CommandMenuState>({ status: "closed" });
 
   const actions = useCommandMenuEntries();
 
   const close = () => {
-    setPages(null);
+    setState({ status: "closed" });
   };
 
   useHotkey(hotkeys.commandMenu, () => {
-    setPages([]);
+    setState({ status: "open", pageIds: [] });
   });
 
   useHotkeys(
-    toHotkeys(actions, (page) => {
-      setPages([page]);
+    toHotkeys(actions, (pageId) => {
+      setState({ status: "open", pageIds: [pageId] });
     })
   );
 
   return (
     <CommandMenuRoot
-      open={pages !== null}
+      open={state.status === "open"}
       onOpenChange={(nextOpen) => {
-        setPages(nextOpen ? [] : null);
+        setState(
+          nextOpen ? { status: "open", pageIds: [] } : { status: "closed" }
+        );
       }}
     >
-      {pages !== null && (
+      {state.status === "open" && (
         <CommandMenuSearch
           actions={actions}
-          pages={pages}
-          pushPage={(page) => {
-            setPages((current) => [...(current ?? []), page]);
+          pageIds={state.pageIds}
+          pushPage={(pageId) => {
+            setState((current) =>
+              current.status === "open"
+                ? { status: "open", pageIds: [...current.pageIds, pageId] }
+                : current
+            );
           }}
           popPage={() => {
-            setPages((current) => (current ?? []).slice(0, -1));
+            setState((current) =>
+              current.status === "open"
+                ? { status: "open", pageIds: current.pageIds.slice(0, -1) }
+                : current
+            );
           }}
           close={close}
         />

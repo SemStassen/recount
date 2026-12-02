@@ -2,11 +2,10 @@ import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
-import { Spinner } from "@recount/ui/spinner";
 import * as stylex from "@stylexjs/stylex";
 
-import { useRunAction } from "./action-provider.tsx";
-import { isActionPendingAtom, isAnyActionPendingAtom } from "./action-runs.ts";
+import { useActionRunner } from "./action-provider.tsx";
+import { isAnyActionPendingAtom } from "./action-runs.ts";
 import { ActionShortcut } from "./action-shortcut.tsx";
 import type { Action } from "./action.ts";
 
@@ -25,14 +24,12 @@ function ActionMenuItem<Subject>({
   action,
   subject,
 }: ActionMenuItemProps<Subject>) {
-  const runAction = useRunAction();
-  const isPending = useAtomValue(isActionPendingAtom(action.runKey(subject)));
+  const actionRunner = useActionRunner();
 
   return (
     <MenuItem
-      disabled={isPending}
       onClick={() => {
-        runAction.run(action, subject);
+        actionRunner.run(action, subject);
       }}
     >
       {action.label(subject).short}
@@ -56,10 +53,10 @@ export function ActionMenuItems<Subject>({
   actions,
   subject,
 }: ActionMenuItemsProps<Subject>) {
-  const runAction = useRunAction();
+  const actionRunner = useActionRunner();
 
   return actions
-    .filter((action) => runAction.isAvailable(action, subject))
+    .filter((action) => actionRunner.isAvailable(action, subject))
     .map((action) => (
       <ActionMenuItem
         key={action.runKey(subject)}
@@ -85,13 +82,13 @@ export function ActionMenu<Subject>({
   actions,
   subject,
 }: ActionMenuProps<Subject>) {
-  const runAction = useRunAction();
+  const actionRunner = useActionRunner();
 
   const isPending = useAtomValue(
     isAnyActionPendingAtom(actions.map((action) => action.runKey(subject)))
   );
 
-  if (!actions.some((action) => runAction.isAvailable(action, subject))) {
+  if (!actions.some((action) => actionRunner.isAvailable(action, subject))) {
     return null;
   }
 
@@ -106,11 +103,7 @@ export function ActionMenu<Subject>({
             aria-busy={isPending}
             onClick={stopRowClick}
           >
-            {isPending ? (
-              <Spinner size="sm" />
-            ) : (
-              <Icons.DotsVertical aria-hidden="true" />
-            )}
+            <Icons.DotsVertical aria-hidden="true" />
           </Button>
         }
       />

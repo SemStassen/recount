@@ -21,7 +21,6 @@ import {
   MenuSubmenuTrigger,
   MenuTrigger,
 } from "@recount/ui/menu";
-import { Spinner } from "@recount/ui/spinner";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
@@ -29,7 +28,7 @@ import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
 import { ActionMenu, ActionMenuItems } from "#action/action-menu.tsx";
-import { useRunAction } from "#action/action-provider.tsx";
+import { useActionRunner } from "#action/action-provider.tsx";
 import { isAnyActionPendingAtom } from "#action/action-runs.ts";
 import { bindAction } from "#action/action.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
@@ -79,7 +78,7 @@ function ActiveMemberMenu({
   workspaceMember,
   selfWorkspaceMember,
 }: ActiveMemberMenuProps) {
-  const runAction = useRunAction();
+  const actionRunner = useActionRunner();
 
   const isPending = useAtomValue(
     isAnyActionPendingAtom(
@@ -89,7 +88,7 @@ function ActiveMemberMenu({
 
   if (
     !activeMemberActions.some((action) =>
-      runAction.isAvailable(action, workspaceMember)
+      actionRunner.isAvailable(action, workspaceMember)
     )
   ) {
     return null;
@@ -110,11 +109,7 @@ function ActiveMemberMenu({
             aria-label={`Member actions for ${workspaceMember.username}`}
             aria-busy={isPending}
           >
-            {isPending ? (
-              <Spinner size="sm" />
-            ) : (
-              <Icons.DotsVertical aria-hidden="true" />
-            )}
+            <Icons.DotsVertical aria-hidden="true" />
           </Button>
         }
       />
@@ -126,7 +121,7 @@ function ActiveMemberMenu({
               <MenuRadioGroup
                 value={workspaceMember.role}
                 onValueChange={(role: WorkspaceRole) => {
-                  runAction.run(memberRoleActions[role], workspaceMember);
+                  actionRunner.run(memberRoleActions[role], workspaceMember);
                 }}
               >
                 {assignableRoles.map((role) => (

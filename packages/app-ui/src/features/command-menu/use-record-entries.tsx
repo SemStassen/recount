@@ -31,7 +31,7 @@ export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
           const detail = project.archivedAt === null ? undefined : "Archived";
 
           return {
-            kind: "action" as const,
+            kind: "item" as const,
             id: `project:${project.id}`,
             label: project.name,
             searchText: `${project.name} Projects${detail === undefined ? "" : ` ${detail}`}`,
@@ -56,7 +56,7 @@ export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
           const detail = client.archivedAt === null ? undefined : "Archived";
 
           return {
-            kind: "action" as const,
+            kind: "item" as const,
             id: `client:${client.id}`,
             label: client.name,
             searchText: `${client.name} Clients${detail === undefined ? "" : ` ${detail}`}`,
@@ -81,7 +81,7 @@ export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
           const detail = activity.archivedAt === null ? undefined : "Archived";
 
           return {
-            kind: "action" as const,
+            kind: "item" as const,
             id: `activity:${activity.id}`,
             label: activity.name,
             searchText: `${activity.name} Activities${detail === undefined ? "" : ` ${detail}`}`,
