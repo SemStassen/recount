@@ -1,11 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
+import { Spinner } from "@recount/ui/spinner";
 
+import { useRunAction } from "./action-provider.tsx";
 import { isActionPendingAtom } from "./action-runs.ts";
 import { ActionTooltip } from "./action-tooltip.tsx";
 import type { TooltipPositionProps } from "./action-tooltip.tsx";
 import type { Action } from "./action.ts";
-import { useRunAction } from "./use-run-action.ts";
 
 interface ActionButtonProps<Subject> extends Omit<
   React.ComponentProps<typeof Button>,
@@ -39,7 +40,7 @@ export function ActionButton<Subject>({
         runAction.run(action, subject);
       }}
     >
-      <action.icon />
+      {isPending ? <Spinner size="sm" /> : <action.icon />}
       {label.short}
     </Button>
   );

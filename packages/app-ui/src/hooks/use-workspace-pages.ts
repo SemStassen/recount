@@ -5,6 +5,7 @@ import type { HotkeySequence } from "@tanstack/react-hotkeys";
 
 import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import { workspacePagePermissions } from "#lib/require-workspace-permission.ts";
 
 export interface WorkspacePage {
   readonly label: string;
@@ -40,28 +41,28 @@ const workspacePages: ReadonlyArray<WorkspacePage> = [
     icon: Icons.Folder,
     to: "/$workspaceSlug/projects",
     hotkey: ["G", "P"],
-    permission: "manageProjects",
+    permission: workspacePagePermissions.projects,
   },
   {
     label: "Clients",
     icon: Icons.UserGroup,
     to: "/$workspaceSlug/clients",
     hotkey: ["G", "C"],
-    permission: "manageClients",
+    permission: workspacePagePermissions.clients,
   },
   {
     label: "Activities",
     icon: Icons.Tag,
     to: "/$workspaceSlug/activities",
     hotkey: ["G", "A"],
-    permission: "manageActivities",
+    permission: workspacePagePermissions.activities,
   },
   {
     label: "Spend",
     icon: Icons.Wallet,
     to: "/$workspaceSlug/spend",
     hotkey: ["G", "S"],
-    permission: "manageBilling",
+    permission: workspacePagePermissions.spend,
   },
 ];
 

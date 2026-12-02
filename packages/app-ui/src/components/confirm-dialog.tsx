@@ -9,6 +9,8 @@ import {
   AlertDialogTitle,
 } from "@recount/ui/alert-dialog";
 import { Button } from "@recount/ui/button";
+import { Spinner } from "@recount/ui/spinner";
+import * as stylex from "@stylexjs/stylex";
 import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import { Effect } from "effect";
 import {
@@ -22,6 +24,26 @@ import {
 import type { ReactNode } from "react";
 
 import type { ConfirmationPrompt } from "#runtime/ui-services.ts";
+
+const styles = stylex.create({
+  confirmLabel: {
+    gap: "inherit",
+    alignItems: "center",
+    display: "inline-flex",
+    justifyContent: "center",
+  },
+  hiddenConfirmLabel: {
+    opacity: 0,
+  },
+  confirmSpinner: {
+    inset: 0,
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "center",
+    pointerEvents: "none",
+    position: "absolute",
+  },
+});
 
 interface ConfirmQuestion {
   readonly confirmation: ConfirmationPrompt;
@@ -161,7 +183,19 @@ export function ConfirmDialogProvider({
                     }
                   }}
                 >
-                  {state.question.confirmation.confirmLabel}
+                  <span
+                    {...stylex.props(
+                      styles.confirmLabel,
+                      isPending && styles.hiddenConfirmLabel
+                    )}
+                  >
+                    {state.question.confirmation.confirmLabel}
+                  </span>
+                  {isPending && (
+                    <span {...stylex.props(styles.confirmSpinner)}>
+                      <Spinner size="sm" />
+                    </span>
+                  )}
                 </Button>
               </AlertDialogFooter>
             </HotkeysProvider>

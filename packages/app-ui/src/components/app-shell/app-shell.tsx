@@ -1,3 +1,4 @@
+import { useAtomSet } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Drawer, DrawerContent, DrawerTrigger } from "@recount/ui/drawer";
 import { Icons } from "@recount/ui/icons";
@@ -11,10 +12,12 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ActionTooltip } from "#action/action-tooltip.tsx";
 import { hotkeys } from "#action/hotkeys.ts";
+import { navigationSidebarAtom } from "#atoms/sidebar-controls.ts";
+import type { SidebarControl } from "#atoms/sidebar-controls.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
@@ -112,7 +115,7 @@ function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
     <div {...stylex.props(styles.toggle)}>
       <ActionTooltip
         label={label}
-        hotkey={render === undefined ? hotkeys.navigationSidebar : undefined}
+        hotkey={hotkeys.navigationSidebar}
         side="bottom"
       >
         <Button
@@ -129,6 +132,23 @@ function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
   );
 }
 
+function useRegisterNavigationSidebar(
+  isOpen: boolean,
+  setIsOpen: (isOpen: boolean) => void
+) {
+  const setNavigationSidebar = useAtomSet(navigationSidebarAtom);
+
+  useEffect(() => {
+    const control: SidebarControl = { isOpen, setIsOpen };
+
+    setNavigationSidebar(control);
+
+    return () => {
+      setNavigationSidebar((current) => (current === control ? null : current));
+    };
+  }, [setNavigationSidebar, isOpen, setIsOpen]);
+}
+
 interface SidebarSheetProps {
   readonly children: React.ReactNode;
 }
@@ -136,6 +156,8 @@ interface SidebarSheetProps {
 function SidebarSheet({ children }: SidebarSheetProps) {
   // The sheet covers the page, so it starts closed and is not remembered.
   const [isOpen, setIsOpen] = useState(false);
+
+  useRegisterNavigationSidebar(isOpen, setIsOpen);
 
   return (
     <Drawer open={isOpen} onOpenChange={setIsOpen}>
@@ -169,22 +191,18 @@ export function FixedSidebar({ children }: FixedSidebarProps): React.ReactNode {
   return isMobile ? <SidebarSheet>{children}</SidebarSheet> : children;
 }
 
-interface CollapsibleSidebarProps {
+interface DesktopCollapsibleSidebarProps {
   readonly children: React.ReactNode;
   readonly isOpen: boolean;
   readonly onOpenChange: (isOpen: boolean) => void;
 }
 
-export function CollapsibleSidebar({
+function DesktopCollapsibleSidebar({
   isOpen,
   onOpenChange,
   children,
-}: CollapsibleSidebarProps) {
-  const isMobile = useIsMobile();
-
-  if (isMobile) {
-    return <SidebarSheet>{children}</SidebarSheet>;
-  }
+}: DesktopCollapsibleSidebarProps) {
+  useRegisterNavigationSidebar(isOpen, onOpenChange);
 
   return (
     <>
@@ -210,4 +228,20 @@ export function CollapsibleSidebar({
       </AnimatePresence>
     </>
   );
+}
+
+interface CollapsibleSidebarProps {
+  readonly children: React.ReactNode;
+  readonly isOpen: boolean;
+  readonly onOpenChange: (isOpen: boolean) => void;
+}
+
+export function CollapsibleSidebar(props: CollapsibleSidebarProps) {
+  const isMobile = useIsMobile();
+
+  if (isMobile) {
+    return <SidebarSheet>{props.children}</SidebarSheet>;
+  }
+
+  return <DesktopCollapsibleSidebar {...props} />;
 }

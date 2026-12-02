@@ -1,16 +1,18 @@
-import { useAtom, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import { Icons } from "@recount/ui/icons";
 import type { Hotkey } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { useRunAction } from "#action/action-provider.tsx";
 import { bindAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { hotkeys } from "#action/hotkeys.ts";
 import { pageActionsAtom } from "#action/page-actions.ts";
-import { useRunAction } from "#action/use-run-action.ts";
-import { detailsSidebarAtom } from "#atoms/details-sidebar.ts";
-import { isSidebarOpenAtom } from "#atoms/device-settings.ts";
+import {
+  detailsSidebarAtom,
+  navigationSidebarAtom,
+} from "#atoms/sidebar-controls.ts";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
@@ -112,7 +114,7 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const settingsPages = useSettingsPages();
   const currentWorkspace = useWorkspace();
   const workspaces = useQuerySuspense(listWorkspacesQuery);
-  const [isSidebarOpen, setIsSidebarOpen] = useAtom(isSidebarOpenAtom);
+  const navigationSidebar = useAtomValue(navigationSidebarAtom);
   const detailsSidebar = useAtomValue(detailsSidebarAtom);
   const runAction = useRunAction();
   const navigate = useNavigate({ from: "/$workspaceSlug" });
@@ -179,19 +181,24 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
         void navigate({ to: page.to });
       },
     })),
-    {
-      kind: "action",
-      id: "navigation:sidebar",
-      label: isSidebarOpen
-        ? "Close navigation sidebar"
-        : "Open navigation sidebar",
-      searchText: "Close navigation sidebar Open navigation sidebar Navigation",
-      icon: <Icons.PanelLeft />,
-      hotkey: hotkeys.navigationSidebar,
-      run: () => {
-        setIsSidebarOpen(!isSidebarOpen);
-      },
-    },
+    ...(navigationSidebar === null
+      ? []
+      : [
+          {
+            kind: "action" as const,
+            id: "navigation:sidebar",
+            label: navigationSidebar.isOpen
+              ? "Close navigation sidebar"
+              : "Open navigation sidebar",
+            searchText:
+              "Close navigation sidebar Open navigation sidebar Navigation",
+            icon: <Icons.PanelLeft />,
+            hotkey: hotkeys.navigationSidebar,
+            run: () => {
+              navigationSidebar.setIsOpen(!navigationSidebar.isOpen);
+            },
+          },
+        ]),
     ...(detailsSidebar === null
       ? []
       : [

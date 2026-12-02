@@ -9,8 +9,8 @@ import { useEffect } from "react";
 import { ActionTooltip } from "#action/action-tooltip.tsx";
 import type { TooltipPositionProps } from "#action/action-tooltip.tsx";
 import { hotkeys } from "#action/hotkeys.ts";
-import { detailsSidebarAtom } from "#atoms/details-sidebar.ts";
-import type { DetailsSidebarControl } from "#atoms/details-sidebar.ts";
+import { detailsSidebarAtom } from "#atoms/sidebar-controls.ts";
+import type { SidebarControl } from "#atoms/sidebar-controls.ts";
 
 const styles = stylex.create({
   root: {
@@ -58,7 +58,7 @@ export function AppPanelToggle({
   const setDetailsSidebar = useAtomSet(detailsSidebarAtom);
 
   useEffect(() => {
-    const control: DetailsSidebarControl = {
+    const control: SidebarControl = {
       isOpen,
       setIsOpen: onOpenChange,
     };

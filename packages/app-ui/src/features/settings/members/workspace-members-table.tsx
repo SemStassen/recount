@@ -1,5 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
+import { assignableWorkspaceRoles } from "@recount/domain/workspace-member";
+import type { WorkspaceRole } from "@recount/kernel";
 import type { WorkspaceInvitationView } from "@recount/protocol/rpc/workspace-invitation-management";
 import { WorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
 import type {
@@ -7,13 +9,28 @@ import type {
   InactiveWorkspaceMemberView,
 } from "@recount/protocol/rpc/workspace-member";
 import { Badge } from "@recount/ui/badge";
+import { Button } from "@recount/ui/button";
+import { Icons } from "@recount/ui/icons";
+import {
+  Menu,
+  MenuContent,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSubmenu,
+  MenuSubmenuContent,
+  MenuSubmenuTrigger,
+  MenuTrigger,
+} from "@recount/ui/menu";
+import { Spinner } from "@recount/ui/spinner";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
-import { ActionMenu } from "#action/action-menu.tsx";
+import { ActionMenu, ActionMenuItems } from "#action/action-menu.tsx";
+import { useRunAction } from "#action/action-provider.tsx";
+import { isAnyActionPendingAtom } from "#action/action-runs.ts";
 import { bindAction } from "#action/action.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
@@ -23,7 +40,13 @@ import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 
 import { invitationActions } from "./invitation-actions.ts";
-import { activeMemberActions, inviteMemberAction } from "./member-actions.ts";
+import {
+  activeMemberActions,
+  inviteMemberAction,
+  leaveWorkspaceAction,
+  memberRoleActions,
+  suspendMemberAction,
+} from "./member-actions.ts";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
 
 type WorkspaceMemberRow =
@@ -44,6 +67,85 @@ const styles = stylex.create({
     display: "flex",
   },
 });
+
+const activeMemberMenuActions = [leaveWorkspaceAction, suspendMemberAction];
+
+interface ActiveMemberMenuProps {
+  readonly workspaceMember: ActiveWorkspaceMemberView;
+  readonly selfWorkspaceMember: ActiveWorkspaceMemberView;
+}
+
+function ActiveMemberMenu({
+  workspaceMember,
+  selfWorkspaceMember,
+}: ActiveMemberMenuProps) {
+  const runAction = useRunAction();
+
+  const isPending = useAtomValue(
+    isAnyActionPendingAtom(
+      activeMemberActions.map((action) => action.runKey(workspaceMember))
+    )
+  );
+
+  if (
+    !activeMemberActions.some((action) =>
+      runAction.isAvailable(action, workspaceMember)
+    )
+  ) {
+    return null;
+  }
+
+  const assignableRoles = assignableWorkspaceRoles(
+    selfWorkspaceMember,
+    workspaceMember
+  );
+
+  return (
+    <Menu>
+      <MenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Member actions for ${workspaceMember.username}`}
+            aria-busy={isPending}
+          >
+            {isPending ? (
+              <Spinner size="sm" />
+            ) : (
+              <Icons.DotsVertical aria-hidden="true" />
+            )}
+          </Button>
+        }
+      />
+      <MenuContent align="end">
+        {assignableRoles.some((role) => role !== workspaceMember.role) ? (
+          <MenuSubmenu>
+            <MenuSubmenuTrigger>Change role</MenuSubmenuTrigger>
+            <MenuSubmenuContent>
+              <MenuRadioGroup
+                value={workspaceMember.role}
+                onValueChange={(role: WorkspaceRole) => {
+                  runAction.run(memberRoleActions[role], workspaceMember);
+                }}
+              >
+                {assignableRoles.map((role) => (
+                  <MenuRadioItem key={role} value={role} closeOnClick={true}>
+                    {workspaceRoleLabels[role]}
+                  </MenuRadioItem>
+                ))}
+              </MenuRadioGroup>
+            </MenuSubmenuContent>
+          </MenuSubmenu>
+        ) : null}
+        <ActionMenuItems
+          actions={activeMemberMenuActions}
+          subject={workspaceMember}
+        />
+      </MenuContent>
+    </Menu>
+  );
+}
 
 interface WorkspaceMembersTableProps {
   workspaceMembers: ReadonlyArray<WorkspaceMemberView>;
@@ -151,10 +253,9 @@ export function WorkspaceMembersTable({
 
         if (row.original.kind === "active") {
           return (
-            <ActionMenu
-              label={`Member actions for ${row.original.username}`}
-              actions={activeMemberActions}
-              subject={row.original}
+            <ActiveMemberMenu
+              workspaceMember={row.original}
+              selfWorkspaceMember={selfWorkspaceMember}
             />
           );
         }
