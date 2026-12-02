@@ -6,8 +6,7 @@ import type { FileId } from "@recount/kernel";
 import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Cause, Schema } from "effect";
-import { AsyncResult } from "effect/reactivity";
+import { Schema } from "effect";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { useMutate } from "#command/use-mutate.ts";
@@ -23,7 +22,7 @@ import {
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
-import { useWorkspaceAtomValue } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
@@ -136,7 +135,7 @@ function SignOutButton() {
 }
 
 export function ProfileSettingsPage() {
-  const activeWorkspaceMember = useWorkspaceAtomValue(
+  const activeWorkspaceMember = useWorkspaceAtomSuspense(
     getSelfWorkspaceMemberQuery
   );
 
@@ -145,15 +144,9 @@ export function ProfileSettingsPage() {
       <AppPageContent width="narrow">
         <SettingsContent title="Profile">
           <SettingsSection title="Details">
-            {AsyncResult.match(activeWorkspaceMember, {
-              onInitial: () => null,
-              onSuccess: ({ value }) => (
-                <UpdateSelfWorkspaceMemberForm activeWorkspaceMember={value} />
-              ),
-              onFailure: ({ cause }) => {
-                throw Cause.squash(cause);
-              },
-            })}
+            <UpdateSelfWorkspaceMemberForm
+              activeWorkspaceMember={activeWorkspaceMember}
+            />
           </SettingsSection>
           <SettingsSection title="Workspace">
             <SettingsGroup>
