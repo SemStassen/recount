@@ -12,11 +12,7 @@ import { Effect } from "effect";
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import {
-  askConfirmation,
-  isOnRoute,
-  navigateTo,
-} from "#runtime/ui-services.ts";
+import { isOnRoute, navigateTo } from "#runtime/ui-services.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { createProjectDialogHandle } from "./create-project-dialog.tsx";
@@ -79,17 +75,12 @@ const deleteProjectAction = defineAction<ProjectView>({
   icon: Icons.Delete,
   isAvailable: (_, selfWorkspaceMember) =>
     mayRunCommand(selfWorkspaceMember.role, DeleteProjectCommand),
+  confirmation: (project) => ({
+    title: `Delete ${project.name}`,
+    description: "Deleted projects are permanently lost.",
+    confirmLabel: "Delete project",
+  }),
   run: Effect.fnUntraced(function* (project) {
-    const isConfirmed = yield* askConfirmation({
-      title: `Delete ${project.name}`,
-      description: "Deleted projects are permanently lost.",
-      confirmLabel: "Delete project",
-    });
-
-    if (!isConfirmed) {
-      return;
-    }
-
     yield* withExitToast(
       mutateWorkspace(DeleteProjectCommand.make({ projectId: project.id })),
       {

@@ -12,11 +12,7 @@ import { Effect } from "effect";
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import {
-  askConfirmation,
-  isOnRoute,
-  navigateTo,
-} from "#runtime/ui-services.ts";
+import { isOnRoute, navigateTo } from "#runtime/ui-services.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { createClientDialogHandle } from "./create-client-dialog.tsx";
@@ -79,17 +75,12 @@ const deleteClientAction = defineAction<Client>({
   icon: Icons.Delete,
   isAvailable: (_, selfWorkspaceMember) =>
     mayRunCommand(selfWorkspaceMember.role, DeleteClientCommand),
+  confirmation: (client) => ({
+    title: `Delete ${client.name}`,
+    description: "Deleted clients are permanently lost.",
+    confirmLabel: "Delete client",
+  }),
   run: Effect.fnUntraced(function* (client) {
-    const isConfirmed = yield* askConfirmation({
-      title: `Delete ${client.name}`,
-      description: "Deleted clients are permanently lost.",
-      confirmLabel: "Delete client",
-    });
-
-    if (!isConfirmed) {
-      return;
-    }
-
     yield* withExitToast(
       mutateWorkspace(DeleteClientCommand.make({ clientId: client.id })),
       {

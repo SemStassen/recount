@@ -5,12 +5,10 @@ import {
 import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
-import { Effect } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { askConfirmation } from "#runtime/ui-services.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 const workspaceInvitationFailureMessages = {
@@ -47,19 +45,14 @@ const revokeWorkspaceInvitationAction = defineAction<WorkspaceInvitation>({
   icon: Icons.Close,
   isAvailable: (_, selfWorkspaceMember) =>
     mayRunCommand(selfWorkspaceMember.role, RevokeWorkspaceInvitationCommand),
-  run: Effect.fnUntraced(function* (invitation) {
-    const isConfirmed = yield* askConfirmation({
-      title: `Revoke invitation for ${invitation.email}`,
-      description:
-        "The invitation link stops working. To invite them again, send a new invitation.",
-      confirmLabel: "Revoke invitation",
-    });
-
-    if (!isConfirmed) {
-      return;
-    }
-
-    yield* withExitToast(
+  confirmation: (invitation) => ({
+    title: `Revoke invitation for ${invitation.email}`,
+    description:
+      "The invitation link stops working. To invite them again, send a new invitation.",
+    confirmLabel: "Revoke invitation",
+  }),
+  run: (invitation) =>
+    withExitToast(
       mutateWorkspace(
         RevokeWorkspaceInvitationCommand.make({
           workspaceInvitationId: invitation.id,
@@ -70,8 +63,7 @@ const revokeWorkspaceInvitationAction = defineAction<WorkspaceInvitation>({
         failure: "Couldn't revoke invitation",
         errorMessages: workspaceInvitationFailureMessages,
       }
-    );
-  }),
+    ),
 });
 
 export const workspaceInvitationActions: ReadonlyArray<

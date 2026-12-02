@@ -5,21 +5,19 @@ import type { SyncPushOutcome } from "@recount/protocol/rpc/sync";
 import { Effect, ErrorReporter, Layer, Predicate } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
+import type { Action } from "../../src/action/action.ts";
 import { CommandClient } from "../../src/command/command-client.ts";
 import { CommandOutbox } from "../../src/command/command-outbox.ts";
 import type { ToastContent } from "../../src/lib/exit-toast.ts";
 import { AuthClient } from "../../src/runtime/auth-client.ts";
 import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
 import {
+  askConfirmation,
   Confirmation,
   Navigation,
   Toaster,
 } from "../../src/runtime/ui-services.ts";
-import type {
-  ConfirmationPrompt,
-  WorkspaceUiServices,
-} from "../../src/runtime/ui-services.ts";
-import type { ToastedFailure } from "../../src/runtime/with-exit-toast.ts";
+import type { ConfirmationPrompt } from "../../src/runtime/ui-services.ts";
 import { fakeAtomRpcClient, fakeCommandRpcClient } from "./rpc-client.ts";
 import type { SyncPushHandler } from "./rpc-client.ts";
 
@@ -41,8 +39,9 @@ const applyAll = (commands: ReadonlyArray<SyncCommand>) =>
     results: commands.map((command) => ({ tag: command._tag, result: null })),
   });
 
-export async function runActionTest(
-  run: Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>,
+export async function runActionTest<Subject>(
+  action: Action<Subject>,
+  subject: Subject,
   {
     answer = "confirm",
     currentRoute,
@@ -119,6 +118,16 @@ export async function runActionTest(
       )
     )
   );
+
+  const run = Effect.gen(function* () {
+    const question = action.confirmation(subject);
+
+    if (question !== null && !(yield* askConfirmation(question))) {
+      return;
+    }
+
+    yield* action.run(subject);
+  });
 
   await Effect.runPromise(
     run.pipe(

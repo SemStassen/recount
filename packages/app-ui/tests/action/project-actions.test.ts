@@ -38,7 +38,8 @@ const deleteProjectAction = Array.findFirst(
 describe("deleteProjectAction", () => {
   it("deletes the project and leaves its detail page for the project list", async () => {
     const { pushed, toasts, visited, questions } = await runActionTest(
-      deleteProjectAction.run(project),
+      deleteProjectAction,
+      project,
       { currentRoute: "/$workspaceSlug/projects/$projectId" }
     );
 
@@ -62,7 +63,8 @@ describe("deleteProjectAction", () => {
 
   it("stays on the current page when deleted from another route", async () => {
     const { pushed, visited } = await runActionTest(
-      deleteProjectAction.run(project),
+      deleteProjectAction,
+      project,
       { currentRoute: "/$workspaceSlug/time-entries" }
     );
 
@@ -72,7 +74,8 @@ describe("deleteProjectAction", () => {
 
   it("writes nothing when the person cancels", async () => {
     const { pushed, visited } = await runActionTest(
-      deleteProjectAction.run(project),
+      deleteProjectAction,
+      project,
       { answer: "cancel" }
     );
 
@@ -82,7 +85,8 @@ describe("deleteProjectAction", () => {
 
   it("stays on the page and names the reason when the project is in use", async () => {
     const { toasts, visited, reported } = await runActionTest(
-      deleteProjectAction.run(project),
+      deleteProjectAction,
+      project,
       {
         respond: () =>
           RejectedPushOutcome.make({
@@ -108,7 +112,8 @@ describe("deleteProjectAction", () => {
     const defect = new Error("transport exploded");
 
     const { toasts, visited, reported } = await runActionTest(
-      deleteProjectAction.run(project),
+      deleteProjectAction,
+      project,
       {
         push: () => Effect.die(defect),
       }

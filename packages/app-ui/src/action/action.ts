@@ -4,7 +4,10 @@ import type { Hotkey } from "@tanstack/react-hotkeys";
 import { Predicate } from "effect";
 import type { Effect } from "effect";
 
-import type { WorkspaceUiServices } from "#runtime/ui-services.ts";
+import type {
+  ConfirmationPrompt,
+  WorkspaceUiServices,
+} from "#runtime/ui-services.ts";
 import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
 
 type ActionRun = Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>;
@@ -25,6 +28,7 @@ export interface Action<Subject> {
     subject: Subject,
     selfWorkspaceMember: ActiveWorkspaceMemberView
   ) => boolean;
+  readonly confirmation: (subject: Subject) => ConfirmationPrompt | null;
   readonly run: (subject: Subject) => ActionRun;
   readonly runKey: (subject: Subject) => string;
 }
@@ -35,18 +39,22 @@ type RunKeyOption<Subject> = [Subject] extends [
   ? { readonly runKey?: (subject: Subject) => string }
   : { readonly runKey: (subject: Subject) => string };
 
-type ActionDefinition<Subject> = Omit<Action<Subject>, "label" | "runKey"> &
+type ActionDefinition<Subject> = Omit<
+  Action<Subject>,
+  "label" | "runKey" | "confirmation"
+> &
   RunKeyOption<Subject> & {
     readonly label:
       | string
       | ActionLabel
       | ((subject: Subject) => ActionLabel | string);
+    readonly confirmation?: (subject: Subject) => ConfirmationPrompt | null;
   };
 
 export const defineAction = <Subject = undefined>(
   definition: ActionDefinition<Subject>
 ): Action<Subject> => {
-  const { label } = definition;
+  const { label, confirmation = () => null } = definition;
 
   return {
     ...definition,
@@ -57,6 +65,7 @@ export const defineAction = <Subject = undefined>(
         ? { short: resolved, full: resolved }
         : resolved;
     },
+    confirmation,
     runKey: (subject) => {
       if (definition.runKey !== undefined) {
         return `${definition.id}:${definition.runKey(subject)}`;
@@ -83,6 +92,7 @@ export function bindAction<Subject>(
     label: () => action.label(subject),
     isAvailable: (_, selfWorkspaceMember) =>
       action.isAvailable(subject, selfWorkspaceMember),
+    confirmation: () => action.confirmation(subject),
     run: () => action.run(subject),
     runKey: () => action.runKey(subject),
   };

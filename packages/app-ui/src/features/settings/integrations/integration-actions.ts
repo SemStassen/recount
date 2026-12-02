@@ -8,7 +8,6 @@ import { Effect } from "effect";
 import { defineAction } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { track } from "#runtime/runtime.ts";
-import { askConfirmation } from "#runtime/ui-services.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const providerLabels = {
@@ -69,19 +68,14 @@ export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
   icon: Icons.Close,
   isAvailable: (_, selfWorkspaceMember) =>
     mayRunCommand(selfWorkspaceMember.role, DisconnectIntegrationCommand),
-  run: Effect.fnUntraced(function* (integration) {
-    const isConfirmed = yield* askConfirmation({
-      title: `Disconnect ${providerLabels[integration.provider]}`,
-      description:
-        "Its saved credentials are deleted. Imported projects stay, and connecting again recognizes them.",
-      confirmLabel: "Disconnect integration",
-    });
-
-    if (!isConfirmed) {
-      return;
-    }
-
-    yield* withExitToast(
+  confirmation: (integration) => ({
+    title: `Disconnect ${providerLabels[integration.provider]}`,
+    description:
+      "Its saved credentials are deleted. Imported projects stay, and connecting again recognizes them.",
+    confirmLabel: "Disconnect integration",
+  }),
+  run: (integration) =>
+    withExitToast(
       mutateWorkspace(
         DisconnectIntegrationCommand.make({ integrationId: integration.id })
       ),
@@ -93,6 +87,5 @@ export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
             "This integration no longer exists.",
         },
       }
-    );
-  }),
+    ),
 });

@@ -9,8 +9,7 @@ import { useConfirmDialog } from "#components/confirm-dialog.tsx";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { CurrentWorkspace } from "#runtime/current-workspace.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import type { ConfirmationPrompt } from "#runtime/ui-services.ts";
-import { Confirmation } from "#runtime/ui-services.ts";
+import { askConfirmation } from "#runtime/ui-services.ts";
 import { runWithUserUiServices } from "#runtime/use-run-effect.ts";
 
 import { withActionRun } from "./action-runs.ts";
@@ -36,21 +35,19 @@ const runTrackedAction = Effect.fnUntraced(function* <Subject>(
 ) {
   yield* withActionRun(action.runKey(subject), (actionRun) =>
     Effect.gen(function* () {
-      const confirmation = yield* Confirmation;
+      const question = action.confirmation(subject);
 
-      yield* action.run(subject).pipe(
-        Effect.provideService(Confirmation, {
-          ask: Effect.fnUntraced(function* (prompt: ConfirmationPrompt) {
-            yield* actionRun.setPhase("confirming");
+      if (question !== null) {
+        yield* actionRun.setPhase("confirming");
 
-            const isConfirmed = yield* confirmation.ask(prompt);
+        if (!(yield* askConfirmation(question))) {
+          return;
+        }
 
-            yield* actionRun.setPhase("pending");
+        yield* actionRun.setPhase("pending");
+      }
 
-            return isConfirmed;
-          }),
-        })
-      );
+      yield* action.run(subject);
     })
   ).pipe(
     Effect.annotateLogs({ action: action.id }),
