@@ -51,10 +51,7 @@ function usePendingRunner<Services>(
   return [runEffect, pendingCount > 0];
 }
 
-export function useRunUserEffect(): readonly [
-  RunEffect<UserUiServices>,
-  boolean,
-] {
+export function useUserRunner(): readonly [RunEffect<UserUiServices>, boolean] {
   const router = useRouter();
 
   return usePendingRunner<UserUiServices>(
@@ -62,7 +59,7 @@ export function useRunUserEffect(): readonly [
   );
 }
 
-export function useRunWorkspaceEffect(): readonly [
+export function useWorkspaceRunner(): readonly [
   RunEffect<WorkspaceUiServices>,
   boolean,
 ] {

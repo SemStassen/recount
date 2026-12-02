@@ -1,8 +1,8 @@
 import { Cause, Effect, Exit, Schema } from "effect";
 
-import { exitToast } from "#lib/exit-toast.ts";
-import type { ExitToastOptions } from "#lib/exit-toast.ts";
 import type { PartialFailureMessages } from "#lib/failure-message.ts";
+import { makeExitToast } from "#lib/make-exit-toast.ts";
+import type { ExitToastOptions } from "#lib/make-exit-toast.ts";
 
 import { reportFailure } from "./runtime.ts";
 import { Toaster } from "./ui-services.ts";
@@ -21,7 +21,7 @@ export const showExitToast = Effect.fnUntraced(function* <
     yield* reportFailure(exit.cause, options.errorMessages ?? {});
   }
 
-  const toast = exitToast(exit, options);
+  const toast = makeExitToast(exit, options);
 
   if (toast !== undefined) {
     const toaster = yield* Toaster;

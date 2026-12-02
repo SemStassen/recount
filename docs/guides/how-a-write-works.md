@@ -108,7 +108,7 @@ A User who creates a Workspace is not a member of it yet. The dispatcher has no 
 
 `workspace-invitation/accept` and `identity/update-user-preferences` are plain RPCs in the same way. `userRequest` sends a write again only after `WorkspaceBusyError`, which the server answers before it applies anything. It does not retry an unknown outcome: without an Idempotency Key, the server cannot tell a retry from a new write.
 
-There are two client write styles today, both run as Effects through an action, form submit or `useRunWorkspaceEffect` / `useRunUserEffect`:
+There are two client write styles today, both run as Effects through an action, form submit or `useWorkspaceRunner` / `useUserRunner`:
 
 - `mutateWorkspace` sends a Workspace Command of either lane (Sync or Server-only), reading `CurrentWorkspace`. Use it by default.
 - `userRequest` or `workspaceRequest` in `atoms/` sends a plain RPC that writes: one that runs for a User alone, such as `workspace/create`, or a Workspace RPC that changes no Workspace data, such as `support/send-message`. Its client (`QueryRpcs`) cannot send `sync/push` or a Server-only Command RPC.

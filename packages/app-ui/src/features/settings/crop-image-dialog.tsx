@@ -19,7 +19,7 @@ import type { Area, Point } from "react-easy-crop";
 
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import type { WorkspaceUiServices } from "#runtime/ui-services.ts";
-import { useRunWorkspaceEffect } from "#runtime/use-runner.ts";
+import { useWorkspaceRunner } from "#runtime/use-runner.ts";
 import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
@@ -65,7 +65,7 @@ function ImageCropper({ imageUrl, shape, onSave }: ImageCropperProps) {
   const [rotation, setRotation] = useState(0);
   // Read only on save, so updates while dragging do not re-render.
   const areaRef = useRef<Area | null>(null);
-  const [runEffect, isPending] = useRunWorkspaceEffect();
+  const [runEffect, isPending] = useWorkspaceRunner();
 
   const changeZoom = (next: number) => {
     setZoom(Math.min(maxZoom, Math.max(minZoom, next)));

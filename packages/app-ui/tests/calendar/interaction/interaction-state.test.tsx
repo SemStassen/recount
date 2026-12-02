@@ -38,7 +38,7 @@ import { useCalendarInteraction } from "../../../src/features/time-entry/calenda
 import { useTimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-preview.ts";
-import type { ToastContent } from "../../../src/lib/exit-toast.ts";
+import type { ToastContent } from "../../../src/lib/make-exit-toast.ts";
 import type { CurrentWorkspace } from "../../../src/runtime/current-workspace.ts";
 import type {
   Toaster,
@@ -59,7 +59,7 @@ vi.mock(import("../../../src/env.ts"), () => ({
 vi.mock("#components/app-form.tsx", async () => {
   const { revalidateLogic, useForm } = await import("@tanstack/react-form");
   const effect = await import("effect");
-  const { useRunWorkspaceEffect } = await import("#runtime/use-runner.ts");
+  const { useWorkspaceRunner } = await import("#runtime/use-runner.ts");
 
   return {
     useWorkspaceForm: <
@@ -87,7 +87,7 @@ vi.mock("#components/app-form.tsx", async () => {
             | undefined)
         | ((props: { readonly value: S["Type"]; readonly result: A }) => void);
     }) => {
-      const [runEffect] = useRunWorkspaceEffect();
+      const [runEffect] = useWorkspaceRunner();
 
       const options = {
         defaultValues,
@@ -205,7 +205,7 @@ vi.mock("#runtime/use-runner.ts", async () => {
   const react = await import("react");
 
   return {
-    useRunWorkspaceEffect: () => {
+    useWorkspaceRunner: () => {
       const [pendingCount, setPendingCount] = react.useState(0);
 
       const runEffect = async <A,>(
@@ -708,7 +708,7 @@ describe("form-owned calendar editing", () => {
       save = c.editor.form.handleSubmit();
       await Promise.resolve();
     });
-    expect(c.editor.isWriting).toBe(true);
+    expect(c.editor.isWritePending).toBe(true);
     c.pointer("pointerdown", 61, 50, true);
     c.pointer("pointermove", 120);
     c.pointer("pointerup", 120);
@@ -752,13 +752,13 @@ describe("form-owned calendar editing", () => {
     expect(mutations.update).toHaveBeenCalledOnce();
     expect(calendar.settled).toHaveBeenCalledOnce();
     expect(c.editor.selection?.id).toBe(entry.id);
-    expect(c.editor.isWriting).toBe(true);
+    expect(c.editor.isWritePending).toBe(true);
     await act(async () => {
       Effect.runSync(Deferred.succeed(calendarGate, true));
       await save;
     });
     expect(c.editor.selection).toBeNull();
-    expect(c.editor.isWriting).toBe(false);
+    expect(c.editor.isWritePending).toBe(false);
   });
 
   it("does not wait for the calendar after a failed save", async () => {

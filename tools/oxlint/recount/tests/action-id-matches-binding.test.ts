@@ -24,8 +24,22 @@ describe("action-id-matches-binding", () => {
         {
           code: `const deleteProject = Array.findFirst(projectActions, ({ id }) => id === "project.delete");`,
         },
+        {
+          code: `export const openNavigationSidebarAction = defineAction({ id: "navigation-sidebar.open", run() {} });`,
+          filename:
+            "packages/app-ui/src/components/app-shell/navigation-sidebar-actions.ts",
+        },
+        {
+          code: `export const defineAction = (definition) => definition;`,
+          filename: "packages/app-ui/src/action/action.ts",
+        },
       ],
       invalid: [
+        {
+          code: `export const createWorkspaceAction = defineAction({ id: "workspace.create", run() {} });`,
+          filename: "packages/app-ui/src/action/create-workspace-action.ts",
+          errors: [{ messageId: "actionInFramework" }],
+        },
         {
           code: `const deleteProject = defineAction<ProjectView>({ id: "project.delete", run() {} });`,
           errors: [{ messageId: "wrongBinding" }],

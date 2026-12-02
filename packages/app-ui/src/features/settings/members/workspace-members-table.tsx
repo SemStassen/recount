@@ -37,7 +37,7 @@ import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { leaveWorkspaceAction } from "#features/settings/workspace/leave-workspace-action.ts";
+import { leaveWorkspaceAction } from "#features/workspace/workspace-actions.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 
 import { workspaceInvitationActions } from "./workspace-invitation-actions.ts";

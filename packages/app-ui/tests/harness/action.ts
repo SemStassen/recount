@@ -16,7 +16,7 @@ import type { Action } from "../../src/action/action.ts";
 import { runAction } from "../../src/action/run-action.ts";
 import { CommandClient } from "../../src/command/command-client.ts";
 import { CommandOutbox } from "../../src/command/command-outbox.ts";
-import type { ToastContent } from "../../src/lib/exit-toast.ts";
+import type { ToastContent } from "../../src/lib/make-exit-toast.ts";
 import { AuthClient } from "../../src/runtime/auth-client.ts";
 import { confirmationDialogAtom } from "../../src/runtime/confirmation.ts";
 import type { ConfirmationQuestion } from "../../src/runtime/confirmation.ts";

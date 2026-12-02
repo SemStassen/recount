@@ -8,6 +8,14 @@ import { mutateWorkspace } from "#command/command-client.ts";
 import { navigateTo } from "#runtime/ui-services.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
+export const createWorkspaceAction = defineAction({
+  id: "workspace.create",
+  label: "New workspace",
+  icon: Icons.Plus,
+  isAvailable: () => true,
+  run: () => navigateTo({ to: "/create-workspace" }),
+});
+
 export const leaveWorkspaceAction = defineAction<WorkspaceView>({
   id: "workspace.leave",
   label: "Leave workspace",

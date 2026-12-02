@@ -6,7 +6,7 @@ import { DateTime, Effect, Exit } from "effect";
 import { useState } from "react";
 
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { useRunWorkspaceEffect } from "#runtime/use-runner.ts";
+import { useWorkspaceRunner } from "#runtime/use-runner.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { getNewTimeEntryInterval } from "./get-new-time-entry-interval.ts";
@@ -62,7 +62,7 @@ export function useTimeEntryEditor() {
   );
 
   const writes = useTimeEntryWrites();
-  const [runDelete, isDeleting] = useRunWorkspaceEffect();
+  const [runDelete, isDeletePending] = useWorkspaceRunner();
 
   function handleClose() {
     setSelection(null);
@@ -109,10 +109,10 @@ export function useTimeEntryEditor() {
   });
 
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-  const isWriting = isSubmitting || isDeleting;
+  const isWritePending = isSubmitting || isDeletePending;
 
   function open(next: TimeEntryEditorSelection) {
-    if (isWriting) {
+    if (isWritePending) {
       return;
     }
 
@@ -180,13 +180,13 @@ export function useTimeEntryEditor() {
 
   /** Deletes the open saved entry; the panel closes when the write lands. */
   async function handleDelete() {
-    if (selection?.kind !== "edit" || isWriting) {
+    if (selection?.kind !== "edit" || isWritePending) {
       return;
     }
 
     const written = selection;
 
-    const exit = await runDelete(writes.remove(written.id));
+    const exit = await runDelete(writes.delete(written.id));
 
     if (Exit.isSuccess(exit)) {
       closeIfStillOpen(written);
@@ -208,7 +208,7 @@ export function useTimeEntryEditor() {
     form,
     draftState,
     selection,
-    isWriting,
+    isWritePending,
     handleCreate,
     handleCreateFrom,
     handleEdit,
