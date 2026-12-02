@@ -19,7 +19,7 @@ import type { Area, Point } from "react-easy-crop";
 
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import type { UiServices } from "#runtime/ui-services.ts";
+import type { HandledFailure, UiServices } from "#runtime/ui-services.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
 const minZoom = 1;
@@ -55,7 +55,9 @@ const CropImageForm = Schema.Struct({});
 interface ImageCropperProps {
   imageUrl: string;
   shape: NonNullable<AvatarProps["shape"]>;
-  onSave: (crop: ImageCrop) => Effect.Effect<void, never, UiServices>;
+  onSave: (
+    crop: ImageCrop
+  ) => Effect.Effect<unknown, HandledFailure, UiServices>;
 }
 
 function ImageCropper({ imageUrl, shape, onSave }: ImageCropperProps) {
@@ -164,7 +166,9 @@ interface CropImageDialogProps {
   imageUrl: string | null;
   shape: NonNullable<AvatarProps["shape"]>;
   onCancel: () => void;
-  onSave: (crop: ImageCrop) => Effect.Effect<void, never, UiServices>;
+  onSave: (
+    crop: ImageCrop
+  ) => Effect.Effect<unknown, HandledFailure, UiServices>;
 }
 
 export function CropImageDialog({

@@ -20,7 +20,7 @@ import {
 } from "#features/settings/settings-section.tsx";
 import type { DailyReview, DailyReviewSettings } from "#host/daily-review.ts";
 import { instantsEvery } from "#lib/date-time.ts";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
 import { clockTimesOnDay } from "#utils/time-text.ts";
 
@@ -57,14 +57,9 @@ export function DailyReviewSettingsSection({
   const save = (next: DailyReviewSettings) => {
     startTransition(async () => {
       await runEffect(
-        Effect.gen(function* () {
-          const exit = yield* Effect.exit(operations.setSettings(next));
-
-          refreshSettings();
-          yield* showExitToast(exit, {
-            failure: "Couldn't save your daily review settings",
-          });
-        })
+        withExitToast(operations.setSettings(next), {
+          failure: "Couldn't save your daily review settings",
+        }).pipe(Effect.ensuring(Effect.sync(refreshSettings)))
       );
     });
   };

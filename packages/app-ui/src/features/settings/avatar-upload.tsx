@@ -7,13 +7,13 @@ import { focusStyles } from "@recount/ui/mixins.stylex";
 import { $duration } from "@recount/ui/tokens.stylex";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
-import { Effect, Exit } from "effect";
+import { Effect } from "effect";
 import { useRef, useState } from "react";
 
 import { uploadAvatarMutation } from "#atoms/file.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
-import { showExitToast } from "#runtime/ui-services.ts";
-import type { UiServices } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
+import type { HandledFailure, UiServices } from "#runtime/ui-services.ts";
 import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
 
 import { CropImageDialog } from "./crop-image-dialog.tsx";
@@ -27,7 +27,9 @@ interface AvatarUploadProps {
   imageUrl: string | null;
   name: string;
   shape: NonNullable<AvatarProps["shape"]>;
-  onChange: (fileId: FileId | null) => Effect.Effect<void, never, UiServices>;
+  onChange: (
+    fileId: FileId | null
+  ) => Effect.Effect<unknown, HandledFailure, UiServices>;
 }
 
 const styles = stylex.create({
@@ -156,28 +158,28 @@ export function AvatarUpload({
         imageUrl={pickedImage?.url ?? null}
         shape={shape}
         onCancel={closeCropDialog}
-        onSave={Effect.fnUntraced(function* (crop) {
+        onSave={(crop) => {
           if (pickedImage === null) {
-            return;
+            return Effect.void;
           }
 
-          const exit = yield* Effect.exit(
-            uploadAvatarMutation({ image: pickedImage.file, ...crop })
+          return withExitToast(
+            uploadAvatarMutation({ image: pickedImage.file, ...crop }),
+            {
+              failure: "Couldn't upload this image",
+              errorMessages: {
+                "image/CropImageError":
+                  "Choose a PNG, JPEG or WebP file and try again.",
+              },
+            }
+          ).pipe(
+            Effect.flatMap((fileId) => {
+              closeCropDialog();
+
+              return onChange(fileId);
+            })
           );
-
-          yield* showExitToast(exit, {
-            failure: "Couldn't upload this image",
-            errorMessages: {
-              "image/CropImageError":
-                "Choose a PNG, JPEG or WebP file and try again.",
-            },
-          });
-
-          if (Exit.isSuccess(exit)) {
-            closeCropDialog();
-            yield* onChange(exit.value);
-          }
-        })}
+        }}
       />
     </>
   );

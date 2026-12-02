@@ -11,6 +11,7 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { useRouter } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 
@@ -156,24 +157,22 @@ interface SidebarSheetProps {
 function SidebarSheet({ children }: SidebarSheetProps) {
   // The sheet covers the page, so it starts closed and is not remembered.
   const [isOpen, setIsOpen] = useState(false);
+  const router = useRouter();
 
   useRegisterNavigationSidebar(isOpen, setIsOpen);
+
+  useEffect(
+    () =>
+      router.subscribe("onResolved", () => {
+        setIsOpen(false);
+      }),
+    [router]
+  );
 
   return (
     <Drawer open={isOpen} onOpenChange={setIsOpen}>
       <SidebarToggle isOpen={isOpen} render={<DrawerTrigger />} />
-      <DrawerContent
-        aria-label="Sidebar"
-        // The sheet covers the page, so following any link in it closes it.
-        onClick={(event) => {
-          if (
-            event.target instanceof Element &&
-            event.target.closest("a") != null
-          ) {
-            setIsOpen(false);
-          }
-        }}
-      >
+      <DrawerContent aria-label="Sidebar">
         <div {...stylex.props(styles.sheet)}>{children}</div>
       </DrawerContent>
     </Drawer>

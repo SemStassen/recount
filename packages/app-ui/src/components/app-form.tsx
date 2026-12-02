@@ -55,7 +55,11 @@ import type { ComponentProps, PropsWithChildren } from "react";
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
-import type { UiServices, UserUiServices } from "#runtime/ui-services.ts";
+import type {
+  HandledFailure,
+  UiServices,
+  UserUiServices,
+} from "#runtime/ui-services.ts";
 import {
   useRunUserEffect,
   useRunWorkspaceEffect,
@@ -549,12 +553,14 @@ interface UseScopedFormOptions<S extends Schema.ConstraintDecoder<unknown>, R> {
   readonly defaultValues: S["Encoded"];
   readonly onSubmit: (props: {
     readonly value: S["Type"];
-  }) => Effect.Effect<void, never, R>;
+  }) => Effect.Effect<unknown, HandledFailure, R>;
 }
 
 function useScopedForm<S extends Schema.ConstraintDecoder<unknown>, R>(
   { formId, schema, defaultValues, onSubmit }: UseScopedFormOptions<S, R>,
-  runEffect: (effect: Effect.Effect<void, never, R>) => Promise<Exit.Exit<void>>
+  runEffect: (
+    effect: Effect.Effect<unknown, HandledFailure, R>
+  ) => Promise<Exit.Exit<unknown, HandledFailure>>
 ) {
   const options = {
     defaultValues,

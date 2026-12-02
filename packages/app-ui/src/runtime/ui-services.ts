@@ -3,7 +3,7 @@ import type {
   RegisteredRouter,
   ToOptions,
 } from "@tanstack/react-router";
-import { Context, Effect, Exit } from "effect";
+import { Cause, Context, Effect, Exit, Schema } from "effect";
 import type { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import type { CommandClient } from "#command/command-client.ts";
@@ -68,6 +68,11 @@ export type UserUiServices =
 
 export type UiServices = UserUiServices | CurrentWorkspace;
 
+export class HandledFailure extends Schema.TaggedError<HandledFailure>()(
+  "HandledFailure",
+  {}
+) {}
+
 export const navigateTo = <const To extends string | undefined>(
   options: NavigateOptions<RegisteredRouter, string, To>
 ) =>
@@ -95,7 +100,7 @@ export const showExitToast = Effect.fnUntraced(function* <
   const M extends PartialFailureMessages<E>,
 >(exit: Exit.Exit<A, E>, options: ExitToastOptions<A, E, M>) {
   if (Exit.isFailure(exit)) {
-    yield* reportUnexpectedCause(exit.cause);
+    yield* reportUnexpectedCause(exit.cause, options.errorMessages);
   }
 
   const toast = exitToast(exit, options);
@@ -105,4 +110,25 @@ export const showExitToast = Effect.fnUntraced(function* <
 
     yield* toaster.add(toast);
   }
+});
+
+export const withExitToast = Effect.fnUntraced(function* <
+  A,
+  E,
+  R,
+  const M extends PartialFailureMessages<E>,
+>(effect: Effect.Effect<A, E, R>, options: ExitToastOptions<A, E, M>) {
+  const exit = yield* Effect.exit(effect);
+
+  yield* showExitToast(exit, options);
+
+  if (Exit.isSuccess(exit)) {
+    return exit.value;
+  }
+
+  if (Cause.hasInterruptsOnly(exit.cause)) {
+    return yield* Effect.interrupt;
+  }
+
+  return yield* new HandledFailure();
 });

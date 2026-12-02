@@ -12,13 +12,13 @@ import type {
   InactiveWorkspaceMemberView,
 } from "@recount/protocol/rpc/workspace-member";
 import { Icons } from "@recount/ui/icons";
-import { Effect, Exit } from "effect";
+import { Effect } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import type { Action, ActionViewer } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { track } from "#runtime/runtime.ts";
-import { askConfirmation, showExitToast } from "#runtime/ui-services.ts";
+import { askConfirmation, withExitToast } from "#runtime/ui-services.ts";
 
 const changeWorkspaceMemberRoleTo = (role: WorkspaceRole) => ({
   isAvailable: (
@@ -27,28 +27,24 @@ const changeWorkspaceMemberRoleTo = (role: WorkspaceRole) => ({
   ) =>
     workspaceMember.role !== role &&
     assignableWorkspaceRoles(self, workspaceMember).includes(role),
-  run: Effect.fnUntraced(function* (
-    workspaceMember: ActiveWorkspaceMemberView
-  ) {
-    const exit = yield* Effect.exit(
+  run: (workspaceMember: ActiveWorkspaceMemberView) =>
+    withExitToast(
       mutateWorkspace(
         ChangeWorkspaceMemberRoleCommand.make({
           workspaceMemberId: workspaceMember.id,
           role,
         })
-      )
-    );
-
-    yield* showExitToast(exit, {
-      failure: "Couldn't change role",
-      errorMessages: {
-        "workspace-member/LastWorkspaceOwnerError":
-          "A workspace needs an owner. Make someone else an owner first.",
-        "workspace-member/WorkspaceMemberNotFoundError":
-          "This member no longer has access.",
-      },
-    });
-  }),
+      ),
+      {
+        failure: "Couldn't change role",
+        errorMessages: {
+          "workspace-member/LastWorkspaceOwnerError":
+            "A workspace needs an owner. Make someone else an owner first.",
+          "workspace-member/WorkspaceMemberNotFoundError":
+            "This member no longer has access.",
+        },
+      }
+    ),
 });
 
 const assignOwnerRoleWorkspaceMemberAction =
@@ -93,21 +89,20 @@ export const suspendWorkspaceMemberAction =
         return;
       }
 
-      const exit = yield* Effect.exit(
+      yield* withExitToast(
         mutateWorkspace(
           SuspendWorkspaceMemberCommand.make({
             workspaceMemberId: workspaceMember.id,
           })
-        )
+        ),
+        {
+          failure: "Couldn't suspend member",
+          errorMessages: {
+            "workspace-member/WorkspaceMemberNotFoundError":
+              "This member no longer exists.",
+          },
+        }
       );
-
-      yield* showExitToast(exit, {
-        failure: "Couldn't suspend member",
-        errorMessages: {
-          "workspace-member/WorkspaceMemberNotFoundError":
-            "This member no longer exists.",
-        },
-      });
     }),
   });
 
@@ -141,28 +136,28 @@ export const inviteWorkspaceMemberAction =
       full: `Invite ${email}`,
     }),
     icon: Icons.Plus,
-    runKey: ({ email }) => email,
+    runKey: ({ workspaceMember, email }) => `${workspaceMember.id}:${email}`,
     isAvailable: (_, { self }) =>
       mayRunCommand(self.role, SendWorkspaceInvitationCommand),
-    run: Effect.fnUntraced(function* ({ workspaceMember, email }) {
-      const exit = yield* Effect.exit(
-        mutateWorkspace(SendWorkspaceInvitationCommand.make({ email }))
-      );
-
-      yield* showExitToast(exit, {
-        success: () => ({
-          type: "success",
-          title: "Invitation sent",
-          description: `An invitation for ${email} has been created. They'll join as ${workspaceMember.username}.`,
-        }),
-        failure: "Couldn't invite member",
-        errorMessages: {
-          "workspace-invitation/WorkspaceInvitationAlreadyMemberError": `${workspaceMember.username} has already joined the workspace.`,
-        },
-      });
-
-      if (Exit.isSuccess(exit)) {
-        track({ name: "member_invited" });
-      }
-    }),
+    run: ({ workspaceMember, email }) =>
+      withExitToast(
+        mutateWorkspace(SendWorkspaceInvitationCommand.make({ email })),
+        {
+          success: () => ({
+            type: "success",
+            title: "Invitation sent",
+            description: `An invitation for ${email} has been created. They'll join as ${workspaceMember.username}.`,
+          }),
+          failure: "Couldn't invite member",
+          errorMessages: {
+            "workspace-invitation/WorkspaceInvitationAlreadyMemberError": `${workspaceMember.username} has already joined the workspace.`,
+          },
+        }
+      ).pipe(
+        Effect.tap(() =>
+          Effect.sync(() => {
+            track({ name: "member_invited" });
+          })
+        )
+      ),
   });

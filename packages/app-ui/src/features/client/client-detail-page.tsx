@@ -28,7 +28,7 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { clientActions } from "./client-actions.ts";
@@ -84,7 +84,7 @@ export function ClientDetailPage() {
       name: client.name,
       hourlyRate: Schema.encodeSync(HourlyRateInput)(clientHourlyRate),
     },
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
+    onSubmit: ({ value }) => {
       const { hourlyRate, ...patch } = changedValues(
         { ...client, hourlyRate: clientHourlyRate },
         value
@@ -105,19 +105,17 @@ export function ClientDetailPage() {
       ];
 
       if (!Array.isArrayNonEmpty(commands)) {
-        return;
+        return Effect.void;
       }
 
-      const exit = yield* Effect.exit(mutateWorkspace(commands));
-
-      yield* showExitToast(exit, {
+      return withExitToast(mutateWorkspace(commands), {
         success: "Client updated",
         failure: "Couldn't update client",
         errorMessages: {
           "client/ClientNotFoundError": "This client no longer exists.",
         },
       });
-    }),
+    },
   });
 
   return (

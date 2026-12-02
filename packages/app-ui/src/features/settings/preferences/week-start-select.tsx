@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@recount/ui/select";
-import { DateTime, Effect } from "effect";
+import { DateTime } from "effect";
 
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import {
@@ -16,7 +16,7 @@ import {
   updateUserPreferencesRequest,
 } from "#atoms/user-preferences.ts";
 import { weekdayIndex } from "#lib/date-time.ts";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 import { useRunUserEffect } from "#runtime/use-run-effect.ts";
 
 const weekStartItems = Weekday.literals.map((weekday) => ({
@@ -39,17 +39,12 @@ export function WeekStartSelect() {
       onValueChange={(value) => {
         if (value !== null) {
           void runEffect(
-            Effect.gen(function* () {
-              const exit = yield* Effect.exit(
-                updateUserPreferencesRequest({
-                  patch: { weekStartsOn: value },
-                })
-              );
-
-              yield* showExitToast(exit, {
-                failure: "Couldn't change your week start",
-              });
-            })
+            withExitToast(
+              updateUserPreferencesRequest({
+                patch: { weekStartsOn: value },
+              }),
+              { failure: "Couldn't change your week start" }
+            )
           );
         }
       }}

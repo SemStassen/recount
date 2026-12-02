@@ -1,6 +1,6 @@
 import { Workspace, UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
-import { DateTime, Schema, Effect } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
 import { mutateWorkspace } from "#command/command-client.ts";
 import { useWorkspaceForm } from "#components/app-form.tsx";
@@ -13,7 +13,7 @@ import {
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useWorkspace } from "#hooks/use-workspace.ts";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const UpdateWorkspaceForm = Schema.Struct({
@@ -38,25 +38,24 @@ export function WorkspaceSettingsPage() {
       slug: workspace.slug,
       timeZone: DateTime.zoneToString(workspace.timeZone),
     },
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
+    onSubmit: ({ value }) => {
       // The slug cannot change yet.
       const { slug: _slug, ...input } = value;
 
       const patch = changedValues(workspace, input);
 
       if (Object.keys(patch).length === 0) {
-        return;
+        return Effect.void;
       }
 
-      const exit = yield* Effect.exit(
-        mutateWorkspace(UpdateWorkspaceCommand.make({ patch }))
+      return withExitToast(
+        mutateWorkspace(UpdateWorkspaceCommand.make({ patch })),
+        {
+          success: "Workspace updated",
+          failure: "Couldn't update workspace",
+        }
       );
-
-      yield* showExitToast(exit, {
-        success: "Workspace updated",
-        failure: "Couldn't update workspace",
-      });
-    }),
+    },
   });
 
   return (
@@ -72,19 +71,16 @@ export function WorkspaceSettingsPage() {
                       imageUrl={workspace.logoUrl}
                       name={workspace.name}
                       shape="square"
-                      onChange={Effect.fnUntraced(function* (logoFileId) {
-                        const exit = yield* Effect.exit(
+                      onChange={(logoFileId) =>
+                        withExitToast(
                           mutateWorkspace(
                             UpdateWorkspaceCommand.make({
                               patch: { logoFileId },
                             })
-                          )
-                        );
-
-                        yield* showExitToast(exit, {
-                          failure: "Couldn't update logo",
-                        });
-                      })}
+                          ),
+                          { failure: "Couldn't update logo" }
+                        )
+                      }
                     />
                   </SettingsGroupRow>
                   <SettingsGroupRow>

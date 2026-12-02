@@ -29,9 +29,9 @@ interface ActionRunHandle {
   readonly setPhase: (phase: ActionRunPhase) => Effect.Effect<void>;
 }
 
-export const withActionRun = Effect.fnUntraced(function* <R>(
+export const withActionRun = Effect.fnUntraced(function* <E, R>(
   runKey: string,
-  use: (handle: ActionRunHandle) => Effect.Effect<void, never, R>
+  use: (handle: ActionRunHandle) => Effect.Effect<void, E, R>
 ) {
   const atomRegistry = yield* AtomRegistry.AtomRegistry;
 

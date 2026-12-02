@@ -16,7 +16,7 @@ import {
 } from "@recount/ui/dialog";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Array, DateTime, Equal, Exit, Option, Schema, Effect } from "effect";
+import { Array, DateTime, Effect, Equal, Option, Schema } from "effect";
 import { Suspense } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
@@ -37,7 +37,7 @@ import { useWorkspace } from "#hooks/use-workspace.ts";
 import { SpendAmountInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 
 type SpendDialogPayload =
   | { readonly kind: "create"; readonly target: SpendTarget | null }
@@ -142,7 +142,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
     formId: "spend",
     schema: SpendForm,
     defaultValues,
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
+    onSubmit: ({ value }) => {
       const command =
         payload.kind === "edit"
           ? UpdateSpendCommand.make({
@@ -151,9 +151,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
             })
           : CreateSpendCommand.make(value);
 
-      const exit = yield* Effect.exit(mutateWorkspace(command));
-
-      yield* showExitToast(exit, {
+      return withExitToast(mutateWorkspace(command), {
         success: payload.kind === "edit" ? "Spend updated" : "Spend added",
         failure:
           payload.kind === "edit"
@@ -165,12 +163,14 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
           "workspace-member/WorkspaceMemberNotFoundError":
             "The person is no longer in this workspace.",
         },
-      });
-
-      if (Exit.isSuccess(exit)) {
-        spendDialogHandle.close();
-      }
-    }),
+      }).pipe(
+        Effect.tap(() =>
+          Effect.sync(() => {
+            spendDialogHandle.close();
+          })
+        )
+      );
+    },
   });
 
   return (

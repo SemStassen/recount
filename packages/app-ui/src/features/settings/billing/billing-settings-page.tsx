@@ -20,7 +20,7 @@ import {
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const BillingForm = Schema.Struct({
@@ -44,23 +44,25 @@ const workspaceTarget = HourlyRateTarget.cases.Workspace.make({});
 export function BillingSettingsPage() {
   const billing = useWorkspaceQuerySuspense(getBillingQuery);
 
+  const currentDefaultHourlyRate = ownHourlyRate(
+    billing.hourlyRates,
+    workspaceTarget
+  );
+
   const form = useWorkspaceForm({
     formId: "update-billing",
     schema: BillingForm,
     defaultValues: {
       currency: billing.settings.currency,
       defaultHourlyRate: Schema.encodeSync(HourlyRateInput)(
-        ownHourlyRate(billing.hourlyRates, workspaceTarget)
+        currentDefaultHourlyRate
       ),
     },
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
+    onSubmit: ({ value }) => {
       const { currency, defaultHourlyRate } = changedValues(
         {
           currency: billing.settings.currency,
-          defaultHourlyRate: ownHourlyRate(
-            billing.hourlyRates,
-            workspaceTarget
-          ),
+          defaultHourlyRate: currentDefaultHourlyRate,
         },
         value
       );
@@ -84,16 +86,14 @@ export function BillingSettingsPage() {
       ];
 
       if (!Array.isArrayNonEmpty(commands)) {
-        return;
+        return Effect.void;
       }
 
-      const exit = yield* Effect.exit(mutateWorkspace(commands));
-
-      yield* showExitToast(exit, {
+      return withExitToast(mutateWorkspace(commands), {
         success: "Billing updated",
         failure: "Couldn't update billing",
       });
-    }),
+    },
   });
 
   return (

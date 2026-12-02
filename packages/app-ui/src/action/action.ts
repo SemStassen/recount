@@ -5,14 +5,14 @@ import type { Hotkey } from "@tanstack/react-hotkeys";
 import { Predicate } from "effect";
 import type { Effect } from "effect";
 
-import type { UiServices } from "#runtime/ui-services.ts";
+import type { HandledFailure, UiServices } from "#runtime/ui-services.ts";
 
 export interface ActionViewer {
   readonly self: ActiveWorkspaceMemberView;
   readonly workspace: WorkspaceView;
 }
 
-type ActionRun = Effect.Effect<void, never, UiServices>;
+type ActionRun = Effect.Effect<unknown, HandledFailure, UiServices>;
 
 type ActionId = Lowercase<string>;
 

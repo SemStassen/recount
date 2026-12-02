@@ -30,7 +30,7 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { projectActions } from "./project-actions.ts";
@@ -109,7 +109,7 @@ export function ProjectDetailPage() {
     formId: "update-project",
     schema: UpdateProjectForm,
     defaultValues,
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
+    onSubmit: ({ value }) => {
       const { hourlyRate, budget, ...patch } = changedValues(
         { ...project, hourlyRate: projectHourlyRate, budget: projectBudget },
         value
@@ -138,12 +138,10 @@ export function ProjectDetailPage() {
       ];
 
       if (!Array.isArrayNonEmpty(commands)) {
-        return;
+        return Effect.void;
       }
 
-      const exit = yield* Effect.exit(mutateWorkspace(commands));
-
-      yield* showExitToast(exit, {
+      return withExitToast(mutateWorkspace(commands), {
         success: "Project updated",
         failure: "Couldn't update project",
         errorMessages: {
@@ -153,7 +151,7 @@ export function ProjectDetailPage() {
             "Archived clients can't be assigned to projects.",
         },
       });
-    }),
+    },
   });
 
   return (

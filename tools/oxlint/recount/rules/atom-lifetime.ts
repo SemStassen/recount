@@ -137,7 +137,7 @@ export const atomLifetimeRule = defineRule({
     schema: [],
     messages: {
       lifetime:
-        "Pipe this state through Atom.keepAlive to keep it for the session, or Atom.setIdleTTL to keep it for a while after its last reader. Without either it resets as soon as nothing reads it.",
+        "Module-level state atom omits a lifetime policy, so it resets as soon as nothing reads it. Fix: pipe it through `Atom.keepAlive` for session state or `Atom.setIdleTTL(Duration.seconds(...))` for temporary caches.",
     },
   },
   createOnce(context) {

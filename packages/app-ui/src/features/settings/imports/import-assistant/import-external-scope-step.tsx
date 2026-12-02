@@ -5,11 +5,11 @@ import type {
 import type { ImportPreview } from "@recount/domain/import";
 import { ExternalScopeId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Effect, Exit, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { previewImportRequest } from "#atoms/import.ts";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
 
@@ -62,26 +62,27 @@ export function ImportExternalScopeStep<
           ? (externalScopes[0]?.externalScopeId ?? null)
           : null),
     },
-    onSubmit: Effect.fnUntraced(function* ({ value: { externalScopeId } }) {
+    onSubmit: ({ value: { externalScopeId } }) => {
       if (externalScopeId === null) {
-        return;
+        return Effect.void;
       }
 
       const credentials = credentialsFor(externalScopeId);
-      const exit = yield* Effect.exit(previewImportRequest({ credentials }));
 
-      yield* showExitToast(exit, {
+      return withExitToast(previewImportRequest({ credentials }), {
         failure: `Couldn't read ${sourceLabel}`,
         errorMessages: {
           "connector/ProviderCredentialsRejectedError":
             "Go back and check the credentials, then try again.",
         },
-      });
-
-      if (Exit.isSuccess(exit)) {
-        onContinue({ credentials, preview: exit.value });
-      }
-    }),
+      }).pipe(
+        Effect.tap((preview) =>
+          Effect.sync(() => {
+            onContinue({ credentials, preview });
+          })
+        )
+      );
+    },
   });
 
   return (

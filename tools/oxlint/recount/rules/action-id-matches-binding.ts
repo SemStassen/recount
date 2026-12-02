@@ -40,11 +40,11 @@ export const actionIdMatchesBindingRule = defineRule({
     schema: [],
     messages: {
       unbound:
-        "Bind the result of `defineAction` to a const, so the action has a name.",
+        "Unbound `defineAction` call has no searchable name. Fix: bind it to a const, such as `export const deleteProjectAction = defineAction(...)`.",
       malformedId:
-        "Give the action a literal id `<entity>.<verb>`, such as `project.delete`.",
+        'Action id must be a literal `<entity>.<verb>`, so tooling and search can match it. Fix: pass a string literal id such as `id: "project.delete"`.',
       wrongBinding:
-        "Bind the action with id `{{id}}` to `{{expected}}`, so a search for either name finds the other.",
+        "Action binding does not match id `{{id}}`, so searching for one name misses the other. Fix: rename the const to `{{expected}}`.",
     },
   },
   createOnce(context) {

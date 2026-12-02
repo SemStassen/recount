@@ -45,7 +45,7 @@ export const noAtomInComponentRule = defineRule({
     schema: [],
     messages: {
       atomInComponent:
-        "Define atoms in a *-state.ts or *-query.ts file, or in atoms/. A component file only reads them through hooks.",
+        "Defining an atom inside a `.tsx` component file couples state lifetime to UI files. Fix: move the atom to a `*-state.ts`, `*-query.ts`, or `atoms/` file and read it with hooks.",
     },
   },
   createOnce(context) {

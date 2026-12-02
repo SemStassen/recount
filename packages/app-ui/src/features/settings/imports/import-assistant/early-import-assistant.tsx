@@ -3,12 +3,12 @@ import { planImport } from "@recount/domain/import";
 import type { ImportPreview } from "@recount/domain/import";
 import type { ExternalProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Exit, Redacted, Effect } from "effect";
+import { Effect, Redacted } from "effect";
 import { useState } from "react";
 
 import { previewImportRequest } from "#atoms/import.ts";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -52,23 +52,23 @@ function EarlyCredentialsStep({
           ? ""
           : Redacted.value(source.credentials.secrets.apiSecret),
     },
-    onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
+    onSubmit: ({ value: secrets }) => {
       const credentials = { provider: "early", secrets } as const;
 
-      const exit = yield* Effect.exit(previewImportRequest({ credentials }));
-
-      yield* showExitToast(exit, {
+      return withExitToast(previewImportRequest({ credentials }), {
         failure: "Couldn't read from Early",
         errorMessages: {
           "connector/ProviderCredentialsRejectedError":
             "Check the API key and secret and try again.",
         },
-      });
-
-      if (Exit.isSuccess(exit)) {
-        onSourceRead({ credentials, preview: exit.value });
-      }
-    }),
+      }).pipe(
+        Effect.tap((preview) =>
+          Effect.sync(() => {
+            onSourceRead({ credentials, preview });
+          })
+        )
+      );
+    },
   });
 
   return (

@@ -26,6 +26,35 @@ interface ActionProviderProps {
   readonly children: ReactNode;
 }
 
+const runTrackedAction = Effect.fnUntraced(function* <Subject>(
+  action: Action<Subject>,
+  subject: Subject,
+  viewer: ActionViewer
+) {
+  yield* withActionRun(action.runKey(subject), (actionRun) =>
+    Effect.gen(function* () {
+      const confirmation = yield* Confirmation;
+
+      yield* action.run(subject, viewer).pipe(
+        Effect.provideService(Confirmation, {
+          ask: Effect.fnUntraced(function* (prompt: ConfirmationPrompt) {
+            yield* actionRun.setPhase("confirming");
+
+            const isConfirmed = yield* confirmation.ask(prompt);
+
+            yield* actionRun.setPhase("pending");
+
+            return isConfirmed;
+          }),
+        })
+      );
+    })
+  ).pipe(
+    Effect.annotateLogs({ action: action.id }),
+    Effect.withSpan("action", { attributes: { id: action.id } })
+  );
+});
+
 export function ActionProvider({ children }: ActionProviderProps) {
   const runEffect = useRunWorkspaceEffect();
   const self = useWorkspaceQuerySuspense(getSelfWorkspaceMemberQuery);
@@ -41,32 +70,7 @@ export function ActionProvider({ children }: ActionProviderProps) {
           return;
         }
 
-        void runEffect(
-          withActionRun(action.runKey(subject), (actionRun) =>
-            Effect.gen(function* () {
-              const confirmation = yield* Confirmation;
-
-              yield* action.run(subject, viewer).pipe(
-                Effect.provideService(Confirmation, {
-                  ask: Effect.fnUntraced(function* (
-                    prompt: ConfirmationPrompt
-                  ) {
-                    yield* actionRun.setPhase("confirming");
-
-                    const isConfirmed = yield* confirmation.ask(prompt);
-
-                    yield* actionRun.setPhase("pending");
-
-                    return isConfirmed;
-                  }),
-                })
-              );
-            })
-          ).pipe(
-            Effect.annotateLogs({ action: action.id }),
-            Effect.withSpan("action", { attributes: { id: action.id } })
-          )
-        );
+        void runEffect(runTrackedAction(action, subject, viewer));
       },
     };
   }, [runEffect, self, workspace]);

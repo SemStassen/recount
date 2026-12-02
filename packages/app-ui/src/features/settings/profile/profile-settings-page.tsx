@@ -3,7 +3,7 @@ import {
   UpdateSelfWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
 import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
-import { Schema, Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import { ActionButton } from "#action/action-button.tsx";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
@@ -21,7 +21,7 @@ import {
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { leaveWorkspaceAction } from "#features/settings/workspace/leave-workspace-action.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
-import { showExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/ui-services.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const UpdateWorkspaceMemberForm = Schema.Struct({
@@ -41,22 +41,21 @@ function UpdateSelfWorkspaceMemberForm({
     defaultValues: {
       username: activeWorkspaceMember.username,
     },
-    onSubmit: Effect.fnUntraced(function* ({ value }) {
+    onSubmit: ({ value }) => {
       const patch = changedValues(activeWorkspaceMember, value);
 
       if (Object.keys(patch).length === 0) {
-        return;
+        return Effect.void;
       }
 
-      const exit = yield* Effect.exit(
-        mutateWorkspace(UpdateSelfWorkspaceMemberCommand.make({ patch }))
+      return withExitToast(
+        mutateWorkspace(UpdateSelfWorkspaceMemberCommand.make({ patch })),
+        {
+          success: "Username updated",
+          failure: "Couldn't update username",
+        }
       );
-
-      yield* showExitToast(exit, {
-        success: "Username updated",
-        failure: "Couldn't update username",
-      });
-    }),
+    },
   });
 
   return (
@@ -68,19 +67,16 @@ function UpdateSelfWorkspaceMemberForm({
               imageUrl={activeWorkspaceMember.avatarUrl}
               name={activeWorkspaceMember.username}
               shape="circle"
-              onChange={Effect.fnUntraced(function* (avatarFileId) {
-                const exit = yield* Effect.exit(
+              onChange={(avatarFileId) =>
+                withExitToast(
                   mutateWorkspace(
                     UpdateSelfWorkspaceMemberCommand.make({
                       patch: { avatarFileId },
                     })
-                  )
-                );
-
-                yield* showExitToast(exit, {
-                  failure: "Couldn't update avatar",
-                });
-              })}
+                  ),
+                  { failure: "Couldn't update avatar" }
+                )
+              }
             />
           </SettingsGroupRow>
           <SettingsGroupRow>
