@@ -10,7 +10,7 @@ import type { CommandClient } from "#command/command-client.ts";
 import type { ToastContent } from "#lib/exit-toast.ts";
 
 import type { AtomRpcClient } from "./atom-rpc-client.ts";
-import type { BetterAuthClient } from "./better-auth-client.ts";
+import type { AuthClient } from "./auth-client.ts";
 import type { CurrentWorkspace } from "./current-workspace.ts";
 
 export interface ConfirmationPrompt {
@@ -58,7 +58,7 @@ export class Confirmation extends Context.Service<
 export type UserUiServices =
   | CommandClient
   | AtomRpcClient
-  | BetterAuthClient
+  | AuthClient
   | Reactivity.Reactivity
   | AtomRegistry.AtomRegistry
   | Navigation

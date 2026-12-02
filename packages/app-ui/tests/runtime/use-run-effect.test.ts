@@ -6,7 +6,7 @@ import { CommandClient } from "../../src/command/command-client.ts";
 import { CommandOutbox } from "../../src/command/command-outbox.ts";
 import type { ConfirmDialog } from "../../src/components/confirm-dialog.tsx";
 import type { ToastContent } from "../../src/lib/exit-toast.ts";
-import { BetterAuthClient } from "../../src/runtime/better-auth-client.ts";
+import { AuthClient } from "../../src/runtime/auth-client.ts";
 import { askConfirmation, Toaster } from "../../src/runtime/ui-services.ts";
 import type { UserUiServices } from "../../src/runtime/ui-services.ts";
 import { runWithUserUiServices } from "../../src/runtime/use-run-effect.ts";
@@ -58,7 +58,7 @@ async function runEffectTest<A>(
 
   const testLayer = Layer.mergeAll(
     commandLayer,
-    BetterAuthClient.layer,
+    AuthClient.layer,
     Layer.succeed(Toaster, {
       add: (toast) =>
         Effect.sync(() => {

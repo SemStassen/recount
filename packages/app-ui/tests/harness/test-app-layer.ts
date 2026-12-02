@@ -5,7 +5,7 @@ import type { Atom } from "effect/reactivity";
 import { CommandClient } from "../../src/command/command-client.ts";
 import { Analytics } from "../../src/runtime/analytics.ts";
 import { AtomRpcClient } from "../../src/runtime/atom-rpc-client.ts";
-import { BetterAuthClient } from "../../src/runtime/better-auth-client.ts";
+import { AuthClient } from "../../src/runtime/auth-client.ts";
 import type { appAtomRuntime } from "../../src/runtime/runtime.ts";
 import { Toaster } from "../../src/runtime/ui-services.ts";
 
@@ -15,7 +15,7 @@ type AppLayer = Atom.Type<typeof appAtomRuntime.layer>;
 const unusedAppLayer: AppLayer = Layer.mergeAll(
   Layer.mock(AtomRpcClient)({}),
   Layer.mock(CommandClient)({}),
-  Layer.mock(BetterAuthClient)({}),
+  Layer.mock(AuthClient)({}),
   Layer.mock(Toaster)({}),
   Layer.mock(Analytics)({}),
   Reactivity.layer
