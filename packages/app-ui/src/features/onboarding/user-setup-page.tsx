@@ -3,7 +3,7 @@ import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Effect, Exit, Schema } from "effect";
 
-import { useAppForm } from "#components/app-form.tsx";
+import { useUserForm } from "#components/app-form.tsx";
 import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
@@ -42,8 +42,7 @@ const styles = stylex.create({
 export function UserSetupPage() {
   const resumeNavigation = useResumeNavigation();
 
-  const form = useAppForm({
-    outsideWorkspace: true,
+  const form = useUserForm({
     schema: UpdateUserForm,
     defaultValues: {
       fullName: "",

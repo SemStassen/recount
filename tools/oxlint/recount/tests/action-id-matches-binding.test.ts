@@ -19,7 +19,7 @@ describe("action-id-matches-binding", () => {
           code: `const markDoneTimeEntryAction = defineAction<TimeEntry>({ id: "time-entry.mark-done", run() {} });`,
         },
         {
-          code: `export const signOutAction = defineAction({ id: "sign-out", run() {} });`,
+          code: `export const signOutSessionAction = defineAction({ id: "session.sign-out", run() {} });`,
         },
         {
           code: `const deleteProject = Array.findFirst(projectActions, ({ id }) => id === "project.delete");`,
@@ -52,6 +52,10 @@ describe("action-id-matches-binding", () => {
         },
         {
           code: `const deleteProjectAction = defineAction({ id: "deleteProject", run() {} });`,
+          errors: [{ messageId: "malformedId" }],
+        },
+        {
+          code: `export const signOutAction = defineAction({ id: "sign-out", run() {} });`,
           errors: [{ messageId: "malformedId" }],
         },
       ],

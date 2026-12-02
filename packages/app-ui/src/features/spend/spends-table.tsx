@@ -14,7 +14,7 @@ import type { Array } from "effect";
 import { ActionMenu } from "#action/action-menu.tsx";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
@@ -40,7 +40,7 @@ interface SpendAmountProps {
 }
 
 function SpendAmount({ amount, includesUnassigned }: SpendAmountProps) {
-  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
+  const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
 
   if (Option.isNone(billing)) {
     return null;
@@ -63,8 +63,8 @@ interface SpendsTableProps {
 }
 
 export function SpendsTable({ spends, projectId }: SpendsTableProps) {
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
-  const workspaceMembers = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
+  const projects = useWorkspaceQuerySuspense(listProjectsQuery);
+  const workspaceMembers = useWorkspaceQuerySuspense(listWorkspaceMembersQuery);
 
   const projectsById = new Map(
     projects.map((project) => [project.id, project])

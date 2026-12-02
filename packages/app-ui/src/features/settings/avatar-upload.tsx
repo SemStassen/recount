@@ -14,7 +14,7 @@ import { uploadAvatarMutation } from "#atoms/file.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { showExitToast } from "#runtime/ui-services.ts";
 import type { UiServices } from "#runtime/ui-services.ts";
-import { useRunEffect } from "#runtime/use-run-effect.ts";
+import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
 
 import { CropImageDialog } from "./crop-image-dialog.tsx";
 
@@ -64,7 +64,7 @@ export function AvatarUpload({
   shape,
   onChange,
 }: AvatarUploadProps) {
-  const runEffect = useRunEffect();
+  const runEffect = useRunWorkspaceEffect();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pickedImage, setPickedImage] = useState<PickedImage | null>(null);
 

@@ -13,7 +13,7 @@ import { Exit, Schema, Effect } from "effect";
 
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
 
@@ -26,7 +26,7 @@ const CreateClientForm = Schema.Struct({
 export function CreateClientDialog() {
   const { workspaceSlug } = workspaceRoute.useParams();
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "create-client",
     schema: CreateClientForm,
     defaultValues: {

@@ -3,8 +3,9 @@ import type { WorkspacePermission } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 import type { HotkeySequence } from "@tanstack/react-hotkeys";
 
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import { hotkeys } from "#lib/hotkeys.ts";
 import { workspacePagePermissions } from "#lib/require-workspace-permission.ts";
 
 export interface WorkspacePage {
@@ -26,42 +27,42 @@ const workspacePages: ReadonlyArray<WorkspacePage> = [
     label: "Time entries",
     icon: Icons.Calendar,
     to: "/$workspaceSlug",
-    hotkey: ["G", "T"],
+    hotkey: hotkeys.goToTimeEntries,
     permission: null,
   },
   {
     label: "Reports",
     icon: Icons.Chart,
     to: "/$workspaceSlug/reports",
-    hotkey: ["G", "R"],
+    hotkey: hotkeys.goToReports,
     permission: null,
   },
   {
     label: "Projects",
     icon: Icons.Folder,
     to: "/$workspaceSlug/projects",
-    hotkey: ["G", "P"],
+    hotkey: hotkeys.goToProjects,
     permission: workspacePagePermissions.projects,
   },
   {
     label: "Clients",
     icon: Icons.UserGroup,
     to: "/$workspaceSlug/clients",
-    hotkey: ["G", "C"],
+    hotkey: hotkeys.goToClients,
     permission: workspacePagePermissions.clients,
   },
   {
     label: "Activities",
     icon: Icons.Tag,
     to: "/$workspaceSlug/activities",
-    hotkey: ["G", "A"],
+    hotkey: hotkeys.goToActivities,
     permission: workspacePagePermissions.activities,
   },
   {
     label: "Spend",
     icon: Icons.Wallet,
     to: "/$workspaceSlug/spend",
-    hotkey: ["G", "S"],
+    hotkey: hotkeys.goToSpend,
     permission: workspacePagePermissions.spend,
   },
 ];
@@ -135,7 +136,7 @@ const settingsPages: ReadonlyArray<SettingsPage> = [
 function useAllowedPages<
   Page extends { readonly permission: WorkspacePermission | null },
 >(pages: ReadonlyArray<Page>): ReadonlyArray<Page> {
-  const { role } = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
+  const { role } = useWorkspaceQuerySuspense(getSelfWorkspaceMemberQuery);
 
   return pages.filter(
     (page) => page.permission === null || hasPermission(role, page.permission)

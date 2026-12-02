@@ -104,14 +104,14 @@ A Server-only Command can also dispatch Sync Commands from its `apply` (an Impor
 
 A User who creates a Workspace is not a member of it yet. The dispatcher has no membership to check, so this write is not a Command.
 
-[create-workspace-page.tsx](../../packages/app-ui/src/features/onboarding/create-workspace-page.tsx) calls `createWorkspaceMutation` in [atoms/workspace.ts](../../packages/app-ui/src/atoms/workspace.ts), an Effect function built with `rpcMutation`. It sends the RPC `workspace/create` with the name, slug and time zone: no Command, no `idempotencyKey`, no outbox, no stored idempotent response. [protocol rpc/workspace.ts](../../packages/protocol/src/rpc/workspace.ts) declares it with `Rpc.make`. The handler in [rpc/workspace.ts](../../packages/runtime-server/src/rpc/workspace.ts) calls `WorkspaceCreationOperations.createWorkspace`. [workspace-creation-operations.ts](../../packages/runtime-server/src/capabilities/workspace/workspace-creation-operations.ts) makes the Workspace id and opens its own `Transaction` on the new Workspace, because no membership exists yet for `WorkspaceTransaction` to check.
+[create-workspace-page.tsx](../../packages/app-ui/src/features/onboarding/create-workspace-page.tsx) calls `createWorkspaceRequest` in [atoms/workspace.ts](../../packages/app-ui/src/atoms/workspace.ts), an Effect function built with `userRequest`. It sends the RPC `workspace/create` with the name, slug and time zone: no Command, no `idempotencyKey`, no outbox, no stored idempotent response. [protocol rpc/workspace.ts](../../packages/protocol/src/rpc/workspace.ts) declares it with `Rpc.make`. The handler in [rpc/workspace.ts](../../packages/runtime-server/src/rpc/workspace.ts) calls `WorkspaceCreationOperations.createWorkspace`. [workspace-creation-operations.ts](../../packages/runtime-server/src/capabilities/workspace/workspace-creation-operations.ts) makes the Workspace id and opens its own `Transaction` on the new Workspace, because no membership exists yet for `WorkspaceTransaction` to check.
 
-`workspace-invitation/accept` and `identity/update-user-preferences` are plain RPCs in the same way. `rpcMutation` sends a write again only after `WorkspaceBusyError`, which the server answers before it applies anything. It does not retry an unknown outcome: without an Idempotency Key, the server cannot tell a retry from a new write.
+`workspace-invitation/accept` and `identity/update-user-preferences` are plain RPCs in the same way. `userRequest` sends a write again only after `WorkspaceBusyError`, which the server answers before it applies anything. It does not retry an unknown outcome: without an Idempotency Key, the server cannot tell a retry from a new write.
 
-There are two client write styles today, both run as Effects through an action, form submit or `useRunEffect`:
+There are two client write styles today, both run as Effects through an action, form submit or `useRunWorkspaceEffect` / `useRunUserEffect`:
 
 - `mutateWorkspace` sends a Workspace Command of either lane (Sync or Server-only), reading `CurrentWorkspace`. Use it by default.
-- `rpcMutation` or `workspaceMutation` in `atoms/` sends a plain RPC that writes: one that runs for a User alone, such as `workspace/create`, or a Workspace RPC that changes no Workspace data, such as `support/send-message`. Its client (`QueryRpcs`) cannot send `sync/push` or a Server-only Command RPC.
+- `userRequest` or `workspaceRequest` in `atoms/` sends a plain RPC that writes: one that runs for a User alone, such as `workspace/create`, or a Workspace RPC that changes no Workspace data, such as `support/send-message`. Its client (`QueryRpcs`) cannot send `sync/push` or a Server-only Command RPC.
 
 ## Why each piece exists
 

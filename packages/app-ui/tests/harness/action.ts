@@ -22,7 +22,11 @@ import { CommandOutbox } from "../../src/command/command-outbox.ts";
 import type { ToastContent } from "../../src/lib/exit-toast.ts";
 import { BetterAuthClient } from "../../src/runtime/better-auth-client.ts";
 import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
-import { Confirm, Navigation, Toasts } from "../../src/runtime/ui-services.ts";
+import {
+  Confirmation,
+  Navigation,
+  Toaster,
+} from "../../src/runtime/ui-services.ts";
 import type {
   ConfirmationPrompt,
   UiServices,
@@ -108,7 +112,7 @@ export async function runActionTest(
     commandLayer,
     BetterAuthClient.layer,
     Layer.succeed(CurrentWorkspace, { id: viewer.workspace.id }),
-    Layer.succeed(Toasts, {
+    Layer.succeed(Toaster, {
       add: (toast) =>
         Effect.sync(() => {
           toasts.push(toast);
@@ -126,7 +130,7 @@ export async function runActionTest(
           }
         }),
     }),
-    Layer.succeed(Confirm, {
+    Layer.succeed(Confirmation, {
       ask: (confirmation) =>
         Effect.sync(() => {
           questions.push(confirmation);

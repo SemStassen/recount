@@ -13,10 +13,10 @@ import { Effect } from "effect";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import {
   getUserPreferencesQuery,
-  updateUserPreferencesMutation,
+  updateUserPreferencesRequest,
 } from "#atoms/user-preferences.ts";
 import { showExitToast } from "#runtime/ui-services.ts";
-import { useRunEffect } from "#runtime/use-run-effect.ts";
+import { useRunUserEffect } from "#runtime/use-run-effect.ts";
 
 const clockFormatItems: ReadonlyArray<{ label: string; value: ClockFormat }> = [
   { label: "12-hour", value: "12h" },
@@ -24,7 +24,7 @@ const clockFormatItems: ReadonlyArray<{ label: string; value: ClockFormat }> = [
 ];
 
 export function ClockFormatSelect() {
-  const runEffect = useRunEffect();
+  const runEffect = useRunUserEffect();
   const { clockFormat } = useQuerySuspense(getUserPreferencesQuery);
 
   return (
@@ -36,7 +36,7 @@ export function ClockFormatSelect() {
           void runEffect(
             Effect.gen(function* () {
               const exit = yield* Effect.exit(
-                updateUserPreferencesMutation({
+                updateUserPreferencesRequest({
                   patch: { clockFormat: value },
                 })
               );

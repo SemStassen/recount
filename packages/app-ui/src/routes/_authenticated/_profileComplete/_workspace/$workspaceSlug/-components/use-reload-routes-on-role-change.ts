@@ -1,13 +1,13 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 
 /** Route guards read the role in `beforeLoad`, so a new role must load the open page again. */
 export function useReloadRoutesOnRoleChange() {
   const router = useRouter();
-  const { role } = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
+  const { role } = useWorkspaceQuerySuspense(getSelfWorkspaceMemberQuery);
 
   useEffect(() => {
     void router.invalidate();

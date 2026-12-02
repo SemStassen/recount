@@ -22,11 +22,13 @@ function useScopedAtom<A extends Atom.Atom<unknown>>(
   return atom(workspaceId);
 }
 
-export function useWorkspaceAtomValue<A>(atom: WorkspaceAtom<Atom.Atom<A>>): A {
+export function useWorkspaceQueryValue<A>(
+  atom: WorkspaceAtom<Atom.Atom<A>>
+): A {
   return useAtomValue(useScopedAtom(atom));
 }
 
-export function useWorkspaceAtomSuspense<A, E>(
+export function useWorkspaceQuerySuspense<A, E>(
   atom: WorkspaceAtom<Atom.Atom<AsyncResult.AsyncResult<A, E>>>
 ): A {
   return useQuerySuspense(useScopedAtom(atom));

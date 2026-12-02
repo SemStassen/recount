@@ -8,10 +8,10 @@ import { Schema, Effect } from "effect";
 import { ActionButton } from "#action/action-button.tsx";
 import { usePageActions } from "#action/page-actions.ts";
 import { getActivityQuery } from "#atoms/activity.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
@@ -44,13 +44,13 @@ const styles = stylex.create({
 export function ActivityDetailPage() {
   const { activityId } = activityRoute.useParams();
 
-  const activity = useWorkspaceAtomSuspense((workspaceId) =>
+  const activity = useWorkspaceQuerySuspense((workspaceId) =>
     getActivityQuery(workspaceId, { id: activityId })
   );
 
   usePageActions(activity.id, activity.name, activityActions, activity);
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "update-activity",
     schema: UpdateActivityForm,
     defaultValues: {

@@ -1,8 +1,8 @@
 import type { WorkspaceInvitationId } from "@recount/kernel";
 import { Effect, Exit, Schema } from "effect";
 
-import { acceptWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { acceptWorkspaceInvitationRequest } from "#atoms/workspace-invitation.ts";
+import { useUserForm } from "#components/app-form.tsx";
 import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
 
 const AcceptWorkspaceInvitationForm = Schema.Struct({});
@@ -18,8 +18,7 @@ export function AcceptWorkspaceInvitationButton({
   hasFullName,
   returnTo,
 }: AcceptWorkspaceInvitationButtonProps) {
-  const form = useAppForm({
-    outsideWorkspace: true,
+  const form = useUserForm({
     schema: AcceptWorkspaceInvitationForm,
     defaultValues: {},
     onSubmit: Effect.fnUntraced(function* () {
@@ -30,7 +29,7 @@ export function AcceptWorkspaceInvitationButton({
       }
 
       const exit = yield* Effect.exit(
-        acceptWorkspaceInvitationMutation({
+        acceptWorkspaceInvitationRequest({
           workspaceInvitationId: invitationId,
         })
       );

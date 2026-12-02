@@ -30,16 +30,12 @@ const styles = stylex.create({
   },
 });
 
-interface ActionShortcutProps extends StyleXProps {
+interface ShortcutKeysProps extends StyleXProps {
   readonly hotkey: Hotkey;
   readonly variant: "command-menu" | "menu" | "tooltip";
 }
 
-export function ActionShortcut({
-  hotkey,
-  variant,
-  xstyle,
-}: ActionShortcutProps) {
+export function ShortcutKeys({ hotkey, variant, xstyle }: ShortcutKeysProps) {
   const formatForDisplay = useFormatForDisplay();
   const steps = formatForDisplay([hotkey].flat(), { parts: true });
 

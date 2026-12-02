@@ -6,7 +6,7 @@ import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listClientsQuery } from "#atoms/client.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { CreateActivityDialog } from "#features/activity/create-activity-dialog.tsx";
 import { CreateClientDialog } from "#features/client/create-client-dialog.tsx";
@@ -26,9 +26,9 @@ export function WorkspaceLayout() {
   // Keep preloaded queries subscribed while this Workspace is open, so route preloads read the
   // cache instead of fetching again; surface query errors.
   const workspaces = useQuerySuspense(listWorkspacesQuery);
-  useWorkspaceAtomSuspense(listProjectsQuery);
-  useWorkspaceAtomSuspense(listClientsQuery);
-  useWorkspaceAtomSuspense(listActivitiesQuery);
+  useWorkspaceQuerySuspense(listProjectsQuery);
+  useWorkspaceQuerySuspense(listClientsQuery);
+  useWorkspaceQuerySuspense(listActivitiesQuery);
   useReloadRoutesOnRoleChange();
   useShareActiveWorkspaceWithHost(workspace);
   useRequestedReviewDay(workspaces);

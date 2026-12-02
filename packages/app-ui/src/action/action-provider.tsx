@@ -2,12 +2,12 @@ import { Effect } from "effect";
 import { createContext, use, useMemo } from "react";
 import type { ReactNode } from "react";
 
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import type { ConfirmationPrompt } from "#runtime/ui-services.ts";
-import { Confirm } from "#runtime/ui-services.ts";
-import { useRunEffect } from "#runtime/use-run-effect.ts";
+import { Confirmation } from "#runtime/ui-services.ts";
+import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
 
 import { withActionRun } from "./action-runs.ts";
 import type { Action, ActionViewer } from "./action.ts";
@@ -27,8 +27,8 @@ interface ActionProviderProps {
 }
 
 export function ActionProvider({ children }: ActionProviderProps) {
-  const runEffect = useRunEffect();
-  const self = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
+  const runEffect = useRunWorkspaceEffect();
+  const self = useWorkspaceQuerySuspense(getSelfWorkspaceMemberQuery);
   const workspace = useWorkspace();
 
   const runner = useMemo<ActionRunner>(() => {
@@ -44,16 +44,16 @@ export function ActionProvider({ children }: ActionProviderProps) {
         void runEffect(
           withActionRun(action.runKey(subject), (actionRun) =>
             Effect.gen(function* () {
-              const confirm = yield* Confirm;
+              const confirmation = yield* Confirmation;
 
               yield* action.run(subject, viewer).pipe(
-                Effect.provideService(Confirm, {
+                Effect.provideService(Confirmation, {
                   ask: Effect.fnUntraced(function* (
-                    confirmation: ConfirmationPrompt
+                    prompt: ConfirmationPrompt
                   ) {
                     yield* actionRun.setPhase("confirming");
 
-                    const isConfirmed = yield* confirm.ask(confirmation);
+                    const isConfirmed = yield* confirmation.ask(prompt);
 
                     yield* actionRun.setPhase("pending");
 

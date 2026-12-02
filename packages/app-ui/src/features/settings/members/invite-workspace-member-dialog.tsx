@@ -18,7 +18,7 @@ import { Exit, Schema, Effect } from "effect";
 
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { track } from "#runtime/runtime.ts";
 import { showExitToast } from "#runtime/ui-services.ts";
 
@@ -29,7 +29,7 @@ const InviteWorkspaceMemberForm = Schema.Struct({
 const inviteWorkspaceMemberDialogHandle = createDialogHandle();
 
 export function InviteWorkspaceMemberDialog() {
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "invite-workspace-member",
     schema: InviteWorkspaceMemberForm,
     defaultValues: { email: "" },
