@@ -7,7 +7,7 @@ import {
 import type { Activity } from "@recount/domain/activity";
 import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
-import { Effect, Exit } from "effect";
+import { Effect } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
@@ -16,9 +16,8 @@ import {
   askConfirmation,
   isOnRoute,
   navigateTo,
-  showExitToast,
-  withExitToast,
 } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { createActivityDialogHandle } from "./create-activity-dialog.tsx";
 
@@ -28,9 +27,10 @@ const notFoundMessages = {
 
 export const createActivityAction = defineAction({
   id: "activity.create",
-  label: { short: "New activity", full: "New activity" },
+  label: "New activity",
   icon: Icons.Plus,
-  isAvailable: (_, { self }) => mayRunCommand(self.role, CreateActivityCommand),
+  isAvailable: (_, selfWorkspaceMember) =>
+    mayRunCommand(selfWorkspaceMember.role, CreateActivityCommand),
   run: () =>
     Effect.sync(() => {
       createActivityDialogHandle.open(null);
@@ -41,9 +41,9 @@ const archiveActivityAction = defineAction<Activity>({
   id: "activity.archive",
   label: { short: "Archive", full: "Archive activity" },
   icon: Icons.Archive,
-  isAvailable: (activity, { self }) =>
+  isAvailable: (activity, selfWorkspaceMember) =>
     activity.archivedAt === null &&
-    mayRunCommand(self.role, ArchiveActivityCommand),
+    mayRunCommand(selfWorkspaceMember.role, ArchiveActivityCommand),
   run: (activity) =>
     withExitToast(
       mutateWorkspace(ArchiveActivityCommand.make({ activityId: activity.id })),
@@ -59,9 +59,9 @@ const unarchiveActivityAction = defineAction<Activity>({
   id: "activity.unarchive",
   label: { short: "Unarchive", full: "Unarchive activity" },
   icon: Icons.Unarchive,
-  isAvailable: (activity, { self }) =>
+  isAvailable: (activity, selfWorkspaceMember) =>
     activity.archivedAt !== null &&
-    mayRunCommand(self.role, UnarchiveActivityCommand),
+    mayRunCommand(selfWorkspaceMember.role, UnarchiveActivityCommand),
   run: (activity) =>
     withExitToast(
       mutateWorkspace(
@@ -79,7 +79,8 @@ const deleteActivityAction = defineAction<Activity>({
   id: "activity.delete",
   label: { short: "Delete", full: "Delete activity" },
   icon: Icons.Delete,
-  isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteActivityCommand),
+  isAvailable: (_, selfWorkspaceMember) =>
+    mayRunCommand(selfWorkspaceMember.role, DeleteActivityCommand),
   run: Effect.fnUntraced(function* (activity) {
     const isConfirmed = yield* askConfirmation({
       title: `Delete ${activity.name}`,
@@ -91,22 +92,18 @@ const deleteActivityAction = defineAction<Activity>({
       return;
     }
 
-    const exit = yield* Effect.exit(
-      mutateWorkspace(DeleteActivityCommand.make({ activityId: activity.id }))
+    yield* withExitToast(
+      mutateWorkspace(DeleteActivityCommand.make({ activityId: activity.id })),
+      {
+        success: "Activity deleted",
+        failure: "Couldn't delete activity",
+        errorMessages: {
+          ...notFoundMessages,
+          "activity/ActivityInUseError":
+            "This activity has time entries. Archive it instead.",
+        },
+      }
     );
-
-    yield* showExitToast(exit, {
-      failure: "Couldn't delete activity",
-      errorMessages: {
-        ...notFoundMessages,
-        "activity/ActivityInUseError":
-          "This activity has time entries. Archive it instead.",
-      },
-    });
-
-    if (Exit.isFailure(exit)) {
-      return;
-    }
 
     if (
       yield* isOnRoute({

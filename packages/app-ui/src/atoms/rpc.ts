@@ -9,7 +9,7 @@ import { AtomRpcClient } from "#runtime/atom-rpc-client.ts";
 import type {
   AtomRpcPayload,
   AtomRpcTag,
-  NonWorkspaceAtomRpcTag,
+  UserAtomRpcTag,
   WorkspaceAtomRpcTag,
 } from "#runtime/atom-rpc-client.ts";
 import { CurrentWorkspace } from "#runtime/current-workspace.ts";
@@ -76,7 +76,7 @@ const sendRequest = Effect.fnUntraced(function* <Tag extends AtomRpcTag>(
   );
 });
 
-export const userQuery = <Tag extends NonWorkspaceAtomRpcTag>(
+export const userQuery = <Tag extends UserAtomRpcTag>(
   tag: Tag,
   { reactivityKeys = [] }: Pick<RpcQueryOptions, "reactivityKeys"> = {}
 ) => {
@@ -90,9 +90,11 @@ export const userQuery = <Tag extends NonWorkspaceAtomRpcTag>(
     });
 };
 
-export const userRequest = <Tag extends NonWorkspaceAtomRpcTag>(
+export const userRequest = <Tag extends UserAtomRpcTag>(
   tag: Tag,
-  { reactivityKeys }: { readonly reactivityKeys: ReadonlyArray<string> }
+  {
+    reactivityKeys = [],
+  }: { readonly reactivityKeys?: ReadonlyArray<string> } = {}
 ) =>
   Effect.fn(tag)(function* (payload: AtomRpcPayload<Tag>) {
     return yield* sendRequest(tag, payload, { reactivityKeys });
@@ -114,13 +116,13 @@ export const workspaceQuery = <Tag extends WorkspaceAtomRpcTag>(
 
 export const workspaceRequest = <Tag extends WorkspaceAtomRpcTag>(
   tag: Tag,
-  { reactivityKeys }: { readonly reactivityKeys: WorkspaceReactivityKeys }
+  { reactivityKeys }: { readonly reactivityKeys?: WorkspaceReactivityKeys } = {}
 ) =>
   Effect.fn(tag)(function* (payload: AtomRpcPayload<Tag>) {
     const currentWorkspace = yield* CurrentWorkspace;
 
     return yield* sendRequest(tag, payload, {
-      reactivityKeys: reactivityKeys(currentWorkspace.id),
+      reactivityKeys: reactivityKeys?.(currentWorkspace.id) ?? [],
       headers: workspaceHeaders(currentWorkspace.id),
     });
   });

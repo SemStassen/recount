@@ -1,22 +1,10 @@
 import type { SyncCommand } from "@recount/domain/command";
-import { WorkspaceName } from "@recount/domain/workspace";
-import {
-  ActiveWorkspaceMember,
-  WorkspaceMemberUsername,
-} from "@recount/domain/workspace-member";
-import {
-  generateUuid,
-  Slug,
-  UserId,
-  WorkspaceId,
-  WorkspaceMemberId,
-} from "@recount/kernel";
+import { generateUuid, WorkspaceId } from "@recount/kernel";
 import { AppliedPushOutcome } from "@recount/protocol/rpc/sync";
 import type { SyncPushOutcome } from "@recount/protocol/rpc/sync";
-import { DateTime, Effect, ErrorReporter, Layer, Predicate } from "effect";
+import { Effect, ErrorReporter, Layer, Predicate } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
-import type { ActionViewer } from "../../src/action/action.ts";
 import { CommandClient } from "../../src/command/command-client.ts";
 import { CommandOutbox } from "../../src/command/command-outbox.ts";
 import type { ToastContent } from "../../src/lib/exit-toast.ts";
@@ -29,9 +17,9 @@ import {
 } from "../../src/runtime/ui-services.ts";
 import type {
   ConfirmationPrompt,
-  HandledFailure,
-  UiServices,
+  WorkspaceUiServices,
 } from "../../src/runtime/ui-services.ts";
+import type { ToastedFailure } from "../../src/runtime/with-exit-toast.ts";
 import { fakeAtomRpcClient, fakeCommandRpcClient } from "./rpc-client.ts";
 import type { SyncPushHandler } from "./rpc-client.ts";
 
@@ -46,27 +34,7 @@ interface ActionTestOptions {
   readonly respond?: (commands: ReadonlyArray<SyncCommand>) => SyncPushOutcome;
 }
 
-export const viewer: ActionViewer = {
-  self: {
-    ...ActiveWorkspaceMember.make({
-      status: "active",
-      id: WorkspaceMemberId.make(generateUuid()),
-      username: WorkspaceMemberUsername.make("Owner"),
-      avatarFileId: null,
-      userId: UserId.make(generateUuid()),
-      role: "owner",
-    }),
-    avatarUrl: null,
-    createdAt: DateTime.nowUnsafe(),
-  },
-  workspace: {
-    id: WorkspaceId.make(generateUuid()),
-    name: WorkspaceName.make("Design"),
-    slug: Slug.make("design"),
-    timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
-    logoUrl: null,
-  },
-};
+const testWorkspaceId = WorkspaceId.make(generateUuid());
 
 const applyAll = (commands: ReadonlyArray<SyncCommand>) =>
   AppliedPushOutcome.make({
@@ -74,7 +42,7 @@ const applyAll = (commands: ReadonlyArray<SyncCommand>) =>
   });
 
 export async function runActionTest(
-  run: Effect.Effect<unknown, HandledFailure, UiServices>,
+  run: Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>,
   {
     answer = "confirm",
     currentRoute,
@@ -112,7 +80,7 @@ export async function runActionTest(
   const actionTestLayer = Layer.mergeAll(
     commandLayer,
     BetterAuthClient.layer,
-    Layer.succeed(CurrentWorkspace, { id: viewer.workspace.id }),
+    Layer.succeed(CurrentWorkspace, { id: testWorkspaceId }),
     Layer.succeed(Toaster, {
       add: (toast) =>
         Effect.sync(() => {
@@ -154,7 +122,7 @@ export async function runActionTest(
 
   await Effect.runPromise(
     run.pipe(
-      Effect.catchTag("HandledFailure", () => Effect.void),
+      Effect.catchTag("ToastedFailure", () => Effect.void),
       Effect.provide(actionTestLayer)
     )
   );

@@ -20,7 +20,7 @@ import {
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { withExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const BillingForm = Schema.Struct({

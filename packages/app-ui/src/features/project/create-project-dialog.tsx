@@ -18,7 +18,8 @@ import { Effect, Schema } from "effect";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const createProjectDialogHandle = createDialogHandle();
 
@@ -43,21 +44,20 @@ export function CreateProjectDialog() {
           "project/ClientNotAssignableError":
             "Archived clients can't be assigned to projects.",
         },
-      }).pipe(
-        Effect.flatMap((project) => {
-          if (!createProjectDialogHandle.isOpen) {
-            return Effect.void;
-          }
+      }),
+    onSuccess: ({ result: project }) => {
+      if (!createProjectDialogHandle.isOpen) {
+        return Effect.void;
+      }
 
-          createProjectDialogHandle.close();
+      createProjectDialogHandle.close();
 
-          return navigateTo({
-            from: "/$workspaceSlug",
-            to: "/$workspaceSlug/projects/$projectId",
-            params: { projectId: project.id },
-          });
-        })
-      ),
+      return navigateTo({
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/projects/$projectId",
+        params: { projectId: project.id },
+      });
+    },
   });
 
   return (

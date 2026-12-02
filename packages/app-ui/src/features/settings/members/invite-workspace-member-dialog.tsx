@@ -14,13 +14,13 @@ import {
   DialogTrigger,
 } from "@recount/ui/dialog";
 import { Icons } from "@recount/ui/icons";
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
 import { track } from "#runtime/runtime.ts";
-import { withExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 const InviteWorkspaceMemberForm = Schema.Struct({
   email: WorkspaceInvitation.fields.email,
@@ -48,14 +48,11 @@ export function InviteWorkspaceMemberDialog() {
               "This user is already a member of the workspace.",
           },
         }
-      ).pipe(
-        Effect.tap(() =>
-          Effect.sync(() => {
-            track({ name: "member_invited" });
-            inviteWorkspaceMemberDialogHandle.close();
-          })
-        )
       ),
+    onSuccess: () => {
+      track({ name: "member_invited" });
+      inviteWorkspaceMemberDialogHandle.close();
+    },
   });
 
   return (

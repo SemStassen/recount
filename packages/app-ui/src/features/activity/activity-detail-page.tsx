@@ -5,8 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
 import { Schema, Effect } from "effect";
 
-import { ActionButton } from "#action/action-button.tsx";
-import { usePageActions } from "#action/page-actions.ts";
+import { PageActions } from "#action/page-actions.tsx";
 import { getActivityQuery } from "#atoms/activity.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
@@ -20,7 +19,7 @@ import {
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { withExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { activityActions } from "./activity-actions.ts";
@@ -47,8 +46,6 @@ export function ActivityDetailPage() {
   const activity = useWorkspaceQuerySuspense((workspaceId) =>
     getActivityQuery(workspaceId, { id: activityId })
   );
-
-  usePageActions(activity.id, activity.name, activityActions, activity);
 
   const form = useWorkspaceForm({
     formId: "update-activity",
@@ -97,14 +94,13 @@ export function ActivityDetailPage() {
             />
           </AppPageHeaderStart>
           <AppPageHeaderEnd>
-            {activityActions.map((action) => (
-              <ActionButton
-                key={action.id}
-                action={action}
-                subject={activity}
-                variant="ghost"
-              />
-            ))}
+            <PageActions
+              id={activity.id}
+              title={activity.name}
+              actions={activityActions}
+              subject={activity}
+              variant="ghost"
+            />
           </AppPageHeaderEnd>
         </AppPageHeader>
         <AppPageToolbar>

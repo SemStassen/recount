@@ -7,13 +7,6 @@ import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-export const workspacePagePermissions = {
-  projects: "manageProjects",
-  clients: "manageClients",
-  activities: "manageActivities",
-  spend: "manageBilling",
-} as const satisfies Record<string, WorkspacePermission>;
-
 /**
  * A route guard for pages that need a permission: it renders not found for everyone else.
  */

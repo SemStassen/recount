@@ -3,15 +3,42 @@ import { ApplyImportCommand, ClientImport } from "@recount/domain/import";
 import type { ImportSelection } from "@recount/domain/import";
 import { plural } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 
 import { mutateWorkspace } from "#command/command-client.ts";
-import { useWorkspaceForm } from "#components/app-form.tsx";
-import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
 
-const ApplyImportForm = Schema.Struct({});
+const applyImport = Effect.fnUntraced(function* (
+  credentials: ImportSourceCredentials,
+  selection: ImportSelection
+) {
+  yield* withExitToast(
+    mutateWorkspace(ApplyImportCommand.make({ credentials, ...selection })),
+    {
+      success: ({ imported }) => ({
+        type: "success",
+        title: plural(imported, {
+          one: "Imported 1 project",
+          other: `Imported ${imported} projects`,
+        }),
+      }),
+      failure: "Couldn't import",
+      errorMessages: {
+        "connector/ProviderCredentialsRejectedError":
+          "Go back and check the credentials, then try again.",
+      },
+    }
+  );
+
+  yield* navigateTo({
+    from: "/$workspaceSlug",
+    to: "/$workspaceSlug/projects",
+  });
+});
 
 interface ImportConfirmStepProps {
   credentials: ImportSourceCredentials;
@@ -24,38 +51,11 @@ export function ImportConfirmStep({
   selection,
   onBack,
 }: ImportConfirmStepProps) {
-  const formId = "import-confirm";
+  const [runEffect, isPending] = useRunWorkspaceEffect();
 
-  const form = useWorkspaceForm({
-    formId,
-    schema: ApplyImportForm,
-    defaultValues: {},
-    onSubmit: () =>
-      withExitToast(
-        mutateWorkspace(ApplyImportCommand.make({ credentials, ...selection })),
-        {
-          success: ({ imported }) => ({
-            type: "success",
-            title: plural(imported, {
-              one: "Imported 1 project",
-              other: `Imported ${imported} projects`,
-            }),
-          }),
-          failure: "Couldn't import",
-          errorMessages: {
-            "connector/ProviderCredentialsRejectedError":
-              "Go back and check the credentials, then try again.",
-          },
-        }
-      ).pipe(
-        Effect.andThen(
-          navigateTo({
-            from: "/$workspaceSlug",
-            to: "/$workspaceSlug/projects",
-          })
-        )
-      ),
-  });
+  const handleApplyImport = () => {
+    void runEffect(applyImport(credentials, selection));
+  };
 
   const projectCount = selection.externalProjectIds.length;
 
@@ -69,32 +69,27 @@ export function ImportConfirmStep({
   ).length;
 
   return (
-    <form.AppForm>
-      <form.Form id={formId} />
-      <ImportAssistantStep
-        title="Confirm"
-        description={
-          newClientCount === 0
-            ? `Import ${projects}.`
-            : `Import ${projects} and create ${plural(newClientCount, { one: "1 client", other: `${newClientCount} clients` })}.`
-        }
-        actions={
-          <>
-            <form.Subscribe selector={(state) => state.isSubmitting}>
-              {(isSubmitting) => (
-                <Button
-                  variant="ghost"
-                  disabled={isSubmitting}
-                  onClick={onBack}
-                >
-                  Back
-                </Button>
-              )}
-            </form.Subscribe>
-            <form.SubmitButton form={formId}>Import</form.SubmitButton>
-          </>
-        }
-      />
-    </form.AppForm>
+    <ImportAssistantStep
+      title="Confirm"
+      description={
+        newClientCount === 0
+          ? `Import ${projects}.`
+          : `Import ${projects} and create ${plural(newClientCount, { one: "1 client", other: `${newClientCount} clients` })}.`
+      }
+      actions={
+        <>
+          <Button variant="ghost" disabled={isPending} onClick={onBack}>
+            Back
+          </Button>
+          <Button
+            disabled={isPending}
+            aria-busy={isPending}
+            onClick={handleApplyImport}
+          >
+            Import
+          </Button>
+        </>
+      }
+    />
   );
 }

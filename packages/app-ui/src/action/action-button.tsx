@@ -5,7 +5,7 @@ import { Spinner } from "@recount/ui/spinner";
 import { ShortcutTooltip } from "#components/shortcut-tooltip.tsx";
 import type { TooltipPositionProps } from "#components/shortcut-tooltip.tsx";
 
-import { useActionRunner } from "./action-provider.tsx";
+import { useActionRunner } from "./action-runner.tsx";
 import { isActionPendingAtom } from "./action-runs.ts";
 import type { Action } from "./action.ts";
 
@@ -15,7 +15,7 @@ interface ActionButtonProps<Subject> extends Omit<
 > {
   readonly action: Action<Subject>;
   readonly subject: Subject;
-  readonly tooltip?: TooltipPositionProps | false | undefined;
+  readonly tooltip?: TooltipPositionProps | undefined;
 }
 
 export function ActionButton<Subject>({
@@ -33,26 +33,18 @@ export function ActionButton<Subject>({
 
   const label = action.label(subject);
 
-  const button = (
-    <Button
-      {...props}
-      aria-busy={isPending}
-      onClick={() => {
-        actionRunner.run(action, subject);
-      }}
-    >
-      {isPending ? <Spinner size="sm" /> : <action.icon />}
-      {label.short}
-    </Button>
-  );
-
-  if (tooltip === false) {
-    return button;
-  }
-
   return (
     <ShortcutTooltip label={label.full} hotkey={action.hotkey} {...tooltip}>
-      {button}
+      <Button
+        {...props}
+        aria-busy={isPending}
+        onClick={() => {
+          actionRunner.run(action, subject);
+        }}
+      >
+        {isPending ? <Spinner size="sm" /> : <action.icon />}
+        {label.short}
+      </Button>
     </ShortcutTooltip>
   );
 }

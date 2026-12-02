@@ -17,7 +17,7 @@ export type WorkspaceAtomRpcTag = {
     : never;
 }[AtomRpcTag];
 
-export type NonWorkspaceAtomRpcTag = Exclude<AtomRpcTag, WorkspaceAtomRpcTag>;
+export type UserAtomRpcTag = Exclude<AtomRpcTag, WorkspaceAtomRpcTag>;
 
 export type AtomRpcPayload<Tag extends AtomRpcTag> = Rpc.PayloadConstructor<
   AtomRpcsByTag[Tag]

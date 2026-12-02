@@ -4,15 +4,12 @@ import type { Hotkey } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { useActionRunner } from "#action/action-provider.tsx";
-import type { ActionRunner } from "#action/action-provider.tsx";
+import { useActionRunner } from "#action/action-runner.tsx";
+import type { ActionRunner } from "#action/action-runner.tsx";
 import { bindAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
-import { pageActionsAtom } from "#action/page-actions.ts";
-import {
-  detailsSidebarAtom,
-  navigationSidebarAtom,
-} from "#atoms/sidebar-controls.ts";
+import { createWorkspaceAction } from "#action/create-workspace-action.ts";
+import { pageActionsAtom } from "#action/use-page-actions.ts";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
@@ -21,11 +18,8 @@ import { signOutSessionAction } from "#features/auth/sign-out-session-action.ts"
 import { createClientAction } from "#features/client/client-actions.ts";
 import { createProjectAction } from "#features/project/project-actions.ts";
 import { createSpendAction } from "#features/spend/spend-actions.ts";
-import { supportDialogHandle } from "#features/support/support-dialog.tsx";
-import {
-  useSettingsPages,
-  useWorkspacePages,
-} from "#hooks/use-workspace-pages.ts";
+import { contactSupportAction } from "#features/support/contact-support-action.ts";
+import { useSettingsPages, useWorkspacePages } from "#hooks/use-app-pages.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { hotkeys } from "#lib/hotkeys.ts";
 
@@ -47,7 +41,7 @@ export interface CommandMenuPage {
 
 export type CommandMenuEntry =
   | (CommandMenuEntryBase & {
-      readonly kind: "item";
+      readonly kind: "command";
       readonly run: () => void;
     })
   | (CommandMenuEntryBase & {
@@ -58,7 +52,36 @@ export type CommandMenuEntry =
 export interface CommandMenuEntryGroup {
   readonly id: string;
   readonly label: string;
-  readonly items: ReadonlyArray<CommandMenuEntry>;
+  readonly entries: ReadonlyArray<CommandMenuEntry>;
+}
+
+function toActionEntries(
+  groupId: string,
+  groupLabel: string,
+  actions: ReadonlyArray<Action<undefined>>,
+  actionRunner: ActionRunner
+): ReadonlyArray<CommandMenuEntry> {
+  return actions.flatMap((action): ReadonlyArray<CommandMenuEntry> => {
+    if (!actionRunner.isAvailable(action, undefined)) {
+      return [];
+    }
+
+    const label = action.label(undefined).full;
+
+    return [
+      {
+        kind: "command",
+        id: `${groupId}:${action.id}`,
+        label,
+        searchText: `${label} ${groupLabel}`,
+        icon: <action.icon />,
+        hotkey: action.hotkey,
+        run: () => {
+          actionRunner.run(action, undefined);
+        },
+      },
+    ];
+  });
 }
 
 function toActionGroup(
@@ -70,25 +93,7 @@ function toActionGroup(
   return {
     id,
     label,
-    items: actions.flatMap((action) => {
-      if (!actionRunner.isAvailable(action, undefined)) {
-        return [];
-      }
-
-      return [
-        {
-          kind: "item",
-          id: `${id}:${action.id}`,
-          label: action.label(undefined).full,
-          searchText: `${action.label(undefined).full} ${label}`,
-          icon: <action.icon />,
-          hotkey: action.hotkey,
-          run: () => {
-            actionRunner.run(action, undefined);
-          },
-        },
-      ];
-    }),
+    entries: toActionEntries(id, label, actions, actionRunner),
   };
 }
 
@@ -97,13 +102,23 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const settingsPages = useSettingsPages();
   const currentWorkspace = useWorkspace();
   const workspaces = useQuerySuspense(listWorkspacesQuery);
-  const navigationSidebar = useAtomValue(navigationSidebarAtom);
-  const detailsSidebar = useAtomValue(detailsSidebarAtom);
   const actionRunner = useActionRunner();
   const navigate = useNavigate({ from: "/$workspaceSlug" });
   const pageActions = useAtomValue(pageActionsAtom);
 
+  const onScreenNavigationEntries = pageActions
+    .filter((group) => group.title === "Navigation")
+    .flatMap((group) =>
+      toActionEntries(
+        `page:${group.id}`,
+        group.title,
+        group.actions,
+        actionRunner
+      )
+    );
+
   const onScreen = pageActions
+    .filter((group) => group.title !== "Navigation")
     .toReversed()
     .map((group) =>
       toActionGroup(
@@ -122,8 +137,8 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
       {
         id: "workspaces",
         label: "Workspaces",
-        items: workspaces.map((workspace) => ({
-          kind: "item",
+        entries: workspaces.map((workspace) => ({
+          kind: "command",
           id: `workspace:${workspace.id}`,
           label: workspace.name,
           searchText: `${workspace.name} ${workspace.slug}`,
@@ -149,68 +164,27 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
 
   const navigation: ReadonlyArray<CommandMenuEntry> = [
     ...workspacePages.map((page): CommandMenuEntry => ({
-      kind: "item",
+      kind: "command",
       id: `navigation:${page.to}`,
-      label: `Go to ${page.label}`,
-      searchText: `Go to ${page.label} Navigation`,
+      label: page.commandMenuLabel,
+      searchText: `${page.commandMenuLabel} Navigation`,
       icon: <page.icon />,
       hotkey: page.hotkey,
       run: () => {
         void navigate({ to: page.to });
       },
     })),
-    ...settingsPages.map((page): CommandMenuEntry => {
-      const label =
-        page.label === "General"
-          ? "Go to Workspace settings"
-          : `Go to ${page.label} settings`;
-
-      return {
-        kind: "item",
-        id: `navigation:${page.to}`,
-        label,
-        searchText: `${label} ${page.group} Navigation`,
-        icon: <Icons.Settings />,
-        run: () => {
-          void navigate({ to: page.to });
-        },
-      };
-    }),
-    ...(navigationSidebar === null
-      ? []
-      : [
-          {
-            kind: "item" as const,
-            id: "navigation:sidebar",
-            label: navigationSidebar.isOpen
-              ? "Close navigation sidebar"
-              : "Open navigation sidebar",
-            searchText:
-              "Close navigation sidebar Open navigation sidebar Navigation",
-            icon: <Icons.PanelLeft />,
-            hotkey: hotkeys.navigationSidebar,
-            run: () => {
-              navigationSidebar.setIsOpen(!navigationSidebar.isOpen);
-            },
-          },
-        ]),
-    ...(detailsSidebar === null
-      ? []
-      : [
-          {
-            kind: "item" as const,
-            id: "navigation:details-sidebar",
-            label: detailsSidebar.isOpen
-              ? "Close details sidebar"
-              : "Open details sidebar",
-            searchText: "Close details sidebar Open details sidebar Navigation",
-            icon: <Icons.PanelRight />,
-            hotkey: hotkeys.detailsSidebar,
-            run: () => {
-              detailsSidebar.setIsOpen(!detailsSidebar.isOpen);
-            },
-          },
-        ]),
+    ...settingsPages.map((page): CommandMenuEntry => ({
+      kind: "command",
+      id: `navigation:${page.to}`,
+      label: page.commandMenuLabel,
+      searchText: `${page.commandMenuLabel} ${page.group} Navigation`,
+      icon: <Icons.Settings />,
+      run: () => {
+        void navigate({ to: page.to });
+      },
+    })),
+    ...onScreenNavigationEntries,
   ];
 
   const workspaceEntries: ReadonlyArray<CommandMenuEntry> = [
@@ -231,35 +205,18 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
       hotkey: hotkeys.switchWorkspace,
       page: switchWorkspacePage,
     },
-    {
-      kind: "item",
-      id: "workspace:create",
-      label: "New workspace",
-      searchText: "New workspace Create workspace",
-      icon: <Icons.Plus />,
-      run: () => {
-        void navigate({ to: "/create-workspace" });
-      },
-    },
-  ];
-
-  const helpEntries: ReadonlyArray<CommandMenuEntry> = [
-    {
-      kind: "item",
-      id: "help:contact",
-      label: "Contact us",
-      searchText: "Contact us Help Support Feedback",
-      icon: <Icons.Edit />,
-      run: () => {
-        supportDialogHandle.open(null);
-      },
-    },
+    ...toActionEntries(
+      "workspace",
+      "Workspace",
+      [createWorkspaceAction],
+      actionRunner
+    ),
   ];
 
   return [
     ...onScreen,
-    { id: "navigation", label: "Navigation", items: navigation },
-    { id: "workspace", label: "Workspace", items: workspaceEntries },
+    { id: "navigation", label: "Navigation", entries: navigation },
+    { id: "workspace", label: "Workspace", entries: workspaceEntries },
     toActionGroup("project", "Project", [createProjectAction], actionRunner),
     toActionGroup("client", "Client", [createClientAction], actionRunner),
     toActionGroup("activity", "Activity", [createActivityAction], actionRunner),
@@ -269,7 +226,7 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
       [bindAction(createSpendAction, null)],
       actionRunner
     ),
-    { id: "help", label: "Help", items: helpEntries },
+    toActionGroup("help", "Help", [contactSupportAction], actionRunner),
     toActionGroup("account", "Account", [signOutSessionAction], actionRunner),
-  ].filter((group) => group.items.length > 0);
+  ].filter((group) => group.entries.length > 0);
 }

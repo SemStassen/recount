@@ -11,8 +11,7 @@ import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema, Effect } from "effect";
 
-import { ActionButton } from "#action/action-button.tsx";
-import { usePageActions } from "#action/page-actions.ts";
+import { PageActions } from "#action/page-actions.tsx";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/project.ts";
@@ -30,7 +29,7 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
-import { withExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { projectActions } from "./project-actions.ts";
@@ -92,8 +91,6 @@ export function ProjectDetailPage() {
     onSome: (projectBurnByProject) =>
       projectBurnByProject.get(project.id)?.budget ?? null,
   });
-
-  usePageActions(project.id, project.name, projectActions, project);
 
   const defaultValues: UpdateProjectFormValues = {
     clientId: project.clientId,
@@ -173,14 +170,13 @@ export function ProjectDetailPage() {
             />
           </AppPageHeaderStart>
           <AppPageHeaderEnd>
-            {projectActions.map((action) => (
-              <ActionButton
-                key={action.id}
-                action={action}
-                subject={project}
-                variant="ghost"
-              />
-            ))}
+            <PageActions
+              id={project.id}
+              title={project.name}
+              actions={projectActions}
+              subject={project}
+              variant="ghost"
+            />
           </AppPageHeaderEnd>
         </AppPageHeader>
         <AppPageToolbar>

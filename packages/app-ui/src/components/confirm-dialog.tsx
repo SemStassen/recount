@@ -55,7 +55,7 @@ interface ConfirmAnswer {
   readonly close: Effect.Effect<void>;
 }
 
-interface ConfirmDialog {
+export interface ConfirmDialog {
   readonly ask: (
     confirmation: ConfirmationPrompt
   ) => Effect.Effect<ConfirmAnswer>;

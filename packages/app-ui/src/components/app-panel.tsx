@@ -1,13 +1,11 @@
-import { useAtomSet } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { motionTransitions } from "@recount/ui/motion";
 import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect } from "react";
 
-import { detailsSidebarAtom } from "#atoms/sidebar-controls.ts";
-import type { SidebarControl } from "#atoms/sidebar-controls.ts";
+import { toggleDetailsSidebarAction } from "#action/sidebar-actions.ts";
+import { usePageActions } from "#action/use-page-actions.ts";
 import { ShortcutTooltip } from "#components/shortcut-tooltip.tsx";
 import type { TooltipPositionProps } from "#components/shortcut-tooltip.tsx";
 import { hotkeys } from "#lib/hotkeys.ts";
@@ -19,6 +17,8 @@ const styles = stylex.create({
     flexShrink: 0,
   },
 });
+
+const detailsSidebarActions = [toggleDetailsSidebarAction];
 
 interface AppPanelProps {
   readonly children: React.ReactNode;
@@ -55,22 +55,14 @@ export function AppPanelToggle({
   onOpenChange,
   tooltip,
 }: AppPanelToggleProps) {
-  const setDetailsSidebar = useAtomSet(detailsSidebarAtom);
+  usePageActions({
+    id: "details-sidebar",
+    title: "Navigation",
+    actions: detailsSidebarActions,
+    subject: isOpen,
+  });
 
-  useEffect(() => {
-    const control: SidebarControl = {
-      isOpen,
-      setIsOpen: onOpenChange,
-    };
-
-    setDetailsSidebar(control);
-
-    return () => {
-      setDetailsSidebar((current) => (current === control ? null : current));
-    };
-  }, [setDetailsSidebar, isOpen, onOpenChange]);
-
-  const label = isOpen ? "Close details sidebar" : "Open details sidebar";
+  const label = toggleDetailsSidebarAction.label(isOpen).full;
 
   return (
     <ShortcutTooltip

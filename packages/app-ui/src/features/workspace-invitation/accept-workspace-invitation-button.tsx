@@ -1,11 +1,49 @@
 import type { WorkspaceInvitationId } from "@recount/kernel";
-import { Effect, Schema } from "effect";
+import { Button } from "@recount/ui/button";
+import { Effect } from "effect";
 
 import { acceptWorkspaceInvitationRequest } from "#atoms/workspace-invitation.ts";
-import { useUserForm } from "#components/app-form.tsx";
-import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { useRunUserEffect } from "#runtime/use-run-effect.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
-const AcceptWorkspaceInvitationForm = Schema.Struct({});
+const acceptWorkspaceInvitation = Effect.fnUntraced(function* (
+  invitationId: WorkspaceInvitationId,
+  hasFullName: boolean,
+  returnTo: string
+) {
+  if (!hasFullName) {
+    yield* navigateTo({ to: "/user", search: { redirect: returnTo } });
+
+    return;
+  }
+
+  const { workspaceSlug } = yield* withExitToast(
+    acceptWorkspaceInvitationRequest({
+      workspaceInvitationId: invitationId,
+    }),
+    {
+      failure: "Couldn't accept invitation",
+      errorMessages: {
+        "authorization/AuthorizationError":
+          "Sign in with the verified email address this invitation was sent to.",
+        "workspace-invitation/WorkspaceInvitationNotFoundError":
+          "This invitation no longer exists.",
+        "workspace-invitation/WorkspaceInvitationNotPendingError":
+          "This invitation is no longer available.",
+        "workspace-invitation/WorkspaceInvitationExpiredError":
+          "This invitation has expired. Ask for a new invitation.",
+        "workspace/WorkspaceNotFoundError":
+          "The workspace for this invitation no longer exists.",
+      },
+    }
+  );
+
+  yield* navigateTo({
+    to: "/$workspaceSlug",
+    params: { workspaceSlug },
+  });
+});
 
 interface AcceptWorkspaceInvitationButtonProps {
   invitationId: WorkspaceInvitationId;
@@ -18,49 +56,20 @@ export function AcceptWorkspaceInvitationButton({
   hasFullName,
   returnTo,
 }: AcceptWorkspaceInvitationButtonProps) {
-  const form = useUserForm({
-    schema: AcceptWorkspaceInvitationForm,
-    defaultValues: {},
-    onSubmit: () => {
-      if (!hasFullName) {
-        return navigateTo({ to: "/user", search: { redirect: returnTo } });
-      }
-
-      return withExitToast(
-        acceptWorkspaceInvitationRequest({
-          workspaceInvitationId: invitationId,
-        }),
-        {
-          failure: "Couldn't accept invitation",
-          errorMessages: {
-            "authorization/AuthorizationError":
-              "Sign in with the verified email address this invitation was sent to.",
-            "workspace-invitation/WorkspaceInvitationNotFoundError":
-              "This invitation no longer exists.",
-            "workspace-invitation/WorkspaceInvitationNotPendingError":
-              "This invitation is no longer available.",
-            "workspace-invitation/WorkspaceInvitationExpiredError":
-              "This invitation has expired. Ask for a new invitation.",
-            "workspace/WorkspaceNotFoundError":
-              "The workspace for this invitation no longer exists.",
-          },
-        }
-      ).pipe(
-        Effect.flatMap(({ workspaceSlug }) =>
-          navigateTo({
-            to: "/$workspaceSlug",
-            params: { workspaceSlug },
-          })
-        )
-      );
-    },
-  });
+  const [runEffect, isPending] = useRunUserEffect();
 
   return (
-    <form.AppForm>
-      <form.Form>
-        <form.SubmitButton size="xl">Accept invitation</form.SubmitButton>
-      </form.Form>
-    </form.AppForm>
+    <Button
+      size="xl"
+      disabled={isPending}
+      aria-busy={isPending}
+      onClick={() => {
+        void runEffect(
+          acceptWorkspaceInvitation(invitationId, hasFullName, returnTo)
+        );
+      }}
+    >
+      Accept invitation
+    </Button>
   );
 }

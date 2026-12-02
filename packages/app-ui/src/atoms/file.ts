@@ -10,44 +10,45 @@ interface UploadAvatarInput extends ImageCrop {
   readonly image: Blob;
 }
 
-export const uploadAvatarMutation = Effect.fn("uploadAvatarMutation")(
-  function* ({ image, area, rotation }: UploadAvatarInput) {
-    const httpClient = yield* HttpClient.HttpClient;
+export const uploadAvatarRequest = Effect.fn("uploadAvatarRequest")(function* ({
+  image,
+  area,
+  rotation,
+}: UploadAvatarInput) {
+  const httpClient = yield* HttpClient.HttpClient;
 
-    const avatar = yield* cropImage(image, {
-      area,
-      rotation,
-      width: 256,
-      height: 256,
-    });
+  const avatar = yield* cropImage(image, {
+    area,
+    rotation,
+    width: 256,
+    height: 256,
+  });
 
-    const command = CreateFileCommand.make({
-      contentType: avatar.contentType,
-    });
+  const command = CreateFileCommand.make({
+    contentType: avatar.contentType,
+  });
 
-    const { signedUploadUrl } = yield* mutateWorkspace(command);
+  const { signedUploadUrl } = yield* mutateWorkspace(command);
 
-    const arrayBuffer = yield* Effect.promise(
-      async () => await avatar.blob.arrayBuffer()
+  const arrayBuffer = yield* Effect.promise(
+    async () => await avatar.blob.arrayBuffer()
+  );
+
+  const body = new Uint8Array(arrayBuffer);
+
+  yield* HttpClient.filterStatusOk(httpClient)
+    .execute(
+      HttpClientRequest.put(signedUploadUrl).pipe(
+        HttpClientRequest.bodyUint8Array(body, avatar.contentType)
+      )
+    )
+    .pipe(
+      // Storage CORS allows only the `content-type` header and no credentials. The app runtime sends credentials to the API, and the client adds tracing headers by default.
+      Effect.provideService(FetchHttpClient.RequestInit, {
+        credentials: "omit",
+      }),
+      Effect.provideService(HttpClient.TracerPropagationEnabled, false)
     );
 
-    const body = new Uint8Array(arrayBuffer);
-
-    yield* HttpClient.filterStatusOk(httpClient)
-      .execute(
-        HttpClientRequest.put(signedUploadUrl).pipe(
-          HttpClientRequest.bodyUint8Array(body, avatar.contentType)
-        )
-      )
-      .pipe(
-        // Storage CORS allows only the `content-type` header and no credentials. The app runtime sends credentials to the API, and the client adds tracing headers by default.
-        Effect.provideService(FetchHttpClient.RequestInit, {
-          credentials: "omit",
-        }),
-        Effect.provideService(HttpClient.TracerPropagationEnabled, false)
-      );
-
-    return command.fileId;
-  },
-  Effect.provide(FetchHttpClient.layer)
-);
+  return command.fileId;
+}, Effect.provide(FetchHttpClient.layer));

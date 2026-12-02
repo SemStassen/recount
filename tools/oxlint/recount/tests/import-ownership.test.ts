@@ -459,6 +459,16 @@ describe("import ownership", () => {
       "#capabilities/workspace",
       ["WorkspaceCreationOperations"],
     ],
+    [
+      "packages/app-ui/src/components/app-dialog-content.tsx",
+      "@recount/ui/dialog",
+      ["DialogContent"],
+    ],
+    [
+      "packages/app-ui/src/features/project/create-project-dialog.tsx",
+      "@recount/ui/dialog",
+      ["Dialog", "DialogHeader"],
+    ],
   ])("allows %s to import %s naming %j", (filename, specifier, names) => {
     expect(
       importedNamesViolation(`/repo/${filename}`, specifier, names)
@@ -505,6 +515,11 @@ describe("import ownership", () => {
       "packages/app-ui/src/command/command-rpc-client.ts",
       "@recount/protocol/rpc",
       ["AppRpcs"],
+    ],
+    [
+      "packages/app-ui/src/features/project/create-project-dialog.tsx",
+      "@recount/ui/dialog",
+      ["DialogContent"],
     ],
   ])("rejects %s importing %s naming %j", (filename, specifier, names) => {
     expect(

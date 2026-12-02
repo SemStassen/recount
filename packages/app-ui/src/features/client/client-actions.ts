@@ -7,7 +7,7 @@ import {
 import type { Client } from "@recount/domain/client";
 import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
-import { Effect, Exit } from "effect";
+import { Effect } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
@@ -16,9 +16,8 @@ import {
   askConfirmation,
   isOnRoute,
   navigateTo,
-  showExitToast,
-  withExitToast,
 } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { createClientDialogHandle } from "./create-client-dialog.tsx";
 
@@ -28,9 +27,10 @@ const notFoundMessages = {
 
 export const createClientAction = defineAction({
   id: "client.create",
-  label: { short: "New client", full: "New client" },
+  label: "New client",
   icon: Icons.Plus,
-  isAvailable: (_, { self }) => mayRunCommand(self.role, CreateClientCommand),
+  isAvailable: (_, selfWorkspaceMember) =>
+    mayRunCommand(selfWorkspaceMember.role, CreateClientCommand),
   run: () =>
     Effect.sync(() => {
       createClientDialogHandle.open(null);
@@ -41,9 +41,9 @@ const archiveClientAction = defineAction<Client>({
   id: "client.archive",
   label: { short: "Archive", full: "Archive client" },
   icon: Icons.Archive,
-  isAvailable: (client, { self }) =>
+  isAvailable: (client, selfWorkspaceMember) =>
     client.archivedAt === null &&
-    mayRunCommand(self.role, ArchiveClientCommand),
+    mayRunCommand(selfWorkspaceMember.role, ArchiveClientCommand),
   run: (client) =>
     withExitToast(
       mutateWorkspace(ArchiveClientCommand.make({ clientId: client.id })),
@@ -59,9 +59,9 @@ const unarchiveClientAction = defineAction<Client>({
   id: "client.unarchive",
   label: { short: "Unarchive", full: "Unarchive client" },
   icon: Icons.Unarchive,
-  isAvailable: (client, { self }) =>
+  isAvailable: (client, selfWorkspaceMember) =>
     client.archivedAt !== null &&
-    mayRunCommand(self.role, UnarchiveClientCommand),
+    mayRunCommand(selfWorkspaceMember.role, UnarchiveClientCommand),
   run: (client) =>
     withExitToast(
       mutateWorkspace(UnarchiveClientCommand.make({ clientId: client.id })),
@@ -77,7 +77,8 @@ const deleteClientAction = defineAction<Client>({
   id: "client.delete",
   label: { short: "Delete", full: "Delete client" },
   icon: Icons.Delete,
-  isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteClientCommand),
+  isAvailable: (_, selfWorkspaceMember) =>
+    mayRunCommand(selfWorkspaceMember.role, DeleteClientCommand),
   run: Effect.fnUntraced(function* (client) {
     const isConfirmed = yield* askConfirmation({
       title: `Delete ${client.name}`,
@@ -89,22 +90,18 @@ const deleteClientAction = defineAction<Client>({
       return;
     }
 
-    const exit = yield* Effect.exit(
-      mutateWorkspace(DeleteClientCommand.make({ clientId: client.id }))
+    yield* withExitToast(
+      mutateWorkspace(DeleteClientCommand.make({ clientId: client.id })),
+      {
+        success: "Client deleted",
+        failure: "Couldn't delete client",
+        errorMessages: {
+          ...notFoundMessages,
+          "client/ClientInUseError":
+            "This client has projects. Archive it instead.",
+        },
+      }
     );
-
-    yield* showExitToast(exit, {
-      failure: "Couldn't delete client",
-      errorMessages: {
-        ...notFoundMessages,
-        "client/ClientInUseError":
-          "This client has projects. Archive it instead.",
-      },
-    });
-
-    if (Exit.isFailure(exit)) {
-      return;
-    }
 
     if (
       yield* isOnRoute({

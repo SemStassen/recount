@@ -8,11 +8,8 @@ import { Effect } from "effect";
 import { defineAction } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { track } from "#runtime/runtime.ts";
-import {
-  askConfirmation,
-  showExitToast,
-  withExitToast,
-} from "#runtime/ui-services.ts";
+import { askConfirmation } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const providerLabels = {
   linear: "Linear",
@@ -22,8 +19,8 @@ export const importIntegrationAction = defineAction<IntegrationSummary>({
   id: "integration.import",
   label: { short: "Import projects", full: "Import projects from integration" },
   icon: Icons.Download,
-  isAvailable: (_, { self }) =>
-    mayRunCommand(self.role, ApplyIntegrationImportCommand),
+  isAvailable: (_, selfWorkspaceMember) =>
+    mayRunCommand(selfWorkspaceMember.role, ApplyIntegrationImportCommand),
   run: (integration) =>
     withExitToast(
       mutateWorkspace(
@@ -70,8 +67,8 @@ export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
   id: "integration.disconnect",
   label: { short: "Disconnect", full: "Disconnect integration" },
   icon: Icons.Close,
-  isAvailable: (_, { self }) =>
-    mayRunCommand(self.role, DisconnectIntegrationCommand),
+  isAvailable: (_, selfWorkspaceMember) =>
+    mayRunCommand(selfWorkspaceMember.role, DisconnectIntegrationCommand),
   run: Effect.fnUntraced(function* (integration) {
     const isConfirmed = yield* askConfirmation({
       title: `Disconnect ${providerLabels[integration.provider]}`,
@@ -84,18 +81,18 @@ export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
       return;
     }
 
-    const exit = yield* Effect.exit(
+    yield* withExitToast(
       mutateWorkspace(
         DisconnectIntegrationCommand.make({ integrationId: integration.id })
-      )
+      ),
+      {
+        success: "Integration disconnected",
+        failure: "Couldn't disconnect integration",
+        errorMessages: {
+          "integration/IntegrationNotFoundError":
+            "This integration no longer exists.",
+        },
+      }
     );
-
-    yield* showExitToast(exit, {
-      failure: "Couldn't disconnect integration",
-      errorMessages: {
-        "integration/IntegrationNotFoundError":
-          "This integration no longer exists.",
-      },
-    });
   }),
 });

@@ -6,7 +6,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import { ShortcutKeys } from "#components/shortcut-keys.tsx";
 
-import { useActionRunner } from "./action-provider.tsx";
+import { useActionRunner } from "./action-runner.tsx";
 import { isAnyActionPendingAtom } from "./action-runs.ts";
 import type { Action } from "./action.ts";
 
@@ -37,7 +37,7 @@ function ActionMenuItem<Subject>({
       {action.hotkey !== undefined && (
         <ShortcutKeys
           hotkey={action.hotkey}
-          variant="menu"
+          variant="ghost"
           xstyle={styles.shortcut}
         />
       )}

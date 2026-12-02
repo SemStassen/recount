@@ -14,7 +14,8 @@ import { Effect, Schema } from "effect";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const createActivityDialogHandle = createDialogHandle();
 
@@ -32,21 +33,20 @@ export function CreateActivityDialog() {
     onSubmit: ({ value }) =>
       withExitToast(mutateWorkspace(CreateActivityCommand.make(value)), {
         failure: "Couldn't create activity",
-      }).pipe(
-        Effect.flatMap((activity) => {
-          if (!createActivityDialogHandle.isOpen) {
-            return Effect.void;
-          }
+      }),
+    onSuccess: ({ result: activity }) => {
+      if (!createActivityDialogHandle.isOpen) {
+        return Effect.void;
+      }
 
-          createActivityDialogHandle.close();
+      createActivityDialogHandle.close();
 
-          return navigateTo({
-            from: "/$workspaceSlug",
-            to: "/$workspaceSlug/activities/$activityId",
-            params: { activityId: activity.id },
-          });
-        })
-      ),
+      return navigateTo({
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/activities/$activityId",
+        params: { activityId: activity.id },
+      });
+    },
   });
 
   return (

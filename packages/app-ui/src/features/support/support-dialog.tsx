@@ -10,12 +10,12 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 
-import { sendSupportMessageRequest } from "#atoms/send-support-message-request.ts";
+import { sendSupportMessageRequest } from "#atoms/support.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { withExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const supportDialogHandle = createDialogHandle();
 
@@ -30,14 +30,11 @@ export function SupportDialog() {
       withExitToast(sendSupportMessageRequest(value), {
         success: "Message sent",
         failure: "Couldn't send message",
-      }).pipe(
-        Effect.tap(() =>
-          Effect.sync(() => {
-            supportDialogHandle.close();
-            form.reset();
-          })
-        )
-      ),
+      }),
+    onSuccess: () => {
+      supportDialogHandle.close();
+      form.reset();
+    },
   });
 
   return (

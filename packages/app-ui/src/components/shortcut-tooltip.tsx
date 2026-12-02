@@ -24,7 +24,7 @@ export function ShortcutTooltip({
       <TooltipContent {...position}>
         {label}
         {hotkey !== undefined && (
-          <ShortcutKeys hotkey={hotkey} variant="tooltip" />
+          <ShortcutKeys hotkey={hotkey} variant="inverted" />
         )}
       </TooltipContent>
     </Tooltip>

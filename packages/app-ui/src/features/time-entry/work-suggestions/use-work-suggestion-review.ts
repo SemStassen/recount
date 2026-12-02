@@ -17,8 +17,10 @@ import type {
   WorkSuggestionDecision,
 } from "#host/work-suggestions.ts";
 import { track } from "#runtime/runtime.ts";
+import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
 
 import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
+import type { TimeEntryForm } from "../time-entry-editor/time-entry-form-schema.ts";
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { useTimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.ts";
 import { useWorkSuggestionsHost } from "./use-work-suggestions.ts";
@@ -34,6 +36,36 @@ function knownId<Id>(knownIds: ReadonlySet<Id>, id: Id | null) {
   return id;
 }
 
+const acceptSuggestions = Effect.fnUntraced(function* (
+  day: WorkSuggestionDay,
+  suggestions: ReadonlyArray<ReviewedWorkSuggestion>,
+  unloggedParts: (
+    suggestion: ReviewedWorkSuggestion
+  ) => ReadonlyArray<ReviewedWorkSuggestion["interval"]>,
+  knownClassification: (
+    suggestion: ReviewedWorkSuggestion
+  ) => Pick<TimeEntryForm, "projectId" | "activityId">,
+  create: ReturnType<typeof useTimeEntryWrites>["create"],
+  record: (
+    day: WorkSuggestionDay,
+    decision: WorkSuggestionDecision
+  ) => Promise<void>
+) {
+  for (const suggestion of suggestions) {
+    for (const part of unloggedParts(suggestion)) {
+      yield* create({
+        interval: part,
+        notes: "",
+        ...knownClassification(suggestion),
+      });
+    }
+
+    yield* Effect.promise(async () => {
+      await record(day, { kind: "accepted", suggestionId: suggestion.id });
+    });
+  }
+});
+
 /**
  * Review steps on a stored day. Accept creates Time Entries only for the time that no Time Entry
  * covers. Then it records the decision. If a write fails, the suggestion stays pending, and a
@@ -46,6 +78,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   const registry = use(RegistryContext);
   const toast = useToastManager();
   const writes = useTimeEntryWrites();
+  const [runEffect, isWriting] = useRunWorkspaceEffect();
   const projects = useWorkspaceQuerySuspense(listProjectsQuery);
   const activities = useWorkspaceQuerySuspense(listActivitiesQuery);
   const timeEntries = useWorkspaceQuerySuspense(calendarTimeEntriesQuery);
@@ -117,28 +150,6 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     });
   }
 
-  async function acceptUnlogged(
-    day: WorkSuggestionDay,
-    suggestion: ReviewedWorkSuggestion
-  ) {
-    for (const part of unloggedParts(suggestion)) {
-      // oxlint-disable-next-line no-await-in-loop -- One write in flight keeps the parts in order.
-      const isCreated = await writes.create({
-        interval: part,
-        notes: "",
-        ...knownClassification(suggestion),
-      });
-
-      if (!isCreated) {
-        return false;
-      }
-    }
-
-    await record(day, { kind: "accepted", suggestionId: suggestion.id });
-
-    return true;
-  }
-
   /**
    * Opens the suggestion as a draft in the editor. Save accepts the suggestion. The panel can
    * dismiss it. If exactly one part is not logged, the draft covers that part. Otherwise it covers
@@ -169,7 +180,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   }
 
   return {
-    isWriting: writes.isWriting,
+    isWriting,
     edit,
     knownSuggestions: (day: WorkSuggestionDay) =>
       day.suggestions.filter(
@@ -181,12 +192,16 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
       day: WorkSuggestionDay,
       suggestions: ReadonlyArray<ReviewedWorkSuggestion>
     ) => {
-      for (const suggestion of suggestions) {
-        // oxlint-disable-next-line no-await-in-loop -- One write in flight keeps them in order.
-        if (!(await acceptUnlogged(day, suggestion))) {
-          return;
-        }
-      }
+      await runEffect(
+        acceptSuggestions(
+          day,
+          suggestions,
+          unloggedParts,
+          knownClassification,
+          writes.create,
+          record
+        )
+      );
     },
   };
 }

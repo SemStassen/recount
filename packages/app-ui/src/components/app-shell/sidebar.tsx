@@ -2,10 +2,12 @@ import type { StyleXProps } from "@recount/ui/base-props";
 import { Button } from "@recount/ui/button";
 import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import type { Hotkey } from "@tanstack/react-hotkeys";
 import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
 
 import { ShortcutTooltip } from "#components/shortcut-tooltip.tsx";
+import type { TooltipPositionProps } from "#components/shortcut-tooltip.tsx";
 
 import { $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
@@ -96,13 +98,15 @@ export function SidebarGroup({ label, children }: SidebarGroupProps) {
 
 type SidebarLinkProps = LinkProps & {
   readonly children: React.ReactNode;
-  readonly tooltip?:
-    | Omit<React.ComponentProps<typeof ShortcutTooltip>, "children">
-    | undefined;
+  readonly hotkey?: Hotkey | undefined;
+  readonly tooltipLabel?: React.ReactNode | undefined;
+  readonly tooltip?: TooltipPositionProps | undefined;
 };
 
 export function SidebarLink({
   children,
+  hotkey,
+  tooltipLabel,
   tooltip,
   ...linkProps
 }: SidebarLinkProps) {
@@ -117,10 +121,12 @@ export function SidebarLink({
 
   return (
     <li>
-      {tooltip === undefined ? (
+      {tooltipLabel === undefined ? (
         button
       ) : (
-        <ShortcutTooltip {...tooltip}>{button}</ShortcutTooltip>
+        <ShortcutTooltip label={tooltipLabel} hotkey={hotkey} {...tooltip}>
+          {button}
+        </ShortcutTooltip>
       )}
     </li>
   );

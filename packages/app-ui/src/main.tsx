@@ -20,7 +20,7 @@ import type { AppHost } from "./host/app-host.tsx";
 import { routeTree } from "./routeTree.gen.ts";
 import { Analytics } from "./runtime/analytics.ts";
 import { appToastManager } from "./runtime/app-toast-manager.ts";
-import { appRuntime, reportUnexpectedFailure } from "./runtime/runtime.ts";
+import { appRuntime, reportFailureSync } from "./runtime/runtime.ts";
 
 const router = createRouter({
   routeTree,
@@ -31,7 +31,7 @@ const router = createRouter({
   defaultNotFoundComponent: RouteNotFound,
   defaultPendingComponent: RoutePending,
   defaultOnCatch: (error) => {
-    reportUnexpectedFailure(
+    reportFailureSync(
       Predicate.hasProperty(error, "_tag")
         ? Cause.fail(error)
         : Cause.die(error)
@@ -58,7 +58,7 @@ declare module "@tanstack/react-router" {
 /** Options for the React root: a render error that no error boundary catches is reported too. */
 export const appRootOptions: RootOptions = {
   onUncaughtError: (error) => {
-    reportUnexpectedFailure(Cause.die(error));
+    reportFailureSync(Cause.die(error));
   },
 };
 

@@ -4,10 +4,8 @@ import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { SpendPage } from "#features/spend/spend-page.tsx";
-import {
-  requireWorkspacePermission,
-  workspacePagePermissions,
-} from "#lib/require-workspace-permission.ts";
+import { requireWorkspacePermission } from "#lib/require-workspace-permission.ts";
+import { workspacePagePermissions } from "#lib/workspace-page-permissions.ts";
 import { preloadQueries } from "#runtime/preload-queries.ts";
 
 export const Route = createFileRoute(

@@ -10,11 +10,8 @@ import { Effect } from "effect";
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import {
-  askConfirmation,
-  showExitToast,
-  withExitToast,
-} from "#runtime/ui-services.ts";
+import { askConfirmation } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 const workspaceInvitationFailureMessages = {
   "workspace-invitation/WorkspaceInvitationNotFoundError":
@@ -27,8 +24,8 @@ const resendWorkspaceInvitationAction = defineAction<WorkspaceInvitation>({
   id: "workspace-invitation.resend",
   label: { short: "Resend", full: "Resend invitation" },
   icon: Icons.Rotate,
-  isAvailable: (_, { self }) =>
-    mayRunCommand(self.role, ResendWorkspaceInvitationCommand),
+  isAvailable: (_, selfWorkspaceMember) =>
+    mayRunCommand(selfWorkspaceMember.role, ResendWorkspaceInvitationCommand),
   run: (invitation) =>
     withExitToast(
       mutateWorkspace(
@@ -48,8 +45,8 @@ const revokeWorkspaceInvitationAction = defineAction<WorkspaceInvitation>({
   id: "workspace-invitation.revoke",
   label: { short: "Revoke", full: "Revoke invitation" },
   icon: Icons.Close,
-  isAvailable: (_, { self }) =>
-    mayRunCommand(self.role, RevokeWorkspaceInvitationCommand),
+  isAvailable: (_, selfWorkspaceMember) =>
+    mayRunCommand(selfWorkspaceMember.role, RevokeWorkspaceInvitationCommand),
   run: Effect.fnUntraced(function* (invitation) {
     const isConfirmed = yield* askConfirmation({
       title: `Revoke invitation for ${invitation.email}`,
@@ -62,19 +59,18 @@ const revokeWorkspaceInvitationAction = defineAction<WorkspaceInvitation>({
       return;
     }
 
-    const exit = yield* Effect.exit(
+    yield* withExitToast(
       mutateWorkspace(
         RevokeWorkspaceInvitationCommand.make({
           workspaceInvitationId: invitation.id,
         })
-      )
+      ),
+      {
+        success: `Invitation for ${invitation.email} revoked`,
+        failure: "Couldn't revoke invitation",
+        errorMessages: workspaceInvitationFailureMessages,
+      }
     );
-
-    yield* showExitToast(exit, {
-      success: `Invitation for ${invitation.email} revoked`,
-      failure: "Couldn't revoke invitation",
-      errorMessages: workspaceInvitationFailureMessages,
-    });
   }),
 });
 

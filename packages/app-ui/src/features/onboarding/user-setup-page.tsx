@@ -4,9 +4,10 @@ import * as stylex from "@stylexjs/stylex";
 import { Effect, Schema } from "effect";
 
 import { useUserForm } from "#components/app-form.tsx";
-import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
+import { useResumeNavigationOptions } from "#hooks/use-resume-navigation-options.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
-import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 const UpdateUserForm = Schema.Struct({
   fullName: User.fields.fullName,
@@ -40,7 +41,7 @@ const styles = stylex.create({
 });
 
 export function UserSetupPage() {
-  const resumeNavigation = useResumeNavigation();
+  const resumeNavigation = useResumeNavigationOptions();
 
   const form = useUserForm({
     schema: UpdateUserForm,
@@ -60,7 +61,8 @@ export function UserSetupPage() {
           )
         ),
         { failure: "Couldn't save your name" }
-      ).pipe(Effect.andThen(navigateTo(resumeNavigation))),
+      ),
+    onSuccess: () => navigateTo(resumeNavigation),
   });
 
   return (

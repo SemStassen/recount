@@ -16,8 +16,6 @@ const workspaceData = [
   "timeEntries",
 ] as const;
 
-export const noReactivityKeys = (): ReadonlyArray<string> => [];
-
 type WorkspaceData = (typeof workspaceData)[number];
 
 export const workspaceReactivityKeys =

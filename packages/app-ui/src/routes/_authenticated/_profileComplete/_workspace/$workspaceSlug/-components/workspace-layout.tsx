@@ -1,7 +1,7 @@
 import { Outlet } from "@tanstack/react-router";
 import { Fragment } from "react";
 
-import { ActionProvider } from "#action/action-provider.tsx";
+import { ActionRunnerProvider } from "#action/action-runner.tsx";
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listClientsQuery } from "#atoms/client.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
@@ -16,9 +16,8 @@ import { SpendDialog } from "#features/spend/spend-dialog.tsx";
 import { SupportDialog } from "#features/support/support-dialog.tsx";
 import { useRequestedReviewDay } from "#features/time-entry/work-suggestions/use-requested-review-day.ts";
 import { useShareActiveWorkspaceWithHost } from "#features/time-entry/work-suggestions/use-share-active-workspace-with-host.ts";
+import { useReloadRoutesOnRoleChange } from "#hooks/use-reload-routes-on-role-change.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
-
-import { useReloadRoutesOnRoleChange } from "./use-reload-routes-on-role-change.ts";
 
 export function WorkspaceLayout() {
   const workspace = useWorkspace();
@@ -35,7 +34,7 @@ export function WorkspaceLayout() {
 
   return (
     <Fragment key={workspace.id}>
-      <ActionProvider>
+      <ActionRunnerProvider>
         <Outlet />
         <CreateProjectDialog />
         <CreateActivityDialog />
@@ -43,7 +42,7 @@ export function WorkspaceLayout() {
         <SpendDialog />
         <SupportDialog />
         <CommandMenu />
-      </ActionProvider>
+      </ActionRunnerProvider>
     </Fragment>
   );
 }

@@ -11,8 +11,7 @@ import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema, Effect } from "effect";
 
-import { ActionButton } from "#action/action-button.tsx";
-import { usePageActions } from "#action/page-actions.ts";
+import { PageActions } from "#action/page-actions.tsx";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/client.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
@@ -28,7 +27,7 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { withExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { clientActions } from "./client-actions.ts";
@@ -74,8 +73,6 @@ export function ClientDetailPage() {
     onNone: () => null,
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
-
-  usePageActions(client.id, client.name, clientActions, client);
 
   const form = useWorkspaceForm({
     formId: "update-client",
@@ -137,14 +134,13 @@ export function ClientDetailPage() {
             />
           </AppPageHeaderStart>
           <AppPageHeaderEnd>
-            {clientActions.map((action) => (
-              <ActionButton
-                key={action.id}
-                action={action}
-                subject={client}
-                variant="ghost"
-              />
-            ))}
+            <PageActions
+              id={client.id}
+              title={client.name}
+              actions={clientActions}
+              subject={client}
+              variant="ghost"
+            />
           </AppPageHeaderEnd>
         </AppPageHeader>
         <AppPageToolbar>
