@@ -16,7 +16,7 @@ import { workspacePagePermissions } from "#lib/workspace-page-permissions.ts";
 import type {
   CommandMenuEntry,
   CommandMenuEntryGroup,
-} from "./use-command-menu-entries.tsx";
+} from "./command-menu-entry.tsx";
 
 interface ArchivableRecord {
   readonly id: string;

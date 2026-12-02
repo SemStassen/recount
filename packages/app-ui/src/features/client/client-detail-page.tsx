@@ -11,7 +11,7 @@ import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema, Effect } from "effect";
 
-import { PageActions } from "#action/page-actions.tsx";
+import { OnScreenRecordActions } from "#action/on-screen-record-actions.tsx";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/client.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
@@ -134,7 +134,7 @@ export function ClientDetailPage() {
             />
           </AppPageHeaderStart>
           <AppPageHeaderEnd>
-            <PageActions
+            <OnScreenRecordActions
               id={client.id}
               title={client.name}
               actions={clientActions}

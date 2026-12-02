@@ -3,9 +3,11 @@ import { Icons } from "@recount/ui/icons";
 import { motionTransitions } from "@recount/ui/motion";
 import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
+import { useMemo } from "react";
 
+import { bindAction } from "#action/action.ts";
+import { useOnScreenSectionAction } from "#action/on-screen-actions.ts";
 import { toggleDetailsSidebarAction } from "#action/sidebar-actions.ts";
-import { usePageActions } from "#action/use-page-actions.ts";
 import { ShortcutTooltip } from "#components/shortcut-tooltip.tsx";
 import type { TooltipPositionProps } from "#components/shortcut-tooltip.tsx";
 import { hotkeys } from "#lib/hotkeys.ts";
@@ -17,8 +19,6 @@ const styles = stylex.create({
     flexShrink: 0,
   },
 });
-
-const detailsSidebarActions = [toggleDetailsSidebarAction];
 
 interface AppPanelProps {
   readonly children: React.ReactNode;
@@ -55,12 +55,12 @@ export function AppPanelToggle({
   onOpenChange,
   tooltip,
 }: AppPanelToggleProps) {
-  usePageActions({
-    id: "details-sidebar",
-    title: "Navigation",
-    actions: detailsSidebarActions,
-    subject: isOpen,
-  });
+  const toggleAction = useMemo(
+    () => bindAction(toggleDetailsSidebarAction, isOpen),
+    [isOpen]
+  );
+
+  useOnScreenSectionAction("navigation", toggleAction);
 
   const label = toggleDetailsSidebarAction.label(isOpen).full;
 
