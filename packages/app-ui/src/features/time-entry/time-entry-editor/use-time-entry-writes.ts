@@ -12,7 +12,7 @@ import {
 } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { track } from "#runtime/runtime.ts";
+import { trackEvent } from "#runtime/analytics.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
@@ -47,7 +47,7 @@ const createTimeEntry = Effect.fnUntraced(function* (
     }
   );
 
-  track({ name: "time_entry_created" });
+  yield* trackEvent({ name: "time_entry_created" });
 
   yield* Effect.promise(calendarSettled);
 

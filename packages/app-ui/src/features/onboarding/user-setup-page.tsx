@@ -61,8 +61,7 @@ export function UserSetupPage() {
           )
         ),
         { failure: "Couldn't save your name" }
-      ),
-    onSuccess: () => navigateTo(resumeNavigation),
+      ).pipe(Effect.andThen(navigateTo(resumeNavigation))),
   });
 
   return (

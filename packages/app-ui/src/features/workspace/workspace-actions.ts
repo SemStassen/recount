@@ -1,4 +1,5 @@
 import { LeaveWorkspaceCommand } from "@recount/domain/workspace-member";
+import { mayRunCommand } from "@recount/kernel";
 import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
@@ -20,7 +21,8 @@ export const leaveWorkspaceAction = defineAction<WorkspaceView>({
   id: "workspace.leave",
   label: "Leave workspace",
   icon: Icons.ArrowLeft,
-  isAvailable: () => true,
+  isAvailable: (_, selfWorkspaceMember) =>
+    mayRunCommand(selfWorkspaceMember.role, LeaveWorkspaceCommand),
   confirmation: (workspace) => ({
     title: `Leave ${workspace.name}`,
     description:

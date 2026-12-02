@@ -19,6 +19,20 @@ import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const createActivityDialogHandle = createDialogHandle();
 
+const openCreatedActivity = Effect.fnUntraced(function* (activity: Activity) {
+  if (!createActivityDialogHandle.isOpen) {
+    return;
+  }
+
+  createActivityDialogHandle.close();
+
+  yield* navigateTo({
+    from: "/$workspaceSlug",
+    to: "/$workspaceSlug/activities/$activityId",
+    params: { activityId: activity.id },
+  });
+});
+
 const CreateActivityForm = Schema.Struct({
   name: Activity.fields.name,
 });
@@ -33,20 +47,7 @@ export function CreateActivityDialog() {
     onSubmit: ({ value }) =>
       withExitToast(mutateWorkspace(CreateActivityCommand.make(value)), {
         failure: "Couldn't create activity",
-      }),
-    onSuccess: ({ result: activity }) => {
-      if (!createActivityDialogHandle.isOpen) {
-        return Effect.void;
-      }
-
-      createActivityDialogHandle.close();
-
-      return navigateTo({
-        from: "/$workspaceSlug",
-        to: "/$workspaceSlug/activities/$activityId",
-        params: { activityId: activity.id },
-      });
-    },
+      }).pipe(Effect.tap(openCreatedActivity)),
   });
 
   return (

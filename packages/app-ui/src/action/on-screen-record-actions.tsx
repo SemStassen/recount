@@ -26,7 +26,7 @@ export function OnScreenRecordActions<Subject>({
       key={action.id}
       action={action}
       subject={subject}
-      {...(variant === undefined ? {} : { variant })}
+      variant={variant}
     />
   ));
 }

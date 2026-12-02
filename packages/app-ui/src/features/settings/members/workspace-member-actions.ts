@@ -16,8 +16,10 @@ import { Effect } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { track } from "#runtime/runtime.ts";
+import { trackEvent } from "#runtime/analytics.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
+
+import { workspaceRoleLabels } from "./workspace-role-labels.ts";
 
 interface WorkspaceMemberRoleChange {
   readonly workspaceMember: ActiveWorkspaceMemberView;
@@ -28,8 +30,8 @@ export const changeRoleWorkspaceMemberAction =
   defineAction<WorkspaceMemberRoleChange>({
     id: "workspace-member.change-role",
     label: ({ role }) => ({
-      short: `Make ${role}`,
-      full: `Change role to ${role}`,
+      short: workspaceRoleLabels[role],
+      full: `Change role to ${workspaceRoleLabels[role]}`,
     }),
     icon: Icons.UserGroup,
     runKey: ({ workspaceMember }) => workspaceMember.id,
@@ -130,11 +132,5 @@ export const inviteWorkspaceMemberAction =
             "workspace-invitation/WorkspaceInvitationAlreadyMemberError": `${workspaceMember.username} has already joined the workspace.`,
           },
         }
-      ).pipe(
-        Effect.tap(() =>
-          Effect.sync(() => {
-            track({ name: "member_invited" });
-          })
-        )
-      ),
+      ).pipe(Effect.tap(() => trackEvent({ name: "member_invited" }))),
   });

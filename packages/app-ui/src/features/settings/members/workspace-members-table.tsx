@@ -27,7 +27,7 @@ import { DateTime } from "effect";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
-import { ActionMenu, ActionMenuItems } from "#action/action-menu.tsx";
+import { ActionMenu, ActionMenuItem } from "#action/action-menu.tsx";
 import { useActionRunner } from "#action/action-runner.tsx";
 import { isAnyActionPendingAtom } from "#action/action-runs.ts";
 import { bindAction } from "#action/action.ts";
@@ -67,9 +67,6 @@ const styles = stylex.create({
   },
 });
 
-const activeWorkspaceMemberMenuActions = [suspendWorkspaceMemberAction];
-const leaveWorkspaceMenuActions = [leaveWorkspaceAction];
-
 interface ActiveMemberMenuProps {
   readonly workspaceMember: ActiveWorkspaceMemberView;
   readonly selfWorkspaceMember: ActiveWorkspaceMemberView;
@@ -107,7 +104,7 @@ function ActiveMemberMenu({
   );
 
   const hasAvailableAction =
-    isSelf ||
+    (isSelf && actionRunner.isAvailable(leaveWorkspaceAction, workspace)) ||
     canChangeRole ||
     actionRunner.isAvailable(suspendWorkspaceMemberAction, workspaceMember);
 
@@ -153,13 +150,10 @@ function ActiveMemberMenu({
           </MenuSubmenu>
         ) : null}
         {isSelf ? (
-          <ActionMenuItems
-            actions={leaveWorkspaceMenuActions}
-            subject={workspace}
-          />
+          <ActionMenuItem action={leaveWorkspaceAction} subject={workspace} />
         ) : null}
-        <ActionMenuItems
-          actions={activeWorkspaceMemberMenuActions}
+        <ActionMenuItem
+          action={suspendWorkspaceMemberAction}
           subject={workspaceMember}
         />
       </MenuContent>

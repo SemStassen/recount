@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { CommandClient } from "../../src/command/command-client.ts";
 import { CommandOutbox } from "../../src/command/command-outbox.ts";
 import type { ToastContent } from "../../src/lib/make-exit-toast.ts";
+import { Analytics } from "../../src/runtime/analytics.ts";
 import { AuthClient } from "../../src/runtime/auth-client.ts";
 import { toUserRun } from "../../src/runtime/to-user-run.ts";
 import type { RunRouter } from "../../src/runtime/to-user-run.ts";
@@ -47,6 +48,7 @@ async function runEffectTest<A>(
   const testLayer = Layer.mergeAll(
     commandLayer,
     AuthClient.layer,
+    Analytics.noopLayer,
     Layer.succeed(Toaster, {
       add: (toast) =>
         Effect.sync(() => {

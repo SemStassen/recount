@@ -555,12 +555,10 @@ interface UseAppFormWithRunnerOptions<
   readonly onSubmit: (props: {
     readonly value: S["Type"];
   }) => Effect.Effect<A, ToastedFailure, R>;
-  readonly onSuccess?:
-    | ((props: {
-        readonly value: S["Type"];
-        readonly result: A;
-      }) => Effect.Effect<unknown, ToastedFailure, R> | undefined)
-    | ((props: { readonly value: S["Type"]; readonly result: A }) => void);
+  readonly onSuccess?: (props: {
+    readonly value: S["Type"];
+    readonly result: A;
+  }) => void;
 }
 
 function useAppFormWithRunner<
@@ -594,15 +592,11 @@ function useAppFormWithRunner<
           Effect.orDie,
           Effect.flatMap((decoded) =>
             onSubmit({ value: decoded }).pipe(
-              Effect.flatMap((result) => {
-                if (onSuccess === undefined) {
-                  return Effect.void;
-                }
-
-                const next = onSuccess({ value: decoded, result });
-
-                return Effect.isEffect(next) ? next : Effect.void;
-              })
+              Effect.tap((result) =>
+                Effect.sync(() => {
+                  onSuccess?.({ value: decoded, result });
+                })
+              )
             )
           )
         )

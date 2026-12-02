@@ -40,7 +40,7 @@ import { QueryResult } from "#components/query-result.tsx";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { startOfDayInZone, weekdayIndex } from "#lib/date-time.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
-import { track } from "#runtime/runtime.ts";
+import { trackEventSync } from "#runtime/runtime.ts";
 
 import { formatTimeEntriesCsv } from "./format-time-entries-csv.ts";
 import { makeReportCatalog } from "./report-catalog.ts";
@@ -153,7 +153,7 @@ export function ReportsPage() {
     link.href = url;
     link.download = `recount-time-entries-${DateTime.formatIsoDate(start)}-to-${DateTime.formatIsoDate(lastDay)}.csv`;
     link.click();
-    track({ name: "report_exported" });
+    trackEventSync({ name: "report_exported" });
     setTimeout(() => {
       URL.revokeObjectURL(url);
     }, 0);
