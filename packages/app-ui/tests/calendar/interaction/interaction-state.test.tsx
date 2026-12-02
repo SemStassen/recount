@@ -59,7 +59,7 @@ vi.mock(import("../../../src/env.ts"), () => ({
 vi.mock("#components/app-form.tsx", async () => {
   const { revalidateLogic, useForm } = await import("@tanstack/react-form");
   const effect = await import("effect");
-  const { useRunWorkspaceEffect } = await import("#runtime/use-run-effect.ts");
+  const { useRunWorkspaceEffect } = await import("#runtime/use-runner.ts");
 
   return {
     useWorkspaceForm: <
@@ -164,7 +164,7 @@ async function send(command: SyncCommand) {
 }
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#runtime/use-run-effect.ts", async () => {
+vi.mock("#runtime/use-runner.ts", async () => {
   const { isSyncCommand } = await import("@recount/domain/command");
   const effect = await import("effect");
   const { CommandClient } = await import("#command/command-client.ts");

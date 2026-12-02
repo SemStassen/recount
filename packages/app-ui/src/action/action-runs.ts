@@ -1,69 +1,46 @@
-import { Effect, HashMap, Option } from "effect";
+import { Effect, HashSet } from "effect";
 import { Atom, AtomRegistry } from "effect/reactivity";
 
-type ActionRunPhase = "confirming" | "pending";
-
-const actionRunsAtom = Atom.make(HashMap.empty<string, ActionRunPhase>()).pipe(
+const pendingActionRunKeysAtom = Atom.make(HashSet.empty<string>()).pipe(
   Atom.keepAlive
 );
 
 export const isActionPendingAtom = Atom.family((runKey: string) =>
-  Atom.make(
-    (get) =>
-      Option.getOrNull(HashMap.get(get(actionRunsAtom), runKey)) === "pending"
-  )
+  Atom.make((get) => HashSet.has(get(pendingActionRunKeysAtom), runKey))
 );
 
 export const isAnyActionPendingAtom = Atom.family(
   (runKeys: ReadonlyArray<string>) =>
     Atom.make((get) => {
-      const runs = get(actionRunsAtom);
+      const pendingRunKeys = get(pendingActionRunKeysAtom);
 
-      return runKeys.some(
-        (key) => Option.getOrNull(HashMap.get(runs, key)) === "pending"
-      );
+      return runKeys.some((runKey) => HashSet.has(pendingRunKeys, runKey));
     })
 );
 
-interface ActionRunHandle {
-  readonly setPhase: (phase: ActionRunPhase) => Effect.Effect<void>;
-}
+export const isActionPending = (runKey: string) =>
+  AtomRegistry.AtomRegistry.pipe(
+    Effect.map((atomRegistry) => atomRegistry.get(isActionPendingAtom(runKey)))
+  );
 
-export const withActionRun = Effect.fnUntraced(function* <E, R>(
+export const withActionRun = Effect.fnUntraced(function* <A, E, R>(
   runKey: string,
-  body: (handle: ActionRunHandle) => Effect.Effect<void, E, R>
+  run: Effect.Effect<A, E, R>
 ) {
   const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-  const setPhase = (phase: ActionRunPhase) =>
-    Effect.sync(() => {
-      atomRegistry.update(
-        actionRunsAtom,
-        HashMap.modify(runKey, () => phase)
-      );
-    });
-
   yield* Effect.acquireUseRelease(
     Effect.sync(() =>
-      atomRegistry.modify(actionRunsAtom, (runs) => {
-        if (HashMap.has(runs, runKey)) {
-          return [false, runs];
-        }
-
-        return [true, HashMap.set(runs, runKey, "pending")];
-      })
+      atomRegistry.modify(pendingActionRunKeysAtom, (runKeys) => [
+        !HashSet.has(runKeys, runKey),
+        HashSet.add(runKeys, runKey),
+      ])
     ),
-    (isStarted) => {
-      if (!isStarted) {
-        return Effect.void;
-      }
-
-      return body({ setPhase });
-    },
+    (isStarted) => (isStarted ? Effect.asVoid(run) : Effect.void),
     (isStarted) =>
       Effect.sync(() => {
         if (isStarted) {
-          atomRegistry.update(actionRunsAtom, HashMap.remove(runKey));
+          atomRegistry.update(pendingActionRunKeysAtom, HashSet.remove(runKey));
         }
       })
   );

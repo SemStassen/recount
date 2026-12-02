@@ -19,7 +19,7 @@ import {
 } from "#features/settings/settings-section.tsx";
 import type { DailyReview, DailyReviewSettings } from "#host/daily-review.ts";
 import { instantsEvery } from "#lib/date-time.ts";
-import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
+import { useRunWorkspaceEffect } from "#runtime/use-runner.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { clockTimesOnDay } from "#utils/time-text.ts";
 

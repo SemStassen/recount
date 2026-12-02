@@ -14,7 +14,7 @@ import {
   getUserPreferencesQuery,
   updateUserPreferencesRequest,
 } from "#atoms/user-preferences.ts";
-import { useRunUserEffect } from "#runtime/use-run-effect.ts";
+import { useRunUserEffect } from "#runtime/use-runner.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 const clockFormatItems: ReadonlyArray<{ label: string; value: ClockFormat }> = [

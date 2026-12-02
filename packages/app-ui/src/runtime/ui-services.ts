@@ -13,12 +13,6 @@ import type { AtomRpcClient } from "./atom-rpc-client.ts";
 import type { AuthClient } from "./auth-client.ts";
 import type { CurrentWorkspace } from "./current-workspace.ts";
 
-export interface ConfirmationPrompt {
-  readonly title: string;
-  readonly description: string;
-  readonly confirmLabel: string;
-}
-
 interface NavigationShape {
   readonly navigateTo: <
     const To extends string | undefined,
@@ -46,15 +40,6 @@ export class Toaster extends Context.Service<Toaster, ToasterShape>()(
   "@recount/app-ui/Toaster"
 ) {}
 
-interface ConfirmationShape {
-  readonly ask: (confirmation: ConfirmationPrompt) => Effect.Effect<boolean>;
-}
-
-export class Confirmation extends Context.Service<
-  Confirmation,
-  ConfirmationShape
->()("@recount/app-ui/Confirmation") {}
-
 export type UserUiServices =
   | CommandClient
   | AtomRpcClient
@@ -62,8 +47,7 @@ export type UserUiServices =
   | Reactivity.Reactivity
   | AtomRegistry.AtomRegistry
   | Navigation
-  | Toaster
-  | Confirmation;
+  | Toaster;
 
 export type WorkspaceUiServices = UserUiServices | CurrentWorkspace;
 
@@ -86,6 +70,3 @@ export const isOnRoute = <
   Navigation.pipe(
     Effect.flatMap((navigation) => navigation.isOnRoute(options))
   );
-
-export const askConfirmation = (confirmation: ConfirmationPrompt) =>
-  Confirmation.pipe(Effect.flatMap((service) => service.ask(confirmation)));

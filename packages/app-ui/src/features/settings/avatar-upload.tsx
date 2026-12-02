@@ -13,7 +13,7 @@ import { useRef, useState } from "react";
 import { uploadAvatarRequest } from "#atoms/file.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import type { WorkspaceUiServices } from "#runtime/ui-services.ts";
-import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
+import { useRunWorkspaceEffect } from "#runtime/use-runner.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";

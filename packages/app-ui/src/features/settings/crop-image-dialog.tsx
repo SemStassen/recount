@@ -19,7 +19,7 @@ import type { Area, Point } from "react-easy-crop";
 
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import type { WorkspaceUiServices } from "#runtime/ui-services.ts";
-import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
+import { useRunWorkspaceEffect } from "#runtime/use-runner.ts";
 import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 

@@ -270,6 +270,13 @@ function appUiFolderViolation(
     return "Only routes import routes.";
   }
 
+  if (
+    source.file.startsWith("src/runtime/") &&
+    target.file.startsWith("src/components/")
+  ) {
+    return "runtime/ imports components/, so the services every run uses depend on React views. Fix: keep the state in an atom in runtime/, such as `confirmationDialogAtom`, and let the component in components/ read it.";
+  }
+
   if (targetArea !== undefined && sourceArea === undefined && !isRoute) {
     return "Shared folders do not import features. Move the code to the lowest folder that holds all its users.";
   }
@@ -545,6 +552,17 @@ export function importedNamesViolation(
     importedNames.includes("DialogContent")
   ) {
     return 'App UI imports DialogContent directly from "@recount/ui/dialog", which bypasses global shortcut suspension while the dialog is open. Fix: `import { AppDialogContent } from "#components/app-dialog-content.tsx"`.';
+  }
+
+  if (
+    source.name === "app-ui" &&
+    source.file.startsWith("src/") &&
+    source.file !== "src/action/run-action.ts" &&
+    owner(importedFile(filename, specifier))?.file ===
+      "src/runtime/confirmation.ts" &&
+    importedNames.includes("askConfirmation")
+  ) {
+    return "App UI imports askConfirmation outside the action runner, so a run can ask a question that no surface knows about and that the runner cannot hold open while the write runs. Fix: declare the question on the action, `confirmation: (project) => ({ title, description, confirmLabel })`, and let `runAction` ask it.";
   }
 
   return (

@@ -4,12 +4,12 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { CommandClient } from "../../src/command/command-client.ts";
 import { CommandOutbox } from "../../src/command/command-outbox.ts";
-import type { ConfirmDialog } from "../../src/components/confirm-dialog.tsx";
 import type { ToastContent } from "../../src/lib/exit-toast.ts";
 import { AuthClient } from "../../src/runtime/auth-client.ts";
-import { askConfirmation, Toaster } from "../../src/runtime/ui-services.ts";
+import { toUserRun } from "../../src/runtime/to-user-run.ts";
+import type { RunRouter } from "../../src/runtime/to-user-run.ts";
+import { Toaster } from "../../src/runtime/ui-services.ts";
 import type { UserUiServices } from "../../src/runtime/ui-services.ts";
-import { runWithUserUiServices } from "../../src/runtime/use-run-effect.ts";
 import { ToastedFailure } from "../../src/runtime/with-exit-toast.ts";
 import {
   fakeAtomRpcClient,
@@ -24,7 +24,7 @@ vi.mock(import("../../src/env.ts"), () => ({
   },
 }));
 
-const fakeRouter: Parameters<typeof runWithUserUiServices>[2] = {
+const fakeRouter: RunRouter = {
   navigate: async () => {
     await Promise.resolve();
   },
@@ -36,18 +36,6 @@ async function runEffectTest<A>(
 ) {
   const toasts: Array<ToastContent> = [];
   const reported: Array<unknown> = [];
-  const closeConfirmDialog = vi.fn<() => void>();
-
-  const confirmDialog: ConfirmDialog = {
-    ask: () =>
-      Effect.succeed({
-        isConfirmed: true,
-        close: Effect.sync(() => {
-          closeConfirmDialog();
-        }),
-      }),
-  };
-
   const atomRpcClient = fakeAtomRpcClient({});
   const commandRpcClient = fakeCommandRpcClient({});
 
@@ -81,15 +69,13 @@ async function runEffectTest<A>(
   );
 
   const exit = await Effect.runPromiseExit(
-    runWithUserUiServices(effect, confirmDialog, fakeRouter).pipe(
-      Effect.provide(testLayer)
-    )
+    toUserRun(effect, fakeRouter).pipe(Effect.provide(testLayer))
   );
 
-  return { exit, toasts, reported, closeConfirmDialog };
+  return { exit, toasts, reported };
 }
 
-describe(runWithUserUiServices, () => {
+describe(toUserRun, () => {
   it("stays silent on ToastedFailure", async () => {
     const { exit, toasts, reported } = await runEffectTest(
       Effect.fail(new ToastedFailure())
@@ -122,27 +108,4 @@ describe(runWithUserUiServices, () => {
     expect(toasts).toStrictEqual([]);
     expect(reported).toStrictEqual([]);
   });
-
-  it.each([
-    ["succeeds", () => Effect.void],
-    ["fails with ToastedFailure", () => Effect.fail(new ToastedFailure())],
-    ["dies", () => Effect.die(new Error("boom"))],
-  ] as const)(
-    "closes the confirm dialog when the run %s",
-    async (_label, finish) => {
-      const { closeConfirmDialog } = await runEffectTest(
-        Effect.gen(function* () {
-          yield* askConfirmation({
-            title: "Delete item",
-            description: "This cannot be undone.",
-            confirmLabel: "Delete",
-          });
-
-          return yield* finish();
-        })
-      );
-
-      expect(closeConfirmDialog).toHaveBeenCalledOnce();
-    }
-  );
 });

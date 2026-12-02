@@ -1,19 +1,14 @@
 import { useRouter } from "@tanstack/react-router";
-import { Effect } from "effect";
 import { createContext, use, useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
-import { useConfirmDialog } from "#components/confirm-dialog.tsx";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { CurrentWorkspace } from "#runtime/current-workspace.ts";
-import { appRuntime } from "#runtime/runtime.ts";
-import { askConfirmation } from "#runtime/ui-services.ts";
-import { runWithUserUiServices } from "#runtime/use-run-effect.ts";
+import { runWorkspaceEffect } from "#runtime/use-runner.ts";
 
-import { withActionRun } from "./action-runs.ts";
 import type { Action } from "./action.ts";
+import { runAction } from "./run-action.ts";
 
 export interface ActionRunner {
   readonly isAvailable: <Subject>(
@@ -29,35 +24,8 @@ interface ActionRunnerProviderProps {
   readonly children: ReactNode;
 }
 
-const runTrackedAction = Effect.fnUntraced(function* <Subject>(
-  action: Action<Subject>,
-  subject: Subject
-) {
-  yield* withActionRun(action.runKey(subject), (actionRun) =>
-    Effect.gen(function* () {
-      const question = action.confirmation(subject);
-
-      if (question !== null) {
-        yield* actionRun.setPhase("confirming");
-
-        if (!(yield* askConfirmation(question))) {
-          return;
-        }
-
-        yield* actionRun.setPhase("pending");
-      }
-
-      yield* action.run(subject);
-    })
-  ).pipe(
-    Effect.annotateLogs({ action: action.id }),
-    Effect.withSpan("action", { attributes: { id: action.id } })
-  );
-});
-
 export function ActionRunnerProvider({ children }: ActionRunnerProviderProps) {
   const router = useRouter();
-  const confirmDialog = useConfirmDialog();
   const workspaceId = useWorkspaceId();
 
   const selfWorkspaceMember = useWorkspaceQuerySuspense(
@@ -69,22 +37,14 @@ export function ActionRunnerProvider({ children }: ActionRunnerProviderProps) {
       isAvailable: (action, subject) =>
         action.isAvailable(subject, selfWorkspaceMember),
       run: (action, subject) => {
-        if (!action.isAvailable(subject, selfWorkspaceMember)) {
-          return;
-        }
-
-        void appRuntime.runPromiseExit(
-          runWithUserUiServices(
-            runTrackedAction(action, subject).pipe(
-              Effect.provideService(CurrentWorkspace, { id: workspaceId })
-            ),
-            confirmDialog,
-            router
-          )
+        void runWorkspaceEffect(
+          runAction(action, subject, selfWorkspaceMember),
+          router,
+          workspaceId
         );
       },
     }),
-    [confirmDialog, router, selfWorkspaceMember, workspaceId]
+    [router, selfWorkspaceMember, workspaceId]
   );
 
   return <ActionRunnerContext value={runner}>{children}</ActionRunnerContext>;

@@ -7,7 +7,7 @@ import { Effect } from "effect";
 
 import { mutateWorkspace } from "#command/command-client.ts";
 import { navigateTo } from "#runtime/ui-services.ts";
-import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
+import { useRunWorkspaceEffect } from "#runtime/use-runner.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";

@@ -6,7 +6,7 @@ import { DateTime, Effect, Exit } from "effect";
 import { useState } from "react";
 
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
+import { useRunWorkspaceEffect } from "#runtime/use-runner.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { getNewTimeEntryInterval } from "./get-new-time-entry-interval.ts";

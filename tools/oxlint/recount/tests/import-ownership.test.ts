@@ -361,6 +361,10 @@ describe("import ownership", () => {
     ["packages/app-ui/src/utils/slugify.ts", "@recount/kernel"],
     ["packages/app-ui/src/utils/crop-image.ts", "#lib/date-time.ts"],
     [
+      "packages/app-ui/src/runtime/use-runner.ts",
+      "#components/confirmation-dialog.tsx",
+    ],
+    [
       "packages/runtime-server/src/capabilities/project/project-queries.ts",
       "@recount/domain/fixtures/project",
     ],
@@ -469,6 +473,16 @@ describe("import ownership", () => {
       "@recount/ui/dialog",
       ["Dialog", "DialogHeader"],
     ],
+    [
+      "packages/app-ui/src/action/run-action.ts",
+      "#runtime/confirmation.ts",
+      ["askConfirmation"],
+    ],
+    [
+      "packages/app-ui/src/components/confirmation-dialog.tsx",
+      "#runtime/confirmation.ts",
+      ["confirmationDialogAtom"],
+    ],
   ])("allows %s to import %s naming %j", (filename, specifier, names) => {
     expect(
       importedNamesViolation(`/repo/${filename}`, specifier, names)
@@ -520,6 +534,11 @@ describe("import ownership", () => {
       "packages/app-ui/src/features/project/create-project-dialog.tsx",
       "@recount/ui/dialog",
       ["DialogContent"],
+    ],
+    [
+      "packages/app-ui/src/features/project/project-actions.ts",
+      "#runtime/confirmation.ts",
+      ["askConfirmation"],
     ],
   ])("rejects %s importing %s naming %j", (filename, specifier, names) => {
     expect(

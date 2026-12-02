@@ -17,7 +17,7 @@ import type {
   WorkSuggestionDecision,
 } from "#host/work-suggestions.ts";
 import { track } from "#runtime/runtime.ts";
-import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
+import { useRunWorkspaceEffect } from "#runtime/use-runner.ts";
 
 import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
 import type { TimeEntryForm } from "../time-entry-editor/time-entry-form-schema.ts";
