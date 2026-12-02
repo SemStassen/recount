@@ -46,12 +46,15 @@ export const changeRoleWorkspaceMemberAction =
             title:
               role === "owner"
                 ? `Make ${workspaceMember.username} an owner`
-                : `Change ${workspaceMember.username}'s role to ${role}`,
+                : `Change ${workspaceMember.username}'s role to ${workspaceRoleLabels[role]}`,
             description:
               role === "owner"
                 ? `${workspaceMember.username} gets full control over this workspace, including billing and other owners.`
                 : `${workspaceMember.username} loses owner permissions for this workspace.`,
-            confirmLabel: role === "owner" ? "Make owner" : `Change to ${role}`,
+            confirmLabel:
+              role === "owner"
+                ? "Make owner"
+                : `Change to ${workspaceRoleLabels[role]}`,
           }
         : null,
     run: ({ workspaceMember, role }) =>
