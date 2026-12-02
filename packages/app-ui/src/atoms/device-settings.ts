@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect";
-import { Atom } from "effect/reactivity";
+import { Atom, AtomRegistry } from "effect/reactivity";
 
 import { localStorageAtomRuntime } from "#runtime/runtime.ts";
 
@@ -55,3 +55,14 @@ export const calendarDayCountAtom = settingAtom("calendarDayCount");
 export const isProjectPropertiesPanelOpenAtom = settingAtom(
   "isProjectPropertiesPanelOpen"
 );
+
+export const setDeviceSetting = Effect.fnUntraced(function* <
+  Key extends keyof Settings,
+>(key: Key, value: Settings[Key]) {
+  const atomRegistry = yield* AtomRegistry.AtomRegistry;
+
+  atomRegistry.update(settingsAtom, (settings) => ({
+    ...settings,
+    [key]: value,
+  }));
+});

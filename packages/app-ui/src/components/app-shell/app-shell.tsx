@@ -1,7 +1,5 @@
 import { useAtom } from "@effect/atom-react";
-import { Button } from "@recount/ui/button";
-import { Drawer, DrawerContent, DrawerTrigger } from "@recount/ui/drawer";
-import { Icons } from "@recount/ui/icons";
+import { Drawer, DrawerContent } from "@recount/ui/drawer";
 import { motionTransitions } from "@recount/ui/motion";
 import {
   $breakpoint,
@@ -13,19 +11,18 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { useRouter } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 
-import { bindAction } from "#action/action.ts";
+import { ActionIconButton } from "#action/action-icon-button.tsx";
 import { useOnScreenSectionAction } from "#action/on-screen-actions.ts";
-import {
-  isMobileSidebarOpenAtom,
-  toggleNavigationSidebarAction,
-} from "#action/sidebar-actions.ts";
-import { ShortcutTooltip } from "#components/shortcut-tooltip.tsx";
-import { hotkeys } from "#lib/hotkeys.ts";
+import { isNavigationSheetOpenAtom } from "#atoms/navigation-sidebar.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
+import {
+  closeNavigationSidebarAction,
+  openNavigationSidebarAction,
+} from "./navigation-sidebar-actions.ts";
 import { useIsMobile } from "./use-is-mobile.ts";
 
 const styles = stylex.create({
@@ -106,33 +103,26 @@ export function AppShellMain({ children }: AppShellMainProps) {
   return <main {...stylex.props(styles.main)}>{children}</main>;
 }
 
-interface SidebarToggleProps extends Pick<
-  React.ComponentProps<typeof Button>,
-  "onClick" | "render"
-> {
+interface NavigationSidebarToggleProps {
   readonly isOpen: boolean;
 }
 
-function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
-  const label = isOpen ? "Close sidebar" : "Open sidebar";
+function NavigationSidebarToggle({ isOpen }: NavigationSidebarToggleProps) {
+  const action = isOpen
+    ? closeNavigationSidebarAction
+    : openNavigationSidebarAction;
+
+  useOnScreenSectionAction("navigation", action);
 
   return (
     <div {...stylex.props(styles.toggle)}>
-      <ShortcutTooltip
-        label={label}
-        hotkey={hotkeys.navigationSidebar}
-        side="bottom"
-      >
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={label}
-          onClick={onClick}
-          render={render}
-        >
-          <Icons.PanelLeft />
-        </Button>
-      </ShortcutTooltip>
+      <ActionIconButton
+        action={action}
+        subject={undefined}
+        variant="ghost"
+        aria-expanded={isOpen}
+        tooltip={{ side: "bottom" }}
+      />
     </div>
   );
 }
@@ -142,15 +132,8 @@ interface SidebarSheetProps {
 }
 
 function SidebarSheet({ children }: SidebarSheetProps) {
-  const [isOpen, setIsOpen] = useAtom(isMobileSidebarOpenAtom);
+  const [isOpen, setIsOpen] = useAtom(isNavigationSheetOpenAtom);
   const router = useRouter();
-
-  const toggleAction = useMemo(
-    () => bindAction(toggleNavigationSidebarAction, { isOpen, isMobile: true }),
-    [isOpen]
-  );
-
-  useOnScreenSectionAction("navigation", toggleAction);
 
   useEffect(
     () => () => {
@@ -169,7 +152,7 @@ function SidebarSheet({ children }: SidebarSheetProps) {
 
   return (
     <Drawer open={isOpen} onOpenChange={setIsOpen}>
-      <SidebarToggle isOpen={isOpen} render={<DrawerTrigger />} />
+      <NavigationSidebarToggle isOpen={isOpen} />
       <DrawerContent aria-label="Sidebar">
         <div {...stylex.props(styles.sheet)}>{children}</div>
       </DrawerContent>
@@ -191,30 +174,15 @@ export function FixedSidebar({ children }: FixedSidebarProps): React.ReactNode {
 interface DesktopCollapsibleSidebarProps {
   readonly children: React.ReactNode;
   readonly isOpen: boolean;
-  readonly onOpenChange: (isOpen: boolean) => void;
 }
 
 function DesktopCollapsibleSidebar({
   isOpen,
-  onOpenChange,
   children,
 }: DesktopCollapsibleSidebarProps) {
-  const toggleAction = useMemo(
-    () =>
-      bindAction(toggleNavigationSidebarAction, { isOpen, isMobile: false }),
-    [isOpen]
-  );
-
-  useOnScreenSectionAction("navigation", toggleAction);
-
   return (
     <>
-      <SidebarToggle
-        isOpen={isOpen}
-        onClick={() => {
-          onOpenChange(!isOpen);
-        }}
-      />
+      <NavigationSidebarToggle isOpen={isOpen} />
       <AnimatePresence initial={false}>
         {isOpen && (
           <motion.div
@@ -236,7 +204,6 @@ function DesktopCollapsibleSidebar({
 interface CollapsibleSidebarProps {
   readonly children: React.ReactNode;
   readonly isOpen: boolean;
-  readonly onOpenChange: (isOpen: boolean) => void;
 }
 
 export function CollapsibleSidebar(props: CollapsibleSidebarProps) {

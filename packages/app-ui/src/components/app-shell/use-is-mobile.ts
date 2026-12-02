@@ -1,20 +1,14 @@
-import { $breakpoint } from "@recount/ui/tokens.stylex";
 import { useSyncExternalStore } from "react";
 
-function useMediaQuery(query: string): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const mediaQueryList = window.matchMedia(query);
-      mediaQueryList.addEventListener("change", onChange);
-
-      return () => {
-        mediaQueryList.removeEventListener("change", onChange);
-      };
-    },
-    () => window.matchMedia(query).matches
-  );
-}
+import { isMobileViewport, mobileMediaQuery } from "#lib/is-mobile-viewport.ts";
 
 export function useIsMobile(): boolean {
-  return useMediaQuery($breakpoint.mobile.slice("@media ".length));
+  return useSyncExternalStore((onChange) => {
+    const mediaQueryList = window.matchMedia(mobileMediaQuery);
+    mediaQueryList.addEventListener("change", onChange);
+
+    return () => {
+      mediaQueryList.removeEventListener("change", onChange);
+    };
+  }, isMobileViewport);
 }

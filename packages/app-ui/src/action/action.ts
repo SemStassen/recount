@@ -37,11 +37,16 @@ type RunKeyOption<Subject> = [Subject] extends [
   ? { readonly runKey?: (subject: Subject) => string }
   : { readonly runKey: (subject: Subject) => string };
 
+type HotkeyOption<Subject> = [Subject] extends [undefined]
+  ? { readonly hotkey?: Hotkey }
+  : { readonly hotkey?: never };
+
 type ActionDefinition<Subject> = Omit<
   Action<Subject>,
-  "label" | "runKey" | "confirmation"
+  "label" | "runKey" | "confirmation" | "hotkey"
 > &
-  RunKeyOption<Subject> & {
+  RunKeyOption<Subject> &
+  HotkeyOption<Subject> & {
     readonly label:
       | string
       | ActionLabel
