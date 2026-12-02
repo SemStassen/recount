@@ -14,9 +14,9 @@ import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 
-import { ActionTooltip } from "#action/action-tooltip.tsx";
 import { navigationSidebarAtom } from "#atoms/sidebar-controls.ts";
 import type { SidebarControl } from "#atoms/sidebar-controls.ts";
+import { ShortcutTooltip } from "#components/shortcut-tooltip.tsx";
 import { hotkeys } from "#lib/hotkeys.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
@@ -113,7 +113,7 @@ function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
 
   return (
     <div {...stylex.props(styles.toggle)}>
-      <ActionTooltip
+      <ShortcutTooltip
         label={label}
         hotkey={hotkeys.navigationSidebar}
         side="bottom"
@@ -127,7 +127,7 @@ function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
         >
           <Icons.PanelLeft />
         </Button>
-      </ActionTooltip>
+      </ShortcutTooltip>
     </div>
   );
 }
