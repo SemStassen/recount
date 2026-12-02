@@ -22,12 +22,12 @@ import { useState } from "react";
 import { ShortcutKeys } from "#components/shortcut-keys.tsx";
 import { hotkeys } from "#lib/hotkeys.ts";
 
-import { useCommandMenuEntries } from "./use-command-menu-entries.tsx";
 import type {
   CommandMenuEntry,
   CommandMenuEntryGroup,
   CommandMenuPage,
-} from "./use-command-menu-entries.tsx";
+} from "./command-menu-entry.tsx";
+import { useCommandMenuGroups } from "./use-command-menu-groups.tsx";
 import { useRecordEntries } from "./use-record-entries.tsx";
 
 type CommandMenuState =
@@ -196,7 +196,7 @@ function CommandMenuSearch({
 export function CommandMenu() {
   const [state, setState] = useState<CommandMenuState>({ status: "closed" });
 
-  const entryGroups = useCommandMenuEntries();
+  const entryGroups = useCommandMenuGroups();
 
   const close = () => {
     setState({ status: "closed" });

@@ -11,7 +11,7 @@ import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema, Effect } from "effect";
 
-import { PageActions } from "#action/page-actions.tsx";
+import { OnScreenRecordActions } from "#action/on-screen-record-actions.tsx";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/project.ts";
@@ -170,7 +170,7 @@ export function ProjectDetailPage() {
             />
           </AppPageHeaderStart>
           <AppPageHeaderEnd>
-            <PageActions
+            <OnScreenRecordActions
               id={project.id}
               title={project.name}
               actions={projectActions}

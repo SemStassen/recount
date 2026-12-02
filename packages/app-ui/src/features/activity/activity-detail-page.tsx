@@ -5,7 +5,7 @@ import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
 import { Schema, Effect } from "effect";
 
-import { PageActions } from "#action/page-actions.tsx";
+import { OnScreenRecordActions } from "#action/on-screen-record-actions.tsx";
 import { getActivityQuery } from "#atoms/activity.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
@@ -94,7 +94,7 @@ export function ActivityDetailPage() {
             />
           </AppPageHeaderStart>
           <AppPageHeaderEnd>
-            <PageActions
+            <OnScreenRecordActions
               id={activity.id}
               title={activity.name}
               actions={activityActions}

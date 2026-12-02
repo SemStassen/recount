@@ -15,19 +15,18 @@ import { useRouter } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo } from "react";
 
+import { bindAction } from "#action/action.ts";
+import { useOnScreenSectionAction } from "#action/on-screen-actions.ts";
 import {
   isMobileSidebarOpenAtom,
   toggleNavigationSidebarAction,
 } from "#action/sidebar-actions.ts";
-import { usePageActions } from "#action/use-page-actions.ts";
 import { ShortcutTooltip } from "#components/shortcut-tooltip.tsx";
 import { hotkeys } from "#lib/hotkeys.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 import { useIsMobile } from "./use-is-mobile.ts";
-
-const navigationSidebarActions = [toggleNavigationSidebarAction];
 
 const styles = stylex.create({
   root: {
@@ -145,14 +144,13 @@ interface SidebarSheetProps {
 function SidebarSheet({ children }: SidebarSheetProps) {
   const [isOpen, setIsOpen] = useAtom(isMobileSidebarOpenAtom);
   const router = useRouter();
-  const sidebarState = useMemo(() => ({ isOpen, isMobile: true }), [isOpen]);
 
-  usePageActions({
-    id: "navigation-sidebar",
-    title: "Navigation",
-    actions: navigationSidebarActions,
-    subject: sidebarState,
-  });
+  const toggleAction = useMemo(
+    () => bindAction(toggleNavigationSidebarAction, { isOpen, isMobile: true }),
+    [isOpen]
+  );
+
+  useOnScreenSectionAction("navigation", toggleAction);
 
   useEffect(
     () => () => {
@@ -201,14 +199,13 @@ function DesktopCollapsibleSidebar({
   onOpenChange,
   children,
 }: DesktopCollapsibleSidebarProps) {
-  const sidebarState = useMemo(() => ({ isOpen, isMobile: false }), [isOpen]);
+  const toggleAction = useMemo(
+    () =>
+      bindAction(toggleNavigationSidebarAction, { isOpen, isMobile: false }),
+    [isOpen]
+  );
 
-  usePageActions({
-    id: "navigation-sidebar",
-    title: "Navigation",
-    actions: navigationSidebarActions,
-    subject: sidebarState,
-  });
+  useOnScreenSectionAction("navigation", toggleAction);
 
   return (
     <>
