@@ -40,7 +40,7 @@ function toRecordGroup<Record extends ArchivableRecord>(
   return {
     id: spec.id,
     label: spec.label,
-    entries: spec.records.map((record): CommandMenuEntry => {
+    items: spec.records.map((record): CommandMenuEntry => {
       const detail = record.archivedAt === null ? undefined : "Archived";
 
       return {
@@ -124,7 +124,7 @@ export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
     ];
 
     return groups.flatMap(({ permission, group }) =>
-      hasPermission(role, permission) && group.entries.length > 0 ? [group] : []
+      hasPermission(role, permission) && group.items.length > 0 ? [group] : []
     );
   }, [role, projects, clients, activities, navigate]);
 }
