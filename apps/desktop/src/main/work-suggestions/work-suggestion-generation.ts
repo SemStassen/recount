@@ -3,8 +3,7 @@ import type {
   WorkSuggestionRequest,
   WorkSuggestionProgress,
 } from "@recount/app-ui/host";
-import { TimeRange } from "@recount/kernel";
-import { DateTime, Effect, Option, Result, Schema } from "effect";
+import { DateTime, Effect, Result, Schema } from "effect";
 import type { Scope } from "effect";
 
 import type { RecordedActivityEvidence } from "../recorder/recording-engine.ts";
@@ -13,10 +12,7 @@ import {
   prepareCandidates,
   preparationLimits,
 } from "./work-suggestion-preparation.ts";
-import type {
-  Candidate,
-  EvidenceSnapshot,
-} from "./work-suggestion-preparation.ts";
+import type { Candidate } from "./work-suggestion-preparation.ts";
 
 /** Failures that affect only one block. The run can still classify the rest of the day. */
 const blockFailures: ReadonlySet<WorkSuggestionError["reason"]> = new Set([
@@ -64,36 +60,31 @@ interface WorkSuggestionGenerationDependencies {
   readonly reportProgress: (progress: WorkSuggestionProgress) => void;
 }
 
-function parseSnapshot(
+function isValidSnapshot(
   request: WorkSuggestionRequest,
   snapshot: RecordedActivityEvidence
-): Option.Option<EvidenceSnapshot> {
-  return DateTime.make(snapshot.end).pipe(
-    Option.filter(
-      (end) =>
-        snapshot.start === request.range.start.epochMilliseconds &&
-        !DateTime.isLessThan(end, request.range.start) &&
-        !DateTime.isGreaterThan(end, request.range.end) &&
-        !snapshot.observations.some(
-          (e) =>
-            e.timestamp < snapshot.start ||
-            e.timestamp >= snapshot.end ||
-            !Number.isFinite(e.timestamp)
-        ) &&
-        new Set(snapshot.observations.map((e) => e.id)).size ===
-          snapshot.observations.length
-    ),
-    Option.map((end) => ({
-      range: TimeRange.make({ start: request.range.start, end }),
-      observations: snapshot.observations,
-    }))
+) {
+  const { start, end } = snapshot.range;
+
+  return (
+    start.epochMilliseconds === request.range.start.epochMilliseconds &&
+    !DateTime.isLessThan(end, start) &&
+    !DateTime.isGreaterThan(end, request.range.end) &&
+    !snapshot.observations.some(
+      (e) =>
+        e.timestamp < start.epochMilliseconds ||
+        e.timestamp >= end.epochMilliseconds ||
+        !Number.isFinite(e.timestamp)
+    ) &&
+    new Set(snapshot.observations.map((e) => e.id)).size ===
+      snapshot.observations.length
   );
 }
 
 function canMerge(
   previous: GeneratedSuggestion,
   suggestion: GeneratedSuggestion,
-  snapshot: EvidenceSnapshot
+  snapshot: RecordedActivityEvidence
 ) {
   const previousContext = previous.evidence.at(-1);
   const [nextContext] = suggestion.evidence;
@@ -141,10 +132,10 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
       completed: 0,
       total: 0,
     });
-    const rawSnapshot = yield* dependencies.readEvidence(request);
 
-    const snapshot = yield* parseSnapshot(request, rawSnapshot).pipe(
-      Effect.fromOption(
+    const snapshot = yield* dependencies.readEvidence(request).pipe(
+      Effect.filterOrFail(
+        (evidence) => isValidSnapshot(request, evidence),
         () => new WorkSuggestionError({ reason: "invalidResult" })
       )
     );
