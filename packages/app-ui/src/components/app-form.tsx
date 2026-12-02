@@ -62,7 +62,7 @@ import type {
 import {
   useRunUserEffect,
   useRunWorkspaceEffect,
-} from "#runtime/use-run-effect.ts";
+} from "#runtime/use-runner.ts";
 import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
 
 import { AppCombobox } from "./app-combobox.tsx";

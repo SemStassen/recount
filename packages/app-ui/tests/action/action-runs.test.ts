@@ -20,7 +20,8 @@ const startRun = (
   gate: Deferred.Deferred<boolean>,
   started: Array<string>
 ) =>
-  withActionRun(runKey, () =>
+  withActionRun(
+    runKey,
     Effect.sync(() => {
       started.push(runKey);
     }).pipe(Effect.andThen(Deferred.await(gate)))
@@ -78,21 +79,21 @@ describe(withActionRun, () => {
     Effect.gen(function* () {
       const runKey = "project.delete:1";
 
-      const interrupted = yield* withActionRun(runKey, () => Effect.never).pipe(
+      const interrupted = yield* withActionRun(runKey, Effect.never).pipe(
         Effect.forkChild({ startImmediately: true })
       );
 
       yield* Fiber.interrupt(interrupted);
       expect(yield* isPending(runKey)).toBe(false);
 
-      yield* withActionRun(runKey, () => Effect.die(new Error("broken"))).pipe(
+      yield* withActionRun(runKey, Effect.die(new Error("broken"))).pipe(
         Effect.exit
       );
       expect(yield* isPending(runKey)).toBe(false);
     }).pipe(Effect.provide(AtomRegistry.layer))
   );
 
-  it.effect("is not pending while waiting for confirmation", () =>
+  it.effect("marks the row pending while one of its actions runs", () =>
     Effect.gen(function* () {
       const atomRegistry = yield* AtomRegistry.AtomRegistry;
       const deleteKey = "project.delete:1";
@@ -101,14 +102,11 @@ describe(withActionRun, () => {
 
       expect(atomRegistry.get(rowAtom)).toBe(false);
 
-      yield* withActionRun(deleteKey, (actionRun) =>
-        Effect.gen(function* () {
+      yield* withActionRun(
+        deleteKey,
+        Effect.sync(() => {
           expect(atomRegistry.get(rowAtom)).toBe(true);
           expect(atomRegistry.get(otherRowAtom)).toBe(false);
-
-          yield* actionRun.setPhase("confirming");
-          expect(yield* isPending(deleteKey)).toBe(false);
-          expect(atomRegistry.get(rowAtom)).toBe(false);
         })
       );
 

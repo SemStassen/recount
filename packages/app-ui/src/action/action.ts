@@ -4,10 +4,8 @@ import type { Hotkey } from "@tanstack/react-hotkeys";
 import { Predicate } from "effect";
 import type { Effect } from "effect";
 
-import type {
-  ConfirmationPrompt,
-  WorkspaceUiServices,
-} from "#runtime/ui-services.ts";
+import type { ConfirmationQuestion } from "#runtime/confirmation.ts";
+import type { WorkspaceUiServices } from "#runtime/ui-services.ts";
 import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
 
 type ActionRun = Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>;
@@ -28,7 +26,7 @@ export interface Action<Subject> {
     subject: Subject,
     selfWorkspaceMember: ActiveWorkspaceMemberView
   ) => boolean;
-  readonly confirmation: (subject: Subject) => ConfirmationPrompt | null;
+  readonly confirmation: (subject: Subject) => ConfirmationQuestion | null;
   readonly run: (subject: Subject) => ActionRun;
   readonly runKey: (subject: Subject) => string;
 }
@@ -48,7 +46,7 @@ type ActionDefinition<Subject> = Omit<
       | string
       | ActionLabel
       | ((subject: Subject) => ActionLabel | string);
-    readonly confirmation?: (subject: Subject) => ConfirmationPrompt | null;
+    readonly confirmation?: (subject: Subject) => ConfirmationQuestion | null;
   };
 
 export const defineAction = <Subject = undefined>(
