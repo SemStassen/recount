@@ -28,7 +28,6 @@ import type {
   CaptureAccessMode,
   RecordedActivityEvidence,
   RecordedActivityEvidenceError,
-  RecordedActivityEvidenceQuery,
   RecordingEngineSession,
   RecordingEngineSessionError,
   RecordingEngineFailure,
@@ -85,7 +84,7 @@ interface AcceptedCaptureIntent {
 interface RecorderShape {
   readonly run: Effect.Effect<void>;
   readonly getRecordedActivityEvidence: (
-    query: RecordedActivityEvidenceQuery
+    range: TimeRange
   ) => Effect.Effect<
     RecordedActivityEvidence,
     RecorderError | RecordedActivityEvidenceError

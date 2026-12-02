@@ -10,7 +10,6 @@ import {
 
 import type {
   RecordedActivityEvidence,
-  RecordedActivityEvidenceQuery,
   RecordedActivityEvidenceError,
 } from "../recording-engine.ts";
 import {
@@ -42,7 +41,7 @@ interface ScreenpipeClientShape {
   readonly checkCaptureReady: Effect.Effect<void, ScreenpipeError>;
   readonly getHealth: Effect.Effect<ScreenpipeHealth, ScreenpipeError>;
   readonly getRecordedActivityEvidence: (
-    query: RecordedActivityEvidenceQuery
+    range: TimeRange
   ) => Effect.Effect<
     RecordedActivityEvidence,
     ScreenpipeError | RecordedActivityEvidenceError
@@ -153,23 +152,17 @@ export class ScreenpipeClient extends Context.Service<
             )
           ),
           getHealth,
-          getRecordedActivityEvidence: (query) =>
+          getRecordedActivityEvidence: (range) =>
             readRecordedActivityEvidence(
-              query,
+              range,
               Effect.fnUntraced(
                 function* (offset) {
-                  // An instant out of range fails as a ScreenpipeError, not as a defect.
-                  const [startTime, endTime] = yield* Effect.try(() => [
-                    DateTime.formatIso(DateTime.makeUnsafe(query.start)),
-                    DateTime.formatIso(DateTime.makeUnsafe(query.end)),
-                  ]);
-
                   const response = yield* httpClient
                     .get("/search", {
                       urlParams: {
                         content_type: "ocr",
-                        start_time: startTime,
-                        end_time: endTime,
+                        start_time: DateTime.formatIso(range.start),
+                        end_time: DateTime.formatIso(range.end),
                         include_cloud: false,
                         include_frames: false,
                         // Read the database, not a response that an earlier run cached.

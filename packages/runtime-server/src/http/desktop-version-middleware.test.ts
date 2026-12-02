@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { SemVersion } from "@recount/kernel";
 import {
   desktopVersionHeader,
   outdatedDesktopStatus,
@@ -10,6 +11,12 @@ import { desktopVersionMiddleware } from "./desktop-version-middleware.ts";
 
 const served = 204;
 
+const minimumDesktopVersion = SemVersion.make({
+  major: 0,
+  minor: 4,
+  patch: 10,
+});
+
 const statusFor = (headers: Record<string, string>) =>
   Effect.acquireUseRelease(
     Effect.sync(() =>
@@ -18,7 +25,9 @@ const statusFor = (headers: Record<string, string>) =>
           "POST",
           "/rpc",
           HttpServerResponse.empty({ status: served })
-        ).pipe(Layer.provide(desktopVersionMiddleware("0.4.10").layer)),
+        ).pipe(
+          Layer.provide(desktopVersionMiddleware(minimumDesktopVersion).layer)
+        ),
         { disableLogger: true }
       )
     ),
