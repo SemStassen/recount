@@ -65,7 +65,11 @@ const generate = (
       range: { start: request.range.start, end: DateTime.makeUnsafe(end) },
     },
     {
-      readEvidence: () => Effect.succeed({ start, end, observations }),
+      readEvidence: () =>
+        Effect.succeed({
+          range: { start: request.range.start, end: DateTime.makeUnsafe(end) },
+          observations,
+        }),
       acquireClassifier: Effect.succeed({ classify }),
       reportProgress: () => {},
     }
@@ -292,8 +296,7 @@ describe("work suggestion generation", () => {
       const result = yield* generateWorkSuggestions(request, {
         readEvidence: () =>
           Effect.succeed({
-            start,
-            end: request.range.end.epochMilliseconds,
+            range: request.range,
             observations: [],
           }),
         acquireClassifier: Effect.die(
