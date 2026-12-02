@@ -58,12 +58,8 @@ const runWithUserUiServices = Effect.fnUntraced(function* <A>(
         Effect.promise(async () => {
           await router.navigate(options);
         }),
-      navigateAwayFrom: (from, to) =>
-        Effect.promise(async () => {
-          if (router.matchRoute(from) !== false) {
-            await router.navigate(to);
-          }
-        }),
+      isOnRoute: (options) =>
+        Effect.sync(() => router.matchRoute(options) !== false),
     }),
     Effect.provideService(Toaster, {
       add: (toast) =>

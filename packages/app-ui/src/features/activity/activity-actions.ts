@@ -7,14 +7,16 @@ import {
 import type { Activity } from "@recount/domain/activity";
 import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
-import { Effect } from "effect";
+import { Effect, Exit } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import {
   askConfirmation,
-  navigateAwayFrom,
+  isOnRoute,
+  navigateTo,
+  showExitToast,
   withExitToast,
 } from "#runtime/ui-services.ts";
 
@@ -78,7 +80,7 @@ const deleteActivityAction = defineAction<Activity>({
   label: { short: "Delete", full: "Delete activity" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteActivityCommand),
-  run: Effect.fnUntraced(function* (activity, { workspace }) {
+  run: Effect.fnUntraced(function* (activity) {
     const isConfirmed = yield* askConfirmation({
       title: `Delete ${activity.name}`,
       description: "Deleted activities are permanently lost.",
@@ -89,29 +91,36 @@ const deleteActivityAction = defineAction<Activity>({
       return;
     }
 
-    yield* withExitToast(
-      mutateWorkspace(DeleteActivityCommand.make({ activityId: activity.id })),
-      {
-        failure: "Couldn't delete activity",
-        errorMessages: {
-          ...notFoundMessages,
-          "activity/ActivityInUseError":
-            "This activity has time entries. Archive it instead.",
-        },
-      }
+    const exit = yield* Effect.exit(
+      mutateWorkspace(DeleteActivityCommand.make({ activityId: activity.id }))
     );
 
-    yield* navigateAwayFrom(
-      {
-        to: "/$workspaceSlug/activities/$activityId",
-        params: { workspaceSlug: workspace.slug, activityId: activity.id },
+    yield* showExitToast(exit, {
+      failure: "Couldn't delete activity",
+      errorMessages: {
+        ...notFoundMessages,
+        "activity/ActivityInUseError":
+          "This activity has time entries. Archive it instead.",
       },
-      {
+    });
+
+    if (Exit.isFailure(exit)) {
+      return;
+    }
+
+    if (
+      yield* isOnRoute({
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/activities/$activityId",
+        params: { activityId: activity.id },
+      })
+    ) {
+      yield* navigateTo({
+        from: "/$workspaceSlug",
         to: "/$workspaceSlug/activities",
-        params: { workspaceSlug: workspace.slug },
         replace: true,
-      }
-    );
+      });
+    }
   }),
 });
 

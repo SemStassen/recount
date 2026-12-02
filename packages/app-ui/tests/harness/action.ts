@@ -13,7 +13,7 @@ import {
 } from "@recount/kernel";
 import { AppliedPushOutcome } from "@recount/protocol/rpc/sync";
 import type { SyncPushOutcome } from "@recount/protocol/rpc/sync";
-import { DateTime, Effect, ErrorReporter, Layer } from "effect";
+import { DateTime, Effect, ErrorReporter, Layer, Predicate } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import type { ActionViewer } from "../../src/action/action.ts";
@@ -122,14 +122,12 @@ export async function runActionTest(
     Layer.succeed(Navigation, {
       navigateTo: (options) =>
         Effect.sync(() => {
-          visited.push(options.to);
+          visited.push(Predicate.isString(options.to) ? options.to : undefined);
         }),
-      navigateAwayFrom: (from, to) =>
-        Effect.sync(() => {
-          if (currentRoute === undefined || currentRoute === from.to) {
-            visited.push(to.to);
-          }
-        }),
+      isOnRoute: (options) =>
+        Effect.sync(
+          () => currentRoute === undefined || currentRoute === options.to
+        ),
     }),
     Layer.succeed(Confirmation, {
       ask: (confirmation) =>

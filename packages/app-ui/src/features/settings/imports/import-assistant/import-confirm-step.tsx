@@ -7,7 +7,6 @@ import { Effect, Schema } from "effect";
 
 import { mutateWorkspace } from "#command/command-client.ts";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { workspaceRoute } from "#lib/workspace-route.ts";
 import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -25,7 +24,6 @@ export function ImportConfirmStep({
   selection,
   onBack,
 }: ImportConfirmStepProps) {
-  const { workspaceSlug } = workspaceRoute.useParams();
   const formId = "import-confirm";
 
   const form = useWorkspaceForm({
@@ -52,8 +50,8 @@ export function ImportConfirmStep({
       ).pipe(
         Effect.andThen(
           navigateTo({
+            from: "/$workspaceSlug",
             to: "/$workspaceSlug/projects",
-            params: { workspaceSlug },
           })
         )
       ),

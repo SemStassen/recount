@@ -23,16 +23,18 @@ export interface ConfirmationPrompt {
 }
 
 interface NavigationShape {
-  readonly navigateTo: <const To extends string | undefined>(
-    options: NavigateOptions<RegisteredRouter, string, To>
-  ) => Effect.Effect<void>;
-  readonly navigateAwayFrom: <
-    const From extends string | undefined,
+  readonly navigateTo: <
     const To extends string | undefined,
+    const From extends string = string,
   >(
-    from: ToOptions<RegisteredRouter, "/", From>,
-    to: NavigateOptions<RegisteredRouter, string, To>
+    options: NavigateOptions<RegisteredRouter, From, To>
   ) => Effect.Effect<void>;
+  readonly isOnRoute: <
+    const To extends string | undefined,
+    const From extends string = "/",
+  >(
+    options: ToOptions<RegisteredRouter, From, To>
+  ) => Effect.Effect<boolean>;
 }
 
 export class Navigation extends Context.Service<Navigation, NavigationShape>()(
@@ -73,22 +75,24 @@ export class HandledFailure extends Schema.TaggedError<HandledFailure>()(
   {}
 ) {}
 
-export const navigateTo = <const To extends string | undefined>(
-  options: NavigateOptions<RegisteredRouter, string, To>
+export const navigateTo = <
+  const To extends string | undefined,
+  const From extends string = string,
+>(
+  options: NavigateOptions<RegisteredRouter, From, To>
 ) =>
   Navigation.pipe(
     Effect.flatMap((navigation) => navigation.navigateTo(options))
   );
 
-export const navigateAwayFrom = <
-  const From extends string | undefined,
+export const isOnRoute = <
   const To extends string | undefined,
+  const From extends string = "/",
 >(
-  from: ToOptions<RegisteredRouter, "/", From>,
-  to: NavigateOptions<RegisteredRouter, string, To>
+  options: ToOptions<RegisteredRouter, From, To>
 ) =>
   Navigation.pipe(
-    Effect.flatMap((navigation) => navigation.navigateAwayFrom(from, to))
+    Effect.flatMap((navigation) => navigation.isOnRoute(options))
   );
 
 export const askConfirmation = (confirmation: ConfirmationPrompt) =>

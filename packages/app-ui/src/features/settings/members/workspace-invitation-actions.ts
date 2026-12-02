@@ -10,7 +10,11 @@ import { Effect } from "effect";
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { askConfirmation, withExitToast } from "#runtime/ui-services.ts";
+import {
+  askConfirmation,
+  showExitToast,
+  withExitToast,
+} from "#runtime/ui-services.ts";
 
 const workspaceInvitationFailureMessages = {
   "workspace-invitation/WorkspaceInvitationNotFoundError":
@@ -58,18 +62,19 @@ const revokeWorkspaceInvitationAction = defineAction<WorkspaceInvitation>({
       return;
     }
 
-    yield* withExitToast(
+    const exit = yield* Effect.exit(
       mutateWorkspace(
         RevokeWorkspaceInvitationCommand.make({
           workspaceInvitationId: invitation.id,
         })
-      ),
-      {
-        success: `Invitation for ${invitation.email} revoked`,
-        failure: "Couldn't revoke invitation",
-        errorMessages: workspaceInvitationFailureMessages,
-      }
+      )
     );
+
+    yield* showExitToast(exit, {
+      success: `Invitation for ${invitation.email} revoked`,
+      failure: "Couldn't revoke invitation",
+      errorMessages: workspaceInvitationFailureMessages,
+    });
   }),
 });
 

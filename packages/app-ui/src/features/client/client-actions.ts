@@ -7,14 +7,16 @@ import {
 import type { Client } from "@recount/domain/client";
 import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
-import { Effect } from "effect";
+import { Effect, Exit } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import {
   askConfirmation,
-  navigateAwayFrom,
+  isOnRoute,
+  navigateTo,
+  showExitToast,
   withExitToast,
 } from "#runtime/ui-services.ts";
 
@@ -76,7 +78,7 @@ const deleteClientAction = defineAction<Client>({
   label: { short: "Delete", full: "Delete client" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteClientCommand),
-  run: Effect.fnUntraced(function* (client, { workspace }) {
+  run: Effect.fnUntraced(function* (client) {
     const isConfirmed = yield* askConfirmation({
       title: `Delete ${client.name}`,
       description: "Deleted clients are permanently lost.",
@@ -87,29 +89,36 @@ const deleteClientAction = defineAction<Client>({
       return;
     }
 
-    yield* withExitToast(
-      mutateWorkspace(DeleteClientCommand.make({ clientId: client.id })),
-      {
-        failure: "Couldn't delete client",
-        errorMessages: {
-          ...notFoundMessages,
-          "client/ClientInUseError":
-            "This client has projects. Archive it instead.",
-        },
-      }
+    const exit = yield* Effect.exit(
+      mutateWorkspace(DeleteClientCommand.make({ clientId: client.id }))
     );
 
-    yield* navigateAwayFrom(
-      {
-        to: "/$workspaceSlug/clients/$clientId",
-        params: { workspaceSlug: workspace.slug, clientId: client.id },
+    yield* showExitToast(exit, {
+      failure: "Couldn't delete client",
+      errorMessages: {
+        ...notFoundMessages,
+        "client/ClientInUseError":
+          "This client has projects. Archive it instead.",
       },
-      {
+    });
+
+    if (Exit.isFailure(exit)) {
+      return;
+    }
+
+    if (
+      yield* isOnRoute({
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/clients/$clientId",
+        params: { clientId: client.id },
+      })
+    ) {
+      yield* navigateTo({
+        from: "/$workspaceSlug",
         to: "/$workspaceSlug/clients",
-        params: { workspaceSlug: workspace.slug },
         replace: true,
-      }
-    );
+      });
+    }
   }),
 });
 

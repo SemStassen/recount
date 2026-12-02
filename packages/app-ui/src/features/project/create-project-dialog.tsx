@@ -18,7 +18,6 @@ import { Effect, Schema } from "effect";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { workspaceRoute } from "#lib/workspace-route.ts";
 import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
 
 export const createProjectDialogHandle = createDialogHandle();
@@ -29,8 +28,6 @@ const CreateProjectForm = Schema.Struct({
 });
 
 export function CreateProjectDialog() {
-  const { workspaceSlug } = workspaceRoute.useParams();
-
   const form = useWorkspaceForm({
     formId: "create-project",
     schema: CreateProjectForm,
@@ -55,8 +52,9 @@ export function CreateProjectDialog() {
           createProjectDialogHandle.close();
 
           return navigateTo({
+            from: "/$workspaceSlug",
             to: "/$workspaceSlug/projects/$projectId",
-            params: { workspaceSlug, projectId: project.id },
+            params: { projectId: project.id },
           });
         })
       ),
