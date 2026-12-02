@@ -19,7 +19,7 @@ import {
   SettingsGroupRow,
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
-import { leaveWorkspaceAction } from "#features/settings/workspace/leave-workspace-action.ts";
+import { leaveWorkspaceAction } from "#features/workspace/workspace-actions.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";

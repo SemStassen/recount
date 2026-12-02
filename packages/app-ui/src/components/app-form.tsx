@@ -59,10 +59,7 @@ import type {
   UserUiServices,
   WorkspaceUiServices,
 } from "#runtime/ui-services.ts";
-import {
-  useRunUserEffect,
-  useRunWorkspaceEffect,
-} from "#runtime/use-runner.ts";
+import { useUserRunner, useWorkspaceRunner } from "#runtime/use-runner.ts";
 import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
 
 import { AppCombobox } from "./app-combobox.tsx";
@@ -547,7 +544,7 @@ const appFormHook = createFormHook({
 
 export const { withForm } = appFormHook;
 
-interface UseScopedFormOptions<
+interface UseAppFormWithRunnerOptions<
   S extends Schema.ConstraintDecoder<unknown>,
   A,
   R,
@@ -566,14 +563,18 @@ interface UseScopedFormOptions<
     | ((props: { readonly value: S["Type"]; readonly result: A }) => void);
 }
 
-function useScopedForm<S extends Schema.ConstraintDecoder<unknown>, A, R>(
+function useAppFormWithRunner<
+  S extends Schema.ConstraintDecoder<unknown>,
+  A,
+  R,
+>(
   {
     formId,
     schema,
     defaultValues,
     onSubmit,
     onSuccess,
-  }: UseScopedFormOptions<S, A, R>,
+  }: UseAppFormWithRunnerOptions<S, A, R>,
   runEffect: (
     effect: Effect.Effect<unknown, ToastedFailure, R>
   ) => Promise<Exit.Exit<unknown, ToastedFailure>>
@@ -618,17 +619,17 @@ function useScopedForm<S extends Schema.ConstraintDecoder<unknown>, A, R>(
 export function useWorkspaceForm<
   S extends Schema.ConstraintDecoder<unknown>,
   A = unknown,
->(options: UseScopedFormOptions<S, A, WorkspaceUiServices>) {
-  const [runEffect] = useRunWorkspaceEffect();
+>(options: UseAppFormWithRunnerOptions<S, A, WorkspaceUiServices>) {
+  const [runEffect] = useWorkspaceRunner();
 
-  return useScopedForm(options, runEffect);
+  return useAppFormWithRunner(options, runEffect);
 }
 
 export function useUserForm<
   S extends Schema.ConstraintDecoder<unknown>,
   A = unknown,
->(options: UseScopedFormOptions<S, A, UserUiServices>) {
-  const [runEffect] = useRunUserEffect();
+>(options: UseAppFormWithRunnerOptions<S, A, UserUiServices>) {
+  const [runEffect] = useUserRunner();
 
-  return useScopedForm(options, runEffect);
+  return useAppFormWithRunner(options, runEffect);
 }

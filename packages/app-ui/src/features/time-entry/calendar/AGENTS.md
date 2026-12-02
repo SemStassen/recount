@@ -45,7 +45,7 @@ Drag empty space to select an interval. Drag the middle of a card to move it. Dr
 - Escape, pointer cancel, focus loss, an invalid horizontal drop and calendar navigation cancel the gesture. Past the top or bottom edge of the scroller, hits clamp to the visible edge, so autoscroll continues.
 - A move or resize of the open draft captures its times from before the drag. A cancel restores them, so earlier unsaved edits stay.
 - Calendar day navigation and a change of the day count keep the draft open with its captured zone. When the user leaves Time Entries or changes the Workspace, the editor unmounts and discards the draft.
-- Previews never write query atoms. There is no gesture mutation path and no acknowledgment overlay. The editor's `isWriting`, the pending flag of a transition around each save or delete, is the only write gate.
+- Previews never write query atoms. There is no gesture mutation path and no acknowledgment overlay. The editor's `isWritePending`, the pending flag of a transition around each save or delete, is the only write gate.
 
 [Interval proposals](./interaction/calendar-interval-proposal.ts) keep the elapsed duration and the timestamp precision during a move, also when the user grabs a continuation. A resize keeps the opposite original endpoint fixed. When the dragged endpoint crosses it, the endpoints are sorted, so the interval can flip in either direction across dates. Only pieces with real endpoints get resize handles. Day clipping and visual minimums do not make timestamps. Create and resize can span visible recorded days. The inverse projection of the scale resolves repeated-hour occurrences and rejects skipped wall times.
 

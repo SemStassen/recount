@@ -19,7 +19,7 @@ import {
 } from "#features/settings/settings-section.tsx";
 import type { DailyReview, DailyReviewSettings } from "#host/daily-review.ts";
 import { instantsEvery } from "#lib/date-time.ts";
-import { useRunWorkspaceEffect } from "#runtime/use-runner.ts";
+import { useWorkspaceRunner } from "#runtime/use-runner.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { clockTimesOnDay } from "#utils/time-text.ts";
 
@@ -50,7 +50,7 @@ export function DailyReviewSettingsSection({
   const settingsQuery = dailyReviewSettingsQuery(operations);
   const settingsResult = useAtomValue(settingsQuery);
   const refreshSettings = useAtomRefresh(settingsQuery);
-  const [runEffect, isSaving] = useRunWorkspaceEffect();
+  const [runEffect, isPending] = useWorkspaceRunner();
 
   const save = (next: DailyReviewSettings) => {
     void runEffect(
@@ -88,7 +88,7 @@ export function DailyReviewSettingsSection({
                     <Switch
                       aria-label="Background suggestions"
                       checked={settings.backgroundGeneration}
-                      disabled={isSaving}
+                      disabled={isPending}
                       onCheckedChange={(backgroundGeneration) => {
                         save({ ...settings, backgroundGeneration });
                       }}
@@ -105,7 +105,7 @@ export function DailyReviewSettingsSection({
                     <Switch
                       aria-label="Review reminder"
                       checked={reminder.enabled}
-                      disabled={isSaving}
+                      disabled={isPending}
                       onCheckedChange={(enabled) => {
                         save({
                           ...settings,
@@ -140,7 +140,7 @@ export function DailyReviewSettingsSection({
                         itemsForQuery={(query) =>
                           clockTimesOnDay(query, clockDay)
                         }
-                        disabled={isSaving}
+                        disabled={isPending}
                         trigger={{
                           "aria-label": "Reminder time",
                           render: ({ children, ...props }) => (

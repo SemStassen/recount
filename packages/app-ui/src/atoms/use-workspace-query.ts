@@ -14,7 +14,7 @@ type WorkspaceAtom<A extends Atom.Atom<unknown>> = (
   workspaceId: WorkspaceId
 ) => A;
 
-function useScopedAtom<A extends Atom.Atom<unknown>>(
+function useWorkspaceAtom<A extends Atom.Atom<unknown>>(
   atom: WorkspaceAtom<A>
 ): A {
   const workspaceId = useWorkspaceId();
@@ -25,20 +25,20 @@ function useScopedAtom<A extends Atom.Atom<unknown>>(
 export function useWorkspaceQueryValue<A>(
   atom: WorkspaceAtom<Atom.Atom<A>>
 ): A {
-  return useAtomValue(useScopedAtom(atom));
+  return useAtomValue(useWorkspaceAtom(atom));
 }
 
 export function useWorkspaceQuerySuspense<A, E>(
   atom: WorkspaceAtom<Atom.Atom<AsyncResult.AsyncResult<A, E>>>
 ): A {
-  return useQuerySuspense(useScopedAtom(atom));
+  return useQuerySuspense(useWorkspaceAtom(atom));
 }
 
 export function useWorkspaceQuerySettled<A, E>(
   atom: WorkspaceAtom<Atom.Atom<AsyncResult.AsyncResult<A, E>>>
 ): () => Promise<void> {
   const registry = useContext(RegistryContext);
-  const query = useScopedAtom(atom);
+  const query = useWorkspaceAtom(atom);
 
   return async () => {
     await Effect.runPromise(

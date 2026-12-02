@@ -4,7 +4,7 @@ import { Effect } from "effect";
 
 import { acceptWorkspaceInvitationRequest } from "#atoms/workspace-invitation.ts";
 import { navigateTo } from "#runtime/ui-services.ts";
-import { useRunUserEffect } from "#runtime/use-runner.ts";
+import { useUserRunner } from "#runtime/use-runner.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 const acceptWorkspaceInvitation = Effect.fnUntraced(function* (
@@ -56,7 +56,7 @@ export function AcceptWorkspaceInvitationButton({
   hasFullName,
   returnTo,
 }: AcceptWorkspaceInvitationButtonProps) {
-  const [runEffect, isPending] = useRunUserEffect();
+  const [runEffect, isPending] = useUserRunner();
 
   return (
     <Button

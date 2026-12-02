@@ -132,10 +132,10 @@ function crossesPrivateCapability(
 const appUiAreaImports = new Map([
   [
     "command-menu",
-    ["activity", "auth", "client", "project", "spend", "support"],
+    ["activity", "auth", "client", "project", "spend", "support", "workspace"],
   ],
   ["project", ["spend"]],
-  ["settings", ["auth"]],
+  ["settings", ["auth", "workspace"]],
   ["reports", ["project"]],
   ["developer-tools", ["time-entry"]],
 ]);
@@ -332,7 +332,7 @@ export function appUiSealedImport(
   return names.find((name) => sealed?.has(name) === true);
 }
 
-/** Components read atoms through hooks, and run Effects as actions, form submits or with useRunWorkspaceEffect / useRunUserEffect. */
+/** Components read atoms through hooks, and run Effects as actions, form submits or with useWorkspaceRunner / useUserRunner. */
 function appUiSealedSeamViolation(
   filename: string,
   specifier: string,
@@ -354,7 +354,7 @@ function appUiSealedSeamViolation(
     return undefined;
   }
 
-  return `${name} stays behind atoms/, hooks/ and *-state.ts or *-query.ts files. Read results with the hooks, define atoms in a state or query file, and run Effects as an action, a form submit or through useRunWorkspaceEffect / useRunUserEffect.`;
+  return `${name} stays behind atoms/, hooks/ and *-state.ts or *-query.ts files. Read results with the hooks, define atoms in a state or query file, and run Effects as an action, a form submit or through useWorkspaceRunner / useUserRunner.`;
 }
 
 const serverEdge = /^src\/(?:http|rpc|public|mcp)\//u;

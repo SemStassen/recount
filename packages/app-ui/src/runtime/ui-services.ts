@@ -7,7 +7,7 @@ import { Context, Effect } from "effect";
 import type { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import type { CommandClient } from "#command/command-client.ts";
-import type { ToastContent } from "#lib/exit-toast.ts";
+import type { ToastContent } from "#lib/make-exit-toast.ts";
 
 import type { AtomRpcClient } from "./atom-rpc-client.ts";
 import type { AuthClient } from "./auth-client.ts";

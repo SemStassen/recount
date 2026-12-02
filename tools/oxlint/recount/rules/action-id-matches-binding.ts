@@ -1,6 +1,9 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
+const actionFrameworkFile =
+  /\/packages\/app-ui\/src\/action\/(?!action\.ts$)[^/]+$/u;
+
 const idPattern = /^(?<entity>[a-z][a-z-]*)\.(?<verb>[a-z][a-z-]*)$/u;
 
 const capitalize = (word: string) =>
@@ -43,6 +46,8 @@ export const actionIdMatchesBindingRule = defineRule({
         "Unbound `defineAction` call has no searchable name. Fix: bind it to a const, such as `export const deleteProjectAction = defineAction(...)`.",
       malformedId:
         'Action id must be a literal `<entity>.<verb>`, so tooling and search can match it. Fix: pass a string literal id such as `id: "project.delete"`.',
+      actionInFramework:
+        "`defineAction` in `src/action/`, which holds the action framework only, so this action has no owner and its area cannot find it. Fix: move it to the area that owns its subject or state, such as `features/project/project-actions.ts` or `components/app-shell/navigation-sidebar-actions.ts`.",
       wrongBinding:
         "Action binding does not match id `{{id}}`, so searching for one name misses the other. Fix: rename the const to `{{expected}}`.",
     },
@@ -54,6 +59,12 @@ export const actionIdMatchesBindingRule = defineRule({
           node.callee.type !== "Identifier" ||
           node.callee.name !== "defineAction"
         ) {
+          return;
+        }
+
+        if (actionFrameworkFile.test(context.filename.replaceAll("\\", "/"))) {
+          context.report({ node, messageId: "actionInFramework" });
+
           return;
         }
 

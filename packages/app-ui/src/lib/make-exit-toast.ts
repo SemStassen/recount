@@ -20,7 +20,7 @@ export interface ExitToastOptions<A, E, M> {
   readonly errorMessages?: FailureMessages<E, M>;
 }
 
-export const exitToast = <A, E, const M extends PartialFailureMessages<E>>(
+export const makeExitToast = <A, E, const M extends PartialFailureMessages<E>>(
   exit: Exit.Exit<A, E>,
   { success, failure, errorMessages }: ExitToastOptions<A, E, M>
 ): ToastContent | undefined =>

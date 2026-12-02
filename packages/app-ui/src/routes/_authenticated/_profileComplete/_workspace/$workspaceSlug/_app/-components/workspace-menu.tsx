@@ -13,13 +13,13 @@ import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 
 import { ActionMenuItems } from "#action/action-menu.tsx";
-import { createWorkspaceAction } from "#action/create-workspace-action.ts";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { ShortcutKeys } from "#components/shortcut-keys.tsx";
 import { signOutSessionAction } from "#features/auth/sign-out-session-action.ts";
 import { contactSupportAction } from "#features/support/contact-support-action.ts";
+import { createWorkspaceAction } from "#features/workspace/workspace-actions.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { hotkeys } from "#lib/hotkeys.ts";
 

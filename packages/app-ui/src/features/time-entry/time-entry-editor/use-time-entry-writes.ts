@@ -75,7 +75,7 @@ const updateTimeEntry = Effect.fnUntraced(function* (
   return result;
 });
 
-const removeTimeEntry = Effect.fnUntraced(function* (
+const deleteTimeEntry = Effect.fnUntraced(function* (
   id: TimeEntryId,
   calendarSettled: () => Promise<void>
 ) {
@@ -112,6 +112,6 @@ export function useTimeEntryWrites() {
       createTimeEntry(selfWorkspaceMember.id, input, calendarSettled),
     update: (id: TimeEntryId, patch: Partial<TimeEntryForm>) =>
       updateTimeEntry(id, patch, calendarSettled),
-    remove: (id: TimeEntryId) => removeTimeEntry(id, calendarSettled),
+    delete: (id: TimeEntryId) => deleteTimeEntry(id, calendarSettled),
   };
 }
