@@ -325,7 +325,7 @@ export function appUiSealedImport(
   return names.find((name) => sealed?.has(name) === true);
 }
 
-/** Components read atoms through hooks, and run Effects as actions, form submits or with useRunEffect. */
+/** Components read atoms through hooks, and run Effects as actions, form submits or with useRunWorkspaceEffect / useRunUserEffect. */
 function appUiSealedSeamViolation(
   filename: string,
   specifier: string,
@@ -347,7 +347,7 @@ function appUiSealedSeamViolation(
     return undefined;
   }
 
-  return `${name} stays behind atoms/, hooks/ and *-state.ts or *-query.ts files. Read results with the hooks, define atoms in a state or query file, and run Effects as an action, a form submit or through useRunEffect.`;
+  return `${name} stays behind atoms/, hooks/ and *-state.ts or *-query.ts files. Read results with the hooks, define atoms in a state or query file, and run Effects as an action, a form submit or through useRunWorkspaceEffect / useRunUserEffect.`;
 }
 
 const serverEdge = /^src\/(?:http|rpc|public|mcp)\//u;
