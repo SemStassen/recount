@@ -17,17 +17,14 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 import { useUserForm } from "#components/app-form.tsx";
-import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
+import { useResumeNavigationOptions } from "#hooks/use-resume-navigation-options.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
 import {
   BetterAuthClientError,
   BetterAuthClient,
 } from "#runtime/better-auth-client.ts";
-import {
-  navigateTo,
-  showExitToast,
-  withExitToast,
-} from "#runtime/ui-services.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { showExitToast, withExitToast } from "#runtime/with-exit-toast.ts";
 
 /**
  * Log in and sign up are one flow. Better Auth's email code sign-in creates the account
@@ -135,13 +132,10 @@ function EnterEmailStep({
           )
         ),
         { failure: "Couldn't send a login code" }
-      ).pipe(
-        Effect.tap(() =>
-          Effect.sync(() => {
-            onEnterEmail(value.email);
-          })
-        )
       ),
+    onSuccess: ({ value }) => {
+      onEnterEmail(value.email);
+    },
   });
 
   return (
@@ -191,7 +185,7 @@ const codeFailureMessages: Record<typeof EmailOtpErrorCode.Type, string> = {
 const submitCheckVerificationOtp = Effect.fnUntraced(function* (
   email: EmailAddress,
   otp: string,
-  resumeNavigation: ReturnType<typeof useResumeNavigation>
+  resumeNavigation: ReturnType<typeof useResumeNavigationOptions>
 ) {
   const exit = yield* Effect.exit(
     Effect.gen(function* () {
@@ -234,7 +228,7 @@ interface ConfirmEmailStepProps {
 }
 
 function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
-  const resumeNavigation = useResumeNavigation();
+  const resumeNavigation = useResumeNavigationOptions();
 
   const form = useUserForm({
     schema: CheckVerificationOtpForm,

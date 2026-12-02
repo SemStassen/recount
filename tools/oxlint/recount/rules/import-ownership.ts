@@ -537,6 +537,16 @@ export function importedNamesViolation(
     return 'App UI imports AppRpcs, which makes the client type against every RPC schema instead of the client/server split. Fix: for example, `import { QueryRpcs } from "@recount/protocol/rpc"` for queries; use ServerOnlyCommandRpcs for Server-only Commands or SyncClientRpcs for sync/push.';
   }
 
+  if (
+    source.name === "app-ui" &&
+    source.file.startsWith("src/") &&
+    source.file !== "src/components/app-dialog-content.tsx" &&
+    specifier === "@recount/ui/dialog" &&
+    importedNames.includes("DialogContent")
+  ) {
+    return 'App UI imports DialogContent directly from "@recount/ui/dialog", which bypasses global shortcut suspension while the dialog is open. Fix: `import { AppDialogContent } from "#components/app-dialog-content.tsx"`.';
+  }
+
   return (
     appUiSealedSeamViolation(filename, specifier, importedNames) ??
     serverEdgeHttpViolation(filename, specifier, importedNames) ??

@@ -6,7 +6,6 @@ import { $color, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime, Duration, Effect } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { useTransition } from "react";
 
 import { TimeCombobox } from "#components/time-combobox.tsx";
 import {
@@ -20,8 +19,8 @@ import {
 } from "#features/settings/settings-section.tsx";
 import type { DailyReview, DailyReviewSettings } from "#host/daily-review.ts";
 import { instantsEvery } from "#lib/date-time.ts";
-import { withExitToast } from "#runtime/ui-services.ts";
 import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { clockTimesOnDay } from "#utils/time-text.ts";
 
 import { dailyReviewSettingsQuery } from "./daily-review-settings-query.ts";
@@ -51,17 +50,14 @@ export function DailyReviewSettingsSection({
   const settingsQuery = dailyReviewSettingsQuery(operations);
   const settingsResult = useAtomValue(settingsQuery);
   const refreshSettings = useAtomRefresh(settingsQuery);
-  const runEffect = useRunWorkspaceEffect();
-  const [isSaving, startTransition] = useTransition();
+  const [runEffect, isSaving] = useRunWorkspaceEffect();
 
   const save = (next: DailyReviewSettings) => {
-    startTransition(async () => {
-      await runEffect(
-        withExitToast(operations.setSettings(next), {
-          failure: "Couldn't save your daily review settings",
-        }).pipe(Effect.ensuring(Effect.sync(refreshSettings)))
-      );
-    });
+    void runEffect(
+      withExitToast(operations.setSettings(next), {
+        failure: "Couldn't save your daily review settings",
+      }).pipe(Effect.ensuring(Effect.sync(refreshSettings)))
+    );
   };
 
   return (

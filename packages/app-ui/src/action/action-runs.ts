@@ -31,7 +31,7 @@ interface ActionRunHandle {
 
 export const withActionRun = Effect.fnUntraced(function* <E, R>(
   runKey: string,
-  use: (handle: ActionRunHandle) => Effect.Effect<void, E, R>
+  body: (handle: ActionRunHandle) => Effect.Effect<void, E, R>
 ) {
   const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
@@ -58,7 +58,7 @@ export const withActionRun = Effect.fnUntraced(function* <E, R>(
         return Effect.void;
       }
 
-      return use({ setPhase });
+      return body({ setPhase });
     },
     (isStarted) =>
       Effect.sync(() => {

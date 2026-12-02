@@ -15,64 +15,68 @@ import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
 
 import { defineAction } from "#action/action.ts";
-import type { Action, ActionViewer } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { track } from "#runtime/runtime.ts";
-import {
-  askConfirmation,
-  showExitToast,
-  withExitToast,
-} from "#runtime/ui-services.ts";
+import { askConfirmation } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
-const changeWorkspaceMemberRoleTo = (role: WorkspaceRole) => ({
-  isAvailable: (
-    workspaceMember: ActiveWorkspaceMemberView,
-    { self }: ActionViewer
-  ) =>
-    workspaceMember.role !== role &&
-    assignableWorkspaceRoles(self, workspaceMember).includes(role),
-  run: (workspaceMember: ActiveWorkspaceMemberView) =>
-    withExitToast(
-      mutateWorkspace(
-        ChangeWorkspaceMemberRoleCommand.make({
-          workspaceMemberId: workspaceMember.id,
-          role,
-        })
+interface WorkspaceMemberRoleChange {
+  readonly workspaceMember: ActiveWorkspaceMemberView;
+  readonly role: WorkspaceRole;
+}
+
+export const changeRoleWorkspaceMemberAction =
+  defineAction<WorkspaceMemberRoleChange>({
+    id: "workspace-member.change-role",
+    label: ({ role }) => ({
+      short: `Make ${role}`,
+      full: `Change role to ${role}`,
+    }),
+    icon: Icons.UserGroup,
+    runKey: ({ workspaceMember }) => workspaceMember.id,
+    isAvailable: ({ workspaceMember, role }, selfWorkspaceMember) =>
+      workspaceMember.role !== role &&
+      assignableWorkspaceRoles(selfWorkspaceMember, workspaceMember).includes(
+        role
       ),
-      {
-        failure: "Couldn't change role",
-        errorMessages: {
-          "workspace-member/LastWorkspaceOwnerError":
-            "A workspace needs an owner. Make someone else an owner first.",
-          "workspace-member/WorkspaceMemberNotFoundError":
-            "This member no longer has access.",
-        },
+    run: Effect.fnUntraced(function* ({ workspaceMember, role }) {
+      if (role === "owner" || workspaceMember.role === "owner") {
+        const isConfirmed = yield* askConfirmation({
+          title:
+            role === "owner"
+              ? `Make ${workspaceMember.username} an owner`
+              : `Change ${workspaceMember.username}'s role to ${role}`,
+          description:
+            role === "owner"
+              ? `${workspaceMember.username} gets full control over this workspace, including billing and other owners.`
+              : `${workspaceMember.username} loses owner permissions for this workspace.`,
+          confirmLabel: role === "owner" ? "Make owner" : `Change to ${role}`,
+        });
+
+        if (!isConfirmed) {
+          return;
+        }
       }
-    ),
-});
 
-const assignOwnerRoleWorkspaceMemberAction =
-  defineAction<ActiveWorkspaceMemberView>({
-    id: "workspace-member.assign-owner-role",
-    label: { short: "Make owner", full: "Change role to owner" },
-    icon: Icons.UserGroup,
-    ...changeWorkspaceMemberRoleTo("owner"),
-  });
-
-const assignAdminRoleWorkspaceMemberAction =
-  defineAction<ActiveWorkspaceMemberView>({
-    id: "workspace-member.assign-admin-role",
-    label: { short: "Make admin", full: "Change role to admin" },
-    icon: Icons.UserGroup,
-    ...changeWorkspaceMemberRoleTo("admin"),
-  });
-
-const assignMemberRoleWorkspaceMemberAction =
-  defineAction<ActiveWorkspaceMemberView>({
-    id: "workspace-member.assign-member-role",
-    label: { short: "Make member", full: "Change role to member" },
-    icon: Icons.UserGroup,
-    ...changeWorkspaceMemberRoleTo("member"),
+      yield* withExitToast(
+        mutateWorkspace(
+          ChangeWorkspaceMemberRoleCommand.make({
+            workspaceMemberId: workspaceMember.id,
+            role,
+          })
+        ),
+        {
+          success: "Role updated",
+          failure: "Couldn't change role",
+          errorMessages: {
+            "workspace-member/LastWorkspaceOwnerError":
+              "A workspace needs an owner. Make someone else an owner first.",
+            "workspace-member/WorkspaceMemberNotFoundError":
+              "This member no longer has access.",
+          },
+        }
+      );
+    }),
   });
 
 export const suspendWorkspaceMemberAction =
@@ -80,8 +84,8 @@ export const suspendWorkspaceMemberAction =
     id: "workspace-member.suspend",
     label: { short: "Suspend", full: "Suspend member" },
     icon: Icons.Close,
-    isAvailable: (workspaceMember, { self }) =>
-      canSuspendWorkspaceMember(self, workspaceMember),
+    isAvailable: (workspaceMember, selfWorkspaceMember) =>
+      canSuspendWorkspaceMember(selfWorkspaceMember, workspaceMember),
     run: Effect.fnUntraced(function* (workspaceMember) {
       const isConfirmed = yield* askConfirmation({
         title: `Suspend ${workspaceMember.username}`,
@@ -93,40 +97,23 @@ export const suspendWorkspaceMemberAction =
         return;
       }
 
-      const exit = yield* Effect.exit(
+      yield* withExitToast(
         mutateWorkspace(
           SuspendWorkspaceMemberCommand.make({
             workspaceMemberId: workspaceMember.id,
           })
-        )
+        ),
+        {
+          success: "Member suspended",
+          failure: "Couldn't suspend member",
+          errorMessages: {
+            "workspace-member/WorkspaceMemberNotFoundError":
+              "This member no longer exists.",
+          },
+        }
       );
-
-      yield* showExitToast(exit, {
-        failure: "Couldn't suspend member",
-        errorMessages: {
-          "workspace-member/WorkspaceMemberNotFoundError":
-            "This member no longer exists.",
-        },
-      });
     }),
   });
-
-export const workspaceMemberRoleActions: Readonly<
-  Record<WorkspaceRole, Action<ActiveWorkspaceMemberView>>
-> = {
-  owner: assignOwnerRoleWorkspaceMemberAction,
-  admin: assignAdminRoleWorkspaceMemberAction,
-  member: assignMemberRoleWorkspaceMemberAction,
-};
-
-export const activeWorkspaceMemberActions: ReadonlyArray<
-  Action<ActiveWorkspaceMemberView>
-> = [
-  assignOwnerRoleWorkspaceMemberAction,
-  assignAdminRoleWorkspaceMemberAction,
-  assignMemberRoleWorkspaceMemberAction,
-  suspendWorkspaceMemberAction,
-];
 
 interface InactiveWorkspaceMemberEmail {
   readonly workspaceMember: InactiveWorkspaceMemberView;
@@ -136,14 +123,11 @@ interface InactiveWorkspaceMemberEmail {
 export const inviteWorkspaceMemberAction =
   defineAction<InactiveWorkspaceMemberEmail>({
     id: "workspace-member.invite",
-    label: ({ email }) => ({
-      short: `Invite ${email}`,
-      full: `Invite ${email}`,
-    }),
+    label: ({ email }) => `Invite ${email}`,
     icon: Icons.Plus,
     runKey: ({ workspaceMember, email }) => `${workspaceMember.id}:${email}`,
-    isAvailable: (_, { self }) =>
-      mayRunCommand(self.role, SendWorkspaceInvitationCommand),
+    isAvailable: (_, selfWorkspaceMember) =>
+      mayRunCommand(selfWorkspaceMember.role, SendWorkspaceInvitationCommand),
     run: ({ workspaceMember, email }) =>
       withExitToast(
         mutateWorkspace(SendWorkspaceInvitationCommand.make({ email })),

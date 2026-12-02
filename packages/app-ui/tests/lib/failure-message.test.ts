@@ -17,9 +17,8 @@ import { RpcClientError } from "effect/rpc";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  isUnexpectedFailure,
-  isUnhandledFailure,
   sharedFailureMessage,
+  shouldReportFailure,
 } from "../../src/lib/failure-message.ts";
 
 const rpcClientFailure = (
@@ -31,7 +30,7 @@ const rpcClientFailure = (
     })
   );
 
-const refusedBuildFailure = () => {
+const rpcClientStatusFailure = (status: number) => {
   const request = HttpClientRequest.post("http://localhost:3001/rpc");
 
   return Cause.fail(
@@ -42,13 +41,15 @@ const refusedBuildFailure = () => {
           request,
           response: HttpClientResponse.fromWeb(
             request,
-            new Response(null, { status: outdatedDesktopStatus })
+            new Response(null, { status })
           ),
         }),
       }),
     })
   );
 };
+
+const refusedBuildFailure = () => rpcClientStatusFailure(outdatedDesktopStatus);
 
 describe(sharedFailureMessage, () => {
   it("gives a defect the generic text", () => {
@@ -100,86 +101,87 @@ describe(sharedFailureMessage, () => {
   });
 });
 
-describe(isUnexpectedFailure, () => {
-  it("counts a defect", () => {
-    expect(isUnexpectedFailure(Cause.die(new Error("Unexpected")))).toBe(true);
-  });
-
-  it("counts an RPC client failure other than an unreachable server or outdated build", () => {
-    expect(isUnexpectedFailure(rpcClientFailure("DecodeError"))).toBe(true);
-    expect(isUnexpectedFailure(rpcClientFailure("TransportError"))).toBe(false);
-    expect(isUnexpectedFailure(refusedBuildFailure())).toBe(false);
-  });
-
-  it("counts IdempotencyConflictError and IdempotencyExpiredError", () => {
-    const idempotencyKey = IdempotencyKey.make(generateUuid());
-
-    expect(
-      isUnexpectedFailure(
-        Cause.fail(new IdempotencyConflictError({ idempotencyKey }))
-      )
-    ).toBe(true);
-    expect(
-      isUnexpectedFailure(
-        Cause.fail(new IdempotencyExpiredError({ idempotencyKey }))
-      )
-    ).toBe(true);
-  });
-
-  it("counts a response that does not decode", () => {
-    const exit = Schema.decodeUnknownExit(Schema.String)(1);
-
-    expect(Exit.isFailure(exit) && isUnexpectedFailure(exit.cause)).toBe(true);
-  });
-
-  it("does not count a failure that the operation declares or an unknown rejection", () => {
-    expect(isUnexpectedFailure(Cause.fail(new AuthorizationError()))).toBe(
-      false
-    );
-    expect(
-      isUnexpectedFailure(
-        Cause.fail(
-          new UnknownRejection({ tag: "activity/FutureActivityError" })
-        )
-      )
-    ).toBe(false);
-  });
-
-  it("does not count an interruption", () => {
-    expect(isUnexpectedFailure(Cause.interrupt())).toBe(false);
-  });
-});
-
 class CustomDomainError extends Schema.TaggedError<CustomDomainError>()(
   "project/CustomError",
   {}
 ) {}
 
-describe(isUnhandledFailure, () => {
-  it("counts a declared error that has no user message", () => {
-    expect(isUnhandledFailure(Cause.fail(new CustomDomainError()))).toBe(true);
+describe(shouldReportFailure, () => {
+  it("reports a defect", () => {
+    expect(shouldReportFailure(Cause.die(new Error("Unexpected")))).toBe(true);
   });
 
-  it("does not count a declared error covered by errorMessages or shared messages", () => {
+  it("reports an RPC client failure other than an unreachable server or outdated build", () => {
+    expect(shouldReportFailure(rpcClientStatusFailure(500))).toBe(true);
+    expect(shouldReportFailure(rpcClientFailure("DecodeError"))).toBe(true);
+    expect(shouldReportFailure(rpcClientFailure("TransportError"))).toBe(false);
+    expect(shouldReportFailure(refusedBuildFailure())).toBe(false);
+  });
+
+  it("reports IdempotencyConflictError and IdempotencyExpiredError", () => {
+    const idempotencyKey = IdempotencyKey.make(generateUuid());
+
     expect(
-      isUnhandledFailure(Cause.fail(new CustomDomainError()), {
-        "project/CustomError": "Custom message",
-      })
-    ).toBe(false);
-    expect(isUnhandledFailure(Cause.fail(new AuthorizationError()))).toBe(
+      shouldReportFailure(
+        Cause.fail(new IdempotencyConflictError({ idempotencyKey }))
+      )
+    ).toBe(true);
+    expect(
+      shouldReportFailure(
+        Cause.fail(new IdempotencyExpiredError({ idempotencyKey }))
+      )
+    ).toBe(true);
+  });
+
+  it("reports a response that does not decode", () => {
+    const exit = Schema.decodeUnknownExit(Schema.String)(1);
+
+    expect(Exit.isFailure(exit) && shouldReportFailure(exit.cause)).toBe(true);
+  });
+
+  it("does not report shared failures or unknown rejections", () => {
+    expect(shouldReportFailure(Cause.fail(new AuthorizationError()))).toBe(
+      false
+    );
+    expect(shouldReportFailure(Cause.fail(new AuthorizationError()), {})).toBe(
       false
     );
     expect(
-      isUnhandledFailure(
+      shouldReportFailure(
         Cause.fail(
           new UnknownRejection({ tag: "activity/FutureActivityError" })
         )
       )
     ).toBe(false);
+    expect(
+      shouldReportFailure(
+        Cause.fail(
+          new UnknownRejection({ tag: "activity/FutureActivityError" })
+        ),
+        {}
+      )
+    ).toBe(false);
   });
 
-  it("still counts unexpected failures and ignores interruptions", () => {
-    expect(isUnhandledFailure(Cause.die(new Error("Unexpected")))).toBe(true);
-    expect(isUnhandledFailure(Cause.interrupt())).toBe(false);
+  it("does not report a declared domain error when errorMessages is omitted", () => {
+    expect(shouldReportFailure(Cause.fail(new CustomDomainError()))).toBe(
+      false
+    );
+  });
+
+  it("reports a declared domain error only when errorMessages omits its tag", () => {
+    expect(shouldReportFailure(Cause.fail(new CustomDomainError()), {})).toBe(
+      true
+    );
+    expect(
+      shouldReportFailure(Cause.fail(new CustomDomainError()), {
+        "project/CustomError": "Custom message",
+      })
+    ).toBe(false);
+  });
+
+  it("does not report an interruption", () => {
+    expect(shouldReportFailure(Cause.interrupt())).toBe(false);
+    expect(shouldReportFailure(Cause.interrupt(), {})).toBe(false);
   });
 });

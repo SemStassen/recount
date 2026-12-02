@@ -1,10 +1,12 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
 import type { TimeRange } from "@recount/kernel";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
-import { DateTime, Effect } from "effect";
+import { useSelector } from "@tanstack/react-form";
+import { DateTime, Effect, Exit } from "effect";
 import { useState } from "react";
 
 import { useWorkspaceForm } from "#components/app-form.tsx";
+import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { getNewTimeEntryInterval } from "./get-new-time-entry-interval.ts";
@@ -60,6 +62,7 @@ export function useTimeEntryEditor() {
   );
 
   const writes = useTimeEntryWrites();
+  const [runDelete, isDeleting] = useRunWorkspaceEffect();
 
   function handleClose() {
     setSelection(null);
@@ -75,37 +78,41 @@ export function useTimeEntryEditor() {
     schema: TimeEntryForm,
     // Must match the values `open` resets to: an untouched form adopts any new defaults on render.
     defaultValues: selection?.initialValues ?? emptyTimeEntryFormValues,
-    onSubmit: ({ value }) =>
-      Effect.promise(async () => {
-        if (!selection) {
-          return;
-        }
+    onSubmit: ({ value }) => {
+      if (!selection) {
+        return Effect.void;
+      }
 
-        if (selection.kind === "new") {
-          if (await writes.create(value)) {
-            selection.suggestion?.onAccepted();
-            closeIfStillOpen(selection);
-          }
+      if (selection.kind === "new") {
+        return writes.create(value);
+      }
 
-          return;
-        }
+      const patch = changedValues(selection.entry, value);
 
-        const patch = changedValues(selection.entry, value);
+      if (Object.keys(patch).length === 0) {
+        return Effect.void;
+      }
 
-        if (Object.keys(patch).length === 0) {
-          handleClose();
+      return writes.update(selection.id, patch);
+    },
+    onSuccess: () => {
+      if (!selection) {
+        return;
+      }
 
-          return;
-        }
+      if (selection.kind === "new") {
+        selection.suggestion?.onAccepted();
+      }
 
-        if (await writes.update(selection.id, patch)) {
-          closeIfStillOpen(selection);
-        }
-      }),
+      closeIfStillOpen(selection);
+    },
   });
 
+  const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
+  const isWriting = isSubmitting || isDeleting;
+
   function open(next: TimeEntryEditorSelection) {
-    if (writes.isWriting) {
+    if (isWriting) {
       return;
     }
 
@@ -173,12 +180,16 @@ export function useTimeEntryEditor() {
 
   /** Deletes the open saved entry; the panel closes when the write lands. */
   async function handleDelete() {
-    if (selection?.kind !== "edit" || writes.isWriting) {
+    if (selection?.kind !== "edit" || isWriting) {
       return;
     }
 
-    if (await writes.remove(selection.id)) {
-      closeIfStillOpen(selection);
+    const written = selection;
+
+    const exit = await runDelete(writes.remove(written.id));
+
+    if (Exit.isSuccess(exit)) {
+      closeIfStillOpen(written);
     }
   }
 
@@ -197,7 +208,7 @@ export function useTimeEntryEditor() {
     form,
     draftState,
     selection,
-    isWriting: writes.isWriting,
+    isWriting,
     handleCreate,
     handleCreateFrom,
     handleEdit,

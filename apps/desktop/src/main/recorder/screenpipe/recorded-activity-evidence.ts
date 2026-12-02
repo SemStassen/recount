@@ -1,4 +1,4 @@
-import { Array as EffectArray, Effect, Order, Schema } from "effect";
+import { Array as EffectArray, DateTime, Effect, Order, Schema } from "effect";
 
 import {
   RecordedActivityEvidenceError,
@@ -16,7 +16,7 @@ const SearchPage = Schema.Struct({
           Schema.isInt(),
           Schema.isGreaterThanOrEqualTo(0)
         ),
-        timestamp: Schema.String,
+        timestamp: Schema.DateTimeUtcFromString,
         app_name: Schema.String,
         window_name: Schema.String,
         browser_url: Schema.NullOr(Schema.String),
@@ -103,17 +103,9 @@ export const readRecordedActivityEvidence = Effect.fn(
       }
 
       for (const { content } of page.data) {
-        const timestamp = Date.parse(content.timestamp);
-
-        if (!Number.isFinite(timestamp)) {
-          return yield* new RecordedActivityEvidenceError({
-            reason: "invalidResult",
-          });
-        }
-
         const observation = WorkEvidence.make({
           id: String(content.frame_id),
-          timestamp,
+          timestamp: DateTime.toEpochMillis(content.timestamp),
           app: content.app_name,
           window: content.window_name,
           url: content.browser_url,
@@ -121,12 +113,6 @@ export const readRecordedActivityEvidence = Effect.fn(
           focused: content.focused,
           display: content.device_name,
         });
-
-        if (!Number.isFinite(observation.timestamp)) {
-          return yield* new RecordedActivityEvidenceError({
-            reason: "invalidResult",
-          });
-        }
 
         bytes += encoder.encode(JSON.stringify(observation)).length;
 

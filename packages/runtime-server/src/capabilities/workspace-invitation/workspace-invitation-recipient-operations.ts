@@ -89,10 +89,6 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                   workspaceInvitationId
                 );
 
-              if (userActor.email !== invitation.email) {
-                return yield* new AuthorizationError();
-              }
-
               const workspace = yield* workspaceLookupRepository.getById(
                 invitation.workspaceId
               );

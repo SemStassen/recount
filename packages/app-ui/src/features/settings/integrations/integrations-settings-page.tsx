@@ -16,7 +16,7 @@ import {
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { withExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import {
   disconnectIntegrationAction,

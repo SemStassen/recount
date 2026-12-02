@@ -14,7 +14,8 @@ import { Effect, Schema } from "effect";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const createClientDialogHandle = createDialogHandle();
 
@@ -32,21 +33,20 @@ export function CreateClientDialog() {
     onSubmit: ({ value }) =>
       withExitToast(mutateWorkspace(CreateClientCommand.make(value)), {
         failure: "Couldn't create client",
-      }).pipe(
-        Effect.flatMap((client) => {
-          if (!createClientDialogHandle.isOpen) {
-            return Effect.void;
-          }
+      }),
+    onSuccess: ({ result: client }) => {
+      if (!createClientDialogHandle.isOpen) {
+        return Effect.void;
+      }
 
-          createClientDialogHandle.close();
+      createClientDialogHandle.close();
 
-          return navigateTo({
-            from: "/$workspaceSlug",
-            to: "/$workspaceSlug/clients/$clientId",
-            params: { clientId: client.id },
-          });
-        })
-      ),
+      return navigateTo({
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/clients/$clientId",
+        params: { clientId: client.id },
+      });
+    },
   });
 
   return (

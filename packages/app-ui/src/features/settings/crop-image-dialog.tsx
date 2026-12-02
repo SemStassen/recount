@@ -12,14 +12,15 @@ import { Icons } from "@recount/ui/icons";
 import { Slider } from "@recount/ui/slider";
 import { $color, $radius, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Effect, Schema } from "effect";
+import type { Effect } from "effect";
 import { useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import type { Area, Point } from "react-easy-crop";
 
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
-import { useWorkspaceForm } from "#components/app-form.tsx";
-import type { HandledFailure, UiServices } from "#runtime/ui-services.ts";
+import type { WorkspaceUiServices } from "#runtime/ui-services.ts";
+import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
+import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
 const minZoom = 1;
@@ -50,14 +51,12 @@ const styles = stylex.create({
   },
 });
 
-const CropImageForm = Schema.Struct({});
-
 interface ImageCropperProps {
   imageUrl: string;
   shape: NonNullable<AvatarProps["shape"]>;
   onSave: (
     crop: ImageCrop
-  ) => Effect.Effect<unknown, HandledFailure, UiServices>;
+  ) => Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>;
 }
 
 function ImageCropper({ imageUrl, shape, onSave }: ImageCropperProps) {
@@ -66,98 +65,98 @@ function ImageCropper({ imageUrl, shape, onSave }: ImageCropperProps) {
   const [rotation, setRotation] = useState(0);
   // Read only on save, so updates while dragging do not re-render.
   const areaRef = useRef<Area | null>(null);
+  const [runEffect, isPending] = useRunWorkspaceEffect();
 
   const changeZoom = (next: number) => {
     setZoom(Math.min(maxZoom, Math.max(minZoom, next)));
   };
 
-  const form = useWorkspaceForm({
-    schema: CropImageForm,
-    defaultValues: {},
-    onSubmit: () => {
-      if (areaRef.current === null) {
-        return Effect.void;
-      }
-
-      return onSave({ area: areaRef.current, rotation });
-    },
-  });
-
   return (
-    <form.AppForm>
-      <form.Form>
-        <DialogBody>
-          <div {...stylex.props(styles.stage)}>
-            <Cropper
-              image={imageUrl}
-              crop={crop}
-              zoom={zoom}
-              rotation={rotation}
-              minZoom={minZoom}
-              maxZoom={maxZoom}
-              aspect={1}
-              cropShape={shape === "circle" ? "round" : "rect"}
-              showGrid={false}
-              onCropChange={setCrop}
-              onZoomChange={setZoom}
-              onCropComplete={(_, croppedAreaPixels) => {
-                areaRef.current = croppedAreaPixels;
-              }}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon-sm"
-              xstyle={styles.rotateButton}
-              onClick={() => {
-                setRotation((current) => (current + 90) % 360);
-              }}
-            >
-              <Icons.Rotate />
-            </Button>
-          </div>
-          <div {...stylex.props(styles.zoomControls)}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => {
-                changeZoom(zoom - zoomStep);
-              }}
-            >
-              <Icons.Minus />
-            </Button>
-            <Slider
-              value={zoom}
-              min={minZoom}
-              max={maxZoom}
-              step={0.01}
-              onValueChange={setZoom}
-            />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => {
-                changeZoom(zoom + zoomStep);
-              }}
-            >
-              <Icons.Plus />
-            </Button>
-          </div>
-        </DialogBody>
-        <DialogFooter>
-          <DialogClose
-            render={
-              <Button type="button" variant="ghost">
-                Cancel
-              </Button>
-            }
+    <>
+      <DialogBody>
+        <div {...stylex.props(styles.stage)}>
+          <Cropper
+            image={imageUrl}
+            crop={crop}
+            zoom={zoom}
+            rotation={rotation}
+            minZoom={minZoom}
+            maxZoom={maxZoom}
+            aspect={1}
+            cropShape={shape === "circle" ? "round" : "rect"}
+            showGrid={false}
+            onCropChange={setCrop}
+            onZoomChange={setZoom}
+            onCropComplete={(_, croppedAreaPixels) => {
+              areaRef.current = croppedAreaPixels;
+            }}
           />
-          <form.SubmitButton variant="primary">Save</form.SubmitButton>
-        </DialogFooter>
-      </form.Form>
-    </form.AppForm>
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon-sm"
+            xstyle={styles.rotateButton}
+            onClick={() => {
+              setRotation((current) => (current + 90) % 360);
+            }}
+          >
+            <Icons.Rotate />
+          </Button>
+        </div>
+        <div {...stylex.props(styles.zoomControls)}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => {
+              changeZoom(zoom - zoomStep);
+            }}
+          >
+            <Icons.Minus />
+          </Button>
+          <Slider
+            value={zoom}
+            min={minZoom}
+            max={maxZoom}
+            step={0.01}
+            onValueChange={setZoom}
+          />
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => {
+              changeZoom(zoom + zoomStep);
+            }}
+          >
+            <Icons.Plus />
+          </Button>
+        </div>
+      </DialogBody>
+      <DialogFooter>
+        <DialogClose
+          render={
+            <Button type="button" variant="ghost">
+              Cancel
+            </Button>
+          }
+        />
+        <Button
+          variant="primary"
+          disabled={isPending}
+          aria-busy={isPending}
+          onClick={() => {
+            if (areaRef.current === null) {
+              return;
+            }
+
+            void runEffect(onSave({ area: areaRef.current, rotation }));
+          }}
+        >
+          Save
+        </Button>
+      </DialogFooter>
+    </>
   );
 }
 
@@ -168,7 +167,7 @@ interface CropImageDialogProps {
   onCancel: () => void;
   onSave: (
     crop: ImageCrop
-  ) => Effect.Effect<unknown, HandledFailure, UiServices>;
+  ) => Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>;
 }
 
 export function CropImageDialog({

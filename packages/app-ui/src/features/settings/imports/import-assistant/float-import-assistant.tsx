@@ -3,14 +3,14 @@ import type { ImportPreview } from "@recount/domain/import";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Effect, Redacted } from "effect";
+import { Redacted } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
 import { previewImportRequest } from "#atoms/import.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { withExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -52,22 +52,24 @@ function FloatCredentialsStep({
           ? ""
           : Redacted.value(source.credentials.secrets.apiKey),
     },
-    onSubmit: ({ value: secrets }) => {
-      const credentials = { provider: "float", secrets } as const;
-
-      return withExitToast(previewImportRequest({ credentials }), {
-        failure: "Couldn't read from Float",
-        errorMessages: {
-          "connector/ProviderCredentialsRejectedError":
-            "Check the API key and try again.",
-        },
-      }).pipe(
-        Effect.tap((preview) =>
-          Effect.sync(() => {
-            onSourceRead({ credentials, preview });
-          })
-        )
-      );
+    onSubmit: ({ value: secrets }) =>
+      withExitToast(
+        previewImportRequest({
+          credentials: { provider: "float", secrets },
+        }),
+        {
+          failure: "Couldn't read from Float",
+          errorMessages: {
+            "connector/ProviderCredentialsRejectedError":
+              "Check the API key and try again.",
+          },
+        }
+      ),
+    onSuccess: ({ value: secrets, result: preview }) => {
+      onSourceRead({
+        credentials: { provider: "float", secrets },
+        preview,
+      });
     },
   });
 

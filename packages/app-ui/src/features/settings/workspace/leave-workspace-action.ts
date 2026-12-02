@@ -1,19 +1,16 @@
 import { LeaveWorkspaceCommand } from "@recount/domain/workspace-member";
 import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { Icons } from "@recount/ui/icons";
-import { Effect, Exit } from "effect";
+import { Effect } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import {
-  askConfirmation,
-  navigateTo,
-  showExitToast,
-} from "#runtime/ui-services.ts";
+import { askConfirmation, navigateTo } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const leaveWorkspaceAction = defineAction<WorkspaceView>({
   id: "workspace.leave",
-  label: { short: "Leave workspace", full: "Leave workspace" },
+  label: "Leave workspace",
   icon: Icons.ArrowLeft,
   isAvailable: () => true,
   run: Effect.fnUntraced(function* (workspace) {
@@ -28,21 +25,13 @@ export const leaveWorkspaceAction = defineAction<WorkspaceView>({
       return;
     }
 
-    const exit = yield* Effect.exit(
-      mutateWorkspace(LeaveWorkspaceCommand.make({}))
-    );
-
-    yield* showExitToast(exit, {
+    yield* withExitToast(mutateWorkspace(LeaveWorkspaceCommand.make({})), {
       failure: "Couldn't leave workspace",
       errorMessages: {
         "workspace-member/LastWorkspaceOwnerError":
           "You are the only owner of this workspace. Make someone else an owner first.",
       },
     });
-
-    if (Exit.isFailure(exit)) {
-      return;
-    }
 
     yield* navigateTo({ to: "/", reloadDocument: true });
   }),

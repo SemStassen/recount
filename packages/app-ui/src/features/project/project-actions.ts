@@ -7,7 +7,7 @@ import {
 import { mayRunCommand } from "@recount/kernel";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { Icons } from "@recount/ui/icons";
-import { Effect, Exit } from "effect";
+import { Effect } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
@@ -16,9 +16,8 @@ import {
   askConfirmation,
   isOnRoute,
   navigateTo,
-  showExitToast,
-  withExitToast,
 } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { createProjectDialogHandle } from "./create-project-dialog.tsx";
 
@@ -28,9 +27,10 @@ const notFoundMessages = {
 
 export const createProjectAction = defineAction({
   id: "project.create",
-  label: { short: "New project", full: "New project" },
+  label: "New project",
   icon: Icons.Plus,
-  isAvailable: (_, { self }) => mayRunCommand(self.role, CreateProjectCommand),
+  isAvailable: (_, selfWorkspaceMember) =>
+    mayRunCommand(selfWorkspaceMember.role, CreateProjectCommand),
   run: () =>
     Effect.sync(() => {
       createProjectDialogHandle.open(null);
@@ -41,9 +41,9 @@ const archiveProjectAction = defineAction<ProjectView>({
   id: "project.archive",
   label: { short: "Archive", full: "Archive project" },
   icon: Icons.Archive,
-  isAvailable: (project, { self }) =>
+  isAvailable: (project, selfWorkspaceMember) =>
     project.archivedAt === null &&
-    mayRunCommand(self.role, ArchiveProjectCommand),
+    mayRunCommand(selfWorkspaceMember.role, ArchiveProjectCommand),
   run: (project) =>
     withExitToast(
       mutateWorkspace(ArchiveProjectCommand.make({ projectId: project.id })),
@@ -59,9 +59,9 @@ const unarchiveProjectAction = defineAction<ProjectView>({
   id: "project.unarchive",
   label: { short: "Unarchive", full: "Unarchive project" },
   icon: Icons.Unarchive,
-  isAvailable: (project, { self }) =>
+  isAvailable: (project, selfWorkspaceMember) =>
     project.archivedAt !== null &&
-    mayRunCommand(self.role, UnarchiveProjectCommand),
+    mayRunCommand(selfWorkspaceMember.role, UnarchiveProjectCommand),
   run: (project) =>
     withExitToast(
       mutateWorkspace(UnarchiveProjectCommand.make({ projectId: project.id })),
@@ -77,7 +77,8 @@ const deleteProjectAction = defineAction<ProjectView>({
   id: "project.delete",
   label: { short: "Delete", full: "Delete project" },
   icon: Icons.Delete,
-  isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteProjectCommand),
+  isAvailable: (_, selfWorkspaceMember) =>
+    mayRunCommand(selfWorkspaceMember.role, DeleteProjectCommand),
   run: Effect.fnUntraced(function* (project) {
     const isConfirmed = yield* askConfirmation({
       title: `Delete ${project.name}`,
@@ -89,22 +90,18 @@ const deleteProjectAction = defineAction<ProjectView>({
       return;
     }
 
-    const exit = yield* Effect.exit(
-      mutateWorkspace(DeleteProjectCommand.make({ projectId: project.id }))
+    yield* withExitToast(
+      mutateWorkspace(DeleteProjectCommand.make({ projectId: project.id })),
+      {
+        success: "Project deleted",
+        failure: "Couldn't delete project",
+        errorMessages: {
+          ...notFoundMessages,
+          "project/ProjectInUseError":
+            "This project has time entries or spend. Archive it instead.",
+        },
+      }
     );
-
-    yield* showExitToast(exit, {
-      failure: "Couldn't delete project",
-      errorMessages: {
-        ...notFoundMessages,
-        "project/ProjectInUseError":
-          "This project has time entries or spend. Archive it instead.",
-      },
-    });
-
-    if (Exit.isFailure(exit)) {
-      return;
-    }
 
     if (
       yield* isOnRoute({

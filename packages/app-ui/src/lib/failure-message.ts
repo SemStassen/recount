@@ -67,94 +67,85 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   [errorTag(UnknownRejection), sharedMessages.outdatedClient],
 ]);
 
-export function isUnexpectedFailure(cause: Cause.Cause<unknown>): boolean {
+type FailureClassification =
+  | { readonly kind: "interrupt"; readonly message: string }
+  | { readonly kind: "expected"; readonly message: string }
+  | { readonly kind: "unexpected"; readonly message: string }
+  | {
+      readonly kind: "domain";
+      readonly tag: string | undefined;
+      readonly message: string;
+    };
+
+function classifyFailure(cause: Cause.Cause<unknown>): FailureClassification {
+  if (Cause.hasInterruptsOnly(cause)) {
+    return { kind: "interrupt", message: sharedMessages.unexpected };
+  }
+
   const error = Cause.findErrorOption(cause);
 
   if (Option.isNone(error)) {
-    return !Cause.hasInterruptsOnly(cause);
+    return { kind: "unexpected", message: sharedMessages.unexpected };
   }
 
   if (Schema.is(RpcClientError.RpcClientError)(error.value)) {
-    return (
-      !isTransportFailure(error.value) &&
-      rpcClientStatus(error.value) !== outdatedDesktopStatus
-    );
-  }
-
-  const tag = failureTag(cause);
-
-  if (tag === idempotencyConflictTag || tag === idempotencyExpiredTag) {
-    return true;
-  }
-
-  return error.value instanceof Schema.SchemaError;
-}
-
-export function isUnhandledFailure(
-  cause: Cause.Cause<unknown>,
-  errorMessages?: Readonly<Record<string, string | undefined>>
-): boolean {
-  if (Cause.hasInterruptsOnly(cause)) {
-    return false;
-  }
-
-  if (isUnexpectedFailure(cause)) {
-    return true;
-  }
-
-  const error = Cause.findErrorOption(cause);
-
-  if (
-    Option.isSome(error) &&
-    Schema.is(RpcClientError.RpcClientError)(error.value)
-  ) {
-    return false;
-  }
-
-  const tag = failureTag(cause);
-
-  if (
-    tag !== undefined &&
-    (errorMessages?.[tag] !== undefined || sharedMessagesByTag.has(tag))
-  ) {
-    return false;
-  }
-
-  return true;
-}
-
-export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
-  if (Cause.hasInterruptsOnly(cause)) {
-    return sharedMessages.unexpected;
-  }
-
-  const error = Cause.findErrorOption(cause);
-
-  if (
-    Option.isSome(error) &&
-    Schema.is(RpcClientError.RpcClientError)(error.value)
-  ) {
     if (isTransportFailure(error.value)) {
-      return sharedMessages.offline;
+      return { kind: "expected", message: sharedMessages.offline };
     }
 
     if (rpcClientStatus(error.value) === outdatedDesktopStatus) {
-      return sharedMessages.outdatedClient;
+      return { kind: "expected", message: sharedMessages.outdatedClient };
     }
 
-    return sharedMessages.unavailable;
+    return { kind: "unexpected", message: sharedMessages.unavailable };
   }
 
   const tag = failureTag(cause);
 
   if (tag === idempotencyConflictTag || tag === idempotencyExpiredTag) {
-    return sharedMessages.unavailable;
+    return { kind: "unexpected", message: sharedMessages.unavailable };
   }
 
-  return (
-    (tag === undefined ? undefined : sharedMessagesByTag.get(tag)) ??
-    sharedMessages.unexpected
-  );
+  if (error.value instanceof Schema.SchemaError) {
+    return { kind: "unexpected", message: sharedMessages.unexpected };
+  }
+
+  const sharedMessage =
+    tag === undefined ? undefined : sharedMessagesByTag.get(tag);
+
+  if (sharedMessage !== undefined) {
+    return { kind: "expected", message: sharedMessage };
+  }
+
+  return { kind: "domain", tag, message: sharedMessages.unexpected };
+}
+
+export function shouldReportFailure(
+  cause: Cause.Cause<unknown>,
+  errorMessages?: Readonly<Record<string, string | undefined>>
+): boolean {
+  const classified = classifyFailure(cause);
+
+  if (classified.kind === "unexpected") {
+    return true;
+  }
+
+  if (classified.kind === "domain") {
+    if (errorMessages === undefined) {
+      return false;
+    }
+
+    return (
+      classified.tag === undefined ||
+      errorMessages[classified.tag] === undefined
+    );
+  }
+
+  return false;
+}
+
+export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
+  return classifyFailure(cause).message;
 }
 
 export type PartialFailureMessages<E> = Readonly<

@@ -40,7 +40,11 @@ import type { TimeEntryEditor } from "../../../src/features/time-entry/time-entr
 import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-preview.ts";
 import type { ToastContent } from "../../../src/lib/exit-toast.ts";
 import type { CurrentWorkspace } from "../../../src/runtime/current-workspace.ts";
-import type { Toaster } from "../../../src/runtime/ui-services.ts";
+import type {
+  Toaster,
+  WorkspaceUiServices,
+} from "../../../src/runtime/ui-services.ts";
+import type { ToastedFailure } from "../../../src/runtime/with-exit-toast.ts";
 
 vi.mock(import("../../../src/env.ts"), () => ({
   env: {
@@ -55,21 +59,36 @@ vi.mock(import("../../../src/env.ts"), () => ({
 vi.mock("#components/app-form.tsx", async () => {
   const { revalidateLogic, useForm } = await import("@tanstack/react-form");
   const effect = await import("effect");
+  const { useRunWorkspaceEffect } = await import("#runtime/use-run-effect.ts");
 
   return {
-    useWorkspaceForm: <S extends Schema.ConstraintDecoder<unknown>>({
+    useWorkspaceForm: <
+      S extends Schema.ConstraintDecoder<unknown>,
+      A = unknown,
+    >({
       formId,
       schema,
       defaultValues,
       onSubmit,
+      onSuccess,
     }: {
       readonly formId?: string;
       readonly schema: S;
       readonly defaultValues: S["Encoded"];
       readonly onSubmit: (props: {
         readonly value: S["Type"];
-      }) => Effect.Effect<void>;
+      }) => Effect.Effect<A, ToastedFailure, WorkspaceUiServices>;
+      readonly onSuccess?:
+        | ((props: {
+            readonly value: S["Type"];
+            readonly result: A;
+          }) =>
+            | Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>
+            | undefined)
+        | ((props: { readonly value: S["Type"]; readonly result: A }) => void);
     }) => {
+      const [runEffect] = useRunWorkspaceEffect();
+
       const options = {
         defaultValues,
         validationLogic: revalidateLogic(),
@@ -79,8 +98,20 @@ vi.mock("#components/app-form.tsx", async () => {
           },
         },
         onSubmit: async ({ value }: { readonly value: S["Encoded"] }) => {
-          await effect.Effect.runPromise(
-            onSubmit({ value: effect.Schema.decodeSync(schema)(value) })
+          const decoded = effect.Schema.decodeSync(schema)(value);
+
+          await runEffect(
+            onSubmit({ value: decoded }).pipe(
+              effect.Effect.flatMap((result) => {
+                if (onSuccess === undefined) {
+                  return effect.Effect.void;
+                }
+
+                const next = onSuccess({ value: decoded, result });
+
+                return effect.Effect.isEffect(next) ? next : effect.Effect.void;
+              })
+            )
           );
         },
       };
@@ -171,26 +202,39 @@ vi.mock("#runtime/use-run-effect.ts", async () => {
     });
   }
 
+  const react = await import("react");
+
   return {
-    useRunWorkspaceEffect:
-      () =>
-      async <A,>(
+    useRunWorkspaceEffect: () => {
+      const [pendingCount, setPendingCount] = react.useState(0);
+
+      const runEffect = async <A,>(
         run: Effect.Effect<A, never, CommandClient | CurrentWorkspace | Toaster>
-      ) =>
-        await effect.Effect.runPromiseExit(
-          run.pipe(
-            effect.Effect.provideService(CommandClient, { mutate }),
-            effect.Effect.provideService(CurrentWorkspace, {
-              id: WorkspaceId.make("00000000-0000-7000-8000-000000000001"),
-            }),
-            effect.Effect.provideService(Toaster, {
-              add: (toast) =>
-                effect.Effect.sync(() => {
-                  mutations.toast(toast);
-                }),
-            })
-          )
-        ),
+      ) => {
+        setPendingCount((count) => count + 1);
+
+        try {
+          return await effect.Effect.runPromiseExit(
+            run.pipe(
+              effect.Effect.provideService(CommandClient, { mutate }),
+              effect.Effect.provideService(CurrentWorkspace, {
+                id: WorkspaceId.make("00000000-0000-7000-8000-000000000001"),
+              }),
+              effect.Effect.provideService(Toaster, {
+                add: (toast) =>
+                  effect.Effect.sync(() => {
+                    mutations.toast(toast);
+                  }),
+              })
+            )
+          );
+        } finally {
+          setPendingCount((count) => count - 1);
+        }
+      };
+
+      return [runEffect, pendingCount > 0] as const;
+    },
   };
 });
 
@@ -223,8 +267,8 @@ vi.mock("#runtime/runtime.ts", async (importOriginal) => {
   return {
     ...actual,
     track: vi.fn<() => void>(),
-    reportUnexpectedFailure: vi.fn<() => void>(),
-    reportUnexpectedCause: () => effect.Effect.void,
+    reportFailureSync: vi.fn<() => void>(),
+    reportFailure: () => effect.Effect.void,
   };
 });
 

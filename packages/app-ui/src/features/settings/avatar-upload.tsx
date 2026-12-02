@@ -10,13 +10,35 @@ import * as stylex from "@stylexjs/stylex";
 import { Effect } from "effect";
 import { useRef, useState } from "react";
 
-import { uploadAvatarMutation } from "#atoms/file.ts";
+import { uploadAvatarRequest } from "#atoms/file.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
-import { withExitToast } from "#runtime/ui-services.ts";
-import type { HandledFailure, UiServices } from "#runtime/ui-services.ts";
+import type { WorkspaceUiServices } from "#runtime/ui-services.ts";
 import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
+import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
+import type { ImageCrop } from "#utils/crop-image.ts";
 
 import { CropImageDialog } from "./crop-image-dialog.tsx";
+
+const uploadAndChangeAvatar = Effect.fnUntraced(function* (
+  image: File,
+  crop: ImageCrop,
+  closeCropDialog: () => void,
+  onChange: (
+    fileId: FileId | null
+  ) => Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>
+) {
+  const fileId = yield* withExitToast(uploadAvatarRequest({ image, ...crop }), {
+    failure: "Couldn't upload this image",
+    errorMessages: {
+      "image/CropImageError": "Choose a PNG, JPEG or WebP file and try again.",
+    },
+  });
+
+  closeCropDialog();
+
+  yield* onChange(fileId);
+});
 
 interface PickedImage {
   readonly file: File;
@@ -29,7 +51,7 @@ interface AvatarUploadProps {
   shape: NonNullable<AvatarProps["shape"]>;
   onChange: (
     fileId: FileId | null
-  ) => Effect.Effect<unknown, HandledFailure, UiServices>;
+  ) => Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>;
 }
 
 const styles = stylex.create({
@@ -66,7 +88,7 @@ export function AvatarUpload({
   shape,
   onChange,
 }: AvatarUploadProps) {
-  const runEffect = useRunWorkspaceEffect();
+  const [runEffect] = useRunWorkspaceEffect();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pickedImage, setPickedImage] = useState<PickedImage | null>(null);
 
@@ -158,28 +180,16 @@ export function AvatarUpload({
         imageUrl={pickedImage?.url ?? null}
         shape={shape}
         onCancel={closeCropDialog}
-        onSave={(crop) => {
-          if (pickedImage === null) {
-            return Effect.void;
-          }
-
-          return withExitToast(
-            uploadAvatarMutation({ image: pickedImage.file, ...crop }),
-            {
-              failure: "Couldn't upload this image",
-              errorMessages: {
-                "image/CropImageError":
-                  "Choose a PNG, JPEG or WebP file and try again.",
-              },
-            }
-          ).pipe(
-            Effect.flatMap((fileId) => {
-              closeCropDialog();
-
-              return onChange(fileId);
-            })
-          );
-        }}
+        onSave={(crop) =>
+          pickedImage === null
+            ? Effect.void
+            : uploadAndChangeAvatar(
+                pickedImage.file,
+                crop,
+                closeCropDialog,
+                onChange
+              )
+        }
       />
     </>
   );

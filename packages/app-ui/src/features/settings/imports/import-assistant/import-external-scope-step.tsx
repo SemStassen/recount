@@ -9,7 +9,7 @@ import { Effect, Schema } from "effect";
 
 import { previewImportRequest } from "#atoms/import.ts";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { withExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
 
@@ -64,24 +64,29 @@ export function ImportExternalScopeStep<
     },
     onSubmit: ({ value: { externalScopeId } }) => {
       if (externalScopeId === null) {
-        return Effect.void;
+        return Effect.succeed(null);
       }
 
-      const credentials = credentialsFor(externalScopeId);
-
-      return withExitToast(previewImportRequest({ credentials }), {
-        failure: `Couldn't read ${sourceLabel}`,
-        errorMessages: {
-          "connector/ProviderCredentialsRejectedError":
-            "Go back and check the credentials, then try again.",
-        },
-      }).pipe(
-        Effect.tap((preview) =>
-          Effect.sync(() => {
-            onContinue({ credentials, preview });
-          })
-        )
+      return withExitToast(
+        previewImportRequest({ credentials: credentialsFor(externalScopeId) }),
+        {
+          failure: `Couldn't read ${sourceLabel}`,
+          errorMessages: {
+            "connector/ProviderCredentialsRejectedError":
+              "Go back and check the credentials, then try again.",
+          },
+        }
       );
+    },
+    onSuccess: ({ value: { externalScopeId }, result: preview }) => {
+      if (externalScopeId === null || preview === null) {
+        return;
+      }
+
+      onContinue({
+        credentials: credentialsFor(externalScopeId),
+        preview,
+      });
     },
   });
 

@@ -5,12 +5,13 @@ import { Input } from "@recount/ui/input";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { DateTime, Effect, Schema } from "effect";
+import { DateTime, Schema } from "effect";
 
 import { createWorkspaceRequest } from "#atoms/workspace.ts";
 import { FormField, useUserForm } from "#components/app-form.tsx";
 import { track } from "#runtime/runtime.ts";
-import { navigateTo, withExitToast } from "#runtime/ui-services.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { slugify } from "#utils/slugify.ts";
 
 const CreateWorkspaceForm = Schema.Struct({
@@ -76,17 +77,16 @@ export function CreateWorkspacePage() {
               "That slug is already in use. Choose a different one.",
           },
         }
-      ).pipe(
-        Effect.flatMap((workspace) => {
-          track({ name: "workspace_created" });
-
-          // Keep the form submitting until the new Workspace has loaded.
-          return navigateTo({
-            to: "/$workspaceSlug",
-            params: { workspaceSlug: workspace.slug },
-          });
-        })
       ),
+    onSuccess: ({ result: workspace }) => {
+      track({ name: "workspace_created" });
+
+      // Keep the form submitting until the new Workspace has loaded.
+      return navigateTo({
+        to: "/$workspaceSlug",
+        params: { workspaceSlug: workspace.slug },
+      });
+    },
   });
 
   return (

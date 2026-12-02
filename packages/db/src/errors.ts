@@ -37,16 +37,7 @@ const findSqlErrorInCause = <E>(
 };
 
 export const isConstraintError = (error: Cause.YieldableError) => {
-  let sqlError: SqlError.SqlError | undefined;
-
-  if (SqlError.isSqlError(error)) {
-    sqlError = error;
-  } else if (
-    Schema.is(EffectDrizzleQueryError)(error) &&
-    Cause.isCause(error.cause)
-  ) {
-    sqlError = findSqlErrorInCause(error.cause);
-  }
+  const sqlError = findSqlErrorInCause(Cause.fail(error));
 
   return (
     sqlError !== undefined &&

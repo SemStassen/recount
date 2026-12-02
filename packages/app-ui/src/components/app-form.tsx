@@ -56,14 +56,14 @@ import { HourlyRateInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 import type {
-  HandledFailure,
-  UiServices,
   UserUiServices,
+  WorkspaceUiServices,
 } from "#runtime/ui-services.ts";
 import {
   useRunUserEffect,
   useRunWorkspaceEffect,
 } from "#runtime/use-run-effect.ts";
+import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
 
 import { AppCombobox } from "./app-combobox.tsx";
 import type { AppComboboxProps, AppComboboxValue } from "./app-combobox.tsx";
@@ -547,25 +547,42 @@ const appFormHook = createFormHook({
 
 export const { withForm } = appFormHook;
 
-interface UseScopedFormOptions<S extends Schema.ConstraintDecoder<unknown>, R> {
+interface UseScopedFormOptions<
+  S extends Schema.ConstraintDecoder<unknown>,
+  A,
+  R,
+> {
   readonly formId?: string;
   readonly schema: S;
   readonly defaultValues: S["Encoded"];
   readonly onSubmit: (props: {
     readonly value: S["Type"];
-  }) => Effect.Effect<unknown, HandledFailure, R>;
+  }) => Effect.Effect<A, ToastedFailure, R>;
+  readonly onSuccess?:
+    | ((props: {
+        readonly value: S["Type"];
+        readonly result: A;
+      }) => Effect.Effect<unknown, ToastedFailure, R> | undefined)
+    | ((props: { readonly value: S["Type"]; readonly result: A }) => void);
 }
 
-function useScopedForm<S extends Schema.ConstraintDecoder<unknown>, R>(
-  { formId, schema, defaultValues, onSubmit }: UseScopedFormOptions<S, R>,
+function useScopedForm<S extends Schema.ConstraintDecoder<unknown>, A, R>(
+  {
+    formId,
+    schema,
+    defaultValues,
+    onSubmit,
+    onSuccess,
+  }: UseScopedFormOptions<S, A, R>,
   runEffect: (
-    effect: Effect.Effect<unknown, HandledFailure, R>
-  ) => Promise<Exit.Exit<unknown, HandledFailure>>
+    effect: Effect.Effect<unknown, ToastedFailure, R>
+  ) => Promise<Exit.Exit<unknown, ToastedFailure>>
 ) {
   const options = {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
+      // Unwrap to a plain StandardSchemaV1 object so TanStack Form accepts Effect Schema's class wrapper.
       onDynamic: {
         "~standard": Schema.toStandardSchemaV1(schema)["~standard"],
       },
@@ -574,25 +591,44 @@ function useScopedForm<S extends Schema.ConstraintDecoder<unknown>, R>(
       await runEffect(
         Schema.decodeEffect(schema)(value).pipe(
           Effect.orDie,
-          Effect.flatMap((decoded) => onSubmit({ value: decoded }))
+          Effect.flatMap((decoded) =>
+            onSubmit({ value: decoded }).pipe(
+              Effect.flatMap((result) => {
+                if (onSuccess === undefined) {
+                  return Effect.void;
+                }
+
+                const next = onSuccess({ value: decoded, result });
+
+                return Effect.isEffect(next) ? next : Effect.void;
+              })
+            )
+          )
         )
       );
     },
   };
 
+  // exactOptionalPropertyTypes rejects `formId: undefined`.
   return appFormHook.useAppForm(
     formId === undefined ? options : { ...options, formId }
   );
 }
 
-export function useWorkspaceForm<S extends Schema.ConstraintDecoder<unknown>>(
-  options: UseScopedFormOptions<S, UiServices>
-) {
-  return useScopedForm(options, useRunWorkspaceEffect());
+export function useWorkspaceForm<
+  S extends Schema.ConstraintDecoder<unknown>,
+  A = unknown,
+>(options: UseScopedFormOptions<S, A, WorkspaceUiServices>) {
+  const [runEffect] = useRunWorkspaceEffect();
+
+  return useScopedForm(options, runEffect);
 }
 
-export function useUserForm<S extends Schema.ConstraintDecoder<unknown>>(
-  options: UseScopedFormOptions<S, UserUiServices>
-) {
-  return useScopedForm(options, useRunUserEffect());
+export function useUserForm<
+  S extends Schema.ConstraintDecoder<unknown>,
+  A = unknown,
+>(options: UseScopedFormOptions<S, A, UserUiServices>) {
+  const [runEffect] = useRunUserEffect();
+
+  return useScopedForm(options, runEffect);
 }

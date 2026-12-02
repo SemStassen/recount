@@ -98,3 +98,5 @@ export const Icons = {
   UserGroup: (props) => <Icon {...props} icon={UserGroupIcon} />,
   Wallet: (props) => <Icon {...props} icon={Wallet01Icon} />,
 } satisfies Record<string, (props: NamedIconProps) => React.ReactNode>;
+
+export type IconComponent = (typeof Icons)[keyof typeof Icons];

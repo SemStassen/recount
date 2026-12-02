@@ -16,7 +16,7 @@ import {
   SidebarHeader,
   SidebarLink,
 } from "#components/app-shell/sidebar.tsx";
-import { useWorkspacePages } from "#hooks/use-workspace-pages.ts";
+import { useWorkspacePages } from "#hooks/use-app-pages.ts";
 
 import { WorkspaceMenu } from "./workspace-menu.tsx";
 
@@ -57,11 +57,9 @@ export function AppSidebar() {
               from="/$workspaceSlug"
               to={page.to}
               activeOptions={{ exact: page.to === "/$workspaceSlug" }}
-              tooltip={{
-                label: `Go to ${page.label}`,
-                hotkey: page.hotkey,
-                side: "right",
-              }}
+              hotkey={page.hotkey}
+              tooltipLabel={page.commandMenuLabel}
+              tooltip={{ side: "right" }}
             >
               <page.icon />
               {page.label}

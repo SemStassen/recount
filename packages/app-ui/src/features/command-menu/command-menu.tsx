@@ -43,7 +43,7 @@ function resolveActivePage(
 
   for (const pageId of pageIds) {
     const match = currentGroups
-      .flatMap((group) => group.items)
+      .flatMap((group) => group.entries)
       .find(
         (
           entry
@@ -67,7 +67,7 @@ function toHotkeys(
   openPage: (pageId: string) => void
 ) {
   return groups.flatMap((group) =>
-    group.items.flatMap((entry) => {
+    group.entries.flatMap((entry) => {
       if (entry.hotkey === undefined) {
         return [];
       }
@@ -100,7 +100,7 @@ function CommandMenuCloseHotkey({ close }: CommandMenuCloseHotkeyProps) {
 }
 
 interface CommandMenuSearchProps {
-  actions: ReadonlyArray<CommandMenuEntryGroup>;
+  entryGroups: ReadonlyArray<CommandMenuEntryGroup>;
   pageIds: ReadonlyArray<string>;
   pushPage: (pageId: string) => void;
   popPage: () => void;
@@ -108,18 +108,23 @@ interface CommandMenuSearchProps {
 }
 
 function CommandMenuSearch({
-  actions,
+  entryGroups,
   pageIds,
   pushPage,
   popPage,
   close,
 }: CommandMenuSearchProps) {
   const [query, setQuery] = useState("");
-  const records = useRecordEntries();
+  const recordEntryGroups = useRecordEntries();
 
-  const activePage = resolveActivePage(actions, pageIds);
-  const rootGroups = query.trim() === "" ? actions : [...actions, ...records];
-  const groups = activePage === undefined ? rootGroups : activePage.groups;
+  const activePage = resolveActivePage(entryGroups, pageIds);
+
+  const rootGroups =
+    query.trim() === "" ? entryGroups : [...entryGroups, ...recordEntryGroups];
+
+  const groups = (
+    activePage === undefined ? rootGroups : activePage.groups
+  ).map((group) => ({ ...group, items: group.entries }));
 
   return (
     <HotkeysProvider scope="command-menu" exclusive={true}>
@@ -152,7 +157,7 @@ function CommandMenuSearch({
         <CommandMenuEmpty>No results</CommandMenuEmpty>
         <CommandMenuList>
           {(group: CommandMenuEntryGroup) => (
-            <CommandMenuGroup key={group.id} items={group.items}>
+            <CommandMenuGroup key={group.id} items={group.entries}>
               <CommandMenuGroupLabel>{group.label}</CommandMenuGroupLabel>
               <CommandMenuCollection>
                 {(entry: CommandMenuEntry) => (
@@ -177,10 +182,7 @@ function CommandMenuSearch({
                       </CommandMenuItemDetail>
                     )}
                     {entry.hotkey !== undefined && (
-                      <ShortcutKeys
-                        hotkey={entry.hotkey}
-                        variant="command-menu"
-                      />
+                      <ShortcutKeys hotkey={entry.hotkey} variant="outline" />
                     )}
                   </CommandMenuItem>
                 )}
@@ -196,7 +198,7 @@ function CommandMenuSearch({
 export function CommandMenu() {
   const [state, setState] = useState<CommandMenuState>({ status: "closed" });
 
-  const actions = useCommandMenuEntries();
+  const entryGroups = useCommandMenuEntries();
 
   const close = () => {
     setState({ status: "closed" });
@@ -207,7 +209,7 @@ export function CommandMenu() {
   });
 
   useHotkeys(
-    toHotkeys(actions, (pageId) => {
+    toHotkeys(entryGroups, (pageId) => {
       setState({ status: "open", pageIds: [pageId] });
     })
   );
@@ -223,7 +225,7 @@ export function CommandMenu() {
     >
       {state.status === "open" && (
         <CommandMenuSearch
-          actions={actions}
+          entryGroups={entryGroups}
           pageIds={state.pageIds}
           pushPage={(pageId) => {
             setState((current) =>

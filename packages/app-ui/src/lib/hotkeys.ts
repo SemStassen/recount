@@ -1,4 +1,4 @@
-import type { Hotkey, HotkeySequence } from "@tanstack/react-hotkeys";
+import type { Hotkey } from "@tanstack/react-hotkeys";
 
 export const hotkeys = {
   commandMenu: "Mod+K",
@@ -11,4 +11,4 @@ export const hotkeys = {
   goToClients: ["G", "C"],
   goToActivities: ["G", "A"],
   goToSpend: ["G", "S"],
-} as const satisfies Record<string, Hotkey | HotkeySequence>;
+} as const satisfies Record<string, Hotkey>;

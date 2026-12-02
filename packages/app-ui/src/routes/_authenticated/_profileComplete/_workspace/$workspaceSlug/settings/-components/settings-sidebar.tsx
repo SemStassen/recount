@@ -9,7 +9,7 @@ import {
   SidebarHeader,
   SidebarLink,
 } from "#components/app-shell/sidebar.tsx";
-import { useSettingsPages } from "#hooks/use-workspace-pages.ts";
+import { useSettingsPages } from "#hooks/use-app-pages.ts";
 
 const groups = ["Account", "Workspace"] as const;
 

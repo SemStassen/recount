@@ -3,9 +3,8 @@ import {
   DeleteTimeEntryCommand,
   UpdateTimeEntryCommand,
 } from "@recount/domain/time-entry";
-import type { TimeEntryId } from "@recount/kernel";
-import { Effect, Exit } from "effect";
-import { useTransition } from "react";
+import type { TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
+import { Effect } from "effect";
 
 import {
   useWorkspaceQuerySuspense,
@@ -14,9 +13,7 @@ import {
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { track } from "#runtime/runtime.ts";
-import { withExitToast } from "#runtime/ui-services.ts";
-import type { HandledFailure, UiServices } from "#runtime/ui-services.ts";
-import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
 import type { TimeEntryForm } from "./time-entry-form-schema.ts";
@@ -32,96 +29,89 @@ const fieldFailureMessages = {
 
 const notFoundMessage = "This time entry no longer exists.";
 
+const createTimeEntry = Effect.fnUntraced(function* (
+  workspaceMemberId: WorkspaceMemberId,
+  input: TimeEntryForm,
+  calendarSettled: () => Promise<void>
+) {
+  const result = yield* withExitToast(
+    mutateWorkspace(
+      CreateTimeEntryCommand.make({
+        ...input,
+        workspaceMemberId,
+      })
+    ),
+    {
+      failure: "Couldn't save time entry",
+      errorMessages: fieldFailureMessages,
+    }
+  );
+
+  track({ name: "time_entry_created" });
+
+  yield* Effect.promise(calendarSettled);
+
+  return result;
+});
+
+const updateTimeEntry = Effect.fnUntraced(function* (
+  id: TimeEntryId,
+  patch: Partial<TimeEntryForm>,
+  calendarSettled: () => Promise<void>
+) {
+  const result = yield* withExitToast(
+    mutateWorkspace(UpdateTimeEntryCommand.make({ timeEntryId: id, patch })),
+    {
+      failure: "Couldn't save time entry",
+      errorMessages: {
+        ...fieldFailureMessages,
+        "time-entry/TimeEntryNotFoundError": notFoundMessage,
+      },
+    }
+  );
+
+  yield* Effect.promise(calendarSettled);
+
+  return result;
+});
+
+const removeTimeEntry = Effect.fnUntraced(function* (
+  id: TimeEntryId,
+  calendarSettled: () => Promise<void>
+) {
+  const result = yield* withExitToast(
+    mutateWorkspace(DeleteTimeEntryCommand.make({ timeEntryId: id })),
+    {
+      failure: "Couldn't delete time entry",
+      errorMessages: {
+        "time-entry/TimeEntryNotFoundError": notFoundMessage,
+      },
+    }
+  );
+
+  yield* Effect.promise(calendarSettled);
+
+  return result;
+});
+
 /**
- * Time Entry writes for the editor and the review. Each write resolves to whether it succeeded,
- * once the calendar shows the change, so a closed draft never uncovers the old entries. A toast
- * reports a failure. Thus callers decide only what success means for the draft.
+ * Time Entry writes for the editor and the review. Each write completes once the calendar
+ * shows the change, so a closed draft never uncovers the old entries. A toast reports a
+ * failure and fails with `ToastedFailure`. Thus callers decide only what success means for
+ * the draft.
  */
 export function useTimeEntryWrites() {
-  const runEffect = useRunWorkspaceEffect();
-
   const selfWorkspaceMember = useWorkspaceQuerySuspense(
     getSelfWorkspaceMemberQuery
   );
 
   const calendarSettled = useWorkspaceQuerySettled(calendarTimeEntriesQuery);
-  const [isWriting, startTransition] = useTransition();
 
-  const pushUntilShown = async (
-    push: Effect.Effect<unknown, HandledFailure, UiServices>
-  ) => {
-    const exit = await runEffect(push);
-    const isWritten = Exit.isSuccess(exit);
-
-    if (isWritten) {
-      await calendarSettled();
-    }
-
-    return isWritten;
+  return {
+    create: (input: TimeEntryForm) =>
+      createTimeEntry(selfWorkspaceMember.id, input, calendarSettled),
+    update: (id: TimeEntryId, patch: Partial<TimeEntryForm>) =>
+      updateTimeEntry(id, patch, calendarSettled),
+    remove: (id: TimeEntryId) => removeTimeEntry(id, calendarSettled),
   };
-
-  const write = async (
-    push: Effect.Effect<unknown, HandledFailure, UiServices>
-  ) => {
-    const isWritten = pushUntilShown(push);
-
-    startTransition(async () => {
-      await isWritten;
-    });
-
-    return await isWritten;
-  };
-
-  const create = async (input: TimeEntryForm) =>
-    await write(
-      withExitToast(
-        mutateWorkspace(
-          CreateTimeEntryCommand.make({
-            ...input,
-            workspaceMemberId: selfWorkspaceMember.id,
-          })
-        ),
-        {
-          failure: "Couldn't save time entry",
-          errorMessages: fieldFailureMessages,
-        }
-      ).pipe(
-        Effect.tap(() =>
-          Effect.sync(() => {
-            track({ name: "time_entry_created" });
-          })
-        )
-      )
-    );
-
-  const update = async (id: TimeEntryId, patch: Partial<TimeEntryForm>) =>
-    await write(
-      withExitToast(
-        mutateWorkspace(
-          UpdateTimeEntryCommand.make({ timeEntryId: id, patch })
-        ),
-        {
-          failure: "Couldn't save time entry",
-          errorMessages: {
-            ...fieldFailureMessages,
-            "time-entry/TimeEntryNotFoundError": notFoundMessage,
-          },
-        }
-      )
-    );
-
-  const remove = async (id: TimeEntryId) =>
-    await write(
-      withExitToast(
-        mutateWorkspace(DeleteTimeEntryCommand.make({ timeEntryId: id })),
-        {
-          failure: "Couldn't delete time entry",
-          errorMessages: {
-            "time-entry/TimeEntryNotFoundError": notFoundMessage,
-          },
-        }
-      )
-    );
-
-  return { isWriting, create, update, remove };
 }

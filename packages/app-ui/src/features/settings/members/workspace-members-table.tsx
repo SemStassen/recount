@@ -28,7 +28,7 @@ import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
 import { ActionMenu, ActionMenuItems } from "#action/action-menu.tsx";
-import { useActionRunner } from "#action/action-provider.tsx";
+import { useActionRunner } from "#action/action-runner.tsx";
 import { isAnyActionPendingAtom } from "#action/action-runs.ts";
 import { bindAction } from "#action/action.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
@@ -42,10 +42,9 @@ import { useWorkspace } from "#hooks/use-workspace.ts";
 
 import { workspaceInvitationActions } from "./workspace-invitation-actions.ts";
 import {
-  activeWorkspaceMemberActions,
+  changeRoleWorkspaceMemberAction,
   inviteWorkspaceMemberAction,
   suspendWorkspaceMemberAction,
-  workspaceMemberRoleActions,
 } from "./workspace-member-actions.ts";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
 
@@ -86,27 +85,35 @@ function ActiveMemberMenu({
 
   const isPending = useAtomValue(
     isAnyActionPendingAtom([
-      ...activeWorkspaceMemberActions.map((action) =>
-        action.runKey(workspaceMember)
-      ),
+      changeRoleWorkspaceMemberAction.runKey({
+        workspaceMember,
+        role: workspaceMember.role,
+      }),
+      suspendWorkspaceMemberAction.runKey(workspaceMember),
       ...(isSelf ? [leaveWorkspaceAction.runKey(workspace)] : []),
     ])
   );
-
-  const hasAvailableAction =
-    isSelf ||
-    activeWorkspaceMemberActions.some((action) =>
-      actionRunner.isAvailable(action, workspaceMember)
-    );
-
-  if (!hasAvailableAction) {
-    return null;
-  }
 
   const assignableRoles = assignableWorkspaceRoles(
     selfWorkspaceMember,
     workspaceMember
   );
+
+  const canChangeRole = assignableRoles.some((role) =>
+    actionRunner.isAvailable(changeRoleWorkspaceMemberAction, {
+      workspaceMember,
+      role,
+    })
+  );
+
+  const hasAvailableAction =
+    isSelf ||
+    canChangeRole ||
+    actionRunner.isAvailable(suspendWorkspaceMemberAction, workspaceMember);
+
+  if (!hasAvailableAction) {
+    return null;
+  }
 
   return (
     <Menu>
@@ -123,17 +130,17 @@ function ActiveMemberMenu({
         }
       />
       <MenuContent align="end">
-        {assignableRoles.some((role) => role !== workspaceMember.role) ? (
+        {canChangeRole ? (
           <MenuSubmenu>
             <MenuSubmenuTrigger>Change role</MenuSubmenuTrigger>
             <MenuSubmenuContent>
               <MenuRadioGroup
                 value={workspaceMember.role}
                 onValueChange={(role: WorkspaceRole) => {
-                  actionRunner.run(
-                    workspaceMemberRoleActions[role],
-                    workspaceMember
-                  );
+                  actionRunner.run(changeRoleWorkspaceMemberAction, {
+                    workspaceMember,
+                    role,
+                  });
                 }}
               >
                 {assignableRoles.map((role) => (

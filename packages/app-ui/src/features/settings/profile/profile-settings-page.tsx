@@ -21,7 +21,7 @@ import {
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { leaveWorkspaceAction } from "#features/settings/workspace/leave-workspace-action.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
-import { withExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const UpdateWorkspaceMemberForm = Schema.Struct({
@@ -101,7 +101,10 @@ function UpdateSelfWorkspaceMemberForm({
 }
 
 export function ProfileSettingsPage() {
-  const self = useWorkspaceQuerySuspense(getSelfWorkspaceMemberQuery);
+  const selfWorkspaceMember = useWorkspaceQuerySuspense(
+    getSelfWorkspaceMemberQuery
+  );
+
   const workspace = useWorkspace();
 
   return (
@@ -109,7 +112,9 @@ export function ProfileSettingsPage() {
       <AppPageContent width="narrow">
         <SettingsContent title="Profile">
           <SettingsSection title="Details">
-            <UpdateSelfWorkspaceMemberForm activeWorkspaceMember={self} />
+            <UpdateSelfWorkspaceMemberForm
+              activeWorkspaceMember={selfWorkspaceMember}
+            />
           </SettingsSection>
           <SettingsSection title="Workspace">
             <SettingsGroup>

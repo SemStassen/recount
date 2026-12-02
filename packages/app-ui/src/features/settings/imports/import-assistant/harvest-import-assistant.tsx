@@ -7,14 +7,14 @@ import type { ImportPreview } from "@recount/domain/import";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Effect, Redacted } from "effect";
+import { Redacted } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
 import { listExternalScopesRequest } from "#atoms/import.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { withExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -61,22 +61,24 @@ function HarvestCredentialsStep({
           ? ""
           : Redacted.value(source.credentials.secrets.accessToken),
     },
-    onSubmit: ({ value: secrets }) => {
-      const credentials = { provider: "harvest", secrets } as const;
-
-      return withExitToast(listExternalScopesRequest({ credentials }), {
-        failure: "Couldn't read from Harvest",
-        errorMessages: {
-          "connector/ProviderCredentialsRejectedError":
-            "Check the token and try again.",
-        },
-      }).pipe(
-        Effect.tap((externalScopes) =>
-          Effect.sync(() => {
-            onSourceRead({ credentials, externalScopes });
-          })
-        )
-      );
+    onSubmit: ({ value: secrets }) =>
+      withExitToast(
+        listExternalScopesRequest({
+          credentials: { provider: "harvest", secrets },
+        }),
+        {
+          failure: "Couldn't read from Harvest",
+          errorMessages: {
+            "connector/ProviderCredentialsRejectedError":
+              "Check the token and try again.",
+          },
+        }
+      ),
+    onSuccess: ({ value: secrets, result: externalScopes }) => {
+      onSourceRead({
+        credentials: { provider: "harvest", secrets },
+        externalScopes,
+      });
     },
   });
 

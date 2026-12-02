@@ -29,7 +29,7 @@ import type { AtomRpcTag } from "../../src/runtime/atom-rpc-client.ts";
 import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
 import { appAtomRuntime } from "../../src/runtime/runtime.ts";
 import type {
-  UiServices,
+  WorkspaceUiServices,
   UserUiServices,
 } from "../../src/runtime/ui-services.ts";
 import { fakeAtomRpcClient } from "../harness/rpc-client.ts";
@@ -296,7 +296,7 @@ describe("workspaceQuery and workspaceRequest", () => {
       Effect.Effect<unknown, unknown, UserUiServices>
     >();
     expectTypeOf(sendSupportMessage({ message })).toExtend<
-      Effect.Effect<unknown, unknown, UiServices>
+      Effect.Effect<unknown, unknown, WorkspaceUiServices>
     >();
     expectTypeOf(
       updateUserPreferencesRequest({ patch: { clockFormat: "24h" } })

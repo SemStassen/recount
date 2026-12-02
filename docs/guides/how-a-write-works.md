@@ -82,7 +82,7 @@ sequenceDiagram
 10. [project-repository.pg.ts](../../packages/runtime-server/src/capabilities/project/project-repository.pg.ts) runs the `UPDATE`, filtered on the Workspace.
 11. The dispatcher encodes each result with its Command's `success` (`Project`). [IdempotentResponses](../../packages/runtime-server/src/command/idempotent-responses.ts) stores the response with a 7-day TTL, so the first answer and a retry that returns the stored response carry the same value.
 12. The transaction commits. The handler returns `Applied` with the encoded results. If a Command was rejected, the transaction rolls back and the handler returns `Rejected` with the stopping index and error.
-13. The outbox verifies the returned tags match the pushed Commands and decodes each result with its Command's `success` schema. It returns the results, or fails with the rejection. The page passes the `Exit` to `showExitToast`, with a message for each rejection it expects.
+13. The outbox verifies the returned tags match the pushed Commands and decodes each result with its Command's `success` schema. It returns the results, or fails with the rejection. The page wraps the write with `withExitToast`, with a message for each rejection it expects.
 
 Per feature, you write about five files: the Command ([sync-commands.ts](../../packages/domain/src/project/sync-commands.ts)), the Operation ([project-sync-operations.ts](../../packages/domain/src/project/project-sync-operations.ts)), the repository port and adapter ([project-repository.ts](../../packages/domain/src/project/project-repository.ts), [project-repository.pg.ts](../../packages/runtime-server/src/capabilities/project/project-repository.pg.ts)) and the screen. The entity ([project.ts](../../packages/domain/src/project/project.ts)) exists for reads anyway. Everything else in the steps above is written once and serves every Sync Command.
 
@@ -90,7 +90,7 @@ Per feature, you write about five files: the Command ([sync-commands.ts](../../p
 
 Only the differences from example 1:
 
-1. [avatar-upload.tsx](../../packages/app-ui/src/features/settings/avatar-upload.tsx) calls `uploadAvatarMutation` in [atoms/file.ts](../../packages/app-ui/src/atoms/file.ts). The Effect crops the image and builds `CreateFileCommand.make({ contentType })`, which makes the `fileId` on the client.
+1. [avatar-upload.tsx](../../packages/app-ui/src/features/settings/avatar-upload.tsx) calls `uploadAvatarRequest` in [atoms/file.ts](../../packages/app-ui/src/atoms/file.ts). The Effect crops the image and builds `CreateFileCommand.make({ contentType })`, which makes the `fileId` on the client.
 2. It calls `mutateWorkspace(command)`. A Server-only Command does not go through the outbox: `CommandClient` wraps it in an envelope (`{ idempotencyKey, command }`) and sends it as its own RPC, `file/CreateFile`, through `deliverUntilKnown` with a longer timeout.
 3. [protocol rpc/file.ts](../../packages/protocol/src/rpc/file.ts) defines the RPC with `serverOnlyCommandRpc(CreateFileCommand)`: the payload is the envelope, the success is the Command's `success`, the error is the Command's `error`. There are no outcomes.
 4. [runtime-server rpc/file.ts](../../packages/runtime-server/src/rpc/file.ts) maps the tag to `serverOnlyCommandRpcHandler`, which calls `dispatchServerOnly`.

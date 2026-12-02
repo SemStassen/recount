@@ -16,7 +16,7 @@ import {
 } from "@recount/ui/dialog";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Array, DateTime, Effect, Equal, Option, Schema } from "effect";
+import { Array, DateTime, Equal, Option, Schema } from "effect";
 import { Suspense } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
@@ -37,7 +37,7 @@ import { useWorkspace } from "#hooks/use-workspace.ts";
 import { SpendAmountInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
-import { withExitToast } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 type SpendDialogPayload =
   | { readonly kind: "create"; readonly target: SpendTarget | null }
@@ -163,13 +163,10 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
           "workspace-member/WorkspaceMemberNotFoundError":
             "The person is no longer in this workspace.",
         },
-      }).pipe(
-        Effect.tap(() =>
-          Effect.sync(() => {
-            spendDialogHandle.close();
-          })
-        )
-      );
+      });
+    },
+    onSuccess: () => {
+      spendDialogHandle.close();
     },
   });
 

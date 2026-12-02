@@ -1,4 +1,4 @@
-import { useAtomSet } from "@effect/atom-react";
+import { useAtom } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Drawer, DrawerContent, DrawerTrigger } from "@recount/ui/drawer";
 import { Icons } from "@recount/ui/icons";
@@ -13,16 +13,21 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { useRouter } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
 
-import { navigationSidebarAtom } from "#atoms/sidebar-controls.ts";
-import type { SidebarControl } from "#atoms/sidebar-controls.ts";
+import {
+  isMobileSidebarOpenAtom,
+  toggleNavigationSidebarAction,
+} from "#action/sidebar-actions.ts";
+import { usePageActions } from "#action/use-page-actions.ts";
 import { ShortcutTooltip } from "#components/shortcut-tooltip.tsx";
 import { hotkeys } from "#lib/hotkeys.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 import { useIsMobile } from "./use-is-mobile.ts";
+
+const navigationSidebarActions = [toggleNavigationSidebarAction];
 
 const styles = stylex.create({
   root: {
@@ -133,40 +138,35 @@ function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
   );
 }
 
-function useRegisterNavigationSidebar(
-  isOpen: boolean,
-  setIsOpen: (isOpen: boolean) => void
-) {
-  const setNavigationSidebar = useAtomSet(navigationSidebarAtom);
-
-  useEffect(() => {
-    const control: SidebarControl = { isOpen, setIsOpen };
-
-    setNavigationSidebar(control);
-
-    return () => {
-      setNavigationSidebar((current) => (current === control ? null : current));
-    };
-  }, [setNavigationSidebar, isOpen, setIsOpen]);
-}
-
 interface SidebarSheetProps {
   readonly children: React.ReactNode;
 }
 
 function SidebarSheet({ children }: SidebarSheetProps) {
-  // The sheet covers the page, so it starts closed and is not remembered.
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useAtom(isMobileSidebarOpenAtom);
   const router = useRouter();
+  const sidebarState = useMemo(() => ({ isOpen, isMobile: true }), [isOpen]);
 
-  useRegisterNavigationSidebar(isOpen, setIsOpen);
+  usePageActions({
+    id: "navigation-sidebar",
+    title: "Navigation",
+    actions: navigationSidebarActions,
+    subject: sidebarState,
+  });
+
+  useEffect(
+    () => () => {
+      setIsOpen(false);
+    },
+    [setIsOpen]
+  );
 
   useEffect(
     () =>
       router.subscribe("onResolved", () => {
         setIsOpen(false);
       }),
-    [router]
+    [router, setIsOpen]
   );
 
   return (
@@ -201,7 +201,14 @@ function DesktopCollapsibleSidebar({
   onOpenChange,
   children,
 }: DesktopCollapsibleSidebarProps) {
-  useRegisterNavigationSidebar(isOpen, onOpenChange);
+  const sidebarState = useMemo(() => ({ isOpen, isMobile: false }), [isOpen]);
+
+  usePageActions({
+    id: "navigation-sidebar",
+    title: "Navigation",
+    actions: navigationSidebarActions,
+    subject: sidebarState,
+  });
 
   return (
     <>

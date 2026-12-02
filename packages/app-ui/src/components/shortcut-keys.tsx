@@ -16,13 +16,13 @@ const styles = stylex.create({
   separator: {
     fontSize: $fontSize.xs,
   },
-  separatorMenu: {
+  separatorMuted: {
     color: $color.mutedForeground,
   },
-  separatorTooltip: {
+  separatorInverted: {
     opacity: 0.7,
   },
-  kbdTooltip: {
+  kbdInverted: {
     borderColor: "color-mix(in oklch, currentColor 25%, transparent)",
     color: "inherit",
     height: 16,
@@ -32,7 +32,7 @@ const styles = stylex.create({
 
 interface ShortcutKeysProps extends StyleXProps {
   readonly hotkey: Hotkey;
-  readonly variant: "command-menu" | "menu" | "tooltip";
+  readonly variant: "outline" | "ghost" | "inverted";
 }
 
 export function ShortcutKeys({ hotkey, variant, xstyle }: ShortcutKeysProps) {
@@ -52,9 +52,9 @@ export function ShortcutKeys({ hotkey, variant, xstyle }: ShortcutKeysProps) {
               aria-hidden={true}
               {...stylex.props(
                 styles.separator,
-                variant === "tooltip"
-                  ? styles.separatorTooltip
-                  : styles.separatorMenu
+                variant === "inverted"
+                  ? styles.separatorInverted
+                  : styles.separatorMuted
               )}
             >
               then
@@ -64,8 +64,8 @@ export function ShortcutKeys({ hotkey, variant, xstyle }: ShortcutKeysProps) {
             {keys.map((key) => (
               <Kbd
                 key={key}
-                variant={variant === "menu" ? "ghost" : "outline"}
-                xstyle={variant === "tooltip" ? styles.kbdTooltip : undefined}
+                variant={variant === "ghost" ? "ghost" : "outline"}
+                xstyle={variant === "inverted" ? styles.kbdInverted : undefined}
               >
                 {key}
               </Kbd>
