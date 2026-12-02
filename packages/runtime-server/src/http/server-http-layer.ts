@@ -5,8 +5,8 @@ import {
   transactionPgLayer,
   PgPool,
 } from "@recount/db";
+import { SemVersion } from "@recount/kernel";
 import { AppRpcs } from "@recount/protocol/rpc";
-import { DesktopVersion } from "@recount/protocol/rpc/desktop-version";
 import { Layer, Schema } from "effect";
 import { FetchHttpClient, HttpMiddleware, HttpRouter } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
@@ -32,7 +32,7 @@ import { localUploadsRouterLayer } from "./routes/local-uploads.ts";
  * The oldest desktop build the server serves. Raise it after a release that older builds cannot
  * follow, or to retire a faulty build. A server deploy applies it; no desktop release is needed.
  */
-const minimumDesktopVersion = DesktopVersion.make("0.1.0");
+const minimumDesktopVersion = SemVersion.make({ major: 0, minor: 1, patch: 0 });
 
 const rpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
   group: AppRpcs,

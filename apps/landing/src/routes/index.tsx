@@ -53,7 +53,7 @@ function LandingPage() {
             size="xl"
             variant="secondary"
             nativeButton={false}
-            render={<a href={env.VITE_WEB_APP_URL}>Open web app</a>}
+            render={<a href={env.VITE_WEB_APP_URL.href}>Open web app</a>}
           />
         </div>
       </section>
