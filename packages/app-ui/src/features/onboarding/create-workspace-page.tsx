@@ -1,15 +1,16 @@
 import { Workspace } from "@recount/domain/workspace";
+import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Input } from "@recount/ui/input";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { DateTime, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
 import { createWorkspaceRequest } from "#atoms/workspace.ts";
 import { FormField, useUserForm } from "#components/app-form.tsx";
-import { track } from "#runtime/runtime.ts";
+import { trackEvent } from "#runtime/analytics.ts";
 import { navigateTo } from "#runtime/ui-services.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { slugify } from "#utils/slugify.ts";
@@ -55,6 +56,16 @@ const styles = stylex.create({
   },
 });
 
+const openCreatedWorkspace = Effect.fnUntraced(function* (
+  workspace: WorkspaceView
+) {
+  yield* trackEvent({ name: "workspace_created" });
+  yield* navigateTo({
+    to: "/$workspaceSlug",
+    params: { workspaceSlug: workspace.slug },
+  });
+});
+
 export function CreateWorkspacePage() {
   const { auth } = createWorkspaceRoute.useRouteContext();
 
@@ -77,16 +88,7 @@ export function CreateWorkspacePage() {
               "That slug is already in use. Choose a different one.",
           },
         }
-      ),
-    onSuccess: ({ result: workspace }) => {
-      track({ name: "workspace_created" });
-
-      // Keep the form submitting until the new Workspace has loaded.
-      return navigateTo({
-        to: "/$workspaceSlug",
-        params: { workspaceSlug: workspace.slug },
-      });
-    },
+      ).pipe(Effect.tap(openCreatedWorkspace)),
   });
 
   return (

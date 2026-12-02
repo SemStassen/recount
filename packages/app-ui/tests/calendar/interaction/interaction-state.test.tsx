@@ -39,6 +39,7 @@ import { useTimeEntryEditor } from "../../../src/features/time-entry/time-entry-
 import type { TimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-preview.ts";
 import type { ToastContent } from "../../../src/lib/make-exit-toast.ts";
+import type { Analytics } from "../../../src/runtime/analytics.ts";
 import type { CurrentWorkspace } from "../../../src/runtime/current-workspace.ts";
 import type {
   Toaster,
@@ -170,6 +171,7 @@ vi.mock("#runtime/use-runner.ts", async () => {
   const { CommandClient } = await import("#command/command-client.ts");
   const { CurrentWorkspace } = await import("#runtime/current-workspace.ts");
   const { Toaster } = await import("#runtime/ui-services.ts");
+  const { Analytics } = await import("#runtime/analytics.ts");
 
   function mutate(
     workspaceId: WorkspaceId,
@@ -209,7 +211,11 @@ vi.mock("#runtime/use-runner.ts", async () => {
       const [pendingCount, setPendingCount] = react.useState(0);
 
       const runEffect = async <A,>(
-        run: Effect.Effect<A, never, CommandClient | CurrentWorkspace | Toaster>
+        run: Effect.Effect<
+          A,
+          never,
+          CommandClient | CurrentWorkspace | Toaster | Analytics
+        >
       ) => {
         setPendingCount((count) => count + 1);
 
@@ -225,7 +231,8 @@ vi.mock("#runtime/use-runner.ts", async () => {
                   effect.Effect.sync(() => {
                     mutations.toast(toast);
                   }),
-              })
+              }),
+              effect.Effect.provide(Analytics.noopLayer)
             )
           );
         } finally {
@@ -266,7 +273,7 @@ vi.mock("#runtime/runtime.ts", async (importOriginal) => {
 
   return {
     ...actual,
-    track: vi.fn<() => void>(),
+    trackEventSync: vi.fn<() => void>(),
     reportFailureSync: vi.fn<() => void>(),
     reportFailure: () => effect.Effect.void,
   };

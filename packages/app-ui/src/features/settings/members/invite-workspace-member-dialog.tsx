@@ -19,7 +19,7 @@ import { Schema } from "effect";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { track } from "#runtime/runtime.ts";
+import { trackEventSync } from "#runtime/runtime.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 const InviteWorkspaceMemberForm = Schema.Struct({
@@ -50,7 +50,7 @@ export function InviteWorkspaceMemberDialog() {
         }
       ),
     onSuccess: () => {
-      track({ name: "member_invited" });
+      trackEventSync({ name: "member_invited" });
       inviteWorkspaceMemberDialogHandle.close();
     },
   });

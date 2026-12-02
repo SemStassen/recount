@@ -26,3 +26,6 @@ export class Analytics extends Context.Service<Analytics, AnalyticsShape>()(
     })
   );
 }
+
+export const trackEvent = (event: AnalyticsEvent) =>
+  Analytics.pipe(Effect.flatMap((analytics) => analytics.track(event)));

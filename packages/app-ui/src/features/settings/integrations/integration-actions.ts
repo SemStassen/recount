@@ -7,7 +7,7 @@ import { Effect } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { track } from "#runtime/runtime.ts";
+import { trackEvent } from "#runtime/analytics.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const providerLabels = {
@@ -55,9 +55,7 @@ export const importIntegrationAction = defineAction<IntegrationSummary>({
       }
     ).pipe(
       Effect.tap(({ imported }) =>
-        Effect.sync(() => {
-          track({ name: "projects_imported", count: imported });
-        })
+        trackEvent({ name: "projects_imported", count: imported })
       )
     ),
 });

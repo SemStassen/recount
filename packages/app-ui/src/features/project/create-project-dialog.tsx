@@ -23,6 +23,20 @@ import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const createProjectDialogHandle = createDialogHandle();
 
+const openCreatedProject = Effect.fnUntraced(function* (project: Project) {
+  if (!createProjectDialogHandle.isOpen) {
+    return;
+  }
+
+  createProjectDialogHandle.close();
+
+  yield* navigateTo({
+    from: "/$workspaceSlug",
+    to: "/$workspaceSlug/projects/$projectId",
+    params: { projectId: project.id },
+  });
+});
+
 const CreateProjectForm = Schema.Struct({
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
@@ -44,20 +58,7 @@ export function CreateProjectDialog() {
           "project/ClientNotAssignableError":
             "Archived clients can't be assigned to projects.",
         },
-      }),
-    onSuccess: ({ result: project }) => {
-      if (!createProjectDialogHandle.isOpen) {
-        return Effect.void;
-      }
-
-      createProjectDialogHandle.close();
-
-      return navigateTo({
-        from: "/$workspaceSlug",
-        to: "/$workspaceSlug/projects/$projectId",
-        params: { projectId: project.id },
-      });
-    },
+      }).pipe(Effect.tap(openCreatedProject)),
   });
 
   return (

@@ -12,7 +12,7 @@ import { shouldReportFailure } from "#lib/failure-message.ts";
 
 import type { AnalyticsEvent } from "./analytics-event.ts";
 import { analyticsPosthogLayer } from "./analytics.posthog.ts";
-import { Analytics } from "./analytics.ts";
+import { Analytics, trackEvent } from "./analytics.ts";
 import { appToastManager } from "./app-toast-manager.ts";
 import { AtomRpcClient } from "./atom-rpc-client.ts";
 import { AuthClient } from "./auth-client.ts";
@@ -99,11 +99,9 @@ export const appRuntime = ManagedRuntime.make(
   { memoMap }
 );
 
-/** Sends a product event in the background, so the caller does not wait for it. */
-export const track = (event: AnalyticsEvent): void => {
-  appRuntime.runFork(
-    Analytics.pipe(Effect.flatMap((analytics) => analytics.track(event)))
-  );
+/** Sends a product event in the background from code outside an Effect, so the caller does not wait for it. */
+export const trackEventSync = (event: AnalyticsEvent): void => {
+  appRuntime.runFork(trackEvent(event));
 };
 
 /**

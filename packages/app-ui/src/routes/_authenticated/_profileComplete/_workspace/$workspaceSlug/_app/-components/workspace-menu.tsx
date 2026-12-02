@@ -12,7 +12,7 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 
-import { ActionMenuItems } from "#action/action-menu.tsx";
+import { ActionMenuItem } from "#action/action-menu.tsx";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
@@ -22,10 +22,6 @@ import { contactSupportAction } from "#features/support/contact-support-action.t
 import { createWorkspaceAction } from "#features/workspace/workspace-actions.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { hotkeys } from "#lib/hotkeys.ts";
-
-const createWorkspaceMenuActions = [createWorkspaceAction];
-const contactSupportMenuActions = [contactSupportAction];
-const signOutMenuActions = [signOutSessionAction];
 
 export function WorkspaceMenu() {
   const workspace = useWorkspace();
@@ -80,8 +76,8 @@ export function WorkspaceMenu() {
               />
             ))}
             <MenuSeparator />
-            <ActionMenuItems
-              actions={createWorkspaceMenuActions}
+            <ActionMenuItem
+              action={createWorkspaceAction}
               subject={undefined}
             />
           </MenuSubmenuContent>
@@ -93,12 +89,9 @@ export function WorkspaceMenu() {
             </Link>
           }
         />
-        <ActionMenuItems
-          actions={contactSupportMenuActions}
-          subject={undefined}
-        />
+        <ActionMenuItem action={contactSupportAction} subject={undefined} />
         <MenuSeparator />
-        <ActionMenuItems actions={signOutMenuActions} subject={undefined} />
+        <ActionMenuItem action={signOutSessionAction} subject={undefined} />
       </MenuContent>
     </Menu>
   );

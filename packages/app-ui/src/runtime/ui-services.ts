@@ -9,6 +9,7 @@ import type { AtomRegistry, Reactivity } from "effect/reactivity";
 import type { CommandClient } from "#command/command-client.ts";
 import type { ToastContent } from "#lib/make-exit-toast.ts";
 
+import type { Analytics } from "./analytics.ts";
 import type { AtomRpcClient } from "./atom-rpc-client.ts";
 import type { AuthClient } from "./auth-client.ts";
 import type { CurrentWorkspace } from "./current-workspace.ts";
@@ -47,7 +48,8 @@ export type UserUiServices =
   | Reactivity.Reactivity
   | AtomRegistry.AtomRegistry
   | Navigation
-  | Toaster;
+  | Toaster
+  | Analytics;
 
 export type WorkspaceUiServices = UserUiServices | CurrentWorkspace;
 

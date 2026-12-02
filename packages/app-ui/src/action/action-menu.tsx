@@ -21,11 +21,15 @@ interface ActionMenuItemProps<Subject> {
   subject: Subject;
 }
 
-function ActionMenuItem<Subject>({
+export function ActionMenuItem<Subject>({
   action,
   subject,
 }: ActionMenuItemProps<Subject>) {
   const actionRunner = useActionRunner();
+
+  if (!actionRunner.isAvailable(action, subject)) {
+    return null;
+  }
 
   return (
     <MenuItem
@@ -50,21 +54,13 @@ interface ActionMenuItemsProps<Subject> {
   subject: Subject;
 }
 
-export function ActionMenuItems<Subject>({
+function ActionMenuItems<Subject>({
   actions,
   subject,
 }: ActionMenuItemsProps<Subject>) {
-  const actionRunner = useActionRunner();
-
-  return actions
-    .filter((action) => actionRunner.isAvailable(action, subject))
-    .map((action) => (
-      <ActionMenuItem
-        key={action.runKey(subject)}
-        action={action}
-        subject={subject}
-      />
-    ));
+  return actions.map((action) => (
+    <ActionMenuItem key={action.id} action={action} subject={subject} />
+  ));
 }
 
 interface ActionMenuProps<Subject> {
