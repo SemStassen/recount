@@ -72,7 +72,7 @@ const emptyCatalogue: Record<
 };
 
 const goToReportsEntry: CommandMenuEntry = {
-  kind: "command",
+  kind: "run",
   id: "navigation:/reports",
   label: "Go to Reports",
   searchText: "Go to Reports Navigation",

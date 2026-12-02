@@ -13,21 +13,21 @@ interface CommandMenuEntryBase {
   readonly detail?: string | undefined;
 }
 
-export interface CommandMenuPage {
+export interface CommandMenuSubmenu {
   readonly id: string;
   readonly title: string;
-  readonly placeholder?: string | undefined;
+  readonly placeholder: string;
   readonly groups: ReadonlyArray<CommandMenuEntryGroup>;
 }
 
 export type CommandMenuEntry =
   | (CommandMenuEntryBase & {
-      readonly kind: "command";
+      readonly kind: "run";
       readonly run: () => void;
     })
   | (CommandMenuEntryBase & {
-      readonly kind: "page";
-      readonly page: CommandMenuPage;
+      readonly kind: "submenu";
+      readonly submenu: CommandMenuSubmenu;
     });
 
 export interface CommandMenuEntryGroup {
@@ -51,7 +51,7 @@ export function toActionEntries(
 
     return [
       {
-        kind: "command",
+        kind: "run",
         id: `${groupId}:${action.id}`,
         label,
         searchText: `${label} ${groupLabel}`,
@@ -76,4 +76,32 @@ export function toActionGroup(
     label,
     items: toActionEntries(id, label, actions, actionRunner),
   };
+}
+
+export function resolveActiveSubmenu(
+  groups: ReadonlyArray<CommandMenuEntryGroup>,
+  submenuPath: ReadonlyArray<string>
+): CommandMenuSubmenu | undefined {
+  let currentGroups = groups;
+  let activeSubmenu: CommandMenuSubmenu | undefined;
+
+  for (const submenuId of submenuPath) {
+    const match = currentGroups
+      .flatMap((group) => group.items)
+      .flatMap((entry) =>
+        entry.kind === "submenu" && entry.submenu.id === submenuId
+          ? [entry.submenu]
+          : []
+      )
+      .at(0);
+
+    if (match === undefined) {
+      return activeSubmenu;
+    }
+
+    activeSubmenu = match;
+    currentGroups = match.groups;
+  }
+
+  return activeSubmenu;
 }

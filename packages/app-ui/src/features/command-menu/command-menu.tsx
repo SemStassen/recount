@@ -22,49 +22,21 @@ import { useState } from "react";
 import { ShortcutKeys } from "#components/shortcut-keys.tsx";
 import { hotkeys } from "#lib/hotkeys.ts";
 
+import { resolveActiveSubmenu } from "./command-menu-entry.tsx";
 import type {
   CommandMenuEntry,
   CommandMenuEntryGroup,
-  CommandMenuPage,
 } from "./command-menu-entry.tsx";
 import { useCommandMenuGroups } from "./use-command-menu-groups.tsx";
-import { useRecordEntries } from "./use-record-entries.tsx";
+import { useRecordGroups } from "./use-record-groups.tsx";
 
 type CommandMenuState =
   | { readonly status: "closed" }
-  | { readonly status: "open"; readonly pageIds: ReadonlyArray<string> };
-
-function resolveActivePage(
-  groups: ReadonlyArray<CommandMenuEntryGroup>,
-  pageIds: ReadonlyArray<string>
-): CommandMenuPage | undefined {
-  let currentGroups = groups;
-  let activePage: CommandMenuPage | undefined;
-
-  for (const pageId of pageIds) {
-    const match = currentGroups
-      .flatMap((group) => group.items)
-      .find(
-        (
-          entry
-        ): entry is Extract<CommandMenuEntry, { readonly kind: "page" }> =>
-          entry.kind === "page" && entry.page.id === pageId
-      );
-
-    if (match === undefined) {
-      return activePage;
-    }
-
-    activePage = match.page;
-    currentGroups = match.page.groups;
-  }
-
-  return activePage;
-}
+  | { readonly status: "open"; readonly submenuPath: ReadonlyArray<string> };
 
 function toHotkeys(
   groups: ReadonlyArray<CommandMenuEntryGroup>,
-  openPage: (pageId: string) => void
+  openSubmenu: (submenuId: string) => void
 ) {
   return groups.flatMap((group) =>
     group.items.flatMap((entry) => {
@@ -76,8 +48,8 @@ function toHotkeys(
         {
           hotkey: entry.hotkey,
           callback: () => {
-            if (entry.kind === "page") {
-              openPage(entry.page.id);
+            if (entry.kind === "submenu") {
+              openSubmenu(entry.submenu.id);
             } else {
               entry.run();
             }
@@ -100,35 +72,36 @@ function CommandMenuCloseHotkey({ close }: CommandMenuCloseHotkeyProps) {
 }
 
 interface CommandMenuSearchProps {
-  entryGroups: ReadonlyArray<CommandMenuEntryGroup>;
-  pageIds: ReadonlyArray<string>;
-  pushPage: (pageId: string) => void;
-  popPage: () => void;
+  groups: ReadonlyArray<CommandMenuEntryGroup>;
+  submenuPath: ReadonlyArray<string>;
+  openSubmenu: (submenuId: string) => void;
+  closeSubmenu: () => void;
   close: () => void;
 }
 
 function CommandMenuSearch({
-  entryGroups,
-  pageIds,
-  pushPage,
-  popPage,
+  groups,
+  submenuPath,
+  openSubmenu,
+  closeSubmenu,
   close,
 }: CommandMenuSearchProps) {
   const [query, setQuery] = useState("");
-  const recordEntryGroups = useRecordEntries();
+  const recordGroups = useRecordGroups();
 
-  const activePage = resolveActivePage(entryGroups, pageIds);
+  const activeSubmenu = resolveActiveSubmenu(groups, submenuPath);
 
   const rootGroups =
-    query.trim() === "" ? entryGroups : [...entryGroups, ...recordEntryGroups];
+    query.trim() === "" ? groups : [...groups, ...recordGroups];
 
-  const groups = activePage === undefined ? rootGroups : activePage.groups;
+  const visibleGroups =
+    activeSubmenu === undefined ? rootGroups : activeSubmenu.groups;
 
   return (
     <HotkeysProvider scope="command-menu" exclusive={true}>
       <CommandMenuContent
-        label={activePage?.title ?? "Command menu"}
-        items={groups}
+        label={activeSubmenu?.title ?? "Command menu"}
+        items={visibleGroups}
         value={query}
         onValueChange={(nextQuery, details) => {
           if (details.reason !== "item-press") {
@@ -139,16 +112,18 @@ function CommandMenuSearch({
       >
         <CommandMenuCloseHotkey close={close} />
         <CommandMenuInput
-          aria-label={activePage?.title ?? "Search actions"}
-          placeholder={activePage?.placeholder ?? "Type a command or search…"}
+          aria-label={activeSubmenu?.title ?? "Search actions"}
+          placeholder={
+            activeSubmenu?.placeholder ?? "Type a command or search…"
+          }
           onKeyDown={(event) => {
             if (
-              activePage !== undefined &&
+              activeSubmenu !== undefined &&
               event.key === "Backspace" &&
               query === ""
             ) {
               event.preventDefault();
-              popPage();
+              closeSubmenu();
             }
           }}
         />
@@ -163,8 +138,8 @@ function CommandMenuSearch({
                     key={entry.id}
                     value={entry}
                     onClick={() => {
-                      if (entry.kind === "page") {
-                        pushPage(entry.page.id);
+                      if (entry.kind === "submenu") {
+                        openSubmenu(entry.submenu.id);
                         setQuery("");
                       } else {
                         close();
@@ -196,19 +171,19 @@ function CommandMenuSearch({
 export function CommandMenu() {
   const [state, setState] = useState<CommandMenuState>({ status: "closed" });
 
-  const entryGroups = useCommandMenuGroups();
+  const groups = useCommandMenuGroups();
 
   const close = () => {
     setState({ status: "closed" });
   };
 
   useHotkey(hotkeys.commandMenu, () => {
-    setState({ status: "open", pageIds: [] });
+    setState({ status: "open", submenuPath: [] });
   });
 
   useHotkeys(
-    toHotkeys(entryGroups, (pageId) => {
-      setState({ status: "open", pageIds: [pageId] });
+    toHotkeys(groups, (submenuId) => {
+      setState({ status: "open", submenuPath: [submenuId] });
     })
   );
 
@@ -217,25 +192,31 @@ export function CommandMenu() {
       open={state.status === "open"}
       onOpenChange={(nextOpen) => {
         setState(
-          nextOpen ? { status: "open", pageIds: [] } : { status: "closed" }
+          nextOpen ? { status: "open", submenuPath: [] } : { status: "closed" }
         );
       }}
     >
       {state.status === "open" && (
         <CommandMenuSearch
-          entryGroups={entryGroups}
-          pageIds={state.pageIds}
-          pushPage={(pageId) => {
+          groups={groups}
+          submenuPath={state.submenuPath}
+          openSubmenu={(submenuId) => {
             setState((current) =>
               current.status === "open"
-                ? { status: "open", pageIds: [...current.pageIds, pageId] }
+                ? {
+                    status: "open",
+                    submenuPath: [...current.submenuPath, submenuId],
+                  }
                 : current
             );
           }}
-          popPage={() => {
+          closeSubmenu={() => {
             setState((current) =>
               current.status === "open"
-                ? { status: "open", pageIds: current.pageIds.slice(0, -1) }
+                ? {
+                    status: "open",
+                    submenuPath: current.submenuPath.slice(0, -1),
+                  }
                 : current
             );
           }}
