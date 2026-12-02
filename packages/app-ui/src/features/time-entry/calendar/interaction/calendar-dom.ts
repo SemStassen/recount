@@ -30,12 +30,18 @@ export function findCalendarScroller(root: ParentNode) {
 }
 
 export function findCalendarDays(root: ParentNode) {
-  return Array.from(
-    root.querySelectorAll<HTMLElement>("[data-calendar-day]"),
-    (element) => ({
-      element,
-      dayMillis: Number(element.dataset.calendarDay),
-    })
+  return [...root.querySelectorAll<HTMLElement>("[data-calendar-day]")].flatMap(
+    (element) => {
+      const raw = element.dataset.calendarDay;
+
+      if (raw === undefined || raw === "") {
+        return [];
+      }
+
+      const dayMillis = Number(raw);
+
+      return Number.isFinite(dayMillis) ? [{ element, dayMillis }] : [];
+    }
   );
 }
 

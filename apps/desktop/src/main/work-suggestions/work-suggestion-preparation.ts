@@ -1,10 +1,7 @@
 import type { TimeRange } from "@recount/kernel";
 import { Array as EffectArray, DateTime, Order } from "effect";
 
-import type {
-  WorkEvidence,
-  RecordedActivityEvidence,
-} from "../recorder/recording-engine.ts";
+import type { WorkEvidence } from "../recorder/recording-engine.ts";
 
 /** Provisional conservative thresholds, not measured product guarantees. */
 export const preparationLimits = {
@@ -14,6 +11,11 @@ export const preparationLimits = {
   maximum: 30 * 60_000,
   displaySkew: 1000,
 };
+
+export interface EvidenceSnapshot {
+  readonly range: TimeRange;
+  readonly observations: ReadonlyArray<WorkEvidence>;
+}
 
 export interface Candidate {
   readonly id: string;
@@ -55,7 +57,7 @@ function ambiguousObservations(observations: ReadonlyArray<WorkEvidence>) {
   return ambiguous;
 }
 
-export function prepareCandidates(snapshot: RecordedActivityEvidence) {
+export function prepareCandidates(snapshot: EvidenceSnapshot) {
   const observations = EffectArray.sort(
     snapshot.observations,
     Order.combine(

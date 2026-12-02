@@ -1,3 +1,4 @@
+import { SemVersion } from "@recount/kernel";
 import {
   desktopVersionHeader,
   outdatedDesktopStatus,
@@ -19,7 +20,7 @@ import { answerEveryRequest } from "../harness/rpc-client.ts";
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
     VITE_BACKEND_URL: "http://localhost:3001",
-    VITE_DESKTOP_VERSION: "0.1.0",
+    VITE_DESKTOP_VERSION: SemVersion.make({ major: 0, minor: 1, patch: 0 }),
     VITE_POSTHOG_KEY: "test-key",
     VITE_POSTHOG_HOST: "https://us.i.posthog.com",
   },
