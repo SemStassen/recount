@@ -122,12 +122,6 @@ export const readRecordedActivityEvidence = Effect.fn(
           display: content.device_name,
         });
 
-        if (!Number.isFinite(observation.timestamp)) {
-          return yield* new RecordedActivityEvidenceError({
-            reason: "invalidResult",
-          });
-        }
-
         bytes += encoder.encode(JSON.stringify(observation)).length;
 
         if (bytes > evidenceLimits.bytes) {
