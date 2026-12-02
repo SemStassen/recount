@@ -1,5 +1,7 @@
 import { Outlet } from "@tanstack/react-router";
+import { Fragment } from "react";
 
+import { ActionProvider } from "#action/action-provider.tsx";
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listClientsQuery } from "#atoms/client.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
@@ -32,14 +34,16 @@ export function WorkspaceLayout() {
   useRequestedReviewDay(workspaces);
 
   return (
-    <>
-      <Outlet />
-      <CreateProjectDialog />
-      <CreateActivityDialog />
-      <CreateClientDialog />
-      <SpendDialog />
-      <SupportDialog />
-      <CommandMenu />
-    </>
+    <Fragment key={workspace.id}>
+      <ActionProvider>
+        <Outlet />
+        <CreateProjectDialog />
+        <CreateActivityDialog />
+        <CreateClientDialog />
+        <SpendDialog />
+        <SupportDialog />
+        <CommandMenu />
+      </ActionProvider>
+    </Fragment>
   );
 }

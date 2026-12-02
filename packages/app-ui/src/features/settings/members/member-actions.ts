@@ -112,7 +112,7 @@ export const leaveWorkspaceAction = defineAction<ActiveWorkspaceMemberView>({
   }),
 });
 
-const suspendMemberAction = defineAction<ActiveWorkspaceMemberView>({
+export const suspendMemberAction = defineAction<ActiveWorkspaceMemberView>({
   id: "member.suspend",
   label: { short: "Suspend", full: "Suspend member" },
   icon: Icons.Close,
@@ -146,6 +146,14 @@ const suspendMemberAction = defineAction<ActiveWorkspaceMemberView>({
     });
   }),
 });
+
+export const memberRoleActions: Readonly<
+  Record<WorkspaceRole, Action<ActiveWorkspaceMemberView>>
+> = {
+  owner: assignOwnerRoleMemberAction,
+  admin: assignAdminRoleMemberAction,
+  member: assignMemberRoleMemberAction,
+};
 
 export const activeMemberActions: ReadonlyArray<
   Action<ActiveWorkspaceMemberView>

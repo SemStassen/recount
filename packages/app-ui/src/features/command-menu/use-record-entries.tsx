@@ -9,6 +9,7 @@ import { listProjectsQuery } from "#atoms/project.ts";
 import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { ColorDot } from "#components/color-dot.tsx";
+import { workspacePagePermissions } from "#lib/require-workspace-permission.ts";
 
 import type { CommandMenuEntryGroup } from "./use-command-menu-entries.tsx";
 
@@ -22,7 +23,7 @@ export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   return useMemo(() => {
     const groups: Array<CommandMenuEntryGroup> = [];
 
-    if (hasPermission(role, "manageProjects")) {
+    if (hasPermission(role, workspacePagePermissions.projects)) {
       groups.push({
         id: "projects",
         label: "Projects",
@@ -47,7 +48,7 @@ export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
       });
     }
 
-    if (hasPermission(role, "manageClients")) {
+    if (hasPermission(role, workspacePagePermissions.clients)) {
       groups.push({
         id: "clients",
         label: "Clients",
@@ -72,7 +73,7 @@ export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
       });
     }
 
-    if (hasPermission(role, "manageActivities")) {
+    if (hasPermission(role, workspacePagePermissions.activities)) {
       groups.push({
         id: "activities",
         label: "Activities",

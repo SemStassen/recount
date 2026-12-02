@@ -1,4 +1,3 @@
-import { useToastManager } from "@recount/ui/toast";
 import { useMatch, useRouter } from "@tanstack/react-router";
 import { Cause, Effect, Ref } from "effect";
 import type { Exit } from "effect";
@@ -7,6 +6,7 @@ import { useConfirmDialog } from "#components/confirm-dialog.tsx";
 import { failureMessage } from "#lib/failure-message.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 
+import { appToastManager } from "./app-toast-manager.ts";
 import { CurrentWorkspace } from "./current-workspace.ts";
 import { appRuntime, reportUnexpectedCause } from "./runtime.ts";
 import type { ConfirmationPrompt, UiServices } from "./ui-services.ts";
@@ -32,7 +32,6 @@ export function useRunEffect<const IsOutsideWorkspace extends boolean = false>(
   scope?: RunScope<IsOutsideWorkspace>
 ) {
   const router = useRouter();
-  const toastManager = useToastManager();
   const confirmDialog = useConfirmDialog();
 
   const workspaceId = useMatch({
@@ -57,7 +56,7 @@ export function useRunEffect<const IsOutsideWorkspace extends boolean = false>(
             Cause.hasInterruptsOnly(cause)
               ? Effect.void
               : Effect.sync(() => {
-                  toastManager.add({
+                  appToastManager.add({
                     type: "error",
                     title: failureMessage(cause),
                   });
@@ -90,7 +89,7 @@ export function useRunEffect<const IsOutsideWorkspace extends boolean = false>(
           Effect.provideService(Toasts, {
             add: (toast) =>
               Effect.sync(() => {
-                toastManager.add(toast);
+                appToastManager.add(toast);
               }),
           }),
           Effect.ensuring(Effect.flatten(Ref.get(closeConfirmDialog)))

@@ -2,12 +2,13 @@ import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
+import { Spinner } from "@recount/ui/spinner";
 import * as stylex from "@stylexjs/stylex";
 
+import { useRunAction } from "./action-provider.tsx";
 import { isActionPendingAtom, isAnyActionPendingAtom } from "./action-runs.ts";
 import { ActionShortcut } from "./action-shortcut.tsx";
 import type { Action } from "./action.ts";
-import { useRunAction } from "./use-run-action.ts";
 
 const styles = stylex.create({
   shortcut: {
@@ -105,7 +106,11 @@ export function ActionMenu<Subject>({
             aria-busy={isPending}
             onClick={stopRowClick}
           >
-            <Icons.DotsVertical aria-hidden="true" />
+            {isPending ? (
+              <Spinner size="sm" />
+            ) : (
+              <Icons.DotsVertical aria-hidden="true" />
+            )}
           </Button>
         }
       />

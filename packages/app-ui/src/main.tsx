@@ -19,6 +19,7 @@ import { AppHostProvider } from "./host/app-host.tsx";
 import type { AppHost } from "./host/app-host.tsx";
 import { routeTree } from "./routeTree.gen.ts";
 import { Analytics } from "./runtime/analytics.ts";
+import { appToastManager } from "./runtime/app-toast-manager.ts";
 import { appRuntime, reportUnexpectedFailure } from "./runtime/runtime.ts";
 
 const router = createRouter({
@@ -90,7 +91,7 @@ export function App({ host }: AppProps) {
         <MotionConfig reducedMotion="user">
           <HotkeysProvider>
             <TooltipProvider delay={800}>
-              <ToastProvider>
+              <ToastProvider toastManager={appToastManager}>
                 <ConfirmDialogProvider>
                   <RouterProvider router={router} />
                 </ConfirmDialogProvider>
