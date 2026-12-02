@@ -4,7 +4,8 @@ import type { Hotkey } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { useRunAction } from "#action/action-provider.tsx";
+import { useActionRunner } from "#action/action-provider.tsx";
+import type { ActionRunner } from "#action/action-provider.tsx";
 import { bindAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { hotkeys } from "#action/hotkeys.ts";
@@ -46,8 +47,7 @@ export interface CommandMenuPage {
 
 export type CommandMenuEntry =
   | (CommandMenuEntryBase & {
-      readonly kind: "action";
-      readonly runKey?: string | undefined;
+      readonly kind: "item";
       readonly run: () => void;
     })
   | (CommandMenuEntryBase & {
@@ -61,47 +61,30 @@ export interface CommandMenuEntryGroup {
   readonly items: ReadonlyArray<CommandMenuEntry>;
 }
 
-const projectMenuActions: ReadonlyArray<Action<undefined>> = [
-  createProjectAction,
-];
-
-const clientMenuActions: ReadonlyArray<Action<undefined>> = [
-  createClientAction,
-];
-
-const activityMenuActions: ReadonlyArray<Action<undefined>> = [
-  createActivityAction,
-];
-
-const spendMenuActions: ReadonlyArray<Action<undefined>> = [
-  bindAction(addSpendAction, null),
-];
-
 function toActionGroup(
   id: string,
   label: string,
   actions: ReadonlyArray<Action<undefined>>,
-  runAction: ReturnType<typeof useRunAction>
+  actionRunner: ActionRunner
 ): CommandMenuEntryGroup {
   return {
     id,
     label,
     items: actions.flatMap((action) => {
-      if (!runAction.isAvailable(action, undefined)) {
+      if (!actionRunner.isAvailable(action, undefined)) {
         return [];
       }
 
       return [
         {
-          kind: "action",
+          kind: "item",
           id: `${id}:${action.id}`,
           label: action.label(undefined).full,
           searchText: `${action.label(undefined).full} ${label}`,
           icon: <action.icon />,
           hotkey: action.hotkey,
-          runKey: action.runKey(undefined),
           run: () => {
-            runAction.run(action, undefined);
+            actionRunner.run(action, undefined);
           },
         },
       ];
@@ -116,14 +99,19 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const workspaces = useQuerySuspense(listWorkspacesQuery);
   const navigationSidebar = useAtomValue(navigationSidebarAtom);
   const detailsSidebar = useAtomValue(detailsSidebarAtom);
-  const runAction = useRunAction();
+  const actionRunner = useActionRunner();
   const navigate = useNavigate({ from: "/$workspaceSlug" });
   const pageActions = useAtomValue(pageActionsAtom);
 
   const onScreen = pageActions
     .toReversed()
     .map((group) =>
-      toActionGroup(`page:${group.id}`, group.title, group.actions, runAction)
+      toActionGroup(
+        `page:${group.id}`,
+        group.title,
+        group.actions,
+        actionRunner
+      )
     );
 
   const switchWorkspacePage: CommandMenuPage = {
@@ -135,7 +123,7 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
         id: "workspaces",
         label: "Workspaces",
         items: workspaces.map((workspace) => ({
-          kind: "action",
+          kind: "item",
           id: `workspace:${workspace.id}`,
           label: workspace.name,
           searchText: `${workspace.name} ${workspace.slug}`,
@@ -161,7 +149,7 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
 
   const navigation: ReadonlyArray<CommandMenuEntry> = [
     ...workspacePages.map((page): CommandMenuEntry => ({
-      kind: "action",
+      kind: "item",
       id: `navigation:${page.to}`,
       label: `Go to ${page.label}`,
       searchText: `Go to ${page.label} Navigation`,
@@ -171,21 +159,28 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
         void navigate({ to: page.to });
       },
     })),
-    ...settingsPages.map((page): CommandMenuEntry => ({
-      kind: "action",
-      id: `navigation:${page.to}`,
-      label: `Go to ${page.label} settings`,
-      searchText: `Go to ${page.label} settings ${page.group} Navigation`,
-      icon: <Icons.Settings />,
-      run: () => {
-        void navigate({ to: page.to });
-      },
-    })),
+    ...settingsPages.map((page): CommandMenuEntry => {
+      const label =
+        page.label === "General"
+          ? "Go to Workspace settings"
+          : `Go to ${page.label} settings`;
+
+      return {
+        kind: "item",
+        id: `navigation:${page.to}`,
+        label,
+        searchText: `${label} ${page.group} Navigation`,
+        icon: <Icons.Settings />,
+        run: () => {
+          void navigate({ to: page.to });
+        },
+      };
+    }),
     ...(navigationSidebar === null
       ? []
       : [
           {
-            kind: "action" as const,
+            kind: "item" as const,
             id: "navigation:sidebar",
             label: navigationSidebar.isOpen
               ? "Close navigation sidebar"
@@ -203,7 +198,7 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
       ? []
       : [
           {
-            kind: "action" as const,
+            kind: "item" as const,
             id: "navigation:details-sidebar",
             label: detailsSidebar.isOpen
               ? "Close details sidebar"
@@ -237,7 +232,7 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
       page: switchWorkspacePage,
     },
     {
-      kind: "action",
+      kind: "item",
       id: "workspace:create",
       label: "New workspace",
       searchText: "New workspace Create workspace",
@@ -248,16 +243,9 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
     },
   ];
 
-  const accountGroup = toActionGroup(
-    "account",
-    "Account",
-    [signOutAction],
-    runAction
-  );
-
   const helpEntries: ReadonlyArray<CommandMenuEntry> = [
     {
-      kind: "action",
+      kind: "item",
       id: "help:contact",
       label: "Contact us",
       searchText: "Contact us Help Support Feedback",
@@ -272,11 +260,16 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
     ...onScreen,
     { id: "navigation", label: "Navigation", items: navigation },
     { id: "workspace", label: "Workspace", items: workspaceEntries },
-    toActionGroup("project", "Project", projectMenuActions, runAction),
-    toActionGroup("client", "Client", clientMenuActions, runAction),
-    toActionGroup("activity", "Activity", activityMenuActions, runAction),
-    toActionGroup("spend", "Spend", spendMenuActions, runAction),
+    toActionGroup("project", "Project", [createProjectAction], actionRunner),
+    toActionGroup("client", "Client", [createClientAction], actionRunner),
+    toActionGroup("activity", "Activity", [createActivityAction], actionRunner),
+    toActionGroup(
+      "spend",
+      "Spend",
+      [bindAction(addSpendAction, null)],
+      actionRunner
+    ),
     { id: "help", label: "Help", items: helpEntries },
-    accountGroup,
+    toActionGroup("account", "Account", [signOutAction], actionRunner),
   ].filter((group) => group.items.length > 0);
 }

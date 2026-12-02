@@ -2,9 +2,8 @@ import { Effect, Predicate, Schema } from "effect";
 
 import { WorkspaceActor } from "./actors.ts";
 import { IdempotencyKey } from "./ids.ts";
-import { hasPermission, WorkspaceAccessDeniedError } from "./permission.ts";
+import { WorkspaceAccessDeniedError } from "./permission.ts";
 import type { CommandAccess, WorkspacePermission } from "./permission.ts";
-import type { WorkspaceRole } from "./primitives.ts";
 import { WorkspaceBusyError } from "./transaction.ts";
 
 const WorkspaceCommandTypeId: unique symbol = Symbol.for(
@@ -133,14 +132,6 @@ export interface WorkspaceCommandSchema<
     >
   >;
 }
-
-export const mayRunCommand = (
-  role: WorkspaceRole,
-  command: Pick<WorkspaceCommandSchema, "access">
-) =>
-  command.access.permissions.every((permission) =>
-    hasPermission(role, permission)
-  );
 
 /** The Commands of one module, each under its tag instead of its export name. */
 export type CommandsByTag<
