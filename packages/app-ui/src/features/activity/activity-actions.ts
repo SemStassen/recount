@@ -12,11 +12,7 @@ import { Effect } from "effect";
 import { defineAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import {
-  askConfirmation,
-  isOnRoute,
-  navigateTo,
-} from "#runtime/ui-services.ts";
+import { isOnRoute, navigateTo } from "#runtime/ui-services.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { createActivityDialogHandle } from "./create-activity-dialog.tsx";
@@ -81,17 +77,12 @@ const deleteActivityAction = defineAction<Activity>({
   icon: Icons.Delete,
   isAvailable: (_, selfWorkspaceMember) =>
     mayRunCommand(selfWorkspaceMember.role, DeleteActivityCommand),
+  confirmation: (activity) => ({
+    title: `Delete ${activity.name}`,
+    description: "Deleted activities are permanently lost.",
+    confirmLabel: "Delete activity",
+  }),
   run: Effect.fnUntraced(function* (activity) {
-    const isConfirmed = yield* askConfirmation({
-      title: `Delete ${activity.name}`,
-      description: "Deleted activities are permanently lost.",
-      confirmLabel: "Delete activity",
-    });
-
-    if (!isConfirmed) {
-      return;
-    }
-
     yield* withExitToast(
       mutateWorkspace(DeleteActivityCommand.make({ activityId: activity.id })),
       {

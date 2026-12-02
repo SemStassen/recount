@@ -17,7 +17,6 @@ import { Effect } from "effect";
 import { defineAction } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { track } from "#runtime/runtime.ts";
-import { askConfirmation } from "#runtime/ui-services.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 interface WorkspaceMemberRoleChange {
@@ -39,26 +38,22 @@ export const changeRoleWorkspaceMemberAction =
       assignableWorkspaceRoles(selfWorkspaceMember, workspaceMember).includes(
         role
       ),
-    run: Effect.fnUntraced(function* ({ workspaceMember, role }) {
-      if (role === "owner" || workspaceMember.role === "owner") {
-        const isConfirmed = yield* askConfirmation({
-          title:
-            role === "owner"
-              ? `Make ${workspaceMember.username} an owner`
-              : `Change ${workspaceMember.username}'s role to ${role}`,
-          description:
-            role === "owner"
-              ? `${workspaceMember.username} gets full control over this workspace, including billing and other owners.`
-              : `${workspaceMember.username} loses owner permissions for this workspace.`,
-          confirmLabel: role === "owner" ? "Make owner" : `Change to ${role}`,
-        });
-
-        if (!isConfirmed) {
-          return;
-        }
-      }
-
-      yield* withExitToast(
+    confirmation: ({ workspaceMember, role }) =>
+      role === "owner" || workspaceMember.role === "owner"
+        ? {
+            title:
+              role === "owner"
+                ? `Make ${workspaceMember.username} an owner`
+                : `Change ${workspaceMember.username}'s role to ${role}`,
+            description:
+              role === "owner"
+                ? `${workspaceMember.username} gets full control over this workspace, including billing and other owners.`
+                : `${workspaceMember.username} loses owner permissions for this workspace.`,
+            confirmLabel: role === "owner" ? "Make owner" : `Change to ${role}`,
+          }
+        : null,
+    run: ({ workspaceMember, role }) =>
+      withExitToast(
         mutateWorkspace(
           ChangeWorkspaceMemberRoleCommand.make({
             workspaceMemberId: workspaceMember.id,
@@ -75,8 +70,7 @@ export const changeRoleWorkspaceMemberAction =
               "This member no longer has access.",
           },
         }
-      );
-    }),
+      ),
   });
 
 export const suspendWorkspaceMemberAction =
@@ -86,18 +80,13 @@ export const suspendWorkspaceMemberAction =
     icon: Icons.Close,
     isAvailable: (workspaceMember, selfWorkspaceMember) =>
       canSuspendWorkspaceMember(selfWorkspaceMember, workspaceMember),
-    run: Effect.fnUntraced(function* (workspaceMember) {
-      const isConfirmed = yield* askConfirmation({
-        title: `Suspend ${workspaceMember.username}`,
-        description: `${workspaceMember.username} loses access to this workspace. Their time entries stay. Inviting them again gives back their access and history.`,
-        confirmLabel: "Suspend member",
-      });
-
-      if (!isConfirmed) {
-        return;
-      }
-
-      yield* withExitToast(
+    confirmation: (workspaceMember) => ({
+      title: `Suspend ${workspaceMember.username}`,
+      description: `${workspaceMember.username} loses access to this workspace. Their time entries stay. Inviting them again gives back their access and history.`,
+      confirmLabel: "Suspend member",
+    }),
+    run: (workspaceMember) =>
+      withExitToast(
         mutateWorkspace(
           SuspendWorkspaceMemberCommand.make({
             workspaceMemberId: workspaceMember.id,
@@ -111,8 +100,7 @@ export const suspendWorkspaceMemberAction =
               "This member no longer exists.",
           },
         }
-      );
-    }),
+      ),
   });
 
 interface InactiveWorkspaceMemberEmail {

@@ -5,7 +5,7 @@ import { Effect } from "effect";
 
 import { defineAction } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { askConfirmation, navigateTo } from "#runtime/ui-services.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const leaveWorkspaceAction = defineAction<WorkspaceView>({
@@ -13,18 +13,13 @@ export const leaveWorkspaceAction = defineAction<WorkspaceView>({
   label: "Leave workspace",
   icon: Icons.ArrowLeft,
   isAvailable: () => true,
-  run: Effect.fnUntraced(function* (workspace) {
-    const isConfirmed = yield* askConfirmation({
-      title: `Leave ${workspace.name}`,
-      description:
-        "You lose access to this workspace. Your time entries stay. If you are invited again, you get your access and history back.",
-      confirmLabel: "Leave workspace",
-    });
-
-    if (!isConfirmed) {
-      return;
-    }
-
+  confirmation: (workspace) => ({
+    title: `Leave ${workspace.name}`,
+    description:
+      "You lose access to this workspace. Your time entries stay. If you are invited again, you get your access and history back.",
+    confirmLabel: "Leave workspace",
+  }),
+  run: Effect.fnUntraced(function* () {
     yield* withExitToast(mutateWorkspace(LeaveWorkspaceCommand.make({})), {
       failure: "Couldn't leave workspace",
       errorMessages: {
