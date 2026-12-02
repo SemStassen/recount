@@ -40,7 +40,7 @@ import type { TimeEntryEditor } from "../../../src/features/time-entry/time-entr
 import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-preview.ts";
 import type { ToastContent } from "../../../src/lib/exit-toast.ts";
 import type { CurrentWorkspace } from "../../../src/runtime/current-workspace.ts";
-import type { Toasts } from "../../../src/runtime/ui-services.ts";
+import type { Toaster } from "../../../src/runtime/ui-services.ts";
 
 vi.mock(import("../../../src/env.ts"), () => ({
   env: {
@@ -57,7 +57,7 @@ vi.mock("#components/app-form.tsx", async () => {
   const effect = await import("effect");
 
   return {
-    useAppForm: <S extends Schema.ConstraintDecoder<unknown>>({
+    useWorkspaceForm: <S extends Schema.ConstraintDecoder<unknown>>({
       formId,
       schema,
       defaultValues,
@@ -138,7 +138,7 @@ vi.mock("#runtime/use-run-effect.ts", async () => {
   const effect = await import("effect");
   const { CommandClient } = await import("#command/command-client.ts");
   const { CurrentWorkspace } = await import("#runtime/current-workspace.ts");
-  const { Toasts } = await import("#runtime/ui-services.ts");
+  const { Toaster } = await import("#runtime/ui-services.ts");
 
   function mutate(
     workspaceId: WorkspaceId,
@@ -172,10 +172,10 @@ vi.mock("#runtime/use-run-effect.ts", async () => {
   }
 
   return {
-    useRunEffect:
+    useRunWorkspaceEffect:
       () =>
       async <A,>(
-        run: Effect.Effect<A, never, CommandClient | CurrentWorkspace | Toasts>
+        run: Effect.Effect<A, never, CommandClient | CurrentWorkspace | Toaster>
       ) =>
         await effect.Effect.runPromiseExit(
           run.pipe(
@@ -183,7 +183,7 @@ vi.mock("#runtime/use-run-effect.ts", async () => {
             effect.Effect.provideService(CurrentWorkspace, {
               id: WorkspaceId.make("00000000-0000-7000-8000-000000000001"),
             }),
-            effect.Effect.provideService(Toasts, {
+            effect.Effect.provideService(Toaster, {
               add: (toast) =>
                 effect.Effect.sync(() => {
                   mutations.toast(toast);
@@ -206,8 +206,8 @@ vi.mock("#atoms/workspace-member.ts", () => ({
 }));
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#atoms/use-workspace-atom.ts", () => ({
-  useWorkspaceAtomSuspense: () => ({
+vi.mock("#atoms/use-workspace-query.ts", () => ({
+  useWorkspaceQuerySuspense: () => ({
     id: "00000000-0000-7000-8000-000000000003",
   }),
   useWorkspaceQuerySettled: () => calendar.settled,

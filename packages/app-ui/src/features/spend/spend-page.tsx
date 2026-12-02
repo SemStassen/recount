@@ -2,7 +2,7 @@ import { Array, Option } from "effect";
 
 import { ActionButton } from "#action/action-button.tsx";
 import { listViewableSpendsQuery } from "#atoms/spend.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
@@ -13,11 +13,11 @@ import {
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 
-import { addSpendAction } from "./spend-actions.ts";
+import { createSpendAction } from "./spend-actions.ts";
 import { SpendsTable } from "./spends-table.tsx";
 
 export function SpendPage() {
-  const spends = useWorkspaceAtomSuspense(listViewableSpendsQuery);
+  const spends = useWorkspaceQuerySuspense(listViewableSpendsQuery);
 
   return (
     <AppPage>
@@ -26,7 +26,7 @@ export function SpendPage() {
           <AppBreadcrumbs page="Spend" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <ActionButton action={addSpendAction} subject={null} />
+          <ActionButton action={createSpendAction} subject={null} />
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">

@@ -8,7 +8,6 @@ import { useActionRunner } from "#action/action-provider.tsx";
 import type { ActionRunner } from "#action/action-provider.tsx";
 import { bindAction } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
-import { hotkeys } from "#action/hotkeys.ts";
 import { pageActionsAtom } from "#action/page-actions.ts";
 import {
   detailsSidebarAtom,
@@ -18,16 +17,17 @@ import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { createActivityAction } from "#features/activity/activity-actions.ts";
-import { signOutAction } from "#features/auth/sign-out-action.ts";
+import { signOutSessionAction } from "#features/auth/sign-out-session-action.ts";
 import { createClientAction } from "#features/client/client-actions.ts";
 import { createProjectAction } from "#features/project/project-actions.ts";
-import { addSpendAction } from "#features/spend/spend-actions.ts";
+import { createSpendAction } from "#features/spend/spend-actions.ts";
 import { supportDialogHandle } from "#features/support/support-dialog.tsx";
 import {
   useSettingsPages,
   useWorkspacePages,
 } from "#hooks/use-workspace-pages.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
+import { hotkeys } from "#lib/hotkeys.ts";
 
 interface CommandMenuEntryBase {
   readonly id: string;
@@ -266,10 +266,10 @@ export function useCommandMenuEntries(): ReadonlyArray<CommandMenuEntryGroup> {
     toActionGroup(
       "spend",
       "Spend",
-      [bindAction(addSpendAction, null)],
+      [bindAction(createSpendAction, null)],
       actionRunner
     ),
     { id: "help", label: "Help", items: helpEntries },
-    toActionGroup("account", "Account", [signOutAction], actionRunner),
+    toActionGroup("account", "Account", [signOutSessionAction], actionRunner),
   ].filter((group) => group.items.length > 0);
 }

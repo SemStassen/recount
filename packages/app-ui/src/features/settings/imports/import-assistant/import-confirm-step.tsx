@@ -6,7 +6,7 @@ import { Button } from "@recount/ui/button";
 import { Effect, Exit, Schema } from "effect";
 
 import { mutateWorkspace } from "#command/command-client.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
 
@@ -28,7 +28,7 @@ export function ImportConfirmStep({
   const { workspaceSlug } = workspaceRoute.useParams();
   const formId = "import-confirm";
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId,
     schema: ApplyImportForm,
     defaultValues: {},

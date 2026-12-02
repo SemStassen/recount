@@ -2,7 +2,7 @@ import {
   workspaceReactivityKeys,
   workspacesReactivityKeys,
 } from "./reactivity-keys.ts";
-import { rpcMutation, rpcQuery, workspaceQuery } from "./rpc.ts";
+import { userRequest, userQuery, workspaceQuery } from "./rpc.ts";
 
 export const listPendingWorkspaceInvitationsQuery = workspaceQuery(
   "workspace-invitation/list-pending",
@@ -11,9 +11,11 @@ export const listPendingWorkspaceInvitationsQuery = workspaceQuery(
   }
 );
 
-export const getWorkspaceInvitationQuery = rpcQuery("workspace-invitation/get");
+export const getWorkspaceInvitationQuery = userQuery(
+  "workspace-invitation/get"
+);
 
-export const acceptWorkspaceInvitationMutation = rpcMutation(
+export const acceptWorkspaceInvitationRequest = userRequest(
   "workspace-invitation/accept",
   { reactivityKeys: workspacesReactivityKeys() }
 );

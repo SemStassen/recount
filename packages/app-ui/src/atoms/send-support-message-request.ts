@@ -1,7 +1,7 @@
 import { noReactivityKeys } from "./reactivity-keys.ts";
-import { workspaceMutation } from "./rpc.ts";
+import { workspaceRequest } from "./rpc.ts";
 
-export const sendSupportMessageMutation = workspaceMutation(
+export const sendSupportMessageRequest = workspaceRequest(
   "support/send-message",
   { reactivityKeys: noReactivityKeys }
 );

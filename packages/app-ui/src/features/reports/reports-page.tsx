@@ -26,7 +26,7 @@ import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
 import { listTimeEntriesQuery } from "#atoms/time-entry.ts";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import {
@@ -80,10 +80,10 @@ export function ReportsPage() {
   const toastManager = useToastManager();
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
 
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
-  const clients = useWorkspaceAtomSuspense(listClientsQuery);
-  const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
-  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
+  const projects = useWorkspaceQuerySuspense(listProjectsQuery);
+  const clients = useWorkspaceQuerySuspense(listClientsQuery);
+  const activities = useWorkspaceQuerySuspense(listActivitiesQuery);
+  const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
 
   const catalog = makeReportCatalog({
     billing,

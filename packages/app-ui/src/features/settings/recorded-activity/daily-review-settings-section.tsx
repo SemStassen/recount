@@ -21,7 +21,7 @@ import {
 import type { DailyReview, DailyReviewSettings } from "#host/daily-review.ts";
 import { instantsEvery } from "#lib/date-time.ts";
 import { showExitToast } from "#runtime/ui-services.ts";
-import { useRunEffect } from "#runtime/use-run-effect.ts";
+import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
 import { clockTimesOnDay } from "#utils/time-text.ts";
 
 import { dailyReviewSettingsQuery } from "./daily-review-settings-query.ts";
@@ -51,7 +51,7 @@ export function DailyReviewSettingsSection({
   const settingsQuery = dailyReviewSettingsQuery(operations);
   const settingsResult = useAtomValue(settingsQuery);
   const refreshSettings = useAtomRefresh(settingsQuery);
-  const runEffect = useRunEffect();
+  const runEffect = useRunWorkspaceEffect();
   const [isSaving, startTransition] = useTransition();
 
   const save = (next: DailyReviewSettings) => {

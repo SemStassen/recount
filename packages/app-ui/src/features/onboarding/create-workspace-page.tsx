@@ -7,8 +7,8 @@ import * as stylex from "@stylexjs/stylex";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { DateTime, Exit, Schema, Effect } from "effect";
 
-import { createWorkspaceMutation } from "#atoms/workspace.ts";
-import { FormField, useAppForm } from "#components/app-form.tsx";
+import { createWorkspaceRequest } from "#atoms/workspace.ts";
+import { FormField, useUserForm } from "#components/app-form.tsx";
 import { track } from "#runtime/runtime.ts";
 import { navigateTo, showExitToast } from "#runtime/ui-services.ts";
 import { slugify } from "#utils/slugify.ts";
@@ -57,8 +57,7 @@ const styles = stylex.create({
 export function CreateWorkspacePage() {
   const { auth } = createWorkspaceRoute.useRouteContext();
 
-  const form = useAppForm({
-    outsideWorkspace: true,
+  const form = useUserForm({
     schema: CreateWorkspaceForm,
     defaultValues: {
       name: "",
@@ -66,7 +65,7 @@ export function CreateWorkspacePage() {
     },
     onSubmit: Effect.fnUntraced(function* ({ value }) {
       const exit = yield* Effect.exit(
-        createWorkspaceMutation({
+        createWorkspaceRequest({
           ...value,
           timeZone: DateTime.zoneMakeLocal(),
         })

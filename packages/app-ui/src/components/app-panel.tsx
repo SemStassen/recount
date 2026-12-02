@@ -8,9 +8,9 @@ import { useEffect } from "react";
 
 import { ActionTooltip } from "#action/action-tooltip.tsx";
 import type { TooltipPositionProps } from "#action/action-tooltip.tsx";
-import { hotkeys } from "#action/hotkeys.ts";
 import { detailsSidebarAtom } from "#atoms/sidebar-controls.ts";
 import type { SidebarControl } from "#atoms/sidebar-controls.ts";
+import { hotkeys } from "#lib/hotkeys.ts";
 
 const styles = stylex.create({
   root: {

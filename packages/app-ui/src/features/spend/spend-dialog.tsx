@@ -22,12 +22,12 @@ import { Suspense } from "react";
 import { getBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
 import { listViewableSpendsQuery } from "#atoms/spend.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import type { AppComboboxGroup } from "#components/app-combobox.tsx";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { PendingIndicator } from "#components/pending-indicator.tsx";
 import {
   workspaceMemberOption,
@@ -86,10 +86,10 @@ interface SpendDialogFormProps {
 function SpendDialogForm({ payload }: SpendDialogFormProps) {
   const workspace = useWorkspace();
 
-  const { settings } = useWorkspaceAtomSuspense(getBillingQuery);
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
-  const workspaceMembers = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
-  const spends = useWorkspaceAtomSuspense(listViewableSpendsQuery);
+  const { settings } = useWorkspaceQuerySuspense(getBillingQuery);
+  const projects = useWorkspaceQuerySuspense(listProjectsQuery);
+  const workspaceMembers = useWorkspaceQuerySuspense(listWorkspaceMembersQuery);
+  const spends = useWorkspaceQuerySuspense(listViewableSpendsQuery);
 
   const vendors = Array.dedupe(
     Option.getOrElse(spends, Array.empty).map(({ spend }) => spend.vendor)
@@ -138,7 +138,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
           notes: "",
         };
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "spend",
     schema: SpendForm,
     defaultValues,

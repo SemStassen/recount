@@ -16,8 +16,8 @@ import { askConfirmation, showExitToast } from "#runtime/ui-services.ts";
 
 import { spendDialogHandle } from "./spend-dialog.tsx";
 
-export const addSpendAction = defineAction<SpendTarget | null>({
-  id: "spend.add",
+export const createSpendAction = defineAction<SpendTarget | null>({
+  id: "spend.create",
   label: { short: "Add spend", full: "Add spend" },
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateSpendCommand),
@@ -35,8 +35,8 @@ export const addSpendAction = defineAction<SpendTarget | null>({
     }),
 });
 
-const editSpendAction = defineAction<Spend>({
-  id: "spend.edit",
+const updateSpendAction = defineAction<Spend>({
+  id: "spend.update",
   label: { short: "Edit", full: "Edit spend" },
   icon: Icons.Edit,
   isAvailable: (_, { self }) => mayRunCommand(self.role, UpdateSpendCommand),
@@ -77,6 +77,6 @@ const deleteSpendAction = defineAction<Spend>({
 });
 
 export const spendActions: ReadonlyArray<Action<Spend>> = [
-  editSpendAction,
+  updateSpendAction,
   deleteSpendAction,
 ];

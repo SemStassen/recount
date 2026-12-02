@@ -15,7 +15,7 @@ import { Option } from "effect";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/client.ts";
 import { isProjectPropertiesPanelOpenAtom } from "#atoms/device-settings.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { withForm } from "#components/app-form.tsx";
 import { AppPanel, AppPanelToggle } from "#components/app-panel.tsx";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
@@ -58,9 +58,9 @@ export const ProjectPropertiesPanel = withForm({
   // oxlint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
   render: function Render({ form }) {
     const isOpen = useAtomValue(isProjectPropertiesPanelOpenAtom);
-    const clients = useWorkspaceAtomSuspense(listClientsQuery);
+    const clients = useWorkspaceQuerySuspense(listClientsQuery);
 
-    const manageableBilling = useWorkspaceAtomSuspense(
+    const manageableBilling = useWorkspaceQuerySuspense(
       getManageableBillingQuery
     );
 

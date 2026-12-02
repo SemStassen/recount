@@ -4,7 +4,7 @@ import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 import { useState } from "react";
 
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { getNewTimeEntryInterval } from "./get-new-time-entry-interval.ts";
@@ -70,7 +70,7 @@ export function useTimeEntryEditor() {
     setSelection((current) => (current === written ? null : current));
   }
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "time-entry",
     schema: TimeEntryForm,
     // Must match the values `open` resets to: an untouched form adopts any new defaults on render.

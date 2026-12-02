@@ -11,7 +11,7 @@ import { DateTime, Duration } from "effect";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { withForm } from "#components/app-form.tsx";
 import { noProjectOption, projectOption } from "#components/picker-options.tsx";
 import { useTimeFormat } from "#hooks/use-time-format.ts";
@@ -66,9 +66,9 @@ export const TimeEntryFormFields = withForm({
   props: { zone: anyZone() },
   // oxlint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
   render: function Render({ form, zone }) {
-    const projects = useWorkspaceAtomSuspense(listProjectsQuery);
+    const projects = useWorkspaceQuerySuspense(listProjectsQuery);
 
-    const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
+    const activities = useWorkspaceQuerySuspense(listActivitiesQuery);
 
     const timeFormat = useTimeFormat();
 

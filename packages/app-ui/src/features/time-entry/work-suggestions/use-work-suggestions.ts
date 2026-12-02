@@ -10,7 +10,7 @@ import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { useAppHost } from "#host/app-host.tsx";
 import { workSuggestionDayRange } from "#host/work-suggestions.ts";
@@ -99,8 +99,8 @@ export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
   const host = useWorkSuggestionsHost();
   const registry = use(RegistryContext);
   const generation = useAtomValue(workSuggestionGenerationAtom);
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
-  const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
+  const projects = useWorkspaceQuerySuspense(listProjectsQuery);
+  const activities = useWorkspaceQuerySuspense(listActivitiesQuery);
 
   const isThisDay =
     generation.kind !== "idle" &&

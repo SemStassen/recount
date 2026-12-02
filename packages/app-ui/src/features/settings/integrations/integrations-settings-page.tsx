@@ -7,7 +7,7 @@ import { ActionButton } from "#action/action-button.tsx";
 import { listIntegrationsQuery } from "#atoms/integration.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
@@ -32,7 +32,7 @@ interface ConnectIntegrationFormProps {
 }
 
 function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: `create-${provider}-integration`,
     schema: ConnectIntegrationSecretsForm,
     defaultValues: {

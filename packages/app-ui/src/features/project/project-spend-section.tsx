@@ -6,9 +6,9 @@ import { Array, Option } from "effect";
 
 import { ActionButton } from "#action/action-button.tsx";
 import { listViewableSpendsQuery } from "#atoms/spend.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
-import { addSpendAction } from "#features/spend/spend-actions.ts";
+import { createSpendAction } from "#features/spend/spend-actions.ts";
 import { SpendsTable } from "#features/spend/spends-table.tsx";
 
 const styles = stylex.create({
@@ -35,7 +35,7 @@ interface ProjectSpendSectionProps {
 }
 
 export function ProjectSpendSection({ projectId }: ProjectSpendSectionProps) {
-  const spends = useWorkspaceAtomSuspense(listViewableSpendsQuery);
+  const spends = useWorkspaceQuerySuspense(listViewableSpendsQuery);
 
   if (Option.isNone(spends)) {
     return null;
@@ -50,7 +50,7 @@ export function ProjectSpendSection({ projectId }: ProjectSpendSectionProps) {
       <div {...stylex.props(styles.header)}>
         <h2 {...stylex.props(styles.title)}>Spend</h2>
         <ActionButton
-          action={addSpendAction}
+          action={createSpendAction}
           subject={SpendTarget.cases.Project.make({ projectId })}
           variant="ghost"
         />

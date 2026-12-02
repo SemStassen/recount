@@ -16,10 +16,10 @@ import { usePageActions } from "#action/page-actions.ts";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageBody,
@@ -66,11 +66,13 @@ const styles = stylex.create({
 export function ProjectDetailPage() {
   const { projectId } = projectRoute.useParams();
 
-  const project = useWorkspaceAtomSuspense((workspaceId) =>
+  const project = useWorkspaceQuerySuspense((workspaceId) =>
     getProjectQuery(workspaceId, { id: projectId })
   );
 
-  const manageableBilling = useWorkspaceAtomSuspense(getManageableBillingQuery);
+  const manageableBilling = useWorkspaceQuerySuspense(
+    getManageableBillingQuery
+  );
 
   const rateTarget = HourlyRateTarget.cases.Project.make({
     projectId: project.id,
@@ -81,7 +83,7 @@ export function ProjectDetailPage() {
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
 
-  const viewableProjectBurns = useWorkspaceAtomSuspense(
+  const viewableProjectBurns = useWorkspaceQuerySuspense(
     listViewableProjectBurnsQuery
   );
 
@@ -103,7 +105,7 @@ export function ProjectDetailPage() {
     summary: project.summary,
   };
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "update-project",
     schema: UpdateProjectForm,
     defaultValues,

@@ -3,7 +3,7 @@ import { Slug } from "@recount/kernel";
 import { DateTime, Schema, Effect } from "effect";
 
 import { mutateWorkspace } from "#command/command-client.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
@@ -30,7 +30,7 @@ const timeZoneItems = Intl.supportedValuesOf("timeZone").map((timeZone) => ({
 export function WorkspaceSettingsPage() {
   const workspace = useWorkspace();
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "update-workspace",
     schema: UpdateWorkspaceForm,
     defaultValues: {

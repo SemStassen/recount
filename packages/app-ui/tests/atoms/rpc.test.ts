@@ -19,16 +19,19 @@ import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import {
-  rpcMutation,
-  rpcQuery,
-  workspaceMutation,
+  userRequest,
+  userQuery,
+  workspaceRequest,
   workspaceQuery,
 } from "../../src/atoms/rpc.ts";
-import { updateUserPreferencesMutation } from "../../src/atoms/user-preferences.ts";
+import { updateUserPreferencesRequest } from "../../src/atoms/user-preferences.ts";
 import type { AtomRpcTag } from "../../src/runtime/atom-rpc-client.ts";
 import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
 import { appAtomRuntime } from "../../src/runtime/runtime.ts";
-import type { RunServices } from "../../src/runtime/use-run-effect.ts";
+import type {
+  UiServices,
+  UserUiServices,
+} from "../../src/runtime/ui-services.ts";
 import { fakeAtomRpcClient } from "../harness/rpc-client.ts";
 import { testAppLayer } from "../harness/test-app-layer.ts";
 
@@ -61,7 +64,7 @@ const testAtomRegistry = (
     ],
   });
 
-describe("rpcQuery and rpcMutation", () => {
+describe("userQuery and userRequest", () => {
   it("reads a query with its payload and headers and deduplicates equal keys", async () => {
     const atomRpcClient = fakeAtomRpcClient({
       "workspace/list": () => Effect.succeed([workspace]),
@@ -69,7 +72,7 @@ describe("rpcQuery and rpcMutation", () => {
 
     const registry = testAtomRegistry(atomRpcClient);
 
-    const listWorkspaces = rpcQuery("workspace/list", {
+    const listWorkspaces = userQuery("workspace/list", {
       reactivityKeys: ["workspaces"],
     });
 
@@ -97,7 +100,7 @@ describe("rpcQuery and rpcMutation", () => {
     }
   });
 
-  it("retries rpcMutation on WorkspaceBusyError, does not retry unknown outcomes, and invalidates keys", async () => {
+  it("retries userRequest on WorkspaceBusyError, does not retry unknown outcomes, and invalidates keys", async () => {
     const payload = {
       name: WorkspaceName.make("Design"),
       slug: workspace.slug,
@@ -116,7 +119,7 @@ describe("rpcQuery and rpcMutation", () => {
 
     const invalidated: Array<string> = [];
 
-    const createWorkspace = rpcMutation("workspace/create", {
+    const createWorkspace = userRequest("workspace/create", {
       reactivityKeys: ["workspaces"],
     });
 
@@ -165,7 +168,7 @@ describe("rpcQuery and rpcMutation", () => {
   });
 });
 
-describe("workspaceQuery and workspaceMutation", () => {
+describe("workspaceQuery and workspaceRequest", () => {
   it("scopes queries by Workspace header and invalidates only that Workspace's keys", async () => {
     const atomRpcClient = fakeAtomRpcClient({
       "activity/get": () => Effect.succeed(activity),
@@ -224,7 +227,7 @@ describe("workspaceQuery and workspaceMutation", () => {
 
     const invalidated: Array<WorkspaceId> = [];
 
-    const sendSupportMessage = workspaceMutation("support/send-message", {
+    const sendSupportMessage = workspaceRequest("support/send-message", {
       reactivityKeys: workspaceReactivityKeys("activities"),
     });
 
@@ -271,32 +274,32 @@ describe("workspaceQuery and workspaceMutation", () => {
       Extract<AtomRpcTag, ServerOnlyCommand["_tag"] | "sync/push">
     >().toBeNever();
     expectTypeOf<"activity/list">().not.toExtend<
-      Parameters<typeof rpcQuery>[0]
+      Parameters<typeof userQuery>[0]
     >();
     expectTypeOf<"support/send-message">().not.toExtend<
-      Parameters<typeof rpcMutation>[0]
+      Parameters<typeof userRequest>[0]
     >();
     expectTypeOf<"workspace/list">().not.toExtend<
       Parameters<typeof workspaceQuery>[0]
     >();
     expectTypeOf<"identity/update-user-preferences">().not.toExtend<
-      Parameters<typeof workspaceMutation>[0]
+      Parameters<typeof workspaceRequest>[0]
     >();
 
-    const sendSupportMessage = workspaceMutation("support/send-message", {
+    const sendSupportMessage = workspaceRequest("support/send-message", {
       reactivityKeys: workspaceReactivityKeys("activities"),
     });
 
     const message = SupportMessage.make("Hello");
 
     expectTypeOf(sendSupportMessage({ message })).not.toExtend<
-      Effect.Effect<unknown, unknown, RunServices<true>>
+      Effect.Effect<unknown, unknown, UserUiServices>
     >();
     expectTypeOf(sendSupportMessage({ message })).toExtend<
-      Effect.Effect<unknown, unknown, RunServices<false>>
+      Effect.Effect<unknown, unknown, UiServices>
     >();
     expectTypeOf(
-      updateUserPreferencesMutation({ patch: { clockFormat: "24h" } })
-    ).toExtend<Effect.Effect<unknown, unknown, RunServices<true>>>();
+      updateUserPreferencesRequest({ patch: { clockFormat: "24h" } })
+    ).toExtend<Effect.Effect<unknown, unknown, UserUiServices>>();
   });
 });
