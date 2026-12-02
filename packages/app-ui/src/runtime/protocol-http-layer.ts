@@ -1,9 +1,9 @@
-import { SemVersionFromString } from "@recount/kernel";
+import { formatSemVersion } from "@recount/kernel";
 import {
   desktopVersionHeader,
   outdatedDesktopStatus,
 } from "@recount/protocol/rpc/desktop-version";
-import { Effect, identity, Layer, Schema } from "effect";
+import { Effect, identity, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { AtomRegistry } from "effect/reactivity";
 import { RpcClient, RpcSerialization } from "effect/rpc";
@@ -22,18 +22,14 @@ const httpClientLayer = Layer.effect(
     const httpClient = yield* HttpClient.HttpClient;
     const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-    const desktopVersion =
-      env.VITE_DESKTOP_VERSION === undefined
-        ? undefined
-        : yield* Schema.encodeEffect(SemVersionFromString)(
-            env.VITE_DESKTOP_VERSION
-          ).pipe(Effect.orDie);
-
     return httpClient.pipe(
       HttpClient.mapRequest(
-        desktopVersion === undefined
+        env.VITE_DESKTOP_VERSION === undefined
           ? identity
-          : HttpClientRequest.setHeader(desktopVersionHeader, desktopVersion)
+          : HttpClientRequest.setHeader(
+              desktopVersionHeader,
+              formatSemVersion(env.VITE_DESKTOP_VERSION)
+            )
       ),
       HttpClient.tap((response) =>
         Effect.sync(() => {

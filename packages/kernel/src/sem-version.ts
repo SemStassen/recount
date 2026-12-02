@@ -13,6 +13,10 @@ export const SemVersion = Schema.Struct({
 
 export type SemVersion = typeof SemVersion.Type;
 
+export function formatSemVersion({ major, minor, patch }: SemVersion): string {
+  return `${major}.${minor}.${patch}`;
+}
+
 export const SemVersionFromString = Schema.String.check(
   Schema.isPattern(
     /^(?:0|[1-9]\d{0,8})\.(?:0|[1-9]\d{0,8})\.(?:0|[1-9]\d{0,8})$/u

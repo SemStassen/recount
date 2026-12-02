@@ -56,6 +56,7 @@ export {
 } from "./time-range.ts";
 
 export {
+  formatSemVersion,
   SemVersion,
   SemVersionFromString,
   semVersionOrder,
