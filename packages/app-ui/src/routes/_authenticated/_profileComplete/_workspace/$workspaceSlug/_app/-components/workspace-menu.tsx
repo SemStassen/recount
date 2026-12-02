@@ -14,14 +14,14 @@ import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 
 import { ActionMenuItems } from "#action/action-menu.tsx";
-import { ActionShortcut } from "#action/action-shortcut.tsx";
-import { hotkeys } from "#action/hotkeys.ts";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
-import { signOutAction } from "#features/auth/sign-out-action.ts";
+import { ShortcutKeys } from "#components/shortcut-keys.tsx";
+import { signOutSessionAction } from "#features/auth/sign-out-session-action.ts";
 import { supportDialogHandle } from "#features/support/support-dialog.tsx";
 import { useWorkspace } from "#hooks/use-workspace.ts";
+import { hotkeys } from "#lib/hotkeys.ts";
 
 export function WorkspaceMenu() {
   const workspace = useWorkspace();
@@ -47,7 +47,7 @@ export function WorkspaceMenu() {
         <MenuSubmenu>
           <MenuSubmenuTrigger>
             Switch workspace
-            <ActionShortcut
+            <ShortcutKeys
               hotkey={hotkeys.switchWorkspace}
               variant="menu"
               xstyle={styles.shortcut}
@@ -96,7 +96,7 @@ export function WorkspaceMenu() {
           Contact us
         </MenuItem>
         <MenuSeparator />
-        <ActionMenuItems actions={[signOutAction]} subject={undefined} />
+        <ActionMenuItems actions={[signOutSessionAction]} subject={undefined} />
       </MenuContent>
     </Menu>
   );

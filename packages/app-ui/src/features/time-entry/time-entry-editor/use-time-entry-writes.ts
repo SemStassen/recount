@@ -8,15 +8,15 @@ import { Effect, Exit } from "effect";
 import { useTransition } from "react";
 
 import {
-  useWorkspaceAtomSuspense,
+  useWorkspaceQuerySuspense,
   useWorkspaceQuerySettled,
-} from "#atoms/use-workspace-atom.ts";
+} from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { track } from "#runtime/runtime.ts";
 import { showExitToast } from "#runtime/ui-services.ts";
 import type { UiServices } from "#runtime/ui-services.ts";
-import { useRunEffect } from "#runtime/use-run-effect.ts";
+import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
 
 import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
 import type { TimeEntryForm } from "./time-entry-form-schema.ts";
@@ -38,9 +38,9 @@ const notFoundMessage = "This time entry no longer exists.";
  * reports a failure. Thus callers decide only what success means for the draft.
  */
 export function useTimeEntryWrites() {
-  const runEffect = useRunEffect();
+  const runEffect = useRunWorkspaceEffect();
 
-  const selfWorkspaceMember = useWorkspaceAtomSuspense(
+  const selfWorkspaceMember = useWorkspaceQuerySuspense(
     getSelfWorkspaceMemberQuery
   );
 

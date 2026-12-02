@@ -5,7 +5,7 @@ import { useEffect } from "react";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
 import { calendarSelectionAtom } from "../calendar-state.ts";
@@ -18,8 +18,8 @@ import { catalogOf } from "./use-work-suggestions.ts";
  */
 export function useShareActiveWorkspaceWithHost(workspace: WorkspaceView) {
   const { dailyReview } = useAppHost();
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
-  const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
+  const projects = useWorkspaceQuerySuspense(listProjectsQuery);
+  const activities = useWorkspaceQuerySuspense(listActivitiesQuery);
   const calendarZone = useAtomValue(calendarSelectionAtom).focusedDay.zone;
 
   useEffect(() => {

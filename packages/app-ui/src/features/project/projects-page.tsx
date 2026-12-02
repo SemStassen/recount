@@ -2,7 +2,7 @@ import { Array } from "effect";
 
 import { ActionButton } from "#action/action-button.tsx";
 import { listProjectsQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
@@ -17,7 +17,7 @@ import { createProjectAction } from "./project-actions.ts";
 import { ProjectsTable } from "./projects-table.tsx";
 
 export function ProjectsPage() {
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
+  const projects = useWorkspaceQuerySuspense(listProjectsQuery);
 
   return (
     <AppPage>

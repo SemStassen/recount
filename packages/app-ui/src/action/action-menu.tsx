@@ -4,9 +4,10 @@ import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import * as stylex from "@stylexjs/stylex";
 
+import { ShortcutKeys } from "#components/shortcut-keys.tsx";
+
 import { useActionRunner } from "./action-provider.tsx";
 import { isAnyActionPendingAtom } from "./action-runs.ts";
-import { ActionShortcut } from "./action-shortcut.tsx";
 import type { Action } from "./action.ts";
 
 const styles = stylex.create({
@@ -34,7 +35,7 @@ function ActionMenuItem<Subject>({
     >
       {action.label(subject).short}
       {action.hotkey !== undefined && (
-        <ActionShortcut
+        <ShortcutKeys
           hotkey={action.hotkey}
           variant="menu"
           xstyle={styles.shortcut}

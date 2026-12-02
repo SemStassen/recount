@@ -7,7 +7,7 @@ import type { Array } from "effect";
 
 import { ActionMenu } from "#action/action-menu.tsx";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
@@ -22,7 +22,7 @@ interface ClientsTableProps {
 }
 
 export function ClientsTable({ clients }: ClientsTableProps) {
-  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
+  const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {

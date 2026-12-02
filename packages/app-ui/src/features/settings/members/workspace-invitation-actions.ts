@@ -12,15 +12,15 @@ import type { Action } from "#action/action.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { askConfirmation, showExitToast } from "#runtime/ui-services.ts";
 
-const invitationFailureMessages = {
+const workspaceInvitationFailureMessages = {
   "workspace-invitation/WorkspaceInvitationNotFoundError":
     "This invitation no longer exists.",
   "workspace-invitation/WorkspaceInvitationNotPendingError":
     "This invitation was already accepted or revoked.",
 } as const;
 
-const resendInvitationAction = defineAction<WorkspaceInvitation>({
-  id: "invitation.resend",
+const resendWorkspaceInvitationAction = defineAction<WorkspaceInvitation>({
+  id: "workspace-invitation.resend",
   label: { short: "Resend", full: "Resend invitation" },
   icon: Icons.Rotate,
   isAvailable: (_, { self }) =>
@@ -37,13 +37,13 @@ const resendInvitationAction = defineAction<WorkspaceInvitation>({
     yield* showExitToast(exit, {
       success: `Invitation sent to ${invitation.email} again`,
       failure: "Couldn't resend invitation",
-      errorMessages: invitationFailureMessages,
+      errorMessages: workspaceInvitationFailureMessages,
     });
   }),
 });
 
-const revokeInvitationAction = defineAction<WorkspaceInvitation>({
-  id: "invitation.revoke",
+const revokeWorkspaceInvitationAction = defineAction<WorkspaceInvitation>({
+  id: "workspace-invitation.revoke",
   label: { short: "Revoke", full: "Revoke invitation" },
   icon: Icons.Close,
   isAvailable: (_, { self }) =>
@@ -71,12 +71,11 @@ const revokeInvitationAction = defineAction<WorkspaceInvitation>({
     yield* showExitToast(exit, {
       success: `Invitation for ${invitation.email} revoked`,
       failure: "Couldn't revoke invitation",
-      errorMessages: invitationFailureMessages,
+      errorMessages: workspaceInvitationFailureMessages,
     });
   }),
 });
 
-export const invitationActions: ReadonlyArray<Action<WorkspaceInvitation>> = [
-  resendInvitationAction,
-  revokeInvitationAction,
-];
+export const workspaceInvitationActions: ReadonlyArray<
+  Action<WorkspaceInvitation>
+> = [resendWorkspaceInvitationAction, revokeWorkspaceInvitationAction];

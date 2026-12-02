@@ -7,7 +7,7 @@ import { Exit, Redacted, Effect } from "effect";
 import { useState } from "react";
 
 import { previewImportRequest } from "#atoms/import.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { showExitToast } from "#runtime/ui-services.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
@@ -39,7 +39,7 @@ function EarlyCredentialsStep({
 }: EarlyCredentialsStepProps) {
   const formId = "import-early-credentials";
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId,
     schema: EarlyCredentialsForm,
     defaultValues: {

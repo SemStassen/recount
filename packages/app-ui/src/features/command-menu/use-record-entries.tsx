@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listClientsQuery } from "#atoms/client.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { ColorDot } from "#components/color-dot.tsx";
 import { workspacePagePermissions } from "#lib/require-workspace-permission.ts";
@@ -14,11 +14,11 @@ import { workspacePagePermissions } from "#lib/require-workspace-permission.ts";
 import type { CommandMenuEntryGroup } from "./use-command-menu-entries.tsx";
 
 export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
-  const { role } = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
+  const { role } = useWorkspaceQuerySuspense(getSelfWorkspaceMemberQuery);
   const navigate = useNavigate({ from: "/$workspaceSlug" });
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
-  const clients = useWorkspaceAtomSuspense(listClientsQuery);
-  const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
+  const projects = useWorkspaceQuerySuspense(listProjectsQuery);
+  const clients = useWorkspaceQuerySuspense(listClientsQuery);
+  const activities = useWorkspaceQuerySuspense(listActivitiesQuery);
 
   return useMemo(() => {
     const groups: Array<CommandMenuEntryGroup> = [];

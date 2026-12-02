@@ -4,7 +4,7 @@ import { Icons } from "@recount/ui/icons";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import { useWorkspaceAtomValue } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQueryValue } from "#atoms/use-workspace-query.ts";
 import {
   AppPage,
   AppPageBody,
@@ -29,7 +29,7 @@ export function TimeEntriesPage() {
   const { focusedDay } = useAtomValue(calendarSelectionAtom);
   const editor = useTimeEntryEditor();
 
-  const timeEntriesResult = useWorkspaceAtomValue(calendarTimeEntriesQuery);
+  const timeEntriesResult = useWorkspaceQueryValue(calendarTimeEntriesQuery);
 
   // The New time entry default fills the gap after the day's last entry, so it waits for them.
   const timeEntries = AsyncResult.value(timeEntriesResult);

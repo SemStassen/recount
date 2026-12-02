@@ -6,20 +6,21 @@ import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc/workspace-
 import { Schema, Effect } from "effect";
 
 import { ActionButton } from "#action/action-button.tsx";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { signOutAction } from "#features/auth/sign-out-action.ts";
+import { signOutSessionAction } from "#features/auth/sign-out-session-action.ts";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
-import { leaveWorkspaceAction } from "#features/settings/members/member-actions.ts";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
   SettingsGroupRow,
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
+import { leaveWorkspaceAction } from "#features/settings/workspace/leave-workspace-action.ts";
+import { useWorkspace } from "#hooks/use-workspace.ts";
 import { showExitToast } from "#runtime/ui-services.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
@@ -34,7 +35,7 @@ interface UpdateSelfWorkspaceMemberFormProps {
 function UpdateSelfWorkspaceMemberForm({
   activeWorkspaceMember,
 }: UpdateSelfWorkspaceMemberFormProps) {
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "update-workspace-member",
     schema: UpdateWorkspaceMemberForm,
     defaultValues: {
@@ -104,7 +105,8 @@ function UpdateSelfWorkspaceMemberForm({
 }
 
 export function ProfileSettingsPage() {
-  const self = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
+  const self = useWorkspaceQuerySuspense(getSelfWorkspaceMemberQuery);
+  const workspace = useWorkspace();
 
   return (
     <AppPage>
@@ -121,7 +123,7 @@ export function ProfileSettingsPage() {
               >
                 <ActionButton
                   action={leaveWorkspaceAction}
-                  subject={self}
+                  subject={workspace}
                   variant="outline"
                 />
               </SettingsGroupRow>
@@ -131,7 +133,7 @@ export function ProfileSettingsPage() {
             <SettingsGroup>
               <SettingsGroupRow>
                 <ActionButton
-                  action={signOutAction}
+                  action={signOutSessionAction}
                   subject={undefined}
                   variant="outline"
                 />

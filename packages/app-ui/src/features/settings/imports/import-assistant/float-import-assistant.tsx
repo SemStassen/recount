@@ -8,8 +8,8 @@ import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
 import { previewImportRequest } from "#atoms/import.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { showExitToast } from "#runtime/ui-services.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
@@ -43,7 +43,7 @@ function FloatCredentialsStep({
 }: FloatCredentialsStepProps) {
   const formId = "import-float-credentials";
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId,
     schema: FloatCredentialsForm,
     defaultValues: {
@@ -113,7 +113,7 @@ type FloatStep =
     };
 
 export function FloatImportAssistant() {
-  const clients = useWorkspaceAtomSuspense(listClientsQuery);
+  const clients = useWorkspaceQuerySuspense(listClientsQuery);
 
   const [step, setStep] = useState<FloatStep>({
     id: "intro",

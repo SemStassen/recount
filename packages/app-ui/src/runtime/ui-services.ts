@@ -39,32 +39,34 @@ export class Navigation extends Context.Service<Navigation, NavigationShape>()(
   "@recount/app-ui/Navigation"
 ) {}
 
-interface ToastsShape {
+interface ToasterShape {
   readonly add: (toast: ToastContent) => Effect.Effect<void>;
 }
 
-export class Toasts extends Context.Service<Toasts, ToastsShape>()(
-  "@recount/app-ui/Toasts"
+export class Toaster extends Context.Service<Toaster, ToasterShape>()(
+  "@recount/app-ui/Toaster"
 ) {}
 
-interface ConfirmShape {
+interface ConfirmationShape {
   readonly ask: (confirmation: ConfirmationPrompt) => Effect.Effect<boolean>;
 }
 
-export class Confirm extends Context.Service<Confirm, ConfirmShape>()(
-  "@recount/app-ui/Confirm"
-) {}
+export class Confirmation extends Context.Service<
+  Confirmation,
+  ConfirmationShape
+>()("@recount/app-ui/Confirmation") {}
 
-export type UiServices =
+export type UserUiServices =
   | CommandClient
   | AtomRpcClient
   | BetterAuthClient
   | Reactivity.Reactivity
   | AtomRegistry.AtomRegistry
-  | CurrentWorkspace
   | Navigation
-  | Toasts
-  | Confirm;
+  | Toaster
+  | Confirmation;
+
+export type UiServices = UserUiServices | CurrentWorkspace;
 
 export const navigateTo = <const To extends string | undefined>(
   options: NavigateOptions<RegisteredRouter, string, To>
@@ -85,7 +87,7 @@ export const navigateAwayFrom = <
   );
 
 export const askConfirmation = (confirmation: ConfirmationPrompt) =>
-  Confirm.pipe(Effect.flatMap((service) => service.ask(confirmation)));
+  Confirmation.pipe(Effect.flatMap((service) => service.ask(confirmation)));
 
 export const showExitToast = Effect.fnUntraced(function* <
   A,
@@ -99,8 +101,8 @@ export const showExitToast = Effect.fnUntraced(function* <
   const toast = exitToast(exit, options);
 
   if (toast !== undefined) {
-    const toasts = yield* Toasts;
+    const toaster = yield* Toaster;
 
-    yield* toasts.add(toast);
+    yield* toaster.add(toast);
   }
 });

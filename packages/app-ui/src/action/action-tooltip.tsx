@@ -2,7 +2,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import type { TooltipContentProps } from "@recount/ui/tooltip";
 import type { Hotkey } from "@tanstack/react-hotkeys";
 
-import { ActionShortcut } from "./action-shortcut.tsx";
+import { ShortcutKeys } from "#components/shortcut-keys.tsx";
 
 export type TooltipPositionProps = Omit<TooltipContentProps, "children">;
 
@@ -24,7 +24,7 @@ export function ActionTooltip({
       <TooltipContent {...position}>
         {label}
         {hotkey !== undefined && (
-          <ActionShortcut hotkey={hotkey} variant="tooltip" />
+          <ShortcutKeys hotkey={hotkey} variant="tooltip" />
         )}
       </TooltipContent>
     </Tooltip>

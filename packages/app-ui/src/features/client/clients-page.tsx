@@ -2,7 +2,7 @@ import { Array } from "effect";
 
 import { ActionButton } from "#action/action-button.tsx";
 import { listClientsQuery } from "#atoms/client.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
@@ -17,7 +17,7 @@ import { createClientAction } from "./client-actions.ts";
 import { ClientsTable } from "./clients-table.tsx";
 
 export function ClientsPage() {
-  const clients = useWorkspaceAtomSuspense(listClientsQuery);
+  const clients = useWorkspaceQuerySuspense(listClientsQuery);
 
   return (
     <AppPage>

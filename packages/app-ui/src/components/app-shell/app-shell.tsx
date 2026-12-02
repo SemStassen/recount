@@ -15,9 +15,9 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 
 import { ActionTooltip } from "#action/action-tooltip.tsx";
-import { hotkeys } from "#action/hotkeys.ts";
 import { navigationSidebarAtom } from "#atoms/sidebar-controls.ts";
 import type { SidebarControl } from "#atoms/sidebar-controls.ts";
+import { hotkeys } from "#lib/hotkeys.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";

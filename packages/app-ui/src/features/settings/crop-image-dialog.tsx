@@ -18,7 +18,7 @@ import Cropper from "react-easy-crop";
 import type { Area, Point } from "react-easy-crop";
 
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import type { UiServices } from "#runtime/ui-services.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
@@ -69,7 +69,7 @@ function ImageCropper({ imageUrl, shape, onSave }: ImageCropperProps) {
     setZoom(Math.min(maxZoom, Math.max(minZoom, next)));
   };
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     schema: CropImageForm,
     defaultValues: {},
     onSubmit: () => {

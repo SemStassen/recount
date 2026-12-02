@@ -12,9 +12,9 @@ import {
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { Exit, Schema, Effect } from "effect";
 
-import { sendSupportMessageMutation } from "#atoms/support.ts";
+import { sendSupportMessageRequest } from "#atoms/send-support-message-request.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { showExitToast } from "#runtime/ui-services.ts";
 
 export const supportDialogHandle = createDialogHandle();
@@ -22,12 +22,12 @@ export const supportDialogHandle = createDialogHandle();
 const SupportMessageForm = Schema.Struct({ message: SupportMessage });
 
 export function SupportDialog() {
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "support-message",
     schema: SupportMessageForm,
     defaultValues: { message: "" },
     onSubmit: Effect.fnUntraced(function* ({ value }) {
-      const exit = yield* Effect.exit(sendSupportMessageMutation(value));
+      const exit = yield* Effect.exit(sendSupportMessageRequest(value));
 
       yield* showExitToast(exit, {
         success: "Message sent",
