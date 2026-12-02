@@ -12,8 +12,8 @@ import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
 import { listExternalScopesRequest } from "#atoms/import.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { showExitToast } from "#runtime/ui-services.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
@@ -52,7 +52,7 @@ function TogglCredentialsStep({
 }: TogglCredentialsStepProps) {
   const formId = "import-toggl-credentials";
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId,
     schema: TogglCredentialsForm,
     defaultValues: {
@@ -132,7 +132,7 @@ type TogglStep =
     };
 
 export function TogglImportAssistant() {
-  const clients = useWorkspaceAtomSuspense(listClientsQuery);
+  const clients = useWorkspaceQuerySuspense(listClientsQuery);
 
   const [step, setStep] = useState<TogglStep>({
     id: "intro",

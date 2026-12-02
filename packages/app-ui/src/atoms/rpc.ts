@@ -52,7 +52,7 @@ const makeQueryFamily = <Tag extends AtomRpcTag>(tag: Tag) =>
         )
   );
 
-const sendMutation = Effect.fnUntraced(function* <Tag extends AtomRpcTag>(
+const sendRequest = Effect.fnUntraced(function* <Tag extends AtomRpcTag>(
   tag: Tag,
   payload: AtomRpcPayload<Tag>,
   {
@@ -76,7 +76,7 @@ const sendMutation = Effect.fnUntraced(function* <Tag extends AtomRpcTag>(
   );
 });
 
-export const rpcQuery = <Tag extends NonWorkspaceAtomRpcTag>(
+export const userQuery = <Tag extends NonWorkspaceAtomRpcTag>(
   tag: Tag,
   { reactivityKeys = [] }: Pick<RpcQueryOptions, "reactivityKeys"> = {}
 ) => {
@@ -90,12 +90,12 @@ export const rpcQuery = <Tag extends NonWorkspaceAtomRpcTag>(
     });
 };
 
-export const rpcMutation = <Tag extends NonWorkspaceAtomRpcTag>(
+export const userRequest = <Tag extends NonWorkspaceAtomRpcTag>(
   tag: Tag,
   { reactivityKeys }: { readonly reactivityKeys: ReadonlyArray<string> }
 ) =>
   Effect.fn(tag)(function* (payload: AtomRpcPayload<Tag>) {
-    return yield* sendMutation(tag, payload, { reactivityKeys });
+    return yield* sendRequest(tag, payload, { reactivityKeys });
   });
 
 export const workspaceQuery = <Tag extends WorkspaceAtomRpcTag>(
@@ -112,14 +112,14 @@ export const workspaceQuery = <Tag extends WorkspaceAtomRpcTag>(
     });
 };
 
-export const workspaceMutation = <Tag extends WorkspaceAtomRpcTag>(
+export const workspaceRequest = <Tag extends WorkspaceAtomRpcTag>(
   tag: Tag,
   { reactivityKeys }: { readonly reactivityKeys: WorkspaceReactivityKeys }
 ) =>
   Effect.fn(tag)(function* (payload: AtomRpcPayload<Tag>) {
     const currentWorkspace = yield* CurrentWorkspace;
 
-    return yield* sendMutation(tag, payload, {
+    return yield* sendRequest(tag, payload, {
       reactivityKeys: reactivityKeys(currentWorkspace.id),
       headers: workspaceHeaders(currentWorkspace.id),
     });

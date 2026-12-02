@@ -49,13 +49,17 @@ import {
   revalidateLogic,
 } from "@tanstack/react-form";
 import { DateTime, Effect, Option, Schema } from "effect";
+import type { Exit } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
-import { useRunEffect } from "#runtime/use-run-effect.ts";
-import type { RunServices } from "#runtime/use-run-effect.ts";
+import type { UiServices, UserUiServices } from "#runtime/ui-services.ts";
+import {
+  useRunUserEffect,
+  useRunWorkspaceEffect,
+} from "#runtime/use-run-effect.ts";
 
 import { AppCombobox } from "./app-combobox.tsx";
 import type { AppComboboxProps, AppComboboxValue } from "./app-combobox.tsx";
@@ -539,31 +543,19 @@ const appFormHook = createFormHook({
 
 export const { withForm } = appFormHook;
 
-interface UseAppFormOptions<
-  S extends Schema.ConstraintDecoder<unknown>,
-  IsOutsideWorkspace extends boolean,
-> {
+interface UseScopedFormOptions<S extends Schema.ConstraintDecoder<unknown>, R> {
   readonly formId?: string;
-  readonly outsideWorkspace?: IsOutsideWorkspace;
   readonly schema: S;
   readonly defaultValues: S["Encoded"];
   readonly onSubmit: (props: {
     readonly value: S["Type"];
-  }) => Effect.Effect<void, never, RunServices<IsOutsideWorkspace>>;
+  }) => Effect.Effect<void, never, R>;
 }
 
-export function useAppForm<
-  S extends Schema.ConstraintDecoder<unknown>,
-  const IsOutsideWorkspace extends boolean = false,
->({
-  formId,
-  outsideWorkspace,
-  schema,
-  defaultValues,
-  onSubmit,
-}: UseAppFormOptions<S, IsOutsideWorkspace>) {
-  const runEffect = useRunEffect<IsOutsideWorkspace>({ outsideWorkspace });
-
+function useScopedForm<S extends Schema.ConstraintDecoder<unknown>, R>(
+  { formId, schema, defaultValues, onSubmit }: UseScopedFormOptions<S, R>,
+  runEffect: (effect: Effect.Effect<void, never, R>) => Promise<Exit.Exit<void>>
+) {
   const options = {
     defaultValues,
     validationLogic: revalidateLogic(),
@@ -585,4 +577,16 @@ export function useAppForm<
   return appFormHook.useAppForm(
     formId === undefined ? options : { ...options, formId }
   );
+}
+
+export function useWorkspaceForm<S extends Schema.ConstraintDecoder<unknown>>(
+  options: UseScopedFormOptions<S, UiServices>
+) {
+  return useScopedForm(options, useRunWorkspaceEffect());
+}
+
+export function useUserForm<S extends Schema.ConstraintDecoder<unknown>>(
+  options: UseScopedFormOptions<S, UserUiServices>
+) {
+  return useScopedForm(options, useRunUserEffect());
 }

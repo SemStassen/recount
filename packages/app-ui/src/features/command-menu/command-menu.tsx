@@ -19,8 +19,8 @@ import {
 } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
-import { ActionShortcut } from "#action/action-shortcut.tsx";
-import { hotkeys } from "#action/hotkeys.ts";
+import { ShortcutKeys } from "#components/shortcut-keys.tsx";
+import { hotkeys } from "#lib/hotkeys.ts";
 
 import { useCommandMenuEntries } from "./use-command-menu-entries.tsx";
 import type {
@@ -177,7 +177,7 @@ function CommandMenuSearch({
                       </CommandMenuItemDetail>
                     )}
                     {entry.hotkey !== undefined && (
-                      <ActionShortcut
+                      <ShortcutKeys
                         hotkey={entry.hotkey}
                         variant="command-menu"
                       />

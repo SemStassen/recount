@@ -16,7 +16,7 @@ import { Cause, Effect, Exit, Option, Schema, Struct } from "effect";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
-import { useAppForm } from "#components/app-form.tsx";
+import { useUserForm } from "#components/app-form.tsx";
 import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
 import {
@@ -112,8 +112,7 @@ function EnterEmailStep({
 }: EnterEmailStepProps) {
   const { email } = authRoute.useSearch();
 
-  const form = useAppForm({
-    outsideWorkspace: true,
+  const form = useUserForm({
     schema: SendVerificationOtpForm,
     defaultValues: {
       email: email ?? "",
@@ -194,8 +193,7 @@ interface ConfirmEmailStepProps {
 function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
   const resumeNavigation = useResumeNavigation();
 
-  const form = useAppForm({
-    outsideWorkspace: true,
+  const form = useUserForm({
     schema: CheckVerificationOtpForm,
     defaultValues: {
       otp: "",

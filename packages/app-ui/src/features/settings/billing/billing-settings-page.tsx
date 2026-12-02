@@ -9,9 +9,9 @@ import {
 import { Array, Schema, Effect } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
@@ -42,9 +42,9 @@ const currencyItems = Intl.supportedValuesOf("currency").map((code) => {
 const workspaceTarget = HourlyRateTarget.cases.Workspace.make({});
 
 export function BillingSettingsPage() {
-  const billing = useWorkspaceAtomSuspense(getBillingQuery);
+  const billing = useWorkspaceQuerySuspense(getBillingQuery);
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "update-billing",
     schema: BillingForm,
     defaultValues: {

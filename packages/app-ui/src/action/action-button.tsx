@@ -2,10 +2,11 @@ import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Spinner } from "@recount/ui/spinner";
 
+import { ShortcutTooltip } from "#components/shortcut-tooltip.tsx";
+import type { TooltipPositionProps } from "#components/shortcut-tooltip.tsx";
+
 import { useActionRunner } from "./action-provider.tsx";
 import { isActionPendingAtom } from "./action-runs.ts";
-import { ActionTooltip } from "./action-tooltip.tsx";
-import type { TooltipPositionProps } from "./action-tooltip.tsx";
 import type { Action } from "./action.ts";
 
 interface ActionButtonProps<Subject> extends Omit<
@@ -50,8 +51,8 @@ export function ActionButton<Subject>({
   }
 
   return (
-    <ActionTooltip label={label.full} hotkey={action.hotkey} {...tooltip}>
+    <ShortcutTooltip label={label.full} hotkey={action.hotkey} {...tooltip}>
       {button}
-    </ActionTooltip>
+    </ShortcutTooltip>
   );
 }

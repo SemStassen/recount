@@ -2,29 +2,29 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import type { TooltipContentProps } from "@recount/ui/tooltip";
 import type { Hotkey } from "@tanstack/react-hotkeys";
 
-import { ActionShortcut } from "./action-shortcut.tsx";
+import { ShortcutKeys } from "./shortcut-keys.tsx";
 
 export type TooltipPositionProps = Omit<TooltipContentProps, "children">;
 
-interface ActionTooltipProps extends TooltipPositionProps {
+interface ShortcutTooltipProps extends TooltipPositionProps {
   readonly label: React.ReactNode;
   readonly hotkey?: Hotkey | undefined;
   readonly children: React.ReactElement;
 }
 
-export function ActionTooltip({
+export function ShortcutTooltip({
   label,
   hotkey,
   children,
   ...position
-}: ActionTooltipProps) {
+}: ShortcutTooltipProps) {
   return (
     <Tooltip>
       <TooltipTrigger render={children} />
       <TooltipContent {...position}>
         {label}
         {hotkey !== undefined && (
-          <ActionShortcut hotkey={hotkey} variant="tooltip" />
+          <ShortcutKeys hotkey={hotkey} variant="tooltip" />
         )}
       </TooltipContent>
     </Tooltip>

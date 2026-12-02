@@ -10,7 +10,7 @@ import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import type {
   ReviewedWorkSuggestion,
   WorkSuggestionDay,
@@ -46,9 +46,9 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   const registry = use(RegistryContext);
   const toast = useToastManager();
   const writes = useTimeEntryWrites();
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
-  const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
-  const timeEntries = useWorkspaceAtomSuspense(calendarTimeEntriesQuery);
+  const projects = useWorkspaceQuerySuspense(listProjectsQuery);
+  const activities = useWorkspaceQuerySuspense(listActivitiesQuery);
+  const timeEntries = useWorkspaceQuerySuspense(calendarTimeEntriesQuery);
 
   const projectIds = new Set(
     projects.filter(canAssignProject).map(({ id }) => id)

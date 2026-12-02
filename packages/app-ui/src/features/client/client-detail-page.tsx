@@ -15,10 +15,10 @@ import { ActionButton } from "#action/action-button.tsx";
 import { usePageActions } from "#action/page-actions.ts";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/client.ts";
-import { useWorkspaceAtomSuspense } from "#atoms/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
@@ -58,11 +58,13 @@ const styles = stylex.create({
 export function ClientDetailPage() {
   const { clientId } = clientRoute.useParams();
 
-  const client = useWorkspaceAtomSuspense((workspaceId) =>
+  const client = useWorkspaceQuerySuspense((workspaceId) =>
     getClientQuery(workspaceId, { id: clientId })
   );
 
-  const manageableBilling = useWorkspaceAtomSuspense(getManageableBillingQuery);
+  const manageableBilling = useWorkspaceQuerySuspense(
+    getManageableBillingQuery
+  );
 
   const rateTarget = HourlyRateTarget.cases.Client.make({
     clientId: client.id,
@@ -75,7 +77,7 @@ export function ClientDetailPage() {
 
   usePageActions(client.id, client.name, clientActions, client);
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "update-client",
     schema: UpdateClientForm,
     defaultValues: {
