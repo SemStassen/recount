@@ -15,7 +15,7 @@ import { analyticsPosthogLayer } from "./analytics.posthog.ts";
 import { Analytics } from "./analytics.ts";
 import { appToastManager } from "./app-toast-manager.ts";
 import { AtomRpcClient } from "./atom-rpc-client.ts";
-import { BetterAuthClient } from "./better-auth-client.ts";
+import { AuthClient } from "./auth-client.ts";
 import { protocolHttpLayer } from "./protocol-http-layer.ts";
 import { Toaster } from "./ui-services.ts";
 
@@ -55,7 +55,7 @@ const toasterLayer = Layer.succeed(Toaster, {
 const appLayer = Layer.mergeAll(
   commandLayer,
   AtomRpcClient.layer,
-  BetterAuthClient.layer,
+  AuthClient.layer,
   toasterLayer,
   analyticsLayer()
 ).pipe(

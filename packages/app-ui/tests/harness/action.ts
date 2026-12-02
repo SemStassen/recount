@@ -8,7 +8,7 @@ import { AtomRegistry, Reactivity } from "effect/reactivity";
 import { CommandClient } from "../../src/command/command-client.ts";
 import { CommandOutbox } from "../../src/command/command-outbox.ts";
 import type { ToastContent } from "../../src/lib/exit-toast.ts";
-import { BetterAuthClient } from "../../src/runtime/better-auth-client.ts";
+import { AuthClient } from "../../src/runtime/auth-client.ts";
 import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
 import {
   Confirmation,
@@ -79,7 +79,7 @@ export async function runActionTest(
 
   const actionTestLayer = Layer.mergeAll(
     commandLayer,
-    BetterAuthClient.layer,
+    AuthClient.layer,
     Layer.succeed(CurrentWorkspace, { id: testWorkspaceId }),
     Layer.succeed(Toaster, {
       add: (toast) =>

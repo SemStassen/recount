@@ -1,12 +1,17 @@
+import { useRouter } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { createContext, use, useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import { useConfirmDialog } from "#components/confirm-dialog.tsx";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
+import { CurrentWorkspace } from "#runtime/current-workspace.ts";
+import { appRuntime } from "#runtime/runtime.ts";
 import type { ConfirmationPrompt } from "#runtime/ui-services.ts";
 import { Confirmation } from "#runtime/ui-services.ts";
-import { useRunWorkspaceEffect } from "#runtime/use-run-effect.ts";
+import { runWithUserUiServices } from "#runtime/use-run-effect.ts";
 
 import { withActionRun } from "./action-runs.ts";
 import type { Action } from "./action.ts";
@@ -54,7 +59,9 @@ const runTrackedAction = Effect.fnUntraced(function* <Subject>(
 });
 
 export function ActionRunnerProvider({ children }: ActionRunnerProviderProps) {
-  const [runEffect] = useRunWorkspaceEffect();
+  const router = useRouter();
+  const confirmDialog = useConfirmDialog();
+  const workspaceId = useWorkspaceId();
 
   const selfWorkspaceMember = useWorkspaceQuerySuspense(
     getSelfWorkspaceMemberQuery
@@ -69,10 +76,18 @@ export function ActionRunnerProvider({ children }: ActionRunnerProviderProps) {
           return;
         }
 
-        void runEffect(runTrackedAction(action, subject));
+        void appRuntime.runPromiseExit(
+          runWithUserUiServices(
+            runTrackedAction(action, subject).pipe(
+              Effect.provideService(CurrentWorkspace, { id: workspaceId })
+            ),
+            confirmDialog,
+            router
+          )
+        );
       },
     }),
-    [runEffect, selfWorkspaceMember]
+    [confirmDialog, router, selfWorkspaceMember, workspaceId]
   );
 
   return <ActionRunnerContext value={runner}>{children}</ActionRunnerContext>;

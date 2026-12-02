@@ -5,7 +5,7 @@ import { Effect, Schema } from "effect";
 
 import { useUserForm } from "#components/app-form.tsx";
 import { useResumeNavigationOptions } from "#hooks/use-resume-navigation-options.ts";
-import { BetterAuthClient } from "#runtime/better-auth-client.ts";
+import { AuthClient } from "#runtime/auth-client.ts";
 import { navigateTo } from "#runtime/ui-services.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
@@ -50,9 +50,9 @@ export function UserSetupPage() {
     },
     onSubmit: ({ value }) =>
       withExitToast(
-        BetterAuthClient.pipe(
-          Effect.flatMap((betterAuthClient) =>
-            betterAuthClient.use(
+        AuthClient.pipe(
+          Effect.flatMap((authClient) =>
+            authClient.use(
               async (client) =>
                 await client.updateUser({
                   name: value.fullName,

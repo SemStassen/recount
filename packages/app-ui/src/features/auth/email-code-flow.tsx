@@ -19,10 +19,7 @@ import { useState } from "react";
 import { useUserForm } from "#components/app-form.tsx";
 import { useResumeNavigationOptions } from "#hooks/use-resume-navigation-options.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
-import {
-  BetterAuthClientError,
-  BetterAuthClient,
-} from "#runtime/better-auth-client.ts";
+import { AuthClient, AuthClientError } from "#runtime/auth-client.ts";
 import { navigateTo } from "#runtime/ui-services.ts";
 import { showExitToast, withExitToast } from "#runtime/with-exit-toast.ts";
 
@@ -120,9 +117,9 @@ function EnterEmailStep({
     },
     onSubmit: ({ value }) =>
       withExitToast(
-        BetterAuthClient.pipe(
-          Effect.flatMap((betterAuthClient) =>
-            betterAuthClient.use(
+        AuthClient.pipe(
+          Effect.flatMap((authClient) =>
+            authClient.use(
               async (client) =>
                 await client.emailOtp.sendVerificationOtp({
                   email: value.email,
@@ -189,9 +186,9 @@ const submitCheckVerificationOtp = Effect.fnUntraced(function* (
 ) {
   const exit = yield* Effect.exit(
     Effect.gen(function* () {
-      const betterAuthClient = yield* BetterAuthClient;
+      const authClient = yield* AuthClient;
 
-      yield* betterAuthClient.use(
+      yield* authClient.use(
         async (client) =>
           await client.signIn.emailOtp({
             otp,
@@ -209,12 +206,12 @@ const submitCheckVerificationOtp = Effect.fnUntraced(function* (
 
   const error = Option.getOrUndefined(Cause.findErrorOption(exit.cause));
 
-  const code = Schema.is(BetterAuthClientError)(error) ? error.code : undefined;
+  const code = Schema.is(AuthClientError)(error) ? error.code : undefined;
 
   yield* showExitToast(exit, {
     failure: "Couldn't verify the code",
     errorMessages: {
-      BetterAuthClientError: Schema.is(EmailOtpErrorCode)(code)
+      AuthClientError: Schema.is(EmailOtpErrorCode)(code)
         ? codeFailureMessages[code]
         : sharedFailureMessage(exit.cause),
     },

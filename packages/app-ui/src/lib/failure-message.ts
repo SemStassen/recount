@@ -61,7 +61,7 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   [errorTag(WorkspaceBusyError), sharedMessages.workspaceBusy],
   [errorTag(HttpApiError.InternalServerError), sharedMessages.unavailable],
   [new Cause.TimeoutError()._tag, sharedMessages.offline],
-  ["BetterAuthTransportError", sharedMessages.offline],
+  ["AuthTransportError", sharedMessages.offline],
   [errorTag(TooManyRequestsError), sharedMessages.tooManyRequests],
   [errorTag(ProviderUnavailableError), sharedMessages.providerUnavailable],
   [errorTag(UnknownRejection), sharedMessages.outdatedClient],
