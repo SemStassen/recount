@@ -6,10 +6,10 @@ import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect } from "react";
 
-import { ActionTooltip } from "#action/action-tooltip.tsx";
-import type { TooltipPositionProps } from "#action/action-tooltip.tsx";
 import { detailsSidebarAtom } from "#atoms/sidebar-controls.ts";
 import type { SidebarControl } from "#atoms/sidebar-controls.ts";
+import { ShortcutTooltip } from "#components/shortcut-tooltip.tsx";
+import type { TooltipPositionProps } from "#components/shortcut-tooltip.tsx";
 import { hotkeys } from "#lib/hotkeys.ts";
 
 const styles = stylex.create({
@@ -73,7 +73,7 @@ export function AppPanelToggle({
   const label = isOpen ? "Close details sidebar" : "Open details sidebar";
 
   return (
-    <ActionTooltip
+    <ShortcutTooltip
       label={label}
       hotkey={hotkeys.detailsSidebar}
       side="bottom"
@@ -89,6 +89,6 @@ export function AppPanelToggle({
       >
         <Icons.PanelRight />
       </Button>
-    </ActionTooltip>
+    </ShortcutTooltip>
   );
 }
