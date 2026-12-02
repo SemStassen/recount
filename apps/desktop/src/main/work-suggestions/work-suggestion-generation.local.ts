@@ -44,20 +44,26 @@ export const workSuggestionGenerationLocalLayer = (classifierPath: string) =>
               // read.
               const now = yield* DateTime.now;
 
-              const start = request.range.start.epochMilliseconds;
-
-              const end = Math.min(
-                request.range.end.epochMilliseconds,
-                DateTime.toEpochMillis(now) -
-                  Duration.toMillis(evidenceSettleMargin)
+              const end = DateTime.min(
+                request.range.end,
+                DateTime.subtractDuration(now, evidenceSettleMargin)
               );
 
-              if (end <= start) {
-                return { start, end: start, observations: [] };
+              if (!DateTime.isLessThan(request.range.start, end)) {
+                return {
+                  range: {
+                    start: request.range.start,
+                    end: request.range.start,
+                  },
+                  observations: [],
+                };
               }
 
               return yield* recorder
-                .getRecordedActivityEvidence({ start, end })
+                .getRecordedActivityEvidence({
+                  start: request.range.start,
+                  end,
+                })
                 .pipe(
                   Effect.mapError((error) => {
                     if (

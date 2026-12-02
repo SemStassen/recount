@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect } from "effect";
+import { DateTime, Effect } from "effect";
 
 import {
   evidenceLimits,
@@ -8,7 +8,10 @@ import {
 
 const start = Date.parse("2026-10-02T08:00:00Z");
 
-const query = { start, end: start + 3 * 86_400_000 };
+const query = {
+  start: DateTime.makeUnsafe(start),
+  end: DateTime.makeUnsafe(start + 3 * 86_400_000),
+};
 
 /** One page of a search over `total` OCR rows, one row per second. */
 const searchPage = (
