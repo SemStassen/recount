@@ -173,9 +173,9 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
             (options.query ?? Effect.void).pipe(
               Effect.as(emptyRecordedActivitySummary)
             ),
-          getRecordedActivityEvidence: (query) =>
+          getRecordedActivityEvidence: (range) =>
             (options.query ?? Effect.void).pipe(
-              Effect.as({ ...query, observations: [] })
+              Effect.as({ range, observations: [] })
             ),
           waitForFailure: Deferred.await(failed),
         } satisfies RecordingEngineSession;

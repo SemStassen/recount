@@ -55,4 +55,11 @@ export {
   timeRangesOverlap,
 } from "./time-range.ts";
 
+export {
+  formatSemVersion,
+  SemVersion,
+  SemVersionFromString,
+  semVersionOrder,
+} from "./sem-version.ts";
+
 export { generateUuid, plural } from "./utils.ts";

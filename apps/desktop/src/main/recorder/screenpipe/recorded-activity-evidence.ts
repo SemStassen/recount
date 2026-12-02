@@ -1,10 +1,10 @@
+import type { TimeRange } from "@recount/kernel";
 import { Array as EffectArray, DateTime, Effect, Order, Schema } from "effect";
 
 import {
   RecordedActivityEvidenceError,
   WorkEvidence,
 } from "../recording-engine.ts";
-import type { RecordedActivityEvidenceQuery } from "../recording-engine.ts";
 import type { ScreenpipeError } from "./errors.ts";
 
 const SearchPage = Schema.Struct({
@@ -50,14 +50,10 @@ export const evidenceLimits = {
 export const readRecordedActivityEvidence = Effect.fn(
   "readRecordedActivityEvidence"
 )(function* (
-  query: RecordedActivityEvidenceQuery,
+  range: TimeRange,
   fetchPage: (offset: number) => Effect.Effect<unknown, ScreenpipeError>
 ) {
-  if (
-    !Number.isFinite(query.start) ||
-    !Number.isFinite(query.end) ||
-    query.end <= query.start
-  ) {
+  if (!DateTime.isLessThan(range.start, range.end)) {
     return yield* new RecordedActivityEvidenceError({
       reason: "invalidResult",
     });
@@ -165,9 +161,11 @@ export const readRecordedActivityEvidence = Effect.fn(
   const observations = yield* read;
 
   return {
-    ...query,
+    range,
     observations: observations.filter(
-      (e) => e.timestamp >= query.start && e.timestamp < query.end
+      (e) =>
+        e.timestamp >= range.start.epochMilliseconds &&
+        e.timestamp < range.end.epochMilliseconds
     ),
   };
 });
