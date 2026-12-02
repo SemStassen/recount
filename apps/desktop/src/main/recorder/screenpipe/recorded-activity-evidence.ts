@@ -1,4 +1,11 @@
-import { Array as EffectArray, Effect, Order, Schema } from "effect";
+import {
+  Array as EffectArray,
+  DateTime,
+  Effect,
+  Order,
+  Schema,
+  SchemaTransformation,
+} from "effect";
 
 import {
   RecordedActivityEvidenceError,
@@ -6,6 +13,16 @@ import {
 } from "../recording-engine.ts";
 import type { RecordedActivityEvidenceQuery } from "../recording-engine.ts";
 import type { ScreenpipeError } from "./errors.ts";
+
+const TimestampFromString = Schema.String.pipe(
+  Schema.decodeTo(
+    Schema.Finite,
+    SchemaTransformation.transform({
+      decode: (value) => Date.parse(value),
+      encode: (value) => DateTime.formatIso(DateTime.makeUnsafe(value)),
+    })
+  )
+);
 
 const SearchPage = Schema.Struct({
   data: Schema.Array(
@@ -16,7 +33,7 @@ const SearchPage = Schema.Struct({
           Schema.isInt(),
           Schema.isGreaterThanOrEqualTo(0)
         ),
-        timestamp: Schema.String,
+        timestamp: TimestampFromString,
         app_name: Schema.String,
         window_name: Schema.String,
         browser_url: Schema.NullOr(Schema.String),
@@ -103,17 +120,9 @@ export const readRecordedActivityEvidence = Effect.fn(
       }
 
       for (const { content } of page.data) {
-        const timestamp = Date.parse(content.timestamp);
-
-        if (!Number.isFinite(timestamp)) {
-          return yield* new RecordedActivityEvidenceError({
-            reason: "invalidResult",
-          });
-        }
-
         const observation = WorkEvidence.make({
           id: String(content.frame_id),
-          timestamp,
+          timestamp: content.timestamp,
           app: content.app_name,
           window: content.window_name,
           url: content.browser_url,
