@@ -68,43 +68,26 @@ function parseSnapshot(
   request: WorkSuggestionRequest,
   snapshot: RecordedActivityEvidence
 ): Option.Option<EvidenceSnapshot> {
-  const maybeStart = DateTime.make(snapshot.start);
-  const maybeEnd = DateTime.make(snapshot.end);
-
-  if (Option.isNone(maybeStart) || Option.isNone(maybeEnd)) {
-    return Option.none();
-  }
-
-  const start = maybeStart.value;
-  const end = maybeEnd.value;
-
-  if (
-    start.epochMilliseconds !== request.range.start.epochMilliseconds ||
-    DateTime.isLessThan(end, start) ||
-    DateTime.isGreaterThan(end, request.range.end)
-  ) {
-    return Option.none();
-  }
-
-  const hasInvalidObservation = snapshot.observations.some(
-    (e) =>
-      e.timestamp < snapshot.start ||
-      e.timestamp >= snapshot.end ||
-      !Number.isFinite(e.timestamp)
+  return DateTime.make(snapshot.end).pipe(
+    Option.filter(
+      (end) =>
+        snapshot.start === request.range.start.epochMilliseconds &&
+        !DateTime.isLessThan(end, request.range.start) &&
+        !DateTime.isGreaterThan(end, request.range.end) &&
+        !snapshot.observations.some(
+          (e) =>
+            e.timestamp < snapshot.start ||
+            e.timestamp >= snapshot.end ||
+            !Number.isFinite(e.timestamp)
+        ) &&
+        new Set(snapshot.observations.map((e) => e.id)).size ===
+          snapshot.observations.length
+    ),
+    Option.map((end) => ({
+      range: TimeRange.make({ start: request.range.start, end }),
+      observations: snapshot.observations,
+    }))
   );
-
-  if (
-    hasInvalidObservation ||
-    new Set(snapshot.observations.map((e) => e.id)).size !==
-      snapshot.observations.length
-  ) {
-    return Option.none();
-  }
-
-  return Option.some({
-    range: TimeRange.make({ start, end }),
-    observations: snapshot.observations,
-  });
 }
 
 function canMerge(
@@ -160,13 +143,12 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
     });
     const rawSnapshot = yield* dependencies.readEvidence(request);
 
-    const maybeSnapshot = parseSnapshot(request, rawSnapshot);
+    const snapshot = yield* parseSnapshot(request, rawSnapshot).pipe(
+      Effect.fromOption(
+        () => new WorkSuggestionError({ reason: "invalidResult" })
+      )
+    );
 
-    if (Option.isNone(maybeSnapshot)) {
-      return yield* new WorkSuggestionError({ reason: "invalidResult" });
-    }
-
-    const snapshot = maybeSnapshot.value;
     const { candidates } = prepareCandidates(snapshot);
 
     const classifier = yield* Effect.cached(dependencies.acquireClassifier);
