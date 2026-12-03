@@ -17,7 +17,8 @@ import {
   SidebarHeader,
   SidebarLink,
 } from "#components/app-shell/sidebar.tsx";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
+import { useHasWorkspacePermission } from "#hooks/use-has-workspace-permission.ts";
+import { workspaceRoutePermissions } from "#lib/require-workspace-permission.ts";
 
 import { WorkspaceMenu } from "./workspace-menu.tsx";
 
@@ -41,10 +42,7 @@ const styles = stylex.create({
 });
 
 export function AppSidebar() {
-  const canManageProjects = useWorkspacePermission("manageProjects");
-  const canManageClients = useWorkspacePermission("manageClients");
-  const canManageActivities = useWorkspacePermission("manageActivities");
-  const canManageBilling = useWorkspacePermission("manageBilling");
+  const hasWorkspacePermission = useHasWorkspacePermission();
 
   return (
     <Sidebar>
@@ -67,25 +65,33 @@ export function AppSidebar() {
             <Icons.Chart />
             Reports
           </SidebarLink>
-          {canManageProjects && (
+          {hasWorkspacePermission(
+            workspaceRoutePermissions["/$workspaceSlug/projects"]
+          ) && (
             <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/projects">
               <Icons.Folder />
               Projects
             </SidebarLink>
           )}
-          {canManageClients && (
+          {hasWorkspacePermission(
+            workspaceRoutePermissions["/$workspaceSlug/clients"]
+          ) && (
             <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/clients">
               <Icons.UserGroup />
               Clients
             </SidebarLink>
           )}
-          {canManageActivities && (
+          {hasWorkspacePermission(
+            workspaceRoutePermissions["/$workspaceSlug/activities"]
+          ) && (
             <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/activities">
               <Icons.Tag />
               Activities
             </SidebarLink>
           )}
-          {canManageBilling && (
+          {hasWorkspacePermission(
+            workspaceRoutePermissions["/$workspaceSlug/spend"]
+          ) && (
             <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/spend">
               <Icons.Wallet />
               Spend

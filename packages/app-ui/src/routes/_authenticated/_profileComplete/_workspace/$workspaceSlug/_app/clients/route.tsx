@@ -7,7 +7,7 @@ import { preloadQueries } from "#runtime/preload-queries.ts";
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients"
 )({
-  beforeLoad: requireWorkspacePermission("manageClients"),
+  beforeLoad: requireWorkspacePermission("/$workspaceSlug/clients"),
   loader: async ({ context: { workspaceId } }) => {
     await preloadQueries(getViewableBillingQuery(workspaceId));
   },

@@ -9,16 +9,22 @@ import {
   SidebarHeader,
   SidebarLink,
 } from "#components/app-shell/sidebar.tsx";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
+import { useHasWorkspacePermission } from "#hooks/use-has-workspace-permission.ts";
+import { workspaceRoutePermissions } from "#lib/require-workspace-permission.ts";
+
+const workspaceSettingsLinks = [
+  { to: "/$workspaceSlug/settings/workspace", label: "General" },
+  { to: "/$workspaceSlug/settings/members", label: "Members" },
+  { to: "/$workspaceSlug/settings/billing", label: "Billing" },
+  { to: "/$workspaceSlug/settings/integrations", label: "Integrations" },
+  { to: "/$workspaceSlug/settings/imports", label: "Imports" },
+] as const;
 
 export function SettingsSidebar() {
-  const canManageWorkspace = useWorkspacePermission("manageWorkspace");
-  const canManageBilling = useWorkspacePermission("manageBilling");
-  const canManageIntegrations = useWorkspacePermission("manageIntegrations");
-  const canManageImports = useWorkspacePermission("manageImports");
+  const hasWorkspacePermission = useHasWorkspacePermission();
 
-  const canManageWorkspaceMembers = useWorkspacePermission(
-    "manageWorkspaceMembers"
+  const visibleWorkspaceLinks = workspaceSettingsLinks.filter((link) =>
+    hasWorkspacePermission(workspaceRoutePermissions[link.to])
   );
 
   return (
@@ -56,52 +62,13 @@ export function SettingsSidebar() {
             Recorded activity
           </SidebarLink>
         </SidebarGroup>
-        {(canManageWorkspace ||
-          canManageWorkspaceMembers ||
-          canManageBilling ||
-          canManageIntegrations ||
-          canManageImports) && (
+        {visibleWorkspaceLinks.length > 0 && (
           <SidebarGroup label="Workspace">
-            {canManageWorkspace && (
-              <SidebarLink
-                from="/$workspaceSlug"
-                to="/$workspaceSlug/settings/workspace"
-              >
-                General
+            {visibleWorkspaceLinks.map((link) => (
+              <SidebarLink key={link.to} from="/$workspaceSlug" to={link.to}>
+                {link.label}
               </SidebarLink>
-            )}
-            {canManageWorkspaceMembers && (
-              <SidebarLink
-                from="/$workspaceSlug"
-                to="/$workspaceSlug/settings/members"
-              >
-                Members
-              </SidebarLink>
-            )}
-            {canManageBilling && (
-              <SidebarLink
-                from="/$workspaceSlug"
-                to="/$workspaceSlug/settings/billing"
-              >
-                Billing
-              </SidebarLink>
-            )}
-            {canManageIntegrations && (
-              <SidebarLink
-                from="/$workspaceSlug"
-                to="/$workspaceSlug/settings/integrations"
-              >
-                Integrations
-              </SidebarLink>
-            )}
-            {canManageImports && (
-              <SidebarLink
-                from="/$workspaceSlug"
-                to="/$workspaceSlug/settings/imports"
-              >
-                Imports
-              </SidebarLink>
-            )}
+            ))}
           </SidebarGroup>
         )}
       </SidebarContent>

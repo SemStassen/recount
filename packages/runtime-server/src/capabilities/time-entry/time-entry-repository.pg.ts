@@ -102,7 +102,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
       insert: Effect.fn("TimeEntryRepository.insert")(function* (timeEntry) {
         if (!isInTimeEntryScope(scope, timeEntry)) {
           return yield* new AuthorizationError({
-            permission: "manageTimeEntries",
+            permission: "time-entry:write-all",
           });
         }
 
