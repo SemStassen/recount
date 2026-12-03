@@ -7,7 +7,7 @@ import { Effect } from "effect";
 
 import { mutateWorkspace } from "#command/command-client.ts";
 import { navigateTo } from "#runtime/ui-services.ts";
-import { useWorkspaceRunner } from "#runtime/use-runner.ts";
+import { usePendingRunner, useWorkspaceRunner } from "#runtime/use-runner.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -51,7 +51,7 @@ export function ImportConfirmStep({
   selection,
   onBack,
 }: ImportConfirmStepProps) {
-  const [runEffect, isPending] = useWorkspaceRunner();
+  const [runEffect, isPending] = usePendingRunner(useWorkspaceRunner());
 
   const handleApplyImport = () => {
     void runEffect(applyImport(credentials, selection));

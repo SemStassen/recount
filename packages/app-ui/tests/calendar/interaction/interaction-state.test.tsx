@@ -76,7 +76,7 @@ vi.mock("#components/app-form.tsx", async () => {
         readonly value: NoInfer<S["Type"]>;
       }) => Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>;
     }) => {
-      const [runEffect] = useWorkspaceRunner();
+      const runEffect = useWorkspaceRunner();
 
       const options = {
         defaultValues,
@@ -183,34 +183,20 @@ vi.mock("#runtime/use-runner.ts", async () => {
   const react = await import("react");
 
   return {
-    useWorkspaceRunner: () => {
+    usePendingRunner: <R,>(
+      run: <A>(
+        effectToRun: Effect.Effect<A, ToastedFailure, R>
+      ) => Promise<Exit.Exit<A, ToastedFailure>>
+    ) => {
       const [pendingCount, setPendingCount] = react.useState(0);
 
       const runEffect = async <A,>(
-        run: Effect.Effect<
-          A,
-          never,
-          CommandClient | CurrentWorkspace | Toaster | Analytics
-        >
+        effectToRun: Effect.Effect<A, ToastedFailure, R>
       ) => {
         setPendingCount((count) => count + 1);
 
         try {
-          return await effect.Effect.runPromiseExit(
-            run.pipe(
-              effect.Effect.provideService(CommandClient, { mutate }),
-              effect.Effect.provideService(CurrentWorkspace, {
-                id: WorkspaceId.make("00000000-0000-7000-8000-000000000001"),
-              }),
-              effect.Effect.provideService(Toaster, {
-                add: (toast) =>
-                  effect.Effect.sync(() => {
-                    mutations.toast(toast);
-                  }),
-              }),
-              effect.Effect.provide(Analytics.noopLayer)
-            )
-          );
+          return await run(effectToRun);
         } finally {
           setPendingCount((count) => count - 1);
         }
@@ -218,6 +204,30 @@ vi.mock("#runtime/use-runner.ts", async () => {
 
       return [runEffect, pendingCount > 0] as const;
     },
+    useWorkspaceRunner:
+      () =>
+      async <A,>(
+        run: Effect.Effect<
+          A,
+          never,
+          CommandClient | CurrentWorkspace | Toaster | Analytics
+        >
+      ) =>
+        await effect.Effect.runPromiseExit(
+          run.pipe(
+            effect.Effect.provideService(CommandClient, { mutate }),
+            effect.Effect.provideService(CurrentWorkspace, {
+              id: WorkspaceId.make("00000000-0000-7000-8000-000000000001"),
+            }),
+            effect.Effect.provideService(Toaster, {
+              add: (toast) =>
+                effect.Effect.sync(() => {
+                  mutations.toast(toast);
+                }),
+            }),
+            effect.Effect.provide(Analytics.noopLayer)
+          )
+        ),
   };
 });
 

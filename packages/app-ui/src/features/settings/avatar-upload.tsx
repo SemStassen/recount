@@ -88,7 +88,7 @@ export function AvatarUpload({
   shape,
   onChange,
 }: AvatarUploadProps) {
-  const [runEffect] = useWorkspaceRunner();
+  const runEffect = useWorkspaceRunner();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pickedImage, setPickedImage] = useState<PickedImage | null>(null);
 

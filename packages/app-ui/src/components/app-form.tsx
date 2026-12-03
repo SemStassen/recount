@@ -595,7 +595,7 @@ function useAppFormWithRunner<S extends Schema.ConstraintDecoder<unknown>, R>(
 export function useWorkspaceForm<S extends Schema.ConstraintDecoder<unknown>>(
   options: UseAppFormWithRunnerOptions<S, WorkspaceUiServices>
 ) {
-  const [runEffect] = useWorkspaceRunner();
+  const runEffect = useWorkspaceRunner();
 
   return useAppFormWithRunner(options, runEffect);
 }
@@ -603,7 +603,7 @@ export function useWorkspaceForm<S extends Schema.ConstraintDecoder<unknown>>(
 export function useUserForm<S extends Schema.ConstraintDecoder<unknown>>(
   options: UseAppFormWithRunnerOptions<S, UserUiServices>
 ) {
-  const [runEffect] = useUserRunner();
+  const runEffect = useUserRunner();
 
   return useAppFormWithRunner(options, runEffect);
 }

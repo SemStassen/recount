@@ -1,11 +1,9 @@
-import { useRouter } from "@tanstack/react-router";
 import { createContext, use, useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
-import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { runWorkspaceEffect } from "#runtime/use-runner.ts";
+import { useWorkspaceRunner } from "#runtime/use-runner.ts";
 
 import type { Action } from "./action.ts";
 import { runAction } from "./run-action.ts";
@@ -25,8 +23,7 @@ interface ActionRunnerProviderProps {
 }
 
 export function ActionRunnerProvider({ children }: ActionRunnerProviderProps) {
-  const router = useRouter();
-  const workspaceId = useWorkspaceId();
+  const runEffect = useWorkspaceRunner();
 
   const selfWorkspaceMember = useWorkspaceQuerySuspense(
     getSelfWorkspaceMemberQuery
@@ -37,14 +34,10 @@ export function ActionRunnerProvider({ children }: ActionRunnerProviderProps) {
       isAvailable: (action, subject) =>
         action.isAvailable(subject, selfWorkspaceMember),
       run: (action, subject) => {
-        void runWorkspaceEffect(
-          runAction(action, subject, selfWorkspaceMember),
-          router,
-          workspaceId
-        );
+        void runEffect(runAction(action, subject, selfWorkspaceMember));
       },
     }),
-    [router, selfWorkspaceMember, workspaceId]
+    [runEffect, selfWorkspaceMember]
   );
 
   return <ActionRunnerContext value={runner}>{children}</ActionRunnerContext>;

@@ -23,7 +23,7 @@ const clockFormatItems: ReadonlyArray<{ label: string; value: ClockFormat }> = [
 ];
 
 export function ClockFormatSelect() {
-  const [runEffect] = useUserRunner();
+  const runEffect = useUserRunner();
   const { clockFormat } = useQuerySuspense(getUserPreferencesQuery);
 
   return (

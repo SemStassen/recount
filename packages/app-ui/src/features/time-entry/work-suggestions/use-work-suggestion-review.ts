@@ -17,7 +17,7 @@ import type {
   WorkSuggestionDecision,
 } from "#host/work-suggestions.ts";
 import { trackEventSync } from "#runtime/runtime.ts";
-import { useWorkspaceRunner } from "#runtime/use-runner.ts";
+import { usePendingRunner, useWorkspaceRunner } from "#runtime/use-runner.ts";
 
 import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
 import type { TimeEntryForm } from "../time-entry-editor/time-entry-form-schema.ts";
@@ -78,7 +78,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   const registry = use(RegistryContext);
   const toast = useToastManager();
   const writes = useTimeEntryWrites();
-  const [runEffect, isPending] = useWorkspaceRunner();
+  const [runEffect, isPending] = usePendingRunner(useWorkspaceRunner());
   const projects = useWorkspaceQuerySuspense(listProjectsQuery);
   const activities = useWorkspaceQuerySuspense(listActivitiesQuery);
   const timeEntries = useWorkspaceQuerySuspense(calendarTimeEntriesQuery);
