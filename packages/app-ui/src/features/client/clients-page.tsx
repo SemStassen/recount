@@ -26,7 +26,11 @@ export function ClientsPage() {
           <AppBreadcrumbs page="Clients" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <ActionButton action={createClientAction} subject={undefined} />
+          <ActionButton
+            size="sm"
+            action={createClientAction}
+            subject={undefined}
+          />
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">
