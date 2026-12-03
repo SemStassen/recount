@@ -17,7 +17,7 @@ export const SetProjectBudgetCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("manageBilling"),
+    access: workspaceMembersWith("budget:write"),
     rejects: [ProjectNotFoundError],
     success: Schema.NullOr(ProjectBudget),
   }

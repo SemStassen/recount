@@ -23,6 +23,7 @@ export type {
 } from "./command.ts";
 
 export {
+  actorHasPermission,
   anyWorkspaceMember,
   AuthorizationError,
   hasPermission,

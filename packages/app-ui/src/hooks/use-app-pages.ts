@@ -7,7 +7,7 @@ import type { HotkeySequence } from "@tanstack/react-hotkeys";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { hotkeys } from "#lib/hotkeys.ts";
-import { workspacePagePermissions } from "#lib/workspace-page-permissions.ts";
+import { workspaceRoutePermissions } from "#lib/require-workspace-permission.ts";
 
 import type { FileRouteTypes } from "../routeTree.gen.ts";
 
@@ -24,8 +24,10 @@ export interface WorkspacePage {
   readonly icon: IconComponent;
   readonly to: WorkspacePageTo;
   readonly hotkey: HotkeySequence;
-  readonly permission: WorkspacePermission | null;
 }
+
+const pagePermissions: Partial<Record<WorkspacePageTo, WorkspacePermission>> =
+  workspaceRoutePermissions;
 
 const workspacePages: ReadonlyArray<WorkspacePage> = [
   {
@@ -33,49 +35,42 @@ const workspacePages: ReadonlyArray<WorkspacePage> = [
     icon: Icons.Calendar,
     to: "/$workspaceSlug",
     hotkey: hotkeys.goToTimeEntries,
-    permission: null,
   },
   {
     label: "Reports",
     icon: Icons.Chart,
     to: "/$workspaceSlug/reports",
     hotkey: hotkeys.goToReports,
-    permission: null,
   },
   {
     label: "Projects",
     icon: Icons.Folder,
     to: "/$workspaceSlug/projects",
     hotkey: hotkeys.goToProjects,
-    permission: workspacePagePermissions.projects,
   },
   {
     label: "Clients",
     icon: Icons.UserGroup,
     to: "/$workspaceSlug/clients",
     hotkey: hotkeys.goToClients,
-    permission: workspacePagePermissions.clients,
   },
   {
     label: "Activities",
     icon: Icons.Tag,
     to: "/$workspaceSlug/activities",
     hotkey: hotkeys.goToActivities,
-    permission: workspacePagePermissions.activities,
   },
   {
     label: "Spend",
     icon: Icons.Wallet,
     to: "/$workspaceSlug/spend",
     hotkey: hotkeys.goToSpend,
-    permission: workspacePagePermissions.spend,
   },
 ];
 
 interface SettingsPage {
   readonly label: string;
   readonly to: Extract<WorkspacePageTo, `/$workspaceSlug/settings/${string}`>;
-  readonly permission: WorkspacePermission | null;
 }
 
 export interface SettingsPageGroup {
@@ -90,17 +85,14 @@ const settingsPageGroups: ReadonlyArray<SettingsPageGroup> = [
       {
         label: "Profile",
         to: "/$workspaceSlug/settings/profile",
-        permission: null,
       },
       {
         label: "Preferences",
         to: "/$workspaceSlug/settings/preferences",
-        permission: null,
       },
       {
         label: "Recorded activity",
         to: "/$workspaceSlug/settings/recorded-activity",
-        permission: null,
       },
     ],
   },
@@ -110,27 +102,22 @@ const settingsPageGroups: ReadonlyArray<SettingsPageGroup> = [
       {
         label: "General",
         to: "/$workspaceSlug/settings/workspace",
-        permission: workspacePagePermissions.workspaceSettings,
       },
       {
         label: "Members",
         to: "/$workspaceSlug/settings/members",
-        permission: workspacePagePermissions.membersSettings,
       },
       {
         label: "Billing",
         to: "/$workspaceSlug/settings/billing",
-        permission: workspacePagePermissions.billingSettings,
       },
       {
         label: "Integrations",
         to: "/$workspaceSlug/settings/integrations",
-        permission: workspacePagePermissions.integrationsSettings,
       },
       {
         label: "Imports",
         to: "/$workspaceSlug/settings/imports",
-        permission: workspacePagePermissions.importsSettings,
       },
     ],
   },
@@ -139,8 +126,11 @@ const settingsPageGroups: ReadonlyArray<SettingsPageGroup> = [
 function useCanOpenPage() {
   const { role } = useWorkspaceQuerySuspense(getSelfWorkspaceMemberQuery);
 
-  return (page: { readonly permission: WorkspacePermission | null }) =>
-    page.permission === null || hasPermission(role, page.permission);
+  return (page: { readonly to: WorkspacePageTo }) => {
+    const permission = pagePermissions[page.to];
+
+    return permission === undefined || hasPermission(role, permission);
+  };
 }
 
 export function useWorkspacePages(): ReadonlyArray<WorkspacePage> {

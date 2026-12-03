@@ -28,16 +28,16 @@ const groups = [...rpcsByGroup.entries()].toSorted(([left], [right]) =>
   left.localeCompare(right)
 );
 
-const syncResultsSnapshotPath = "./snapshots/sync-results.snapshot.json";
+const syncResultsSnapshotPath = "../snapshots/sync-results.snapshot.json";
 
 const committedSnapshots = Object.keys(
-  import.meta.glob("./snapshots/*.snapshot.json")
+  import.meta.glob("../snapshots/*.snapshot.json")
 ).toSorted();
 
 describe("wire contract", () => {
   it("has no stale snapshot files for removed or renamed RPC groups", () => {
     const expectedFiles = [
-      ...groups.map(([group]) => `./snapshots/${group}.snapshot.json`),
+      ...groups.map(([group]) => `../snapshots/${group}.snapshot.json`),
       syncResultsSnapshotPath,
     ].toSorted();
 
@@ -68,7 +68,7 @@ describe("wire contract", () => {
     };
 
     await expect(`${JSON.stringify(snapshot, null, 2)}\n`).toMatchFileSnapshot(
-      `./snapshots/${group}.snapshot.json`
+      `../snapshots/${group}.snapshot.json`
     );
   });
 

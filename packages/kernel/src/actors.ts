@@ -6,6 +6,7 @@ import type {
   WorkspaceId,
   WorkspaceMemberId,
 } from "./ids.ts";
+import type { WorkspacePermission } from "./permission.ts";
 import type { EmailAddress, WorkspaceRole } from "./primitives.ts";
 
 interface UserActorShape {
@@ -24,6 +25,11 @@ export interface WorkspaceActorShape {
   readonly workspaceId: WorkspaceId;
   readonly workspaceMemberId: WorkspaceMemberId;
   readonly role: WorkspaceRole;
+  /**
+   * When present (for example on an external grant), narrows effective permissions
+   * to the intersection of the Workspace Role and this set. Absent means full role authority.
+   */
+  readonly grantedPermissions?: ReadonlySet<WorkspacePermission>;
 }
 
 export class WorkspaceActor extends Context.Service<

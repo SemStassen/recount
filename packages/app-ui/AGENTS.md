@@ -113,7 +113,7 @@ Keyboard shortcuts use `@tanstack/react-hotkeys`, never a `keydown` listener. [m
 
 An action's shortcut never fires while a text field has focus. An open dialog, the confirmation dialog or the command menu suspends every global shortcut through an exclusive `HotkeysProvider` scope in [AppDialogContent](src/components/app-dialog-content.tsx) (enforced by `recount/import-ownership`), [ConfirmationDialog](src/components/confirmation-dialog.tsx) and [CommandMenu](src/features/command-menu/command-menu.tsx). So the single-key shortcuts are always on, with no switch to turn them off and no remap.
 
-The sidebars and the menu's Navigation group read the same typed workspace and settings pages from [use-app-pages.ts](src/hooks/use-app-pages.ts), and each page names the permission its route guard asks for in [workspace-page-permissions.ts](src/lib/workspace-page-permissions.ts).
+The sidebars and the menu's Navigation group read the same typed workspace and settings pages from [use-app-pages.ts](src/hooks/use-app-pages.ts). Each page takes its permission from `workspaceRoutePermissions` in [require-workspace-permission.ts](src/lib/require-workspace-permission.ts), the map the route guards read.
 
 ### How a run works
 

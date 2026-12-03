@@ -4,7 +4,7 @@
     "schema": {
       "type": "object",
       "properties": {
-        "workspace-member/ChangeWorkspaceMemberRole": {
+        "integration/ConnectIntegration": {
           "type": "object",
           "properties": {
             "payload": {
@@ -21,27 +21,109 @@
                     "_tag": {
                       "type": "string",
                       "enum": [
-                        "workspace-member/ChangeWorkspaceMemberRole"
+                        "integration/ConnectIntegration"
                       ]
                     },
-                    "workspaceMemberId": {
+                    "integrationId": {
                       "type": "string",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                       "format": "uuid"
                     },
-                    "role": {
-                      "type": "string",
-                      "enum": [
-                        "owner",
-                        "admin",
-                        "member"
-                      ]
+                    "credentials": {
+                      "$ref": "#/$defs/LinearCredentials"
                     }
                   },
                   "required": [
                     "_tag",
-                    "workspaceMemberId",
-                    "role"
+                    "integrationId",
+                    "credentials"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "idempotencyKey",
+                "command"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "$ref": "#/$defs/IntegrationSummary"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/connector~1ProviderUnavailableErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/idempotency~1IdempotencyConflictErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
+        "integration/DisconnectIntegration": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "idempotencyKey": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "integration/DisconnectIntegration"
+                      ]
+                    },
+                    "integrationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "integrationId"
                   ],
                   "additionalProperties": true
                 }
@@ -61,10 +143,7 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/workspace-member~1LastWorkspaceOwnerErrorEncoded"
+                  "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
@@ -100,118 +179,7 @@
           ],
           "additionalProperties": true
         },
-        "workspace-member/get-self": {
-          "type": "object",
-          "properties": {
-            "payload": {
-              "type": "null"
-            },
-            "success": {
-              "$ref": "#/$defs/ActiveWorkspaceMemberView"
-            },
-            "error": {
-              "anyOf": [
-                {
-                  "not": {}
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-                },
-                {
-                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                }
-              ]
-            }
-          },
-          "required": [
-            "payload",
-            "success",
-            "error"
-          ],
-          "additionalProperties": true
-        },
-        "workspace-member/LeaveWorkspace": {
-          "type": "object",
-          "properties": {
-            "payload": {
-              "type": "object",
-              "properties": {
-                "idempotencyKey": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "command": {
-                  "type": "object",
-                  "properties": {
-                    "_tag": {
-                      "type": "string",
-                      "enum": [
-                        "workspace-member/LeaveWorkspace"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "_tag"
-                  ],
-                  "additionalProperties": true
-                }
-              },
-              "required": [
-                "idempotencyKey",
-                "command"
-              ],
-              "additionalProperties": true
-            },
-            "success": {
-              "type": "null"
-            },
-            "error": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/workspace-member~1LastWorkspaceOwnerErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/idempotency~1IdempotencyConflictErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-                },
-                {
-                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                }
-              ]
-            }
-          },
-          "required": [
-            "payload",
-            "success",
-            "error"
-          ],
-          "additionalProperties": true
-        },
-        "workspace-member/list": {
+        "integration/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -220,97 +188,13 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/WorkspaceMemberView"
+                "$ref": "#/$defs/IntegrationSummary"
               }
             },
             "error": {
               "anyOf": [
                 {
-                  "not": {}
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-                },
-                {
-                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                }
-              ]
-            }
-          },
-          "required": [
-            "payload",
-            "success",
-            "error"
-          ],
-          "additionalProperties": true
-        },
-        "workspace-member/SuspendWorkspaceMember": {
-          "type": "object",
-          "properties": {
-            "payload": {
-              "type": "object",
-              "properties": {
-                "idempotencyKey": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "command": {
-                  "type": "object",
-                  "properties": {
-                    "_tag": {
-                      "type": "string",
-                      "enum": [
-                        "workspace-member/SuspendWorkspaceMember"
-                      ]
-                    },
-                    "workspaceMemberId": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "_tag",
-                    "workspaceMemberId"
-                  ],
-                  "additionalProperties": true
-                }
-              },
-              "required": [
-                "idempotencyKey",
-                "command"
-              ],
-              "additionalProperties": true
-            },
-            "success": {
-              "type": "null"
-            },
-            "error": {
-              "anyOf": [
-                {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/idempotency~1IdempotencyConflictErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -336,15 +220,66 @@
         }
       },
       "required": [
-        "workspace-member/ChangeWorkspaceMemberRole",
-        "workspace-member/get-self",
-        "workspace-member/LeaveWorkspace",
-        "workspace-member/list",
-        "workspace-member/SuspendWorkspaceMember"
+        "integration/ConnectIntegration",
+        "integration/DisconnectIntegration",
+        "integration/list"
       ],
       "additionalProperties": true
     },
     "definitions": {
+      "LinearCredentials": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "linear"
+            ]
+          },
+          "secrets": {
+            "type": "object",
+            "properties": {
+              "apiKey": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "apiKey"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "provider",
+          "secrets"
+        ],
+        "additionalProperties": true
+      },
+      "IntegrationSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "provider"
+        ],
+        "additionalProperties": true
+      },
       "authorization/AuthorizationErrorEncoded": {
         "type": "object",
         "properties": {
@@ -357,16 +292,29 @@
           "permission": {
             "type": "string",
             "enum": [
-              "manageWorkspace",
-              "manageWorkspaceMembers",
-              "manageProjects",
-              "manageClients",
-              "manageActivities",
-              "manageTimeEntries",
-              "viewRates",
-              "manageBilling",
-              "manageImports",
-              "manageIntegrations"
+              "activity:read",
+              "activity:write",
+              "billing:read",
+              "billing:write",
+              "budget:read",
+              "budget:write",
+              "client:read",
+              "client:write",
+              "import:read",
+              "import:write",
+              "integration:read",
+              "integration:write",
+              "project:read",
+              "project:write",
+              "spend:read",
+              "spend:write",
+              "time-entry:read-own",
+              "time-entry:write-own",
+              "time-entry:read-all",
+              "time-entry:write-all",
+              "workspace:write",
+              "workspace-member:read",
+              "workspace-member:write"
             ]
           }
         },
@@ -375,45 +323,55 @@
         ],
         "additionalProperties": true
       },
-      "workspace-member/WorkspaceMemberNotFoundErrorEncoded": {
+      "connector/ProviderCredentialsRejectedErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "workspace-member/WorkspaceMemberNotFoundError"
+              "connector/ProviderCredentialsRejectedError"
             ]
           },
-          "workspaceMemberId": {
+          "provider": {
             "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
+            "enum": [
+              "linear",
+              "float",
+              "early",
+              "toggl",
+              "harvest"
+            ]
           }
         },
         "required": [
           "_tag",
-          "workspaceMemberId"
+          "provider"
         ],
         "additionalProperties": true
       },
-      "workspace-member/LastWorkspaceOwnerErrorEncoded": {
+      "connector/ProviderUnavailableErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "workspace-member/LastWorkspaceOwnerError"
+              "connector/ProviderUnavailableError"
             ]
           },
-          "workspaceMemberId": {
+          "provider": {
             "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
+            "enum": [
+              "linear",
+              "float",
+              "early",
+              "toggl",
+              "harvest"
+            ]
           }
         },
         "required": [
           "_tag",
-          "workspaceMemberId"
+          "provider"
         ],
         "additionalProperties": true
       },
@@ -540,134 +498,26 @@
         ],
         "additionalProperties": true
       },
-      "ActiveWorkspaceMemberView": {
+      "integration/IntegrationNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
-          "status": {
+          "_tag": {
             "type": "string",
             "enum": [
-              "active"
+              "integration/IntegrationNotFoundError"
             ]
           },
-          "id": {
+          "integrationId": {
             "type": "string",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
             "format": "uuid"
-          },
-          "username": {
-            "type": "string"
-          },
-          "userId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "role": {
-            "type": "string",
-            "enum": [
-              "owner",
-              "admin",
-              "member"
-            ]
-          },
-          "avatarUrl": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "createdAt": {
-            "type": "string"
           }
         },
         "required": [
-          "status",
-          "id",
-          "username",
-          "userId",
-          "role",
-          "avatarUrl",
-          "createdAt"
+          "_tag",
+          "integrationId"
         ],
         "additionalProperties": true
-      },
-      "InactiveWorkspaceMemberView": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "inactive"
-            ]
-          },
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "username": {
-            "type": "string"
-          },
-          "userId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "role": {
-            "type": "null"
-          },
-          "avatarUrl": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "createdAt": {
-            "type": "string"
-          },
-          "emails": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "status",
-          "id",
-          "username",
-          "userId",
-          "role",
-          "avatarUrl",
-          "createdAt",
-          "emails"
-        ],
-        "additionalProperties": true
-      },
-      "WorkspaceMemberView": {
-        "anyOf": [
-          {
-            "$ref": "#/$defs/ActiveWorkspaceMemberView"
-          },
-          {
-            "$ref": "#/$defs/InactiveWorkspaceMemberView"
-          }
-        ]
       }
     }
   },
@@ -676,7 +526,7 @@
     "schema": {
       "type": "object",
       "properties": {
-        "workspace-member/ChangeWorkspaceMemberRole": {
+        "integration/ConnectIntegration": {
           "type": "object",
           "properties": {
             "payload": {
@@ -693,27 +543,109 @@
                     "_tag": {
                       "type": "string",
                       "enum": [
-                        "workspace-member/ChangeWorkspaceMemberRole"
+                        "integration/ConnectIntegration"
                       ]
                     },
-                    "workspaceMemberId": {
+                    "integrationId": {
                       "type": "string",
                       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                       "format": "uuid"
                     },
-                    "role": {
-                      "type": "string",
-                      "enum": [
-                        "owner",
-                        "admin",
-                        "member"
-                      ]
+                    "credentials": {
+                      "$ref": "#/$defs/LinearCredentials"
                     }
                   },
                   "required": [
                     "_tag",
-                    "workspaceMemberId",
-                    "role"
+                    "integrationId",
+                    "credentials"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "idempotencyKey",
+                "command"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "$ref": "#/$defs/IntegrationSummary"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/connector~1ProviderUnavailableErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/idempotency~1IdempotencyConflictErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
+        "integration/DisconnectIntegration": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "idempotencyKey": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "integration/DisconnectIntegration"
+                      ]
+                    },
+                    "integrationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "integrationId"
                   ],
                   "additionalProperties": true
                 }
@@ -733,10 +665,7 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/workspace-member~1LastWorkspaceOwnerErrorEncoded"
+                  "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
@@ -772,118 +701,7 @@
           ],
           "additionalProperties": true
         },
-        "workspace-member/get-self": {
-          "type": "object",
-          "properties": {
-            "payload": {
-              "type": "null"
-            },
-            "success": {
-              "$ref": "#/$defs/ActiveWorkspaceMemberView"
-            },
-            "error": {
-              "anyOf": [
-                {
-                  "not": {}
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-                },
-                {
-                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                }
-              ]
-            }
-          },
-          "required": [
-            "payload",
-            "success",
-            "error"
-          ],
-          "additionalProperties": true
-        },
-        "workspace-member/LeaveWorkspace": {
-          "type": "object",
-          "properties": {
-            "payload": {
-              "type": "object",
-              "properties": {
-                "idempotencyKey": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "command": {
-                  "type": "object",
-                  "properties": {
-                    "_tag": {
-                      "type": "string",
-                      "enum": [
-                        "workspace-member/LeaveWorkspace"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "_tag"
-                  ],
-                  "additionalProperties": true
-                }
-              },
-              "required": [
-                "idempotencyKey",
-                "command"
-              ],
-              "additionalProperties": true
-            },
-            "success": {
-              "type": "null"
-            },
-            "error": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/workspace-member~1LastWorkspaceOwnerErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/idempotency~1IdempotencyConflictErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-                },
-                {
-                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                }
-              ]
-            }
-          },
-          "required": [
-            "payload",
-            "success",
-            "error"
-          ],
-          "additionalProperties": true
-        },
-        "workspace-member/list": {
+        "integration/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -892,97 +710,13 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/WorkspaceMemberView"
+                "$ref": "#/$defs/IntegrationSummary"
               }
             },
             "error": {
               "anyOf": [
                 {
-                  "not": {}
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-                },
-                {
-                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                }
-              ]
-            }
-          },
-          "required": [
-            "payload",
-            "success",
-            "error"
-          ],
-          "additionalProperties": true
-        },
-        "workspace-member/SuspendWorkspaceMember": {
-          "type": "object",
-          "properties": {
-            "payload": {
-              "type": "object",
-              "properties": {
-                "idempotencyKey": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "command": {
-                  "type": "object",
-                  "properties": {
-                    "_tag": {
-                      "type": "string",
-                      "enum": [
-                        "workspace-member/SuspendWorkspaceMember"
-                      ]
-                    },
-                    "workspaceMemberId": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "_tag",
-                    "workspaceMemberId"
-                  ],
-                  "additionalProperties": true
-                }
-              },
-              "required": [
-                "idempotencyKey",
-                "command"
-              ],
-              "additionalProperties": true
-            },
-            "success": {
-              "type": "null"
-            },
-            "error": {
-              "anyOf": [
-                {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/idempotency~1IdempotencyConflictErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -1008,15 +742,68 @@
         }
       },
       "required": [
-        "workspace-member/ChangeWorkspaceMemberRole",
-        "workspace-member/get-self",
-        "workspace-member/LeaveWorkspace",
-        "workspace-member/list",
-        "workspace-member/SuspendWorkspaceMember"
+        "integration/ConnectIntegration",
+        "integration/DisconnectIntegration",
+        "integration/list"
       ],
       "additionalProperties": true
     },
     "definitions": {
+      "LinearCredentials": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "linear"
+            ]
+          },
+          "secrets": {
+            "type": "object",
+            "properties": {
+              "apiKey": {
+                "type": "string",
+                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "apiKey"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "provider",
+          "secrets"
+        ],
+        "additionalProperties": true
+      },
+      "IntegrationSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "provider"
+        ],
+        "additionalProperties": true
+      },
       "authorization/AuthorizationErrorEncoded": {
         "type": "object",
         "properties": {
@@ -1029,16 +816,29 @@
           "permission": {
             "type": "string",
             "enum": [
-              "manageWorkspace",
-              "manageWorkspaceMembers",
-              "manageProjects",
-              "manageClients",
-              "manageActivities",
-              "manageTimeEntries",
-              "viewRates",
-              "manageBilling",
-              "manageImports",
-              "manageIntegrations"
+              "activity:read",
+              "activity:write",
+              "billing:read",
+              "billing:write",
+              "budget:read",
+              "budget:write",
+              "client:read",
+              "client:write",
+              "import:read",
+              "import:write",
+              "integration:read",
+              "integration:write",
+              "project:read",
+              "project:write",
+              "spend:read",
+              "spend:write",
+              "time-entry:read-own",
+              "time-entry:write-own",
+              "time-entry:read-all",
+              "time-entry:write-all",
+              "workspace:write",
+              "workspace-member:read",
+              "workspace-member:write"
             ]
           }
         },
@@ -1047,45 +847,55 @@
         ],
         "additionalProperties": true
       },
-      "workspace-member/WorkspaceMemberNotFoundErrorEncoded": {
+      "connector/ProviderCredentialsRejectedErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "workspace-member/WorkspaceMemberNotFoundError"
+              "connector/ProviderCredentialsRejectedError"
             ]
           },
-          "workspaceMemberId": {
+          "provider": {
             "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
+            "enum": [
+              "linear",
+              "float",
+              "early",
+              "toggl",
+              "harvest"
+            ]
           }
         },
         "required": [
           "_tag",
-          "workspaceMemberId"
+          "provider"
         ],
         "additionalProperties": true
       },
-      "workspace-member/LastWorkspaceOwnerErrorEncoded": {
+      "connector/ProviderUnavailableErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "workspace-member/LastWorkspaceOwnerError"
+              "connector/ProviderUnavailableError"
             ]
           },
-          "workspaceMemberId": {
+          "provider": {
             "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
+            "enum": [
+              "linear",
+              "float",
+              "early",
+              "toggl",
+              "harvest"
+            ]
           }
         },
         "required": [
           "_tag",
-          "workspaceMemberId"
+          "provider"
         ],
         "additionalProperties": true
       },
@@ -1212,144 +1022,26 @@
         ],
         "additionalProperties": true
       },
-      "ActiveWorkspaceMemberView": {
+      "integration/IntegrationNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
-          "status": {
+          "_tag": {
             "type": "string",
             "enum": [
-              "active"
+              "integration/IntegrationNotFoundError"
             ]
           },
-          "id": {
+          "integrationId": {
             "type": "string",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
             "format": "uuid"
-          },
-          "username": {
-            "type": "string",
-            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-            "minLength": 1
-          },
-          "userId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "role": {
-            "type": "string",
-            "enum": [
-              "owner",
-              "admin",
-              "member"
-            ]
-          },
-          "avatarUrl": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "createdAt": {
-            "type": "string"
           }
         },
         "required": [
-          "status",
-          "id",
-          "username",
-          "userId",
-          "role",
-          "avatarUrl",
-          "createdAt"
+          "_tag",
+          "integrationId"
         ],
         "additionalProperties": true
-      },
-      "InactiveWorkspaceMemberView": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "inactive"
-            ]
-          },
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "username": {
-            "type": "string",
-            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-            "minLength": 1
-          },
-          "userId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "role": {
-            "type": "null"
-          },
-          "avatarUrl": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "createdAt": {
-            "type": "string"
-          },
-          "emails": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-              "allOf": [
-                {
-                  "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
-                }
-              ]
-            }
-          }
-        },
-        "required": [
-          "status",
-          "id",
-          "username",
-          "userId",
-          "role",
-          "avatarUrl",
-          "createdAt",
-          "emails"
-        ],
-        "additionalProperties": true
-      },
-      "WorkspaceMemberView": {
-        "anyOf": [
-          {
-            "$ref": "#/$defs/ActiveWorkspaceMemberView"
-          },
-          {
-            "$ref": "#/$defs/InactiveWorkspaceMemberView"
-          }
-        ]
       }
     }
   }
