@@ -15,7 +15,6 @@ const plainValues = new Set([
 const collectionConstructors = new Set(["Map", "Set"]);
 
 const effectStateConstructors = new Map<string, ReadonlySet<string>>([
-  ["Chunk", new Set(["empty", "make"])],
   ["HashMap", new Set(["empty", "make"])],
   ["HashSet", new Set(["empty", "make"])],
   ["Option", new Set(["none", "some"])],

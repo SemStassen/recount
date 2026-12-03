@@ -56,6 +56,11 @@ ruleTester.run("atom-lifetime", atomLifetimeRule, {
       filename: `${app}/features/project/project-state.ts`,
     },
     {
+      code: `const namesAtom = Atom.make([] satisfies ReadonlyArray<string>);`,
+      errors: 1,
+      filename: `${app}/features/project/project-state.ts`,
+    },
+    {
       code: `const idsAtom = Atom.make(new Set<string>());`,
       errors: 1,
       filename: `${app}/features/project/project-state.ts`,
