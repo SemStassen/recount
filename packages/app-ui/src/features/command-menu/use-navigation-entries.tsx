@@ -1,7 +1,10 @@
 import { Icons } from "@recount/ui/icons";
 import { useNavigate } from "@tanstack/react-router";
 
-import { useSettingsPages, useWorkspacePages } from "#hooks/use-app-pages.ts";
+import {
+  useSettingsPageGroups,
+  useWorkspacePages,
+} from "#hooks/use-app-pages.ts";
 import { goToWorkspacePageLabel } from "#lib/go-to-workspace-page-label.ts";
 
 import type {
@@ -12,34 +15,25 @@ import type {
 
 export function useNavigationEntries(): ReadonlyArray<CommandMenuEntry> {
   const workspacePages = useWorkspacePages();
-  const settingsPages = useSettingsPages();
+  const settingsPageGroups = useSettingsPageGroups();
   const navigate = useNavigate({ from: "/$workspaceSlug" });
 
-  const settingsSubmenuGroups: ReadonlyArray<CommandMenuEntryGroup> = (
-    ["Account", "Workspace"] as const
-  ).flatMap((group) => {
-    const items = settingsPages.flatMap(
-      (page): ReadonlyArray<CommandMenuEntry> =>
-        page.group === group
-          ? [
-              {
-                kind: "run",
-                id: `settings:${page.to}`,
-                label: page.label,
-                searchText: `${page.label} ${group}`,
-                icon: <Icons.Settings />,
-                run: () => {
-                  void navigate({ to: page.to });
-                },
-              },
-            ]
-          : []
-    );
-
-    return items.length > 0
-      ? [{ id: `settings:${group.toLowerCase()}`, label: group, items }]
-      : [];
-  });
+  const settingsSubmenuGroups = settingsPageGroups.map(
+    (group): CommandMenuEntryGroup => ({
+      id: `settings:${group.label.toLowerCase()}`,
+      label: group.label,
+      items: group.pages.map((page): CommandMenuEntry => ({
+        kind: "run",
+        id: `settings:${page.to}`,
+        label: page.label,
+        searchText: `${page.label} ${group.label}`,
+        icon: <Icons.Settings />,
+        run: () => {
+          void navigate({ to: page.to });
+        },
+      })),
+    })
+  );
 
   const settingsSubmenu: CommandMenuSubmenu = {
     id: "settings",
@@ -74,17 +68,13 @@ export function useNavigationEntries(): ReadonlyArray<CommandMenuEntry> {
         void navigate({ to: "/$workspaceSlug/settings" });
       },
     },
-    ...(settingsSubmenuGroups.length === 0
-      ? []
-      : [
-          {
-            kind: "submenu" as const,
-            id: "navigation:open-settings",
-            label: "Open settings",
-            searchText: "Open settings Navigation",
-            icon: <Icons.Settings />,
-            submenu: settingsSubmenu,
-          },
-        ]),
+    {
+      kind: "submenu",
+      id: "navigation:open-settings",
+      label: "Open settings",
+      searchText: "Open settings Navigation",
+      icon: <Icons.Settings />,
+      submenu: settingsSubmenu,
+    },
   ];
 }

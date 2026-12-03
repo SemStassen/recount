@@ -9,12 +9,10 @@ import {
   SidebarHeader,
   SidebarLink,
 } from "#components/app-shell/sidebar.tsx";
-import { useSettingsPages } from "#hooks/use-app-pages.ts";
-
-const groups = ["Account", "Workspace"] as const;
+import { useSettingsPageGroups } from "#hooks/use-app-pages.ts";
 
 export function SettingsSidebar() {
-  const pages = useSettingsPages();
+  const pageGroups = useSettingsPageGroups();
 
   return (
     <Sidebar>
@@ -31,23 +29,15 @@ export function SettingsSidebar() {
         />
       </SidebarHeader>
       <SidebarContent>
-        {groups.map((group) => {
-          const groupPages = pages.filter((page) => page.group === group);
-
-          if (groupPages.length === 0) {
-            return null;
-          }
-
-          return (
-            <SidebarGroup key={group} label={group}>
-              {groupPages.map((page) => (
-                <SidebarLink key={page.to} from="/$workspaceSlug" to={page.to}>
-                  {page.label}
-                </SidebarLink>
-              ))}
-            </SidebarGroup>
-          );
-        })}
+        {pageGroups.map((group) => (
+          <SidebarGroup key={group.label} label={group.label}>
+            {group.pages.map((page) => (
+              <SidebarLink key={page.to} from="/$workspaceSlug" to={page.to}>
+                {page.label}
+              </SidebarLink>
+            ))}
+          </SidebarGroup>
+        ))}
       </SidebarContent>
     </Sidebar>
   );
