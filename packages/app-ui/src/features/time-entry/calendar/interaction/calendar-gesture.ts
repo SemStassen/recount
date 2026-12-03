@@ -37,7 +37,7 @@ export type CalendarGestureCommit =
       readonly interval: TimeRange;
     }
   | {
-      readonly kind: "edit";
+      readonly kind: "update";
       readonly entry: TimeEntry;
       readonly interval: TimeRange;
     };
@@ -170,7 +170,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
     if (subject.kind === "empty") {
       options.onCommit({ kind: "create", interval });
     } else if (subject.kind === "entry") {
-      options.onCommit({ kind: "edit", entry: subject.entry, interval });
+      options.onCommit({ kind: "update", entry: subject.entry, interval });
     }
   }
 

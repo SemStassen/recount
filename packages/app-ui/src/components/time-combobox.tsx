@@ -66,7 +66,7 @@ export function TimeCombobox({
       }}
       onInputValueChange={setQuery}
       onOpenChange={onOpenChange}
-      autoHighlight
+      autoHighlight={true}
       isItemEqualToValue={DateTime.Equivalence}
       itemToStringLabel={timeFormat.time}
       filter={null}

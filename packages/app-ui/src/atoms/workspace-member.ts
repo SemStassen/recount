@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import { workspaceQuery } from "./workspace-rpc.ts";
+import { workspaceQuery } from "./rpc.ts";
 
 const membersReactivityKeys = workspaceReactivityKeys("members");
 

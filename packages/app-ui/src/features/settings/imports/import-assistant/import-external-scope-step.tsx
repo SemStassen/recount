@@ -3,26 +3,19 @@ import type {
   ImportSourceCredentials,
 } from "@recount/domain/connector";
 import type { ImportPreview } from "@recount/domain/import";
-import type { ExternalScopeId } from "@recount/kernel";
+import { ExternalScopeId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Field, FieldLabel } from "@recount/ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectItemIndicator,
-  SelectItemText,
-  SelectTrigger,
-  SelectValue,
-} from "@recount/ui/select";
-import { Exit } from "effect";
-import { useState } from "react";
+import { Effect, Schema } from "effect";
 
 import { previewImportRequest } from "#atoms/import.ts";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceForm } from "#components/app-form.tsx";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
+
+const ChooseExternalScopeForm = Schema.Struct({
+  externalScopeId: Schema.NullOr(Schema.toType(ExternalScopeId)),
+});
 
 export interface ExternalScopePreview<
   Credentials extends ImportSourceCredentials,
@@ -56,90 +49,92 @@ export function ImportExternalScopeStep<
   onBack,
   onContinue,
 }: ImportExternalScopeStepProps<Credentials>) {
-  const exitToast = useExitToast();
+  const formId = "import-external-scope";
 
-  const [previewImportResult, previewImport] = useWorkspaceAtom(
-    previewImportRequest,
-    { mode: "promiseExit" }
-  );
-
-  // With one external scope there is nothing to choose, so it starts selected.
-  const [externalScopeId, setExternalScopeId] =
-    useState<ExternalScopeId | null>(
-      chosenExternalScopeId ??
+  const form = useWorkspaceForm({
+    formId,
+    schema: ChooseExternalScopeForm,
+    defaultValues: {
+      // With one external scope there is nothing to choose, so it starts selected.
+      externalScopeId:
+        chosenExternalScopeId ??
         (externalScopes.length === 1
           ? (externalScopes[0]?.externalScopeId ?? null)
-          : null)
-    );
+          : null),
+    },
+    onSubmit: Effect.fnUntraced(function* ({ value: { externalScopeId } }) {
+      if (externalScopeId === null) {
+        return;
+      }
 
-  const items = externalScopes.map((externalScope) => ({
-    value: externalScope.externalScopeId,
-    label: externalScope.name,
-  }));
+      const credentials = credentialsFor(externalScopeId);
+
+      const preview = yield* withExitToast(
+        previewImportRequest({ credentials }),
+        {
+          failure: `Couldn't read ${sourceLabel}`,
+          errorMessages: {
+            "connector/ProviderCredentialsRejectedError":
+              "Go back and check the credentials, then try again.",
+          },
+        }
+      );
+
+      onContinue({
+        credentials,
+        preview,
+      });
+    }),
+  });
 
   return (
-    <ImportAssistantStep
-      title={scopeLabel}
-      description={`Choose the ${sourceLabel} ${scopeLabel.toLowerCase()} to import from.`}
-      actions={
-        <>
-          <Button
-            variant="ghost"
-            disabled={previewImportResult.waiting}
-            onClick={onBack}
-          >
-            Back
-          </Button>
-          <Button
-            disabled={externalScopeId === null || previewImportResult.waiting}
-            aria-busy={previewImportResult.waiting}
-            onClick={async () => {
-              if (externalScopeId === null) {
-                return;
-              }
-
-              const credentials = credentialsFor(externalScopeId);
-
-              const exit = await previewImport({ credentials });
-
-              exitToast(exit, {
-                failure: `Couldn't read ${sourceLabel}`,
-                errorMessages: {
-                  "connector/ProviderCredentialsRejectedError":
-                    "Go back and check the credentials, then try again.",
-                },
-              });
-
-              if (Exit.isSuccess(exit)) {
-                onContinue({ credentials, preview: exit.value });
-              }
-            }}
-          >
-            Continue
-          </Button>
-        </>
-      }
-    >
-      <Field>
-        <FieldLabel>{scopeLabel}</FieldLabel>
-        <Select
-          items={items}
-          value={externalScopeId}
-          onValueChange={setExternalScopeId}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder={`Choose a ${scopeLabel.toLowerCase()}`} />
-          </SelectTrigger>
-          <SelectContent>
-            {items.map((item) => (
-              <SelectItem key={item.value} value={item.value}>
-                <SelectItemText>{item.label}</SelectItemText>
-                <SelectItemIndicator />
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
-    </ImportAssistantStep>
+    <form.AppForm>
+      <ImportAssistantStep
+        title={scopeLabel}
+        description={`Choose the ${sourceLabel} ${scopeLabel.toLowerCase()} to import from.`}
+        actions={
+          <>
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button
+                  variant="ghost"
+                  disabled={isSubmitting}
+                  onClick={onBack}
+                >
+                  Back
+                </Button>
+              )}
+            </form.Subscribe>
+            <form.Subscribe
+              selector={(state) => state.values.externalScopeId === null}
+            >
+              {(isUnchosen) => (
+                <form.SubmitButton form={formId} disabled={isUnchosen}>
+                  Continue
+                </form.SubmitButton>
+              )}
+            </form.Subscribe>
+          </>
+        }
+      >
+        <form.Form id={formId}>
+          <form.AppField
+            name="externalScopeId"
+            children={(field) => (
+              <field.Select
+                label={{ children: scopeLabel }}
+                select={{
+                  items: externalScopes.map((externalScope) => ({
+                    value: externalScope.externalScopeId,
+                    label: externalScope.name,
+                  })),
+                  placeholder: `Choose a ${scopeLabel.toLowerCase()}`,
+                }}
+              />
+            )}
+          />
+        </form.Form>
+      </ImportAssistantStep>
+    </form.AppForm>
   );
 }

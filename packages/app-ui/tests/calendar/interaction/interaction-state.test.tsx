@@ -9,19 +9,11 @@ import {
   UpdateTimeEntryCommand,
 } from "@recount/domain/time-entry";
 import type { TimeEntryId } from "@recount/kernel";
-import { ProjectId } from "@recount/kernel";
-import {
-  DateTime,
-  Deferred,
-  Effect,
-  Exit,
-  Layer,
-  Schema,
-  Struct,
-} from "effect";
+import { ProjectId, WorkspaceId } from "@recount/kernel";
+import { DateTime, Deferred, Effect, Exit, Schema, Struct } from "effect";
 import type { Array } from "effect";
-import { Atom, AtomRegistry } from "effect/reactivity";
-import { act, useLayoutEffect, useState } from "react";
+import { AtomRegistry } from "effect/reactivity";
+import { act, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   afterEach,
@@ -32,6 +24,10 @@ import {
   vi,
 } from "vite-plus/test";
 
+import type {
+  CommandClient,
+  WorkspaceMutation,
+} from "../../../src/command/command-client.ts";
 import { calendarSelectionAtom } from "../../../src/features/time-entry/calendar-state.ts";
 import {
   calendarDayProps,
@@ -42,18 +38,17 @@ import { useCalendarInteraction } from "../../../src/features/time-entry/calenda
 import { useTimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-preview.ts";
-import { appAtomRuntime } from "../../../src/runtime/runtime.ts";
-import { testAppLayer } from "../../harness/test-app-layer.ts";
-
-// Use TanStack's real form store without the styled field-control extensions.
-// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#components/app-form.tsx", async () => {
-  const { useForm } = await import("@tanstack/react-form");
-
-  return { useAppForm: useForm };
-});
+import type { ToastContent } from "../../../src/lib/make-exit-toast.ts";
+import type { Analytics } from "../../../src/runtime/analytics.ts";
+import type { CurrentWorkspace } from "../../../src/runtime/current-workspace.ts";
+import type { Toasts } from "../../../src/runtime/ui-services.ts";
+import type { ToastedFailure } from "../../../src/runtime/with-exit-toast.ts";
 
 type EditableFields = Pick<TimeEntry, "interval" | "projectId" | "activityId">;
+
+const calendar = vi.hoisted(() => ({
+  settled: vi.fn<() => Promise<void>>(),
+}));
 
 const mutations = vi.hoisted(() => ({
   create:
@@ -67,10 +62,7 @@ const mutations = vi.hoisted(() => ({
     >(),
   delete:
     vi.fn<(payload: { id: TimeEntryId }) => Promise<Exit.Exit<null, string>>>(),
-  toast:
-    vi.fn<
-      (input: { type: "error"; title: string; description: string }) => void
-    >(),
+  toast: vi.fn<(toast: ToastContent) => void>(),
 }));
 
 async function send(command: SyncCommand) {
@@ -94,26 +86,108 @@ async function send(command: SyncCommand) {
   throw new Error(`The editor does not push ${command._tag}`);
 }
 
-// Follows the contract of `useMutate`: `isPending` is on while a write of this caller has no
-// outcome.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#command/use-mutate.ts", () => ({
-  useMutate: () => {
-    const [pendingCount, setPendingCount] = useState(0);
+vi.mock("#runtime/use-runner.ts", async () => {
+  const { isSyncCommand } = await import("@recount/domain/command");
+  const effect = await import("effect");
+  const { CommandClient } = await import("#command/command-client.ts");
+  const { CurrentWorkspace } = await import("#runtime/current-workspace.ts");
+  const { Toasts } = await import("#runtime/ui-services.ts");
+  const { Analytics } = await import("#runtime/analytics.ts");
 
-    async function mutate(command: SyncCommand) {
-      setPendingCount((count) => count + 1);
+  function mutate(
+    workspaceId: WorkspaceId,
+    mutation: WorkspaceMutation
+  ): Effect.Effect<never>;
+  function mutate(
+    _workspaceId: WorkspaceId,
+    mutation: WorkspaceMutation
+  ): Effect.Effect<void> {
+    return effect.Effect.gen(function* () {
+      const command = effect.Array.isArray<WorkspaceMutation>(mutation)
+        ? mutation[0]
+        : mutation;
 
-      const exit = await send(command);
+      if (!isSyncCommand(command)) {
+        return yield* effect.Effect.die(
+          new Error(`The editor does not push ${command._tag}`)
+        );
+      }
 
-      setPendingCount((count) => count - 1);
+      const exit = yield* effect.Effect.promise(
+        async () => await send(command)
+      );
 
-      return exit;
-    }
+      if (effect.Exit.isFailure(exit)) {
+        return yield* effect.Effect.die(exit.cause);
+      }
 
-    return { mutate, isPending: pendingCount > 0 };
-  },
-}));
+      return yield* effect.Effect.void;
+    });
+  }
+
+  const react = await import("react");
+
+  return {
+    usePendingRunner: <R,>(
+      run: <A>(
+        effectToRun: Effect.Effect<A, ToastedFailure, R>
+      ) => Promise<Exit.Exit<A, ToastedFailure>>
+    ) => {
+      const [pendingCount, setPendingCount] = react.useState(0);
+
+      const runEffect = async <A,>(
+        effectToRun: Effect.Effect<A, ToastedFailure, R>
+      ) => {
+        setPendingCount((count) => count + 1);
+
+        try {
+          return await run(effectToRun);
+        } finally {
+          setPendingCount((count) => count - 1);
+        }
+      };
+
+      return [runEffect, pendingCount > 0] as const;
+    },
+    useWorkspaceRunner:
+      () =>
+      async <A,>(
+        run: Effect.Effect<
+          A,
+          never,
+          CommandClient | CurrentWorkspace | Toasts | Analytics
+        >
+      ) =>
+        await effect.Effect.runPromiseExit(
+          run.pipe(
+            effect.Effect.provideService(CommandClient, { mutate }),
+            effect.Effect.provideService(CurrentWorkspace, {
+              id: WorkspaceId.make("00000000-0000-7000-8000-000000000001"),
+            }),
+            effect.Effect.provideService(Toasts, {
+              add: (toast) =>
+                effect.Effect.sync(() => {
+                  mutations.toast(toast);
+                }),
+            }),
+            effect.Effect.provide(Analytics.noopLayer)
+          )
+        ),
+  };
+});
+
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- The real query needs the RPC client, so this mock replaces the module.
+vi.mock("#features/time-entry/calendar-time-entries-query.ts", async () => {
+  const effect = await import("effect");
+
+  return {
+    calendarTimeEntriesQuery: {},
+    waitForCalendarTimeEntries: effect.Effect.promise(async () => {
+      await calendar.settled();
+    }),
+  };
+});
 
 // The signed-in Workspace Member owns new entries; the real query needs the RPC client.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
@@ -122,15 +196,10 @@ vi.mock("#atoms/workspace-member.ts", () => ({
 }));
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#hooks/use-workspace-atom.ts", () => ({
-  useWorkspaceAtomSuspense: () => ({
+vi.mock("#atoms/use-workspace-query.ts", () => ({
+  useWorkspaceQuerySuspense: () => ({
     id: "00000000-0000-7000-8000-000000000003",
   }),
-}));
-
-// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("@recount/ui/toast", () => ({
-  useToastManager: () => ({ add: mutations.toast }),
 }));
 
 const chosenProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
@@ -196,11 +265,7 @@ function Harness({ entries, onRender }: HarnessProps) {
 }
 
 function setup() {
-  const registry = AtomRegistry.make({
-    initialValues: [
-      Atom.initialValue(appAtomRuntime.layer, testAppLayer(Layer.empty)),
-    ],
-  });
+  const registry = AtomRegistry.make();
 
   registry.set(calendarSelectionAtom, { focusedDay: day });
   const container = document.createElement("div");
@@ -320,6 +385,7 @@ describe("form-owned calendar editing", () => {
     mutations.create.mockResolvedValue(Exit.succeed(entry));
     mutations.update.mockResolvedValue(Exit.succeed(entry));
     mutations.delete.mockResolvedValue(Exit.succeed(null));
+    calendar.settled.mockResolvedValue();
     vi.spyOn(window, "requestAnimationFrame").mockReturnValue(1);
     vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
   });
@@ -572,7 +638,7 @@ describe("form-owned calendar editing", () => {
       save = c.editor.form.handleSubmit();
       await Promise.resolve();
     });
-    expect(c.editor.isWriting).toBe(true);
+    expect(c.editor.isWritePending).toBe(true);
     c.pointer("pointerdown", 61, 50, true);
     c.pointer("pointermove", 120);
     c.pointer("pointerup", 120);
@@ -591,5 +657,55 @@ describe("form-owned calendar editing", () => {
     });
     expect(mutations.update).toHaveBeenCalledOnce();
     expect(c.editor.selection).toBeNull();
+  });
+
+  it("keeps the draft open until the calendar has read the save", async () => {
+    const c = setup();
+
+    const calendarGate = Deferred.makeUnsafe<boolean>();
+    calendar.settled.mockImplementation(async () => {
+      await Effect.runPromise(Deferred.await(calendarGate));
+    });
+    act(() => {
+      c.editor.handleEdit(entry, zone);
+    });
+    act(() => {
+      c.editor.handleIntervalChange(
+        interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z")
+      );
+    });
+    let save: Promise<void> = Promise.resolve();
+    await act(async () => {
+      save = c.editor.form.handleSubmit();
+      await Promise.resolve();
+    });
+    expect(mutations.update).toHaveBeenCalledOnce();
+    expect(calendar.settled).toHaveBeenCalledOnce();
+    expect(c.editor.selection?.id).toBe(entry.id);
+    expect(c.editor.isWritePending).toBe(true);
+    await act(async () => {
+      Effect.runSync(Deferred.succeed(calendarGate, true));
+      await save;
+    });
+    expect(c.editor.selection).toBeNull();
+    expect(c.editor.isWritePending).toBe(false);
+  });
+
+  it("does not wait for the calendar after a failed save", async () => {
+    const c = setup();
+    mutations.update.mockResolvedValue(Exit.fail("offline"));
+    act(() => {
+      c.editor.handleEdit(entry, zone);
+    });
+    act(() => {
+      c.editor.handleIntervalChange(
+        interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z")
+      );
+    });
+    await act(async () => {
+      await c.editor.form.handleSubmit();
+    });
+    expect(calendar.settled).not.toHaveBeenCalled();
+    expect(c.editor.selection?.id).toBe(entry.id);
   });
 });

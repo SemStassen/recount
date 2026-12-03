@@ -1,10 +1,10 @@
 import { workspacesReactivityKeys } from "./reactivity-keys.ts";
-import { rpcMutation, rpcQuery } from "./rpc.ts";
+import { userRequest, userQuery } from "./rpc.ts";
 
-export const listWorkspacesQuery = rpcQuery("workspace/list", {
+export const listWorkspacesQuery = userQuery("workspace/list", {
   reactivityKeys: workspacesReactivityKeys(),
 })();
 
-export const createWorkspaceMutation = rpcMutation("workspace/create", {
+export const createWorkspaceRequest = userRequest("workspace/create", {
   reactivityKeys: workspacesReactivityKeys(),
 });

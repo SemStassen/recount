@@ -10,17 +10,20 @@ import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import type {
   ReviewedWorkSuggestion,
   WorkSuggestionDay,
   WorkSuggestionDecision,
 } from "#host/work-suggestions.ts";
-import { track } from "#runtime/runtime.ts";
+import { runForkTrackEvent } from "#runtime/runtime.ts";
+import { usePendingRunner, useWorkspaceRunner } from "#runtime/use-runner.ts";
 
 import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
+import type { TimeEntryForm } from "../time-entry-editor/time-entry-form-schema.ts";
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { useTimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.ts";
+import type { TimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.ts";
 import { useWorkSuggestionsHost } from "./use-work-suggestions.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
@@ -34,6 +37,45 @@ function knownId<Id>(knownIds: ReadonlySet<Id>, id: Id | null) {
   return id;
 }
 
+interface AcceptSuggestionsOptions {
+  readonly day: WorkSuggestionDay;
+  readonly suggestions: ReadonlyArray<ReviewedWorkSuggestion>;
+  readonly unloggedParts: (
+    suggestion: ReviewedWorkSuggestion
+  ) => ReadonlyArray<ReviewedWorkSuggestion["interval"]>;
+  readonly knownClassification: (
+    suggestion: ReviewedWorkSuggestion
+  ) => Pick<TimeEntryForm, "projectId" | "activityId">;
+  readonly createTimeEntry: TimeEntryWrites["create"];
+  readonly record: (
+    day: WorkSuggestionDay,
+    decision: WorkSuggestionDecision
+  ) => Promise<void>;
+}
+
+const acceptSuggestions = Effect.fnUntraced(function* ({
+  day,
+  suggestions,
+  unloggedParts,
+  knownClassification,
+  createTimeEntry,
+  record,
+}: AcceptSuggestionsOptions) {
+  for (const suggestion of suggestions) {
+    for (const part of unloggedParts(suggestion)) {
+      yield* createTimeEntry({
+        interval: part,
+        notes: "",
+        ...knownClassification(suggestion),
+      });
+    }
+
+    yield* Effect.promise(async () => {
+      await record(day, { kind: "accepted", suggestionId: suggestion.id });
+    });
+  }
+});
+
 /**
  * Review steps on a stored day. Accept creates Time Entries only for the time that no Time Entry
  * covers. Then it records the decision. If a write fails, the suggestion stays pending, and a
@@ -46,9 +88,10 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   const registry = use(RegistryContext);
   const toast = useToastManager();
   const writes = useTimeEntryWrites();
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
-  const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
-  const timeEntries = useWorkspaceAtomSuspense(calendarTimeEntriesQuery);
+  const [runEffect, isPending] = usePendingRunner(useWorkspaceRunner());
+  const projects = useWorkspaceQuerySuspense(listProjectsQuery);
+  const activities = useWorkspaceQuerySuspense(listActivitiesQuery);
+  const timeEntries = useWorkspaceQuerySuspense(calendarTimeEntriesQuery);
 
   const projectIds = new Set(
     projects.filter(canAssignProject).map(({ id }) => id)
@@ -105,7 +148,10 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
       );
 
     if (isRecorded) {
-      track({ name: "suggestion_reviewed", decision: decision.kind });
+      runForkTrackEvent({
+        name: "suggestion_reviewed",
+        decision: decision.kind,
+      });
 
       return;
     }
@@ -115,28 +161,6 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
       title: "Couldn't save your review",
       description: "The suggestion is still open. Try again.",
     });
-  }
-
-  async function acceptUnlogged(
-    day: WorkSuggestionDay,
-    suggestion: ReviewedWorkSuggestion
-  ) {
-    for (const part of unloggedParts(suggestion)) {
-      // oxlint-disable-next-line no-await-in-loop -- One write in flight keeps the parts in order.
-      const isCreated = await writes.create({
-        interval: part,
-        notes: "",
-        ...knownClassification(suggestion),
-      });
-
-      if (!isCreated) {
-        return false;
-      }
-    }
-
-    await record(day, { kind: "accepted", suggestionId: suggestion.id });
-
-    return true;
   }
 
   /**
@@ -169,7 +193,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   }
 
   return {
-    isWriting: writes.isWriting,
+    isPending,
     edit,
     knownSuggestions: (day: WorkSuggestionDay) =>
       day.suggestions.filter(
@@ -181,12 +205,16 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
       day: WorkSuggestionDay,
       suggestions: ReadonlyArray<ReviewedWorkSuggestion>
     ) => {
-      for (const suggestion of suggestions) {
-        // oxlint-disable-next-line no-await-in-loop -- One write in flight keeps them in order.
-        if (!(await acceptUnlogged(day, suggestion))) {
-          return;
-        }
-      }
+      await runEffect(
+        acceptSuggestions({
+          day,
+          suggestions,
+          unloggedParts,
+          knownClassification,
+          createTimeEntry: writes.create,
+          record,
+        })
+      );
     },
   };
 }

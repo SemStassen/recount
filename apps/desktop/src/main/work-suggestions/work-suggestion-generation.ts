@@ -99,7 +99,7 @@ function canMerge(
   const hasClassification =
     suggestion.projectId !== null || suggestion.activityId !== null;
 
-  const mayCombine = hasClassification || hasSameContext;
+  const canCombine = hasClassification || hasSameContext;
 
   const continuous =
     suggestion.interval.start.epochMilliseconds -
@@ -114,7 +114,7 @@ function canMerge(
       ));
 
   return (
-    mayCombine &&
+    canCombine &&
     continuous &&
     previous.projectId === suggestion.projectId &&
     previous.activityId === suggestion.activityId

@@ -7,19 +7,14 @@ import type { ImportPreview } from "@recount/domain/import";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Redacted, Schema } from "effect";
+import { Effect, Redacted } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
 import { listExternalScopesRequest } from "#atoms/import.ts";
-import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomSuspense,
-} from "#hooks/use-workspace-atom.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
+import { useWorkspaceForm } from "#components/app-form.tsx";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -55,47 +50,36 @@ function TogglCredentialsStep({
   onBack,
   onSourceRead,
 }: TogglCredentialsStepProps) {
-  const exitToast = useExitToast();
-
-  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesRequest, {
-    mode: "promiseExit",
-  });
-
   const formId = "import-toggl-credentials";
 
-  const defaultValues: typeof TogglCredentialsForm.Encoded = {
-    apiKey:
-      source === null ? "" : Redacted.value(source.credentials.secrets.apiKey),
-  };
-
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId,
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(TogglCredentialsForm),
+    schema: TogglCredentialsForm,
+    defaultValues: {
+      apiKey:
+        source === null
+          ? ""
+          : Redacted.value(source.credentials.secrets.apiKey),
     },
-    onSubmit: async ({ value }) => {
-      const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(TogglCredentialsForm)(value)
+    onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
+      const externalScopes = yield* withExitToast(
+        listExternalScopesRequest({
+          credentials: { provider: "toggl", secrets },
+        }),
+        {
+          failure: "Couldn't read from Toggl",
+          errorMessages: {
+            "connector/ProviderCredentialsRejectedError":
+              "Check the API token and try again.",
+          },
+        }
       );
 
-      const credentials = { provider: "toggl", secrets } as const;
-
-      const exit = await listExternalScopes({ credentials });
-
-      exitToast(exit, {
-        failure: "Couldn't read from Toggl",
-        errorMessages: {
-          "connector/ProviderCredentialsRejectedError":
-            "Check the API token and try again.",
-        },
+      onSourceRead({
+        credentials: { provider: "toggl", secrets },
+        externalScopes,
       });
-
-      if (Exit.isSuccess(exit)) {
-        onSourceRead({ credentials, externalScopes: exit.value });
-      }
-    },
+    }),
   });
 
   return (
@@ -105,9 +89,17 @@ function TogglCredentialsStep({
         description="Your Toggl API token is only used for this import and isn't saved."
         actions={
           <>
-            <Button variant="ghost" onClick={onBack}>
-              Back
-            </Button>
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button
+                  variant="ghost"
+                  disabled={isSubmitting}
+                  onClick={onBack}
+                >
+                  Back
+                </Button>
+              )}
+            </form.Subscribe>
             {/* The actions sit outside the form to stay pinned below the scrolling body, so the button submits the form by id. */}
             <form.SubmitButton form={formId}>Continue</form.SubmitButton>
           </>
@@ -148,7 +140,7 @@ type TogglStep =
     };
 
 export function TogglImportAssistant() {
-  const clients = useWorkspaceAtomSuspense(listClientsQuery);
+  const clients = useWorkspaceQuerySuspense(listClientsQuery);
 
   const [step, setStep] = useState<TogglStep>({
     id: "intro",

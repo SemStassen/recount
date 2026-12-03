@@ -1,39 +1,28 @@
-import { useAtom } from "@effect/atom-react";
 import type { WorkspaceInvitationId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Exit } from "effect";
+import { Effect } from "effect";
 
-import { acceptWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { acceptWorkspaceInvitationRequest } from "#atoms/workspace-invitation.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { usePendingRunner, useUserRunner } from "#runtime/use-runner.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
-interface AcceptWorkspaceInvitationButtonProps {
-  invitationId: WorkspaceInvitationId;
-  onAccepted: (workspaceSlug: string) => void;
-  onBeforeAccept: () => boolean;
-}
+const acceptWorkspaceInvitation = Effect.fnUntraced(function* (
+  invitationId: WorkspaceInvitationId,
+  hasFullName: boolean,
+  returnTo: string
+) {
+  if (!hasFullName) {
+    yield* navigateTo({ to: "/user", search: { redirect: returnTo } });
 
-export function AcceptWorkspaceInvitationButton({
-  invitationId,
-  onAccepted,
-  onBeforeAccept,
-}: AcceptWorkspaceInvitationButtonProps) {
-  const exitToast = useExitToast();
+    return;
+  }
 
-  const [acceptResult, acceptInvitation] = useAtom(
-    acceptWorkspaceInvitationMutation,
-    { mode: "promiseExit" }
-  );
-
-  const handleAccept = async () => {
-    if (!onBeforeAccept()) {
-      return;
-    }
-
-    const exit = await acceptInvitation({
+  const { workspaceSlug } = yield* withExitToast(
+    acceptWorkspaceInvitationRequest({
       workspaceInvitationId: invitationId,
-    });
-
-    exitToast(exit, {
+    }),
+    {
       failure: "Couldn't accept invitation",
       errorMessages: {
         "authorization/AuthorizationError":
@@ -47,22 +36,40 @@ export function AcceptWorkspaceInvitationButton({
         "workspace/WorkspaceNotFoundError":
           "The workspace for this invitation no longer exists.",
       },
-    });
-
-    if (Exit.isSuccess(exit)) {
-      onAccepted(exit.value.workspaceSlug);
     }
-  };
+  );
+
+  yield* navigateTo({
+    to: "/$workspaceSlug",
+    params: { workspaceSlug },
+  });
+});
+
+interface AcceptWorkspaceInvitationButtonProps {
+  invitationId: WorkspaceInvitationId;
+  hasFullName: boolean;
+  returnTo: string;
+}
+
+export function AcceptWorkspaceInvitationButton({
+  invitationId,
+  hasFullName,
+  returnTo,
+}: AcceptWorkspaceInvitationButtonProps) {
+  const [runEffect, isPending] = usePendingRunner(useUserRunner());
 
   return (
     <Button
       size="xl"
-      disabled={acceptResult.waiting}
+      disabled={isPending}
+      aria-busy={isPending}
       onClick={() => {
-        void handleAccept();
+        void runEffect(
+          acceptWorkspaceInvitation(invitationId, hasFullName, returnTo)
+        );
       }}
     >
-      {acceptResult.waiting ? "Joining…" : "Accept invitation"}
+      Accept invitation
     </Button>
   );
 }

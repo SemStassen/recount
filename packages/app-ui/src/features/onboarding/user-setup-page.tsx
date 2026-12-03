@@ -1,14 +1,13 @@
 import { User } from "@recount/domain/identity";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Effect, Exit, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
-import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
-import { BetterAuthClient } from "#runtime/better-auth-client.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { useUserForm } from "#components/app-form.tsx";
+import { useResumeNavigationOptions } from "#hooks/use-resume-navigation-options.ts";
+import { AuthClient } from "#runtime/auth-client.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 const UpdateUserForm = Schema.Struct({
   fullName: User.fields.fullName,
@@ -42,41 +41,28 @@ const styles = stylex.create({
 });
 
 export function UserSetupPage() {
-  const resumeNavigation = useResumeNavigation();
-  const exitToast = useExitToast();
+  const resumeNavigation = useResumeNavigationOptions();
 
-  const defaultValues: typeof UpdateUserForm.Encoded = {
-    fullName: "",
-  };
-
-  const form = useAppForm({
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateUserForm),
+  const form = useUserForm({
+    schema: UpdateUserForm,
+    defaultValues: {
+      fullName: "",
     },
-    onSubmit: async ({ value }) => {
-      const exit = await appRuntime.runPromiseExit(
-        Effect.gen(function* () {
-          const input = yield* Schema.decodeEffect(UpdateUserForm)(value);
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const authClient = yield* AuthClient;
 
-          const betterAuthClient = yield* BetterAuthClient;
-
-          yield* betterAuthClient.use(
-            async (client) =>
-              await client.updateUser({
-                name: input.fullName,
-              })
-          );
-        })
+      yield* withExitToast(
+        authClient.use(
+          async (client) =>
+            await client.updateUser({
+              name: value.fullName,
+            })
+        ),
+        { failure: "Couldn't save your name" }
       );
 
-      exitToast(exit, { failure: "Couldn't save your name" });
-
-      if (Exit.isSuccess(exit)) {
-        await resumeNavigation();
-      }
-    },
+      yield* navigateTo(resumeNavigation);
+    }),
   });
 
   return (

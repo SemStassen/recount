@@ -14,8 +14,6 @@ import type { Types } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { RpcClientError } from "effect/rpc";
 
-import { reportUnexpectedFailure } from "#runtime/runtime.ts";
-
 import { isTransportFailure, rpcClientStatus } from "./rpc-client-error.ts";
 
 const errorTag = <Tag extends string>(schema: {
@@ -63,56 +61,91 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   [errorTag(WorkspaceBusyError), sharedMessages.workspaceBusy],
   [errorTag(HttpApiError.InternalServerError), sharedMessages.unavailable],
   [new Cause.TimeoutError()._tag, sharedMessages.offline],
-  ["BetterAuthTransportError", sharedMessages.offline],
+  ["AuthTransportError", sharedMessages.offline],
   [errorTag(TooManyRequestsError), sharedMessages.tooManyRequests],
   [errorTag(ProviderUnavailableError), sharedMessages.providerUnavailable],
   [errorTag(UnknownRejection), sharedMessages.outdatedClient],
 ]);
 
-// A failure that only gets the generic text was not expected, so it is also reported.
-export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
+type FailureClassification =
+  | { readonly kind: "interrupt"; readonly message: string }
+  | { readonly kind: "expected"; readonly message: string }
+  | { readonly kind: "unexpected"; readonly message: string }
+  | {
+      readonly kind: "domain";
+      readonly tag: string | undefined;
+      readonly message: string;
+    };
+
+function classifyFailure(cause: Cause.Cause<unknown>): FailureClassification {
   if (Cause.hasInterruptsOnly(cause)) {
-    return sharedMessages.unexpected;
+    return { kind: "interrupt", message: sharedMessages.unexpected };
   }
 
   const error = Cause.findErrorOption(cause);
 
-  if (
-    Option.isSome(error) &&
-    Schema.is(RpcClientError.RpcClientError)(error.value)
-  ) {
+  if (Option.isNone(error)) {
+    return { kind: "unexpected", message: sharedMessages.unexpected };
+  }
+
+  if (Schema.is(RpcClientError.RpcClientError)(error.value)) {
     if (isTransportFailure(error.value)) {
-      return sharedMessages.offline;
+      return { kind: "expected", message: sharedMessages.offline };
     }
 
     if (rpcClientStatus(error.value) === outdatedDesktopStatus) {
-      return sharedMessages.outdatedClient;
+      return { kind: "expected", message: sharedMessages.outdatedClient };
     }
 
-    // Any other client failure means the request or response was not what the contract says.
-    reportUnexpectedFailure(cause);
-
-    return sharedMessages.unavailable;
+    return { kind: "unexpected", message: sharedMessages.unavailable };
   }
 
   const tag = failureTag(cause);
 
   if (tag === idempotencyConflictTag || tag === idempotencyExpiredTag) {
-    reportUnexpectedFailure(cause);
+    return { kind: "unexpected", message: sharedMessages.unavailable };
+  }
 
-    return sharedMessages.unavailable;
+  if (error.value instanceof Schema.SchemaError) {
+    return { kind: "unexpected", message: sharedMessages.unexpected };
   }
 
   const sharedMessage =
     tag === undefined ? undefined : sharedMessagesByTag.get(tag);
 
   if (sharedMessage !== undefined) {
-    return sharedMessage;
+    return { kind: "expected", message: sharedMessage };
   }
 
-  reportUnexpectedFailure(cause);
+  return { kind: "domain", tag, message: sharedMessages.unexpected };
+}
 
-  return sharedMessages.unexpected;
+export function shouldReportFailure(
+  cause: Cause.Cause<unknown>,
+  errorMessages?: Readonly<Record<string, string | undefined>>
+): boolean {
+  const classified = classifyFailure(cause);
+
+  if (classified.kind === "unexpected") {
+    return true;
+  }
+
+  if (classified.kind === "domain") {
+    if (errorMessages === undefined) {
+      return false;
+    }
+
+    return (
+      classified.tag === undefined ||
+      errorMessages[classified.tag] === undefined
+    );
+  }
+
+  return false;
+}
+
+export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
+  return classifyFailure(cause).message;
 }
 
 export type PartialFailureMessages<E> = Readonly<

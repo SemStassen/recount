@@ -6,12 +6,12 @@ import {
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Array, Schema } from "effect";
+import { Array, Schema, Effect } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
-import { useMutate } from "#command/use-mutate.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
@@ -19,10 +19,8 @@ import {
   SettingsGroupRow,
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const BillingForm = Schema.Struct({
@@ -44,39 +42,29 @@ const currencyItems = Intl.supportedValuesOf("currency").map((code) => {
 const workspaceTarget = HourlyRateTarget.cases.Workspace.make({});
 
 export function BillingSettingsPage() {
-  const exitToast = useExitToast();
-  const billing = useWorkspaceAtomSuspense(getBillingQuery);
+  const billing = useWorkspaceQuerySuspense(getBillingQuery);
 
-  const { mutate } = useMutate();
+  const currentDefaultHourlyRate = ownHourlyRate(
+    billing.hourlyRates,
+    workspaceTarget
+  );
 
-  const defaultValues: typeof BillingForm.Encoded = {
-    currency: billing.settings.currency,
-    defaultHourlyRate: Schema.encodeSync(HourlyRateInput)(
-      ownHourlyRate(billing.hourlyRates, workspaceTarget)
-    ),
-  };
-
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "update-billing",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(BillingForm),
+    schema: BillingForm,
+    defaultValues: {
+      currency: billing.settings.currency,
+      defaultHourlyRate: Schema.encodeSync(HourlyRateInput)(
+        currentDefaultHourlyRate
+      ),
     },
-    onSubmit: async ({ value }) => {
-      const decoded = await appRuntime.runPromise(
-        Schema.decodeEffect(BillingForm)(value)
-      );
-
+    onSubmit: ({ value }) => {
       const { currency, defaultHourlyRate } = changedValues(
         {
           currency: billing.settings.currency,
-          defaultHourlyRate: ownHourlyRate(
-            billing.hourlyRates,
-            workspaceTarget
-          ),
+          defaultHourlyRate: currentDefaultHourlyRate,
         },
-        decoded
+        value
       );
 
       const commands = [
@@ -98,12 +86,10 @@ export function BillingSettingsPage() {
       ];
 
       if (!Array.isArrayNonEmpty(commands)) {
-        return;
+        return Effect.void;
       }
 
-      const exit = await mutate(commands);
-
-      exitToast(exit, {
+      return withExitToast(mutateWorkspace(commands), {
         success: "Billing updated",
         failure: "Couldn't update billing",
       });

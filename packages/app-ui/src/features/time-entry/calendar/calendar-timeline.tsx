@@ -4,8 +4,8 @@ import * as stylex from "@stylexjs/stylex";
 import { Suspense } from "react";
 
 import { calendarDayCountAtom } from "#atoms/device-settings.ts";
+import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
-import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
 import { calendarSelectionAtom } from "../calendar-state.ts";

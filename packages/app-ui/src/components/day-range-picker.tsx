@@ -43,10 +43,10 @@ export function DayRangePicker({
       />
       <PopoverContent align="start">
         <Calendar
-          autoFocus
+          autoFocus={true}
           mode="range"
-          required
-          resetOnSelect
+          required={true}
+          resetOnSelect={true}
           selected={
             rangeStart === null
               ? {

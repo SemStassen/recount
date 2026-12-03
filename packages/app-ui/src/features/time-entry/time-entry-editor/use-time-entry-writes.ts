@@ -3,15 +3,16 @@ import {
   DeleteTimeEntryCommand,
   UpdateTimeEntryCommand,
 } from "@recount/domain/time-entry";
-import type { TimeEntryId } from "@recount/kernel";
-import { Exit } from "effect";
+import type { TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
+import { Effect } from "effect";
 
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
-import { useMutate } from "#command/use-mutate.ts";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
-import { track } from "#runtime/runtime.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
+import { trackEvent } from "#runtime/analytics.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
+import { waitForCalendarTimeEntries } from "../calendar-time-entries-query.ts";
 import type { TimeEntryForm } from "./time-entry-form-schema.ts";
 
 const fieldFailureMessages = {
@@ -25,67 +26,83 @@ const fieldFailureMessages = {
 
 const notFoundMessage = "This time entry no longer exists.";
 
-/**
- * Time Entry writes for the editor and the review. Each write resolves to whether it succeeded. A
- * toast reports a failure. Thus callers decide only what success means for the draft.
- */
-export function useTimeEntryWrites() {
-  const exitToast = useExitToast();
-
-  const selfWorkspaceMember = useWorkspaceAtomSuspense(
-    getSelfWorkspaceMemberQuery
-  );
-
-  const { mutate, isPending } = useMutate();
-
-  async function create(input: TimeEntryForm) {
-    const exit = await mutate(
+const createTimeEntry = Effect.fnUntraced(function* (
+  workspaceMemberId: WorkspaceMemberId,
+  input: TimeEntryForm
+) {
+  const result = yield* withExitToast(
+    mutateWorkspace(
       CreateTimeEntryCommand.make({
         ...input,
-        workspaceMemberId: selfWorkspaceMember.id,
+        workspaceMemberId,
       })
-    );
-
-    exitToast(exit, {
+    ),
+    {
       failure: "Couldn't save time entry",
       errorMessages: fieldFailureMessages,
-    });
-
-    if (Exit.isSuccess(exit)) {
-      track({ name: "time_entry_created" });
     }
+  );
 
-    return Exit.isSuccess(exit);
-  }
+  yield* trackEvent({ name: "time_entry_created" });
 
-  async function update(id: TimeEntryId, patch: Partial<TimeEntryForm>) {
-    const exit = await mutate(
-      UpdateTimeEntryCommand.make({ timeEntryId: id, patch })
-    );
+  yield* waitForCalendarTimeEntries;
 
-    exitToast(exit, {
+  return result;
+});
+
+const updateTimeEntry = Effect.fnUntraced(function* (
+  id: TimeEntryId,
+  patch: Partial<TimeEntryForm>
+) {
+  const result = yield* withExitToast(
+    mutateWorkspace(UpdateTimeEntryCommand.make({ timeEntryId: id, patch })),
+    {
       failure: "Couldn't save time entry",
       errorMessages: {
         ...fieldFailureMessages,
         "time-entry/TimeEntryNotFoundError": notFoundMessage,
       },
-    });
+    }
+  );
 
-    return Exit.isSuccess(exit);
-  }
+  yield* waitForCalendarTimeEntries;
 
-  async function remove(id: TimeEntryId) {
-    const exit = await mutate(DeleteTimeEntryCommand.make({ timeEntryId: id }));
+  return result;
+});
 
-    exitToast(exit, {
+const deleteTimeEntry = Effect.fnUntraced(function* (id: TimeEntryId) {
+  const result = yield* withExitToast(
+    mutateWorkspace(DeleteTimeEntryCommand.make({ timeEntryId: id })),
+    {
       failure: "Couldn't delete time entry",
       errorMessages: {
         "time-entry/TimeEntryNotFoundError": notFoundMessage,
       },
-    });
+    }
+  );
 
-    return Exit.isSuccess(exit);
-  }
+  yield* waitForCalendarTimeEntries;
 
-  return { isWriting: isPending, create, update, remove };
+  return result;
+});
+
+/**
+ * Time Entry writes for the editor and the review. Each write completes once the calendar
+ * shows the change, so a closed draft never uncovers the old entries. A toast reports a
+ * failure and fails with `ToastedFailure`. Thus callers decide only what success means for
+ * the draft.
+ */
+export function useTimeEntryWrites() {
+  const selfWorkspaceMember = useWorkspaceQuerySuspense(
+    getSelfWorkspaceMemberQuery
+  );
+
+  return {
+    create: (input: TimeEntryForm) =>
+      createTimeEntry(selfWorkspaceMember.id, input),
+    update: updateTimeEntry,
+    delete: deleteTimeEntry,
+  };
 }
+
+export type TimeEntryWrites = ReturnType<typeof useTimeEntryWrites>;

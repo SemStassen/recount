@@ -142,3 +142,15 @@ export const workspaceMembersWith = <
       { concurrency: 1, discard: true }
     ),
 });
+
+export const canRunCommand = (
+  role: WorkspaceRole,
+  command: {
+    readonly access: {
+      readonly permissions: ReadonlyArray<WorkspacePermission>;
+    };
+  }
+) =>
+  command.access.permissions.every((permission) =>
+    hasPermission(role, permission)
+  );

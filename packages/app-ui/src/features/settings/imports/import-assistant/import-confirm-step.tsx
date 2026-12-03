@@ -3,14 +3,42 @@ import { ApplyImportCommand, ClientImport } from "@recount/domain/import";
 import type { ImportSelection } from "@recount/domain/import";
 import { plural } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { useToastManager } from "@recount/ui/toast";
-import { Exit } from "effect";
+import { Effect } from "effect";
 
-import { useMutate } from "#command/use-mutate.ts";
-import { failureMessage } from "#lib/failure-message.ts";
-import { workspaceRoute } from "#lib/workspace-route.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { usePendingRunner, useWorkspaceRunner } from "#runtime/use-runner.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
+
+const applyImport = Effect.fnUntraced(function* (
+  credentials: ImportSourceCredentials,
+  selection: ImportSelection
+) {
+  yield* withExitToast(
+    mutateWorkspace(ApplyImportCommand.make({ credentials, ...selection })),
+    {
+      success: ({ imported }) => ({
+        type: "success",
+        title: plural(imported, {
+          one: "Imported 1 project",
+          other: `Imported ${imported} projects`,
+        }),
+      }),
+      failure: "Couldn't import",
+      errorMessages: {
+        "connector/ProviderCredentialsRejectedError":
+          "Go back and check the credentials, then try again.",
+      },
+    }
+  );
+
+  yield* navigateTo({
+    from: "/$workspaceSlug",
+    to: "/$workspaceSlug/projects",
+  });
+});
 
 interface ImportConfirmStepProps {
   credentials: ImportSourceCredentials;
@@ -23,38 +51,10 @@ export function ImportConfirmStep({
   selection,
   onBack,
 }: ImportConfirmStepProps) {
-  const navigate = workspaceRoute.useNavigate();
-  const toastManager = useToastManager();
+  const [runEffect, isPending] = usePendingRunner(useWorkspaceRunner());
 
-  const { mutate, isPending } = useMutate();
-
-  const handleImport = async () => {
-    const exit = await mutate(
-      ApplyImportCommand.make({ credentials, ...selection })
-    );
-
-    Exit.match(exit, {
-      onSuccess: (result) => {
-        toastManager.add({
-          type: "success",
-          title: plural(result.imported, {
-            one: "Imported 1 project",
-            other: `Imported ${result.imported} projects`,
-          }),
-        });
-        void navigate({ to: "/$workspaceSlug/projects" });
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't import",
-          description: failureMessage(cause, {
-            "connector/ProviderCredentialsRejectedError":
-              "Go back and check the credentials, then try again.",
-          }),
-        });
-      },
-    });
+  const handleApplyImport = () => {
+    void runEffect(applyImport(credentials, selection));
   };
 
   const projectCount = selection.externalProjectIds.length;
@@ -84,11 +84,9 @@ export function ImportConfirmStep({
           <Button
             disabled={isPending}
             aria-busy={isPending}
-            onClick={() => {
-              void handleImport();
-            }}
+            onClick={handleApplyImport}
           >
-            {isPending ? "Importing..." : "Import"}
+            Import
           </Button>
         </>
       }

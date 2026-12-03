@@ -5,19 +5,18 @@ import {
   DialogHeader,
   DialogFooter,
   DialogBody,
-  DialogContent,
   createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
-import { useMutate } from "#command/use-mutate.ts";
-import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { workspaceRoute } from "#lib/workspace-route.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
+import { AppDialogContent } from "#components/app-dialog-content.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
+import { useIsMounted } from "#hooks/use-is-mounted.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const createClientDialogHandle = createDialogHandle();
 
@@ -25,75 +24,73 @@ const CreateClientForm = Schema.Struct({
   name: Client.fields.name,
 });
 
-export function CreateClientDialog() {
-  const navigate = workspaceRoute.useNavigate();
+function CreateClientDialogForm() {
+  const isMounted = useIsMounted();
 
-  const exitToast = useExitToast();
-
-  const { mutate } = useMutate();
-
-  const defaultValues: typeof CreateClientForm.Encoded = {
-    name: "",
-  };
-
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "create-client",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(CreateClientForm),
+    schema: CreateClientForm,
+    defaultValues: {
+      name: "",
     },
-    onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(CreateClientForm)(value)
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const client = yield* withExitToast(
+        mutateWorkspace(CreateClientCommand.make(value)),
+        {
+          success: () =>
+            isMounted()
+              ? undefined
+              : { type: "success", title: "Client created" },
+          failure: "Couldn't create client",
+        }
       );
 
-      const exit = await mutate(CreateClientCommand.make(input));
-
-      exitToast(exit, {
-        failure: "Couldn't create client",
-      });
-
-      if (Exit.isSuccess(exit)) {
-        createClientDialogHandle.close();
-        void navigate({
-          to: "/$workspaceSlug/clients/$clientId",
-          params: {
-            clientId: exit.value.id,
-          },
-        });
+      if (!isMounted()) {
+        return;
       }
-    },
+
+      createClientDialogHandle.close();
+
+      yield* navigateTo({
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/clients/$clientId",
+        params: { clientId: client.id },
+      });
+    }),
   });
 
   return (
-    <Dialog handle={createClientDialogHandle}>
-      <DialogContent>
-        <form.AppForm>
-          <form.Form>
-            <DialogHeader>
-              <DialogTitle>New client</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <form.AppField
-                name="name"
-                children={(field) => (
-                  <field.Input
-                    label={{ children: "Name" }}
-                    input={{ type: "text" }}
-                  />
-                )}
+    <form.AppForm>
+      <form.Form>
+        <DialogHeader>
+          <DialogTitle>New client</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <form.AppField
+            name="name"
+            children={(field) => (
+              <field.Input
+                label={{ children: "Name" }}
+                input={{ type: "text" }}
               />
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-              <form.SubmitButton variant="primary">
-                Create client
-              </form.SubmitButton>
-            </DialogFooter>
-          </form.Form>
-        </form.AppForm>
-      </DialogContent>
+            )}
+          />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button variant="ghost">Cancel</Button>} />
+          <form.SubmitButton variant="primary">Create client</form.SubmitButton>
+        </DialogFooter>
+      </form.Form>
+    </form.AppForm>
+  );
+}
+
+export function CreateClientDialog() {
+  return (
+    <Dialog handle={createClientDialogHandle}>
+      <AppDialogContent>
+        <CreateClientDialogForm />
+      </AppDialogContent>
     </Dialog>
   );
 }

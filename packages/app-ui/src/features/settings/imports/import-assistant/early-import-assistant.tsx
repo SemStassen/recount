@@ -3,15 +3,12 @@ import { planImport } from "@recount/domain/import";
 import type { ImportPreview } from "@recount/domain/import";
 import type { ExternalProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Redacted, Schema } from "effect";
+import { Effect, Redacted } from "effect";
 import { useState } from "react";
 
 import { previewImportRequest } from "#atoms/import.ts";
-import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { useWorkspaceForm } from "#components/app-form.tsx";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -40,51 +37,40 @@ function EarlyCredentialsStep({
   onBack,
   onSourceRead,
 }: EarlyCredentialsStepProps) {
-  const exitToast = useExitToast();
-
-  const previewImport = useWorkspaceAtomSet(previewImportRequest, {
-    mode: "promiseExit",
-  });
-
   const formId = "import-early-credentials";
 
-  const defaultValues: typeof EarlyCredentialsForm.Encoded = {
-    apiKey:
-      source === null ? "" : Redacted.value(source.credentials.secrets.apiKey),
-    apiSecret:
-      source === null
-        ? ""
-        : Redacted.value(source.credentials.secrets.apiSecret),
-  };
-
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId,
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(EarlyCredentialsForm),
+    schema: EarlyCredentialsForm,
+    defaultValues: {
+      apiKey:
+        source === null
+          ? ""
+          : Redacted.value(source.credentials.secrets.apiKey),
+      apiSecret:
+        source === null
+          ? ""
+          : Redacted.value(source.credentials.secrets.apiSecret),
     },
-    onSubmit: async ({ value }) => {
-      const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(EarlyCredentialsForm)(value)
+    onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
+      const preview = yield* withExitToast(
+        previewImportRequest({
+          credentials: { provider: "early", secrets },
+        }),
+        {
+          failure: "Couldn't read from Early",
+          errorMessages: {
+            "connector/ProviderCredentialsRejectedError":
+              "Check the API key and secret and try again.",
+          },
+        }
       );
 
-      const credentials = { provider: "early", secrets } as const;
-
-      const exit = await previewImport({ credentials });
-
-      exitToast(exit, {
-        failure: "Couldn't read from Early",
-        errorMessages: {
-          "connector/ProviderCredentialsRejectedError":
-            "Check the API key and secret and try again.",
-        },
+      onSourceRead({
+        credentials: { provider: "early", secrets },
+        preview,
       });
-
-      if (Exit.isSuccess(exit)) {
-        onSourceRead({ credentials, preview: exit.value });
-      }
-    },
+    }),
   });
 
   return (
@@ -94,9 +80,17 @@ function EarlyCredentialsStep({
         description="Your Early API key and secret are only used for this import and aren't saved."
         actions={
           <>
-            <Button variant="ghost" onClick={onBack}>
-              Back
-            </Button>
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button
+                  variant="ghost"
+                  disabled={isSubmitting}
+                  onClick={onBack}
+                >
+                  Back
+                </Button>
+              )}
+            </form.Subscribe>
             {/* The actions sit outside the form to stay pinned below the scrolling body, so the button submits the form by id. */}
             <form.SubmitButton form={formId}>Continue</form.SubmitButton>
           </>

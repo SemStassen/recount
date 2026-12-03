@@ -41,7 +41,6 @@ const styles = stylex.create({
 export function AcceptWorkspaceInvitationPage() {
   const { invitationId } = invitationRoute.useParams();
   const { auth } = invitationRoute.useRouteContext();
-  const navigate = invitationRoute.useNavigate();
   const returnTo = useLocation({ select: (location) => location.href });
 
   const invitationResult = useAtomValue(
@@ -77,24 +76,8 @@ export function AcceptWorkspaceInvitationPage() {
               {auth ? (
                 <AcceptWorkspaceInvitationButton
                   invitationId={invitation.id}
-                  onAccepted={(workspaceSlug) => {
-                    void navigate({
-                      to: "/$workspaceSlug",
-                      params: { workspaceSlug },
-                    });
-                  }}
-                  onBeforeAccept={() => {
-                    if (Schema.is(UserFullName)(auth.user.name)) {
-                      return true;
-                    }
-
-                    void navigate({
-                      to: "/user",
-                      search: { redirect: returnTo },
-                    });
-
-                    return false;
-                  }}
+                  hasFullName={Schema.is(UserFullName)(auth.user.name)}
+                  returnTo={returnTo}
                 />
               ) : (
                 <Button

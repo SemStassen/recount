@@ -89,8 +89,8 @@ function RootLayout() {
 }
 
 export const Route = createRootRoute({
- // TanStack Router keeps each raw search key that this result omits. Return a rejected redirect as undefined to remove it.
- validateSearch: (search: { redirect?: unknown } & SearchSchemaInput) => ({
+  // TanStack Router keeps each raw search key that this result omits. Return a rejected redirect as undefined to remove it.
+  validateSearch: (search: { redirect?: unknown } & SearchSchemaInput) => ({
     redirect: Schema.decodeUnknownOption(
       Schema.String.check(Schema.isPattern(/^\/(?!\/)[^\\\s]*$/u))
     )(search.redirect).pipe(Option.getOrUndefined),
