@@ -28,7 +28,7 @@ const InviteWorkspaceMemberForm = Schema.Struct({
 
 const inviteWorkspaceMemberDialogHandle = createDialogHandle();
 
-export function InviteWorkspaceMemberDialog() {
+function InviteWorkspaceMemberDialogForm() {
   const form = useWorkspaceForm({
     formId: "invite-workspace-member",
     schema: InviteWorkspaceMemberForm,
@@ -56,6 +56,39 @@ export function InviteWorkspaceMemberDialog() {
   });
 
   return (
+    <form.AppForm>
+      <form.Form>
+        <DialogHeader>
+          <DialogTitle>Invite member</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <form.AppField
+            name="email"
+            children={(field) => (
+              <field.Input
+                label={{ children: "Email address" }}
+                input={{
+                  type: "email",
+                  autoComplete: "email",
+                  placeholder: "name@example.com",
+                }}
+              />
+            )}
+          />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button variant="ghost">Cancel</Button>} />
+          <form.SubmitButton variant="primary">
+            Send invitation
+          </form.SubmitButton>
+        </DialogFooter>
+      </form.Form>
+    </form.AppForm>
+  );
+}
+
+export function InviteWorkspaceMemberDialog() {
+  return (
     <Dialog handle={inviteWorkspaceMemberDialogHandle}>
       <DialogTrigger
         render={
@@ -66,34 +99,7 @@ export function InviteWorkspaceMemberDialog() {
         }
       />
       <AppDialogContent>
-        <form.AppForm>
-          <form.Form>
-            <DialogHeader>
-              <DialogTitle>Invite member</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <form.AppField
-                name="email"
-                children={(field) => (
-                  <field.Input
-                    label={{ children: "Email address" }}
-                    input={{
-                      type: "email",
-                      autoComplete: "email",
-                      placeholder: "name@example.com",
-                    }}
-                  />
-                )}
-              />
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-              <form.SubmitButton variant="primary">
-                Send invitation
-              </form.SubmitButton>
-            </DialogFooter>
-          </form.Form>
-        </form.AppForm>
+        <InviteWorkspaceMemberDialogForm />
       </AppDialogContent>
     </Dialog>
   );

@@ -23,7 +23,7 @@ const CreateActivityForm = Schema.Struct({
   name: Activity.fields.name,
 });
 
-export function CreateActivityDialog() {
+function CreateActivityDialogForm() {
   const form = useWorkspaceForm({
     formId: "create-activity",
     schema: CreateActivityForm,
@@ -51,32 +51,38 @@ export function CreateActivityDialog() {
   });
 
   return (
+    <form.AppForm>
+      <form.Form>
+        <DialogHeader>
+          <DialogTitle>New activity</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <form.AppField
+            name="name"
+            children={(field) => (
+              <field.Input
+                label={{ children: "Name" }}
+                input={{ type: "text" }}
+              />
+            )}
+          />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button variant="ghost">Cancel</Button>} />
+          <form.SubmitButton variant="primary">
+            Create activity
+          </form.SubmitButton>
+        </DialogFooter>
+      </form.Form>
+    </form.AppForm>
+  );
+}
+
+export function CreateActivityDialog() {
+  return (
     <Dialog handle={createActivityDialogHandle}>
       <AppDialogContent>
-        <form.AppForm>
-          <form.Form>
-            <DialogHeader>
-              <DialogTitle>New activity</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <form.AppField
-                name="name"
-                children={(field) => (
-                  <field.Input
-                    label={{ children: "Name" }}
-                    input={{ type: "text" }}
-                  />
-                )}
-              />
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-              <form.SubmitButton variant="primary">
-                Create activity
-              </form.SubmitButton>
-            </DialogFooter>
-          </form.Form>
-        </form.AppForm>
+        <CreateActivityDialogForm />
       </AppDialogContent>
     </Dialog>
   );

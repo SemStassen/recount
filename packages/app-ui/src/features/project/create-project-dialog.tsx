@@ -28,7 +28,7 @@ const CreateProjectForm = Schema.Struct({
   isBillable: Project.fields.isBillable,
 });
 
-export function CreateProjectDialog() {
+function CreateProjectDialogForm() {
   const form = useWorkspaceForm({
     formId: "create-project",
     schema: CreateProjectForm,
@@ -65,38 +65,44 @@ export function CreateProjectDialog() {
   });
 
   return (
+    <form.AppForm>
+      <form.Form>
+        <DialogHeader>
+          <DialogTitle>New project</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <form.AppField
+            name="name"
+            children={(field) => (
+              <field.Input
+                label={{ children: "Name" }}
+                input={{ type: "text" }}
+              />
+            )}
+          />
+          <form.AppField
+            name="isBillable"
+            children={(field) => (
+              <field.Switch label={{ children: "Billable" }} />
+            )}
+          />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button variant="ghost">Cancel</Button>} />
+          <form.SubmitButton variant="primary">
+            Create project
+          </form.SubmitButton>
+        </DialogFooter>
+      </form.Form>
+    </form.AppForm>
+  );
+}
+
+export function CreateProjectDialog() {
+  return (
     <Dialog handle={createProjectDialogHandle}>
       <AppDialogContent>
-        <form.AppForm>
-          <form.Form>
-            <DialogHeader>
-              <DialogTitle>New project</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <form.AppField
-                name="name"
-                children={(field) => (
-                  <field.Input
-                    label={{ children: "Name" }}
-                    input={{ type: "text" }}
-                  />
-                )}
-              />
-              <form.AppField
-                name="isBillable"
-                children={(field) => (
-                  <field.Switch label={{ children: "Billable" }} />
-                )}
-              />
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-              <form.SubmitButton variant="primary">
-                Create project
-              </form.SubmitButton>
-            </DialogFooter>
-          </form.Form>
-        </form.AppForm>
+        <CreateProjectDialogForm />
       </AppDialogContent>
     </Dialog>
   );

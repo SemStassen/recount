@@ -2,7 +2,6 @@ import { hasPermission } from "@recount/kernel";
 import type { WorkspacePermission, WorkspaceRole } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 import { useNavigate } from "@tanstack/react-router";
-import { useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
@@ -71,48 +70,45 @@ export function useRecordGroups(): ReadonlyArray<CommandMenuEntryGroup> {
   const clients = useWorkspaceQuerySuspense(listClientsQuery);
   const activities = useWorkspaceQuerySuspense(listActivitiesQuery);
 
-  return useMemo(
-    () => [
-      ...toRecordGroups(role, {
-        id: "projects",
-        label: "Projects",
-        permission: workspacePagePermissions.projects,
-        records: projects,
-        icon: (project) => <ColorDot color={project.color} />,
-        open: (project) => {
-          void navigate({
-            to: "/$workspaceSlug/projects/$projectId",
-            params: (params) => ({ ...params, projectId: project.id }),
-          });
-        },
-      }),
-      ...toRecordGroups(role, {
-        id: "clients",
-        label: "Clients",
-        permission: workspacePagePermissions.clients,
-        records: clients,
-        icon: () => <Icons.UserGroup />,
-        open: (client) => {
-          void navigate({
-            to: "/$workspaceSlug/clients/$clientId",
-            params: (params) => ({ ...params, clientId: client.id }),
-          });
-        },
-      }),
-      ...toRecordGroups(role, {
-        id: "activities",
-        label: "Activities",
-        permission: workspacePagePermissions.activities,
-        records: activities,
-        icon: () => <Icons.Tag />,
-        open: (activity) => {
-          void navigate({
-            to: "/$workspaceSlug/activities/$activityId",
-            params: (params) => ({ ...params, activityId: activity.id }),
-          });
-        },
-      }),
-    ],
-    [role, projects, clients, activities, navigate]
-  );
+  return [
+    ...toRecordGroups(role, {
+      id: "projects",
+      label: "Projects",
+      permission: workspacePagePermissions.projects,
+      records: projects,
+      icon: (project) => <ColorDot color={project.color} />,
+      open: (project) => {
+        void navigate({
+          to: "/$workspaceSlug/projects/$projectId",
+          params: (params) => ({ ...params, projectId: project.id }),
+        });
+      },
+    }),
+    ...toRecordGroups(role, {
+      id: "clients",
+      label: "Clients",
+      permission: workspacePagePermissions.clients,
+      records: clients,
+      icon: () => <Icons.UserGroup />,
+      open: (client) => {
+        void navigate({
+          to: "/$workspaceSlug/clients/$clientId",
+          params: (params) => ({ ...params, clientId: client.id }),
+        });
+      },
+    }),
+    ...toRecordGroups(role, {
+      id: "activities",
+      label: "Activities",
+      permission: workspacePagePermissions.activities,
+      records: activities,
+      icon: () => <Icons.Tag />,
+      open: (activity) => {
+        void navigate({
+          to: "/$workspaceSlug/activities/$activityId",
+          params: (params) => ({ ...params, activityId: activity.id }),
+        });
+      },
+    }),
+  ];
 }

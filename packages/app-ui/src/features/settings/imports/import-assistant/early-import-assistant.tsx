@@ -80,9 +80,17 @@ function EarlyCredentialsStep({
         description="Your Early API key and secret are only used for this import and aren't saved."
         actions={
           <>
-            <Button variant="ghost" onClick={onBack}>
-              Back
-            </Button>
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button
+                  variant="ghost"
+                  disabled={isSubmitting}
+                  onClick={onBack}
+                >
+                  Back
+                </Button>
+              )}
+            </form.Subscribe>
             {/* The actions sit outside the form to stay pinned below the scrolling body, so the button submits the form by id. */}
             <form.SubmitButton form={formId}>Continue</form.SubmitButton>
           </>
