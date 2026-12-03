@@ -2,7 +2,7 @@ import type { ActionRunner } from "#action/action-runner.tsx";
 import { actionSections } from "#action/action-sections.ts";
 import type { ActionSectionId } from "#action/action-sections.ts";
 import type { Action } from "#action/action.ts";
-import type { OnScreenActions } from "#action/on-screen-actions.ts";
+import type { OnScreenRegistration } from "#action/on-screen-actions.ts";
 
 import { toActionEntries, toActionGroup } from "./command-menu-entry.tsx";
 import type {
@@ -11,7 +11,7 @@ import type {
 } from "./command-menu-entry.tsx";
 
 interface ComposeCommandMenuGroupsOptions {
-  readonly onScreenActions: ReadonlyArray<OnScreenActions>;
+  readonly onScreenActions: ReadonlyArray<OnScreenRegistration>;
   readonly catalogue: Record<ActionSectionId, ReadonlyArray<Action<undefined>>>;
   readonly leadingEntries: Partial<
     Record<ActionSectionId, ReadonlyArray<CommandMenuEntry>>

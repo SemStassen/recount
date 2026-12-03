@@ -3,8 +3,8 @@ import { Effect } from "effect";
 
 import { askConfirmation } from "#runtime/confirmation.ts";
 
-import { isActionPending, withActionRun } from "./action-runs.ts";
 import type { Action } from "./action.ts";
+import { isActionPending, withActionRun } from "./pending-action-runs.ts";
 
 export const runAction = Effect.fnUntraced(
   function* <Subject>(

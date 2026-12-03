@@ -6,8 +6,8 @@ import { ShortcutTooltip } from "#components/shortcut-tooltip.tsx";
 import type { TooltipPositionProps } from "#components/shortcut-tooltip.tsx";
 
 import { useActionRunner } from "./action-runner.tsx";
-import { isActionPendingAtom } from "./action-runs.ts";
 import type { Action } from "./action.ts";
+import { isActionPendingAtom } from "./pending-action-runs.ts";
 
 interface ActionButtonProps<Subject> extends Omit<
   React.ComponentProps<typeof Button>,

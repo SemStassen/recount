@@ -115,9 +115,9 @@ interface InactiveWorkspaceMemberEmail {
   readonly email: EmailAddress;
 }
 
-export const sendWorkspaceInvitationAction =
+export const inviteWorkspaceMemberAction =
   defineAction<InactiveWorkspaceMemberEmail>({
-    id: "workspace-invitation.send",
+    id: "workspace-member.invite",
     label: ({ email }) => `Invite ${email}`,
     icon: Icons.Plus,
     runKey: ({ workspaceMember, email }) => `${workspaceMember.id}:${email}`,

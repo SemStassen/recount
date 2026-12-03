@@ -10,9 +10,7 @@ import { mutateWorkspace } from "#command/command-client.ts";
 import { trackEvent } from "#runtime/analytics.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
-export const providerLabels = {
-  linear: "Linear",
-} satisfies Record<IntegrationSummary["provider"], string>;
+import { integrationProviderLabels } from "./integration-provider-labels.ts";
 
 export const applyIntegrationImportAction = defineAction<IntegrationSummary>({
   id: "integration-import.apply",
@@ -67,7 +65,7 @@ export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
   isAvailable: (_, selfWorkspaceMember) =>
     canRunCommand(selfWorkspaceMember.role, DisconnectIntegrationCommand),
   confirmation: (integration) => ({
-    title: `Disconnect ${providerLabels[integration.provider]}`,
+    title: `Disconnect ${integrationProviderLabels[integration.provider]}`,
     description:
       "Its saved credentials are deleted. Imported projects stay, and connecting again recognizes them.",
     confirmLabel: "Disconnect integration",

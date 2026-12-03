@@ -27,8 +27,8 @@ import type {
   CommandMenuEntry,
   CommandMenuEntryGroup,
 } from "./command-menu-entry.tsx";
-import { useCommandMenuGroups } from "./use-command-menu-groups.tsx";
-import { useRecordGroups } from "./use-record-groups.tsx";
+import { useCommandMenuGroups } from "./use-command-menu-groups.ts";
+import { useRecordSearchGroups } from "./use-record-search-groups.tsx";
 
 type CommandMenuState =
   | { readonly status: "closed" }
@@ -87,12 +87,12 @@ function CommandMenuSearch({
   close,
 }: CommandMenuSearchProps) {
   const [query, setQuery] = useState("");
-  const recordGroups = useRecordGroups();
+  const recordSearchGroups = useRecordSearchGroups();
 
   const activeSubmenu = resolveActiveSubmenu(groups, submenuPath);
 
   const rootGroups =
-    query.trim() === "" ? groups : [...groups, ...recordGroups];
+    query.trim() === "" ? groups : [...groups, ...recordSearchGroups];
 
   const visibleGroups =
     activeSubmenu === undefined ? rootGroups : activeSubmenu.groups;

@@ -29,8 +29,8 @@ import type { Dispatch, SetStateAction } from "react";
 
 import { ActionMenu, ActionMenuItem } from "#action/action-menu.tsx";
 import { useActionRunner } from "#action/action-runner.tsx";
-import { isAnyActionPendingAtom } from "#action/action-runs.ts";
 import { bindAction } from "#action/action.ts";
+import { isAnyActionPendingAtom } from "#action/pending-action-runs.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
@@ -43,7 +43,7 @@ import { useWorkspace } from "#hooks/use-workspace.ts";
 import { workspaceInvitationActions } from "./workspace-invitation-actions.ts";
 import {
   changeWorkspaceMemberRoleAction,
-  sendWorkspaceInvitationAction,
+  inviteWorkspaceMemberAction,
   suspendWorkspaceMemberAction,
 } from "./workspace-member-actions.ts";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
@@ -280,7 +280,7 @@ export function WorkspaceMembersTable({
           <ActionMenu
             label={`Member actions for ${workspaceMember.username}`}
             actions={workspaceMember.emails.map((email) =>
-              bindAction(sendWorkspaceInvitationAction, {
+              bindAction(inviteWorkspaceMemberAction, {
                 workspaceMember,
                 email,
               })

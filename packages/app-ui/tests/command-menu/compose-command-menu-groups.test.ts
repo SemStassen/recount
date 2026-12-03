@@ -6,7 +6,7 @@ import type { ActionRunner } from "../../src/action/action-runner.tsx";
 import type { ActionSectionId } from "../../src/action/action-sections.ts";
 import { bindAction, defineAction } from "../../src/action/action.ts";
 import type { Action } from "../../src/action/action.ts";
-import type { OnScreenActions } from "../../src/action/on-screen-actions.ts";
+import type { OnScreenRegistration } from "../../src/action/on-screen-actions.ts";
 import type { CommandMenuEntry } from "../../src/features/command-menu/command-menu-entry.tsx";
 import { composeCommandMenuGroups } from "../../src/features/command-menu/compose-command-menu-groups.ts";
 import { ownerWorkspaceMember } from "../harness/action.ts";
@@ -80,7 +80,10 @@ const goToReportsEntry: CommandMenuEntry = {
   run: () => {},
 };
 
-const recordRegistration = (id: string, title: string): OnScreenActions => ({
+const recordRegistration = (
+  id: string,
+  title: string
+): OnScreenRegistration => ({
   kind: "record",
   id,
   title,
@@ -88,7 +91,7 @@ const recordRegistration = (id: string, title: string): OnScreenActions => ({
 });
 
 const groupSummary = (
-  onScreenActions: ReadonlyArray<OnScreenActions>,
+  onScreenActions: ReadonlyArray<OnScreenRegistration>,
   catalogue = emptyCatalogue
 ) =>
   composeCommandMenuGroups({
@@ -166,10 +169,10 @@ describe(composeCommandMenuGroups, () => {
   });
 
   it("gives distinct entry ids to two bound copies of the same action", () => {
-    const sendWorkspaceInvitationAction = defineAction<{
+    const inviteWorkspaceMemberAction = defineAction<{
       readonly email: string;
     }>({
-      id: "workspace-invitation.send",
+      id: "workspace-member.invite",
       label: ({ email }) => `Invite ${email}`,
       icon: Icons.Plus,
       runKey: ({ email }) => email,
@@ -184,10 +187,10 @@ describe(composeCommandMenuGroups, () => {
           id: "member:1",
           title: "Ada",
           actions: [
-            bindAction(sendWorkspaceInvitationAction, {
+            bindAction(inviteWorkspaceMemberAction, {
               email: "a@example.com",
             }),
-            bindAction(sendWorkspaceInvitationAction, {
+            bindAction(inviteWorkspaceMemberAction, {
               email: "b@example.com",
             }),
           ],
@@ -199,8 +202,8 @@ describe(composeCommandMenuGroups, () => {
     });
 
     expect(groups[0]?.items.map((item) => item.id)).toStrictEqual([
-      "record:member:1:workspace-invitation.send:a@example.com",
-      "record:member:1:workspace-invitation.send:b@example.com",
+      "record:member:1:workspace-member.invite:a@example.com",
+      "record:member:1:workspace-member.invite:b@example.com",
     ]);
   });
 });

@@ -44,7 +44,7 @@ const updateSpendAction = defineAction<Spend>({
     canRunCommand(selfWorkspaceMember.role, UpdateSpendCommand),
   run: (spend) =>
     Effect.sync(() => {
-      spendDialogHandle.openWithPayload({ kind: "edit", spend });
+      spendDialogHandle.openWithPayload({ kind: "update", spend });
     }),
 });
 

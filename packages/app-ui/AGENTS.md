@@ -103,7 +103,7 @@ A pending run shows on the control that started it: `ActionButton`, `ActionIconB
 
 ### The command menu
 
-The menu lists sections in the order of [actionSections](src/action/action-sections.ts). Each section shows, in order: its leading entries (the "Go to" links and the Switch workspace submenu, which are links and not actions), the actions of [commandMenuCatalogue](src/features/command-menu/command-menu-catalogue.ts) in array order, then the actions on screen that registered to it. Above the sections come the record groups on screen, the most recent first, and below them the record search groups when the query is not empty. An empty group is not shown. [composeCommandMenuGroups](src/features/command-menu/compose-command-menu-groups.ts) composes these groups as a pure function a test calls without React, while [useCommandMenuGroups](src/features/command-menu/use-command-menu-groups.tsx) gathers the live entries.
+The menu lists sections in the order of [actionSections](src/action/action-sections.ts). Each section shows, in order: its leading entries (the "Go to" links and the Switch workspace submenu, which are links and not actions), the actions of [commandMenuCatalogue](src/features/command-menu/command-menu-catalogue.ts) in array order, then the actions on screen that registered to it. Above the sections come the record groups on screen, the most recent first, and below them the record search groups when the query is not empty. An empty group is not shown. [composeCommandMenuGroups](src/features/command-menu/compose-command-menu-groups.ts) composes these groups as a pure function a test calls without React, while [useCommandMenuGroups](src/features/command-menu/use-command-menu-groups.ts) gathers the live entries.
 
 An action that works from anywhere goes in the catalogue under its section. An action that needs what is on screen registers while it is shown, through [on-screen-actions.ts](src/action/on-screen-actions.ts): `useOnScreenRecordActions` adds a record group (`OnScreenRecordActions` calls it for you), and `useOnScreenSectionAction(sectionId, action)` adds one action to a section, such as the sidebar toggle the shell renders. A registration has a `kind`, and unmounting removes it.
 
@@ -117,7 +117,7 @@ Every surface calls `useActionRunner().run(action, subject)`, which runs [runAct
 
 1. checks `isAvailable`, and drops the run when the same `runKey` is already running, before asking;
 2. asks the `confirmation` question, if any, and stops on no;
-3. adds the run key to [action-runs.ts](src/action/action-runs.ts), a set of the keys in flight, and runs `run`;
+3. adds the run key to [pending-action-runs.ts](src/action/pending-action-runs.ts), a set of the keys in flight, and runs `run`;
 4. removes the key when the run ends, however it ends.
 
 It names the action in its span and logs. A second run of the same action on the same record, such as a double click or a key repeat, is dropped; another action on the record, or the same action on another record, runs, and the backend rejects conflicting writes. While a question waits for an answer, the run is not pending. Surfaces read the set themselves, so pending needs no hook and no `useTransition`.

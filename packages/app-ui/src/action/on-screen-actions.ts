@@ -6,7 +6,7 @@ import type { ActionSectionId } from "./action-sections.ts";
 import { bindAction } from "./action.ts";
 import type { Action } from "./action.ts";
 
-export type OnScreenActions =
+export type OnScreenRegistration =
   | {
       readonly kind: "record";
       readonly id: string;
@@ -20,13 +20,13 @@ export type OnScreenActions =
       readonly action: Action<undefined>;
     };
 
-export const onScreenActionsAtom = Atom.make<ReadonlyArray<OnScreenActions>>(
-  []
-).pipe(Atom.keepAlive);
+export const onScreenActionsAtom = Atom.make<
+  ReadonlyArray<OnScreenRegistration>
+>([]).pipe(Atom.keepAlive);
 
 const upsertRegistration =
-  (registration: OnScreenActions) =>
-  (registrations: ReadonlyArray<OnScreenActions>) => {
+  (registration: OnScreenRegistration) =>
+  (registrations: ReadonlyArray<OnScreenRegistration>) => {
     const index = registrations.findIndex(
       (other) => other.id === registration.id
     );
@@ -38,7 +38,7 @@ const upsertRegistration =
     return registrations.with(index, registration);
   };
 
-function useOnScreenRegistration(registration: OnScreenActions) {
+function useOnScreenRegistration(registration: OnScreenRegistration) {
   const setOnScreenActions = useAtomSet(onScreenActionsAtom);
 
   useEffect(() => {
@@ -68,7 +68,7 @@ export function useOnScreenRecordActions<Subject>({
   actions,
   subject,
 }: UseOnScreenRecordActionsOptions<Subject>) {
-  const registration = useMemo<OnScreenActions>(
+  const registration = useMemo<OnScreenRegistration>(
     () => ({
       kind: "record",
       id,
@@ -85,7 +85,7 @@ export function useOnScreenSectionAction(
   sectionId: ActionSectionId,
   action: Action<undefined>
 ) {
-  const registration = useMemo<OnScreenActions>(
+  const registration = useMemo<OnScreenRegistration>(
     () => ({
       kind: "section",
       id: action.id,

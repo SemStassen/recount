@@ -2,6 +2,7 @@ import { hasPermission } from "@recount/kernel";
 import type { WorkspacePermission, WorkspaceRole } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 import { useNavigate } from "@tanstack/react-router";
+import type { DateTime } from "effect";
 import type { ReactNode } from "react";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
@@ -20,21 +21,21 @@ import type {
 interface ArchivableRecord {
   readonly id: string;
   readonly name: string;
-  readonly archivedAt: unknown;
+  readonly archivedAt: DateTime.Utc | null;
 }
 
-interface RecordGroupSpec<Record extends ArchivableRecord> {
+interface RecordSearchGroupSpec<Entity extends ArchivableRecord> {
   readonly id: string;
   readonly label: string;
   readonly permission: WorkspacePermission;
-  readonly records: ReadonlyArray<Record>;
-  readonly icon: (record: Record) => ReactNode;
-  readonly open: (record: Record) => void;
+  readonly records: ReadonlyArray<Entity>;
+  readonly icon: (record: Entity) => ReactNode;
+  readonly open: (record: Entity) => void;
 }
 
-function toRecordGroups<Record extends ArchivableRecord>(
+function toRecordSearchGroups<Entity extends ArchivableRecord>(
   role: WorkspaceRole,
-  spec: RecordGroupSpec<Record>
+  spec: RecordSearchGroupSpec<Entity>
 ): ReadonlyArray<CommandMenuEntryGroup> {
   if (!hasPermission(role, spec.permission) || spec.records.length === 0) {
     return [];
@@ -63,7 +64,7 @@ function toRecordGroups<Record extends ArchivableRecord>(
   ];
 }
 
-export function useRecordGroups(): ReadonlyArray<CommandMenuEntryGroup> {
+export function useRecordSearchGroups(): ReadonlyArray<CommandMenuEntryGroup> {
   const { role } = useWorkspaceQuerySuspense(getSelfWorkspaceMemberQuery);
   const navigate = useNavigate({ from: "/$workspaceSlug" });
   const projects = useWorkspaceQuerySuspense(listProjectsQuery);
@@ -71,7 +72,7 @@ export function useRecordGroups(): ReadonlyArray<CommandMenuEntryGroup> {
   const activities = useWorkspaceQuerySuspense(listActivitiesQuery);
 
   return [
-    ...toRecordGroups(role, {
+    ...toRecordSearchGroups(role, {
       id: "projects",
       label: "Projects",
       permission: workspacePagePermissions.projects,
@@ -84,7 +85,7 @@ export function useRecordGroups(): ReadonlyArray<CommandMenuEntryGroup> {
         });
       },
     }),
-    ...toRecordGroups(role, {
+    ...toRecordSearchGroups(role, {
       id: "clients",
       label: "Clients",
       permission: workspacePagePermissions.clients,
@@ -97,7 +98,7 @@ export function useRecordGroups(): ReadonlyArray<CommandMenuEntryGroup> {
         });
       },
     }),
-    ...toRecordGroups(role, {
+    ...toRecordSearchGroups(role, {
       id: "activities",
       label: "Activities",
       permission: workspacePagePermissions.activities,
