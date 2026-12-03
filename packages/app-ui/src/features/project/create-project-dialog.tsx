@@ -43,6 +43,10 @@ function CreateProjectDialogForm() {
       const project = yield* withExitToast(
         mutateWorkspace(CreateProjectCommand.make(value)),
         {
+          success: () =>
+            isMounted()
+              ? undefined
+              : { type: "success", title: "Project created" },
           failure: "Couldn't create project",
           errorMessages: {
             "client/ClientNotFoundError":

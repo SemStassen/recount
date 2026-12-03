@@ -36,7 +36,13 @@ function CreateClientDialogForm() {
     onSubmit: Effect.fnUntraced(function* ({ value }) {
       const client = yield* withExitToast(
         mutateWorkspace(CreateClientCommand.make(value)),
-        { failure: "Couldn't create client" }
+        {
+          success: () =>
+            isMounted()
+              ? undefined
+              : { type: "success", title: "Client created" },
+          failure: "Couldn't create client",
+        }
       );
 
       if (!isMounted()) {

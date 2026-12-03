@@ -54,18 +54,21 @@ const styles = stylex.create({
 interface ImageCropperProps {
   imageUrl: string;
   shape: NonNullable<AvatarProps["shape"]>;
-  onSave: (
-    crop: ImageCrop
-  ) => Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>;
+  isPending: boolean;
+  onSave: (crop: ImageCrop) => void;
 }
 
-function ImageCropper({ imageUrl, shape, onSave }: ImageCropperProps) {
+function ImageCropper({
+  imageUrl,
+  shape,
+  isPending,
+  onSave,
+}: ImageCropperProps) {
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(minZoom);
   const [rotation, setRotation] = useState(0);
   // Read only on save, so updates while dragging do not re-render.
   const areaRef = useRef<Area | null>(null);
-  const [runEffect, isPending] = usePendingRunner(useWorkspaceRunner());
 
   const changeZoom = (next: number) => {
     setZoom(Math.min(maxZoom, Math.max(minZoom, next)));
@@ -135,6 +138,7 @@ function ImageCropper({ imageUrl, shape, onSave }: ImageCropperProps) {
       </DialogBody>
       <DialogFooter>
         <DialogClose
+          disabled={isPending}
           render={
             <Button type="button" variant="ghost">
               Cancel
@@ -150,7 +154,7 @@ function ImageCropper({ imageUrl, shape, onSave }: ImageCropperProps) {
               return;
             }
 
-            void runEffect(onSave({ area: areaRef.current, rotation }));
+            onSave({ area: areaRef.current, rotation });
           }}
         >
           Save
@@ -176,11 +180,13 @@ export function CropImageDialog({
   onCancel,
   onSave,
 }: CropImageDialogProps) {
+  const [runEffect, isPending] = usePendingRunner(useWorkspaceRunner());
+
   return (
     <Dialog
       open={imageUrl != null}
       onOpenChange={(open) => {
-        if (!open) {
+        if (!open && !isPending) {
           onCancel();
         }
       }}
@@ -190,7 +196,14 @@ export function CropImageDialog({
           <DialogTitle>Crop image</DialogTitle>
         </DialogHeader>
         {imageUrl != null && (
-          <ImageCropper imageUrl={imageUrl} shape={shape} onSave={onSave} />
+          <ImageCropper
+            imageUrl={imageUrl}
+            shape={shape}
+            isPending={isPending}
+            onSave={(crop) => {
+              void runEffect(onSave(crop));
+            }}
+          />
         )}
       </AppDialogContent>
     </Dialog>
