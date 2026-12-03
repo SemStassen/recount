@@ -26,7 +26,11 @@ export function ActivitiesPage() {
           <AppBreadcrumbs page="Activities" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <ActionButton action={createActivityAction} subject={undefined} />
+          <ActionButton
+            size="sm"
+            action={createActivityAction}
+            subject={undefined}
+          />
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">

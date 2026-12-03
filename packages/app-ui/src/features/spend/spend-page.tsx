@@ -26,7 +26,7 @@ export function SpendPage() {
           <AppBreadcrumbs page="Spend" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <ActionButton action={createSpendAction} subject={null} />
+          <ActionButton size="sm" action={createSpendAction} subject={null} />
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">
