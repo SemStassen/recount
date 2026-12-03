@@ -54,7 +54,7 @@ export class WorkspaceInvitationManagementQueries extends Context.Service<
 
       return WorkspaceInvitationManagementQueries.of({
         listPending: Effect.gen(function* () {
-          yield* requirePermission(workspaceActor, "manageWorkspaceMembers");
+          yield* requirePermission(workspaceActor, "members:write");
 
           return yield* listPendingWorkspaceInvitations().pipe(Effect.orDie);
         }).pipe(

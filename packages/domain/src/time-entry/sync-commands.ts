@@ -1,9 +1,8 @@
 import {
-  anyWorkspaceMember,
-  AuthorizationError,
   generateUuid,
-  WorkspaceCommand,
   TimeEntryId,
+  WorkspaceCommand,
+  workspaceMembersWith,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
@@ -42,9 +41,8 @@ export const CreateTimeEntryCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: anyWorkspaceMember,
+    access: workspaceMembersWith("timeEntries:writeOwn"),
     rejects: [
-      AuthorizationError,
       WorkspaceMemberNotFoundError,
       ActivityNotFoundError,
       ActivityNotAssignableError,
@@ -65,7 +63,7 @@ export const UpdateTimeEntryCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: anyWorkspaceMember,
+    access: workspaceMembersWith("timeEntries:writeOwn"),
     rejects: [
       TimeEntryNotFoundError,
       ActivityNotFoundError,
@@ -86,7 +84,7 @@ export const DeleteTimeEntryCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: anyWorkspaceMember,
+    access: workspaceMembersWith("timeEntries:writeOwn"),
     rejects: [TimeEntryNotFoundError],
     success: Schema.Void,
   }

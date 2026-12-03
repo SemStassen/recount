@@ -5,5 +5,5 @@ import { requireWorkspacePermission } from "#lib/require-workspace-permission.ts
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports"
 )({
-  beforeLoad: requireWorkspacePermission("manageImports"),
+  beforeLoad: requireWorkspacePermission("imports:write"),
 });

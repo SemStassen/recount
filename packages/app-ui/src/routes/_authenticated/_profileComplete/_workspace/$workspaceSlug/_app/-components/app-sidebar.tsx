@@ -41,10 +41,10 @@ const styles = stylex.create({
 });
 
 export function AppSidebar() {
-  const canManageProjects = useWorkspacePermission("manageProjects");
-  const canManageClients = useWorkspacePermission("manageClients");
-  const canManageActivities = useWorkspacePermission("manageActivities");
-  const canManageBilling = useWorkspacePermission("manageBilling");
+  const canManageProjects = useWorkspacePermission("projects:write");
+  const canManageClients = useWorkspacePermission("clients:write");
+  const canManageActivities = useWorkspacePermission("activities:write");
+  const canManageBilling = useWorkspacePermission("billing:write");
 
   return (
     <Sidebar>

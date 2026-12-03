@@ -98,7 +98,7 @@ export class SpendQueries extends Context.Service<
 
       return SpendQueries.of({
         list: Effect.gen(function* () {
-          yield* requirePermission(workspaceActor, "viewRates");
+          yield* requirePermission(workspaceActor, "economics:read");
 
           const { settings } = yield* billingQueries.get;
 

@@ -39,7 +39,7 @@ export const CreateProjectCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("manageProjects"),
+    access: workspaceMembersWith("projects:write"),
     rejects: [ClientNotFoundError, ClientNotAssignableError],
     success: Project,
   }
@@ -55,7 +55,7 @@ export const UpdateProjectCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("manageProjects"),
+    access: workspaceMembersWith("projects:write"),
     rejects: [
       ClientNotFoundError,
       ClientNotAssignableError,
@@ -74,7 +74,7 @@ export const DeleteProjectCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("manageProjects"),
+    access: workspaceMembersWith("projects:write"),
     rejects: [ProjectInUseError, ProjectNotFoundError],
     success: Schema.Void,
   }
@@ -92,7 +92,7 @@ export const ArchiveProjectCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("manageProjects"),
+    access: workspaceMembersWith("projects:write"),
     rejects: [ProjectNotFoundError],
     success: Project,
   }
@@ -105,7 +105,7 @@ export const UnarchiveProjectCommand = WorkspaceCommand(
   { projectId: ProjectId },
   {
     lane: "sync",
-    access: workspaceMembersWith("manageProjects"),
+    access: workspaceMembersWith("projects:write"),
     rejects: [ProjectNotFoundError],
     success: Project,
   }

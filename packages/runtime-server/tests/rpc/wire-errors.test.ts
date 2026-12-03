@@ -99,7 +99,7 @@ describe("errors on the wire", () => {
         ).pipe(Effect.flip);
 
         expect(error).toStrictEqual(
-          new AuthorizationError({ permission: "viewRates" })
+          new AuthorizationError({ permission: "economics:read" })
         );
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );

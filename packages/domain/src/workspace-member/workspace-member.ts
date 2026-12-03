@@ -121,7 +121,7 @@ export function assignableWorkspaceRoles(
   workspaceMember: Pick<ActiveWorkspaceMember, "role">
 ): ReadonlyArray<WorkspaceRole> {
   if (
-    !hasPermission(actor.role, "manageWorkspaceMembers") ||
+    !hasPermission(actor.role, "members:write") ||
     !hasRoleAtLeast(actor.role, workspaceMember.role)
   ) {
     return [];
@@ -169,7 +169,7 @@ export const canSuspendWorkspaceMember = (
   workspaceMember: Pick<ActiveWorkspaceMember, "id" | "role">
 ) =>
   actor.id !== workspaceMember.id &&
-  hasPermission(actor.role, "manageWorkspaceMembers") &&
+  hasPermission(actor.role, "members:write") &&
   hasRoleAtLeast(actor.role, workspaceMember.role);
 
 /** No Owner rule: an Owner who suspends another Owner is a second Owner, so only leaving can take the last one. */
