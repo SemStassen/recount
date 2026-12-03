@@ -61,16 +61,6 @@ function toHotkeys(
   );
 }
 
-interface CommandMenuCloseHotkeyProps {
-  close: () => void;
-}
-
-function CommandMenuCloseHotkey({ close }: CommandMenuCloseHotkeyProps) {
-  useHotkey(hotkeys.commandMenu, close);
-
-  return null;
-}
-
 interface CommandMenuSearchProps {
   groups: ReadonlyArray<CommandMenuEntryGroup>;
   submenuPath: ReadonlyArray<string>;
@@ -86,6 +76,8 @@ function CommandMenuSearch({
   closeSubmenu,
   close,
 }: CommandMenuSearchProps) {
+  useHotkey(hotkeys.commandMenu, close);
+
   const [query, setQuery] = useState("");
   const recordSearchGroups = useRecordSearchGroups();
 
@@ -98,73 +90,68 @@ function CommandMenuSearch({
     activeSubmenu === undefined ? rootGroups : activeSubmenu.groups;
 
   return (
-    <HotkeysProvider scope="command-menu" exclusive={true}>
-      <CommandMenuContent
-        label={activeSubmenu?.title ?? "Command menu"}
-        items={visibleGroups}
-        value={query}
-        onValueChange={(nextQuery, details) => {
-          if (details.reason !== "item-press") {
-            setQuery(nextQuery);
+    <CommandMenuContent
+      label={activeSubmenu?.title ?? "Command menu"}
+      items={visibleGroups}
+      value={query}
+      onValueChange={(nextQuery, details) => {
+        if (details.reason !== "item-press") {
+          setQuery(nextQuery);
+        }
+      }}
+      itemToStringValue={(entry: CommandMenuEntry) => entry.searchText}
+    >
+      <CommandMenuInput
+        aria-label={activeSubmenu?.title ?? "Search actions"}
+        placeholder={activeSubmenu?.placeholder ?? "Type a command or search…"}
+        onKeyDown={(event) => {
+          if (
+            activeSubmenu !== undefined &&
+            event.key === "Backspace" &&
+            query === ""
+          ) {
+            event.preventDefault();
+            closeSubmenu();
           }
         }}
-        itemToStringValue={(entry: CommandMenuEntry) => entry.searchText}
-      >
-        <CommandMenuCloseHotkey close={close} />
-        <CommandMenuInput
-          aria-label={activeSubmenu?.title ?? "Search actions"}
-          placeholder={
-            activeSubmenu?.placeholder ?? "Type a command or search…"
-          }
-          onKeyDown={(event) => {
-            if (
-              activeSubmenu !== undefined &&
-              event.key === "Backspace" &&
-              query === ""
-            ) {
-              event.preventDefault();
-              closeSubmenu();
-            }
-          }}
-        />
-        <CommandMenuEmpty>No results</CommandMenuEmpty>
-        <CommandMenuList>
-          {(group: CommandMenuEntryGroup) => (
-            <CommandMenuGroup key={group.id} items={group.items}>
-              <CommandMenuGroupLabel>{group.label}</CommandMenuGroupLabel>
-              <CommandMenuCollection>
-                {(entry: CommandMenuEntry) => (
-                  <CommandMenuItem
-                    key={entry.id}
-                    value={entry}
-                    onClick={() => {
-                      if (entry.kind === "submenu") {
-                        openSubmenu(entry.submenu.id);
-                        setQuery("");
-                      } else {
-                        close();
-                        entry.run();
-                      }
-                    }}
-                  >
-                    <CommandMenuItemIcon>{entry.icon}</CommandMenuItemIcon>
-                    <CommandMenuItemLabel>{entry.label}</CommandMenuItemLabel>
-                    {entry.detail !== undefined && (
-                      <CommandMenuItemDetail>
-                        {entry.detail}
-                      </CommandMenuItemDetail>
-                    )}
-                    {entry.hotkey !== undefined && (
-                      <ShortcutKeys hotkey={entry.hotkey} variant="outline" />
-                    )}
-                  </CommandMenuItem>
-                )}
-              </CommandMenuCollection>
-            </CommandMenuGroup>
-          )}
-        </CommandMenuList>
-      </CommandMenuContent>
-    </HotkeysProvider>
+      />
+      <CommandMenuEmpty>No results</CommandMenuEmpty>
+      <CommandMenuList>
+        {(group: CommandMenuEntryGroup) => (
+          <CommandMenuGroup key={group.id} items={group.items}>
+            <CommandMenuGroupLabel>{group.label}</CommandMenuGroupLabel>
+            <CommandMenuCollection>
+              {(entry: CommandMenuEntry) => (
+                <CommandMenuItem
+                  key={entry.id}
+                  value={entry}
+                  onClick={() => {
+                    if (entry.kind === "submenu") {
+                      openSubmenu(entry.submenu.id);
+                      setQuery("");
+                    } else {
+                      close();
+                      entry.run();
+                    }
+                  }}
+                >
+                  <CommandMenuItemIcon>{entry.icon}</CommandMenuItemIcon>
+                  <CommandMenuItemLabel>{entry.label}</CommandMenuItemLabel>
+                  {entry.detail !== undefined && (
+                    <CommandMenuItemDetail>
+                      {entry.detail}
+                    </CommandMenuItemDetail>
+                  )}
+                  {entry.hotkey !== undefined && (
+                    <ShortcutKeys hotkey={entry.hotkey} variant="outline" />
+                  )}
+                </CommandMenuItem>
+              )}
+            </CommandMenuCollection>
+          </CommandMenuGroup>
+        )}
+      </CommandMenuList>
+    </CommandMenuContent>
   );
 }
 
@@ -197,23 +184,25 @@ export function CommandMenu() {
       }}
     >
       {state.status === "open" && (
-        <CommandMenuSearch
-          groups={groups}
-          submenuPath={state.submenuPath}
-          openSubmenu={(submenuId) => {
-            setState({
-              status: "open",
-              submenuPath: [...state.submenuPath, submenuId],
-            });
-          }}
-          closeSubmenu={() => {
-            setState({
-              status: "open",
-              submenuPath: state.submenuPath.slice(0, -1),
-            });
-          }}
-          close={close}
-        />
+        <HotkeysProvider scope="command-menu" exclusive={true}>
+          <CommandMenuSearch
+            groups={groups}
+            submenuPath={state.submenuPath}
+            openSubmenu={(submenuId) => {
+              setState({
+                status: "open",
+                submenuPath: [...state.submenuPath, submenuId],
+              });
+            }}
+            closeSubmenu={() => {
+              setState({
+                status: "open",
+                submenuPath: state.submenuPath.slice(0, -1),
+              });
+            }}
+            close={close}
+          />
+        </HotkeysProvider>
       )}
     </CommandMenuRoot>
   );
