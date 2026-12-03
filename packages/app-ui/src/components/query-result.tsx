@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { sharedFailureMessage } from "#lib/failure-message.ts";
-import { reportFailureSync } from "#runtime/runtime.ts";
+import { runForkReportFailure } from "#runtime/runtime.ts";
 
 import { AppEmptyState } from "./app-empty-state.tsx";
 import { PendingIndicator } from "./pending-indicator.tsx";
@@ -46,7 +46,7 @@ export function QueryResult<A, E>({
 
   useEffect(() => {
     if (failure !== undefined) {
-      reportFailureSync(failure);
+      runForkReportFailure(failure);
     }
   }, [failure]);
 

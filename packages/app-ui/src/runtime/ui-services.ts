@@ -33,12 +33,12 @@ export class Navigation extends Context.Service<Navigation, NavigationShape>()(
   "@recount/app-ui/Navigation"
 ) {}
 
-interface ToasterShape {
+interface ToastsShape {
   readonly add: (toast: ToastContent) => Effect.Effect<void>;
 }
 
-export class Toaster extends Context.Service<Toaster, ToasterShape>()(
-  "@recount/app-ui/Toaster"
+export class Toasts extends Context.Service<Toasts, ToastsShape>()(
+  "@recount/app-ui/Toasts"
 ) {}
 
 export type UserUiServices =
@@ -48,7 +48,7 @@ export type UserUiServices =
   | Reactivity.Reactivity
   | AtomRegistry.AtomRegistry
   | Navigation
-  | Toaster
+  | Toasts
   | Analytics;
 
 export type WorkspaceUiServices = UserUiServices | CurrentWorkspace;

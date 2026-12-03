@@ -16,7 +16,7 @@ import type {
   WorkSuggestionDay,
   WorkSuggestionDecision,
 } from "#host/work-suggestions.ts";
-import { trackEventSync } from "#runtime/runtime.ts";
+import { runForkTrackEvent } from "#runtime/runtime.ts";
 import { usePendingRunner, useWorkspaceRunner } from "#runtime/use-runner.ts";
 
 import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
@@ -148,7 +148,10 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
       );
 
     if (isRecorded) {
-      trackEventSync({ name: "suggestion_reviewed", decision: decision.kind });
+      runForkTrackEvent({
+        name: "suggestion_reviewed",
+        decision: decision.kind,
+      });
 
       return;
     }

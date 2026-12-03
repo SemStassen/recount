@@ -22,7 +22,7 @@ import { AuthClient } from "../../src/runtime/auth-client.ts";
 import { confirmationDialogAtom } from "../../src/runtime/confirmation.ts";
 import type { ConfirmationQuestion } from "../../src/runtime/confirmation.ts";
 import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
-import { Navigation, Toaster } from "../../src/runtime/ui-services.ts";
+import { Navigation, Toasts } from "../../src/runtime/ui-services.ts";
 import { fakeAtomRpcClient, fakeCommandRpcClient } from "./rpc-client.ts";
 import type { SyncPushHandler } from "./rpc-client.ts";
 
@@ -105,7 +105,7 @@ export function makeActionTestLayer({
     AuthClient.layer,
     Analytics.noopLayer,
     Layer.succeed(CurrentWorkspace, { id: testWorkspaceId }),
-    Layer.succeed(Toaster, {
+    Layer.succeed(Toasts, {
       add: (toast) =>
         Effect.sync(() => {
           toasts.push(toast);

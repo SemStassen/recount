@@ -41,7 +41,7 @@ import type { TimeEntryPreview } from "../../../src/features/time-entry/time-ent
 import type { ToastContent } from "../../../src/lib/make-exit-toast.ts";
 import type { Analytics } from "../../../src/runtime/analytics.ts";
 import type { CurrentWorkspace } from "../../../src/runtime/current-workspace.ts";
-import type { Toaster } from "../../../src/runtime/ui-services.ts";
+import type { Toasts } from "../../../src/runtime/ui-services.ts";
 import type { ToastedFailure } from "../../../src/runtime/with-exit-toast.ts";
 
 type EditableFields = Pick<TimeEntry, "interval" | "projectId" | "activityId">;
@@ -92,7 +92,7 @@ vi.mock("#runtime/use-runner.ts", async () => {
   const effect = await import("effect");
   const { CommandClient } = await import("#command/command-client.ts");
   const { CurrentWorkspace } = await import("#runtime/current-workspace.ts");
-  const { Toaster } = await import("#runtime/ui-services.ts");
+  const { Toasts } = await import("#runtime/ui-services.ts");
   const { Analytics } = await import("#runtime/analytics.ts");
 
   function mutate(
@@ -156,7 +156,7 @@ vi.mock("#runtime/use-runner.ts", async () => {
         run: Effect.Effect<
           A,
           never,
-          CommandClient | CurrentWorkspace | Toaster | Analytics
+          CommandClient | CurrentWorkspace | Toasts | Analytics
         >
       ) =>
         await effect.Effect.runPromiseExit(
@@ -165,7 +165,7 @@ vi.mock("#runtime/use-runner.ts", async () => {
             effect.Effect.provideService(CurrentWorkspace, {
               id: WorkspaceId.make("00000000-0000-7000-8000-000000000001"),
             }),
-            effect.Effect.provideService(Toaster, {
+            effect.Effect.provideService(Toasts, {
               add: (toast) =>
                 effect.Effect.sync(() => {
                   mutations.toast(toast);
