@@ -76,7 +76,13 @@ function CommandMenuSearch({
   closeSubmenu,
   close,
 }: CommandMenuSearchProps) {
-  useHotkey(hotkeys.commandMenu, close);
+  useHotkey(hotkeys.commandMenu, (event) => {
+    if (event.repeat) {
+      return;
+    }
+
+    close();
+  });
 
   const [query, setQuery] = useState("");
   const recordSearchGroups = useRecordSearchGroups();
