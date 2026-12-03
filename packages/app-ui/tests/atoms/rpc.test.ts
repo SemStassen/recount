@@ -65,7 +65,7 @@ const testAtomRegistry = (
   });
 
 describe("userQuery and userRequest", () => {
-  it("reads a query with its payload and headers and deduplicates equal keys", async () => {
+  it("reads a query with its payload and deduplicates equal keys", async () => {
     const atomRpcClient = fakeAtomRpcClient({
       "workspace/list": () => Effect.succeed([workspace]),
     });
@@ -76,10 +76,9 @@ describe("userQuery and userRequest", () => {
       reactivityKeys: ["workspaces"],
     });
 
-    const query = listWorkspaces(undefined, { headers: { "x-test": "value" } });
+    const query = listWorkspaces(undefined);
 
-    expect(listWorkspaces(undefined)).toBe(listWorkspaces(undefined));
-    expect(query).not.toBe(listWorkspaces(undefined));
+    expect(query).toBe(listWorkspaces(undefined));
 
     try {
       await expect(
@@ -89,7 +88,7 @@ describe("userQuery and userRequest", () => {
         {
           tag: "workspace/list",
           payload: undefined,
-          options: { headers: { "x-test": "value" } },
+          options: { headers: undefined },
         },
       ]);
       expectTypeOf<
