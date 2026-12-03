@@ -1,4 +1,3 @@
-import { useAtom } from "@effect/atom-react";
 import { Drawer, DrawerContent } from "@recount/ui/drawer";
 import { motionTransitions } from "@recount/ui/motion";
 import {
@@ -11,11 +10,11 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { useRouter } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import { ActionIconButton } from "#action/action-icon-button.tsx";
 import { useOnScreenSectionAction } from "#action/on-screen-actions.ts";
-import { isNavigationSheetOpenAtom } from "#atoms/navigation-sidebar.ts";
+import { navigationSheetHandle } from "#atoms/navigation-sidebar.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
@@ -132,26 +131,19 @@ interface SidebarSheetProps {
 }
 
 function SidebarSheet({ children }: SidebarSheetProps) {
-  const [isOpen, setIsOpen] = useAtom(isNavigationSheetOpenAtom);
+  const [isOpen, setIsOpen] = useState(false);
   const router = useRouter();
-
-  useEffect(
-    () => () => {
-      setIsOpen(false);
-    },
-    [setIsOpen]
-  );
 
   useEffect(
     () =>
       router.subscribe("onResolved", () => {
-        setIsOpen(false);
+        navigationSheetHandle.close();
       }),
-    [router, setIsOpen]
+    [router]
   );
 
   return (
-    <Drawer open={isOpen} onOpenChange={setIsOpen}>
+    <Drawer handle={navigationSheetHandle} onOpenChange={setIsOpen}>
       <NavigationSidebarToggle isOpen={isOpen} />
       <DrawerContent aria-label="Sidebar">
         <div {...stylex.props(styles.sheet)}>{children}</div>
