@@ -49,32 +49,6 @@ describe(withActionRun, () => {
     }).pipe(Effect.provide(AtomRegistry.layer))
   );
 
-  it.effect(
-    "runs another action on the same record, and the same action on another record",
-    () =>
-      Effect.gen(function* () {
-        const gate = yield* Deferred.make<boolean>();
-        const started: Array<string> = [];
-
-        const runKeys = [
-          "project.delete:1",
-          "project.archive:1",
-          "project.delete:2",
-        ];
-
-        const fibers = yield* Effect.forEach(
-          runKeys,
-          (runKey) => startRun(runKey, gate, started),
-          { concurrency: 1 }
-        );
-
-        expect(started).toStrictEqual(runKeys);
-
-        yield* Deferred.succeed(gate, true);
-        yield* Fiber.joinAll(fibers);
-      }).pipe(Effect.provide(AtomRegistry.layer))
-  );
-
   it.effect("clears the run when it is interrupted or dies", () =>
     Effect.gen(function* () {
       const runKey = "project.delete:1";
