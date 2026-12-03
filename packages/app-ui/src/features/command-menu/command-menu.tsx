@@ -47,11 +47,7 @@ function toHotkeys(
       return [
         {
           hotkey: entry.hotkey,
-          callback: (event: KeyboardEvent) => {
-            if (event.repeat) {
-              return;
-            }
-
+          callback: () => {
             if (entry.kind === "submenu") {
               openSubmenu(entry.submenu.id);
             } else {

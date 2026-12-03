@@ -18,6 +18,7 @@ import Cropper from "react-easy-crop";
 import type { Area, Point } from "react-easy-crop";
 
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
+import { PendingLabel } from "#components/pending-label.tsx";
 import type { WorkspaceUiServices } from "#runtime/ui-services.ts";
 import { usePendingRunner, useWorkspaceRunner } from "#runtime/use-runner.ts";
 import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
@@ -140,7 +141,7 @@ function ImageCropper({
         <DialogClose
           render={
             <Button type="button" variant="ghost">
-              Cancel
+              {isPending ? "Close" : "Cancel"}
             </Button>
           }
         />
@@ -156,7 +157,7 @@ function ImageCropper({
             onSave({ area: areaRef.current, rotation });
           }}
         >
-          Save
+          <PendingLabel isPending={isPending}>Save</PendingLabel>
         </Button>
       </DialogFooter>
     </>
