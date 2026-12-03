@@ -8,3 +8,8 @@ export const listWorkspacesQuery = rpcQuery("workspace/list", {
 export const createWorkspaceMutation = rpcMutation("workspace/create", {
   reactivityKeys: workspacesReactivityKeys(),
 });
+
+export const setLastActiveWorkspaceMutation = rpcMutation(
+  "identity/set-last-active-workspace",
+  { reactivityKeys: [] }
+);
