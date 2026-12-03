@@ -1,21 +1,11 @@
-import { Effect, ErrorReporter, Exit, Layer } from "effect";
-import { AtomRegistry, Reactivity } from "effect/reactivity";
+import { Effect, Exit } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { CommandClient } from "../../src/command/command-client.ts";
-import { CommandOutbox } from "../../src/command/command-outbox.ts";
-import type { ToastContent } from "../../src/lib/make-exit-toast.ts";
-import { Analytics } from "../../src/runtime/analytics.ts";
-import { AuthClient } from "../../src/runtime/auth-client.ts";
 import { toUserRun } from "../../src/runtime/to-user-run.ts";
 import type { RunRouter } from "../../src/runtime/to-user-run.ts";
-import { Toaster } from "../../src/runtime/ui-services.ts";
 import type { UserUiServices } from "../../src/runtime/ui-services.ts";
 import { ToastedFailure } from "../../src/runtime/with-exit-toast.ts";
-import {
-  fakeAtomRpcClient,
-  fakeCommandRpcClient,
-} from "../harness/rpc-client.ts";
+import { makeActionTestLayer } from "../harness/action.ts";
 
 const fakeRouter: RunRouter = {
   navigate: async () => {
@@ -27,43 +17,10 @@ const fakeRouter: RunRouter = {
 async function runEffectTest<A>(
   effect: Effect.Effect<A, ToastedFailure, UserUiServices>
 ) {
-  const toasts: Array<ToastContent> = [];
-  const reported: Array<unknown> = [];
-  const atomRpcClient = fakeAtomRpcClient({});
-  const commandRpcClient = fakeCommandRpcClient({});
-
-  const commandLayer = CommandClient.layer.pipe(
-    Layer.provide(CommandOutbox.layer),
-    Layer.provide(commandRpcClient.layer)
-  );
-
-  const testLayer = Layer.mergeAll(
-    commandLayer,
-    AuthClient.layer,
-    Analytics.noopLayer,
-    Layer.succeed(Toaster, {
-      add: (toast) =>
-        Effect.sync(() => {
-          toasts.push(toast);
-        }),
-    })
-  ).pipe(
-    Layer.provideMerge(
-      Layer.mergeAll(
-        atomRpcClient.layer,
-        Reactivity.layer,
-        AtomRegistry.layer,
-        ErrorReporter.layer([
-          ErrorReporter.make(({ error }) => {
-            reported.push(error);
-          }),
-        ])
-      )
-    )
-  );
+  const { actionTestLayer, toasts, reported } = makeActionTestLayer();
 
   const exit = await Effect.runPromiseExit(
-    toUserRun(effect, fakeRouter).pipe(Effect.provide(testLayer))
+    toUserRun(effect, fakeRouter).pipe(Effect.provide(actionTestLayer))
   );
 
   return { exit, toasts, reported };
