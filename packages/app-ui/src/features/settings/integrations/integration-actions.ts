@@ -1,7 +1,7 @@
 import { ApplyIntegrationImportCommand } from "@recount/domain/import";
 import { DisconnectIntegrationCommand } from "@recount/domain/integration";
 import type { IntegrationSummary } from "@recount/domain/integration";
-import { mayRunCommand, plural } from "@recount/kernel";
+import { canRunCommand, plural } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
 
@@ -19,7 +19,7 @@ export const applyIntegrationImportAction = defineAction<IntegrationSummary>({
   label: { short: "Import projects", full: "Import projects from integration" },
   icon: Icons.Download,
   isAvailable: (_, selfWorkspaceMember) =>
-    mayRunCommand(selfWorkspaceMember.role, ApplyIntegrationImportCommand),
+    canRunCommand(selfWorkspaceMember.role, ApplyIntegrationImportCommand),
   run: (integration) =>
     withExitToast(
       mutateWorkspace(
@@ -65,7 +65,7 @@ export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
   label: { short: "Disconnect", full: "Disconnect integration" },
   icon: Icons.Close,
   isAvailable: (_, selfWorkspaceMember) =>
-    mayRunCommand(selfWorkspaceMember.role, DisconnectIntegrationCommand),
+    canRunCommand(selfWorkspaceMember.role, DisconnectIntegrationCommand),
   confirmation: (integration) => ({
     title: `Disconnect ${providerLabels[integration.provider]}`,
     description:

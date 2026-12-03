@@ -5,7 +5,7 @@ import {
   UnarchiveClientCommand,
 } from "@recount/domain/client";
 import type { Client } from "@recount/domain/client";
-import { mayRunCommand } from "@recount/kernel";
+import { canRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
 
@@ -26,7 +26,7 @@ export const createClientAction = defineAction({
   label: "New client",
   icon: Icons.Plus,
   isAvailable: (_, selfWorkspaceMember) =>
-    mayRunCommand(selfWorkspaceMember.role, CreateClientCommand),
+    canRunCommand(selfWorkspaceMember.role, CreateClientCommand),
   run: () =>
     Effect.sync(() => {
       createClientDialogHandle.open(null);
@@ -39,7 +39,7 @@ const archiveClientAction = defineAction<Client>({
   icon: Icons.Archive,
   isAvailable: (client, selfWorkspaceMember) =>
     client.archivedAt === null &&
-    mayRunCommand(selfWorkspaceMember.role, ArchiveClientCommand),
+    canRunCommand(selfWorkspaceMember.role, ArchiveClientCommand),
   run: (client) =>
     withExitToast(
       mutateWorkspace(ArchiveClientCommand.make({ clientId: client.id })),
@@ -57,7 +57,7 @@ const unarchiveClientAction = defineAction<Client>({
   icon: Icons.Unarchive,
   isAvailable: (client, selfWorkspaceMember) =>
     client.archivedAt !== null &&
-    mayRunCommand(selfWorkspaceMember.role, UnarchiveClientCommand),
+    canRunCommand(selfWorkspaceMember.role, UnarchiveClientCommand),
   run: (client) =>
     withExitToast(
       mutateWorkspace(UnarchiveClientCommand.make({ clientId: client.id })),
@@ -74,7 +74,7 @@ const deleteClientAction = defineAction<Client>({
   label: { short: "Delete", full: "Delete client" },
   icon: Icons.Delete,
   isAvailable: (_, selfWorkspaceMember) =>
-    mayRunCommand(selfWorkspaceMember.role, DeleteClientCommand),
+    canRunCommand(selfWorkspaceMember.role, DeleteClientCommand),
   confirmation: (client) => ({
     title: `Delete ${client.name}`,
     description: "Deleted clients are permanently lost.",

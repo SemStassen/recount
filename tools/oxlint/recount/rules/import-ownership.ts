@@ -307,7 +307,7 @@ export const appUiSealedSeamAllowlist = new Set([
   "src/lib/require-workspace-permission.ts",
 ]);
 
-function mayReachAtomSeam(file: string): boolean {
+function canReachAtomSeam(file: string): boolean {
   return (
     /^src\/(?:action|atoms|command|runtime|hooks|routes)\//u.test(file) ||
     /^src\/features\/.+-(?:state|query)\.ts$/u.test(file) ||
@@ -343,7 +343,7 @@ function appUiSealedSeamViolation(
   if (
     source?.name !== "app-ui" ||
     !source.file.startsWith("src/") ||
-    mayReachAtomSeam(source.file)
+    canReachAtomSeam(source.file)
   ) {
     return undefined;
   }

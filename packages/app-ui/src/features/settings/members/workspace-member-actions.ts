@@ -5,7 +5,7 @@ import {
   ChangeWorkspaceMemberRoleCommand,
   SuspendWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
-import { mayRunCommand } from "@recount/kernel";
+import { canRunCommand } from "@recount/kernel";
 import type { EmailAddress, WorkspaceRole } from "@recount/kernel";
 import type {
   ActiveWorkspaceMemberView,
@@ -122,7 +122,7 @@ export const sendWorkspaceInvitationAction =
     icon: Icons.Plus,
     runKey: ({ workspaceMember, email }) => `${workspaceMember.id}:${email}`,
     isAvailable: (_, selfWorkspaceMember) =>
-      mayRunCommand(selfWorkspaceMember.role, SendWorkspaceInvitationCommand),
+      canRunCommand(selfWorkspaceMember.role, SendWorkspaceInvitationCommand),
     run: ({ workspaceMember, email }) =>
       withExitToast(
         mutateWorkspace(SendWorkspaceInvitationCommand.make({ email })),
