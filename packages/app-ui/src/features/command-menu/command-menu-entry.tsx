@@ -68,19 +68,6 @@ export function toActionEntries(
   );
 }
 
-export function toActionGroup(
-  id: string,
-  label: string,
-  actions: ReadonlyArray<Action<undefined>>,
-  actionRunner: ActionRunner
-): CommandMenuEntryGroup {
-  return {
-    id,
-    label,
-    items: toActionEntries(id, label, actions, actionRunner),
-  };
-}
-
 export function resolveActiveSubmenu(
   groups: ReadonlyArray<CommandMenuEntryGroup>,
   submenuPath: ReadonlyArray<string>
