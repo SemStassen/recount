@@ -11,22 +11,14 @@ type WorkspaceAtom<A extends Atom.Atom<unknown>> = (
   workspaceId: WorkspaceId
 ) => A;
 
-function useWorkspaceAtom<A extends Atom.Atom<unknown>>(
-  atom: WorkspaceAtom<A>
-): A {
-  const workspaceId = useWorkspaceId();
-
-  return atom(workspaceId);
-}
-
 export function useWorkspaceQueryValue<A>(
   atom: WorkspaceAtom<Atom.Atom<A>>
 ): A {
-  return useAtomValue(useWorkspaceAtom(atom));
+  return useAtomValue(atom(useWorkspaceId()));
 }
 
 export function useWorkspaceQuerySuspense<A, E>(
   atom: WorkspaceAtom<Atom.Atom<AsyncResult.AsyncResult<A, E>>>
 ): A {
-  return useQuerySuspense(useWorkspaceAtom(atom));
+  return useQuerySuspense(atom(useWorkspaceId()));
 }
