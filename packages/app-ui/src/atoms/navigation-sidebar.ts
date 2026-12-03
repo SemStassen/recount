@@ -1,20 +1,21 @@
+import { createDrawerHandle } from "@recount/ui/drawer";
 import { Effect } from "effect";
-import { Atom, AtomRegistry } from "effect/reactivity";
 
 import { isMobileViewport } from "#lib/is-mobile-viewport.ts";
 
 import { setDeviceSetting } from "./device-settings.ts";
 
-// The mobile sheet covers the page, so it starts closed and is not persisted.
-export const isNavigationSheetOpenAtom = Atom.make(false).pipe(Atom.keepAlive);
+export const navigationSheetHandle = createDrawerHandle();
 
 export const setIsNavigationSidebarOpen = Effect.fnUntraced(function* (
   isOpen: boolean
 ) {
   if (isMobileViewport()) {
-    const atomRegistry = yield* AtomRegistry.AtomRegistry;
-
-    atomRegistry.set(isNavigationSheetOpenAtom, isOpen);
+    if (isOpen) {
+      navigationSheetHandle.open(null);
+    } else {
+      navigationSheetHandle.close();
+    }
 
     return;
   }
