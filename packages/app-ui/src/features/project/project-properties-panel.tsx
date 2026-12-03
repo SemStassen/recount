@@ -12,7 +12,7 @@ import * as stylex from "@stylexjs/stylex";
 import { useSelector } from "@tanstack/react-form";
 import { Option } from "effect";
 
-import { ActionIconButton } from "#action/action-icon-button.tsx";
+import { ActionButton } from "#action/action-button.tsx";
 import { useOnScreenSectionAction } from "#action/on-screen-actions.ts";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/client.ts";
@@ -63,10 +63,11 @@ export function ProjectPropertiesPanelToggle() {
   useOnScreenSectionAction("navigation", action);
 
   return (
-    <ActionIconButton
+    <ActionButton
       action={action}
       subject={undefined}
       variant="ghost"
+      size="icon-sm"
       aria-expanded={isOpen}
       tooltip={{ side: "bottom" }}
     />
