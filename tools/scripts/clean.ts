@@ -6,7 +6,6 @@ import { Effect, FileSystem, Path } from "effect";
 const removableDirectories = new Set([
   ".cache",
   ".tanstack",
-  ".turbo",
   ".vite",
   ".vite-plus",
   "coverage",
@@ -15,7 +14,7 @@ const removableDirectories = new Set([
   "node_modules",
 ]);
 
-const skippedDirectories = new Set([".git"]);
+const skippedDirectories = new Set([".agent_sources", ".git"]);
 
 const removableFileSuffixes = new Set([".log", ".tsbuildinfo"]);
 

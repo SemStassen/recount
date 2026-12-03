@@ -2,6 +2,7 @@ import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
 import type { WorkspaceActorShape } from "@recount/kernel";
 import {
   UserId,
+  WorkspaceAccessDeniedError,
   WorkspaceId,
   WorkspaceMemberId,
   WorkspaceRole,
@@ -9,11 +10,6 @@ import {
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
-
-class WorkspaceAccessDeniedError extends Schema.TaggedError<WorkspaceAccessDeniedError>()(
-  "runtime-server/WorkspaceAccessDeniedError",
-  { workspaceId: WorkspaceId }
-) {}
 
 interface WorkspaceActorResolverShape {
   readonly resolve: (params: {
@@ -56,7 +52,8 @@ export class WorkspaceActorResolver extends Context.Service<
             .where(
               and(
                 eq(workspaceMembersTable.userId, userId),
-                eq(workspaceMembersTable.workspaceId, workspaceId)
+                eq(workspaceMembersTable.workspaceId, workspaceId),
+                eq(workspaceMembersTable.status, "active")
               )
             )
             .limit(1)
@@ -68,20 +65,16 @@ export class WorkspaceActorResolver extends Context.Service<
           userId,
           workspaceId,
         }) {
-          const resolved = yield* findWorkspaceActor({
+          const maybeResolved = yield* findWorkspaceActor({
             userId,
             workspaceId,
           }).pipe(Effect.orDie);
 
-          if (Option.isNone(resolved)) {
+          if (Option.isNone(maybeResolved)) {
             return yield* new WorkspaceAccessDeniedError({ workspaceId });
           }
 
-          return {
-            workspaceId: resolved.value.workspaceId,
-            workspaceMemberId: resolved.value.workspaceMemberId,
-            role: resolved.value.role,
-          };
+          return maybeResolved.value;
         }),
       });
     })

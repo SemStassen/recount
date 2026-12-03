@@ -1,0 +1,33 @@
+{
+  "name": "@recount/stacks",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@alchemy.run/cloudflare": "catalog:alchemy",
+    "@alchemy.run/docker": "catalog:alchemy",
+    "@alchemy.run/github": "catalog:alchemy",
+    "@alchemy.run/planetscale": "catalog:alchemy",
+    "@alchemy.run/sql": "catalog:alchemy",
+    "@effect/platform-bun": "catalog:effect",
+    "@effect/platform-node": "catalog:effect",
+    "@effect/sql-pg": "catalog:effect",
+    "@recount/api": "workspace:*",
+    "@recount/app-ui": "workspace:*",
+    "@recount/db": "workspace:*",
+    "@recount/deployment": "workspace:*",
+    "@recount/domain": "workspace:*",
+    "@recount/kernel": "workspace:*",
+    "@recount/landing": "workspace:*",
+    "@recount/notifications": "workspace:*",
+    "@recount/runtime-server": "workspace:*",
+    "@recount/web": "workspace:*",
+    "alchemy": "catalog:alchemy",
+    "effect": "catalog:effect",
+    "pg": "catalog:"
+  },
+  "devDependencies": {
+    "@tools/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:"
+  }
+}

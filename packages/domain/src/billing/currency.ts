@@ -7,14 +7,25 @@ export const CurrencyCode = Schema.String.check(
 
 export type CurrencyCode = typeof CurrencyCode.Type;
 
+const minorUnitsByCurrency = new Map<CurrencyCode, number>();
+
 /** The decimals of the currency's minor unit: 2 for EUR, 0 for JPY. */
 export function currencyMinorUnits(currency: CurrencyCode): number {
-  return (
+  const existing = minorUnitsByCurrency.get(currency);
+
+  if (existing !== undefined) {
+    return existing;
+  }
+
+  const minorUnits =
     new Intl.NumberFormat("en-US", {
       style: "currency",
       currency,
-    }).resolvedOptions().maximumFractionDigits ?? 2
-  );
+    }).resolvedOptions().maximumFractionDigits ?? 2;
+
+  minorUnitsByCurrency.set(currency, minorUnits);
+
+  return minorUnits;
 }
 
 /** Rounds to the currency's minor unit, halves away from zero, as invoices do. */

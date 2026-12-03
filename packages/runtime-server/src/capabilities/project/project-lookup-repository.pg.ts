@@ -1,13 +1,12 @@
 import { Database, projectsTable } from "@recount/db";
-import {
-  ProjectLookupRepository,
-  ProjectNotFoundError,
-} from "@recount/domain/project";
-import { ProjectRow } from "@recount/domain/project/ports";
+import { ProjectNotFoundError } from "@recount/domain/project";
+import { ProjectLookupRepository } from "@recount/domain/project/operations";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { ProjectRow } from "./project-row.ts";
 
 export const projectLookupRepositoryPgLayer = Layer.effect(
   ProjectLookupRepository,

@@ -17,7 +17,7 @@ import {
 } from "#atoms/user-preferences.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { weekdayIndex } from "#lib/utils/date-time.ts";
+import { weekdayIndex } from "#lib/date-time.ts";
 
 const weekStartItems = Weekday.literals.map((weekday) => ({
   // 4 January 1970 was a Sunday.
@@ -37,7 +37,9 @@ export function WeekStartSelect() {
   });
 
   const handleChange = async (value: Weekday) => {
-    const exit = await updatePreferences({ weekStartsOn: value });
+    const exit = await updatePreferences({
+      patch: { weekStartsOn: value },
+    });
 
     exitToast(exit, { failure: "Couldn't change your week start" });
   };

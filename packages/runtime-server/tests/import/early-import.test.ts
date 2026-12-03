@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
+import { ApplyImportCommand } from "@recount/domain/import";
 import { ExternalProjectId } from "@recount/kernel";
 import {
   Cause,
@@ -12,15 +14,17 @@ import {
 } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
+import { Encryption } from "#encryption";
+
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { ProviderCredentialsRejectedError } from "../../src/capabilities/connector/connector.ts";
-import { ApplyImportCommand } from "../../src/capabilities/import/commands.ts";
-import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { Encryption } from "../../src/encryption/encryption.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+  dispatchAsWorkspaceMember,
+} from "../harness/runtime.ts";
 
 const credentials = {
   provider: "early",
@@ -73,21 +77,30 @@ const earlyHttpClientLayer = (
         );
       }
 
+      if (
+        request.headers.authorization === "Bearer early-token" &&
+        activitiesStatus === 200
+      ) {
+        return Effect.succeed(
+          HttpClientResponse.fromWeb(
+            request,
+            Response.json({
+              activities: [
+                { id: "201", name: "Design", color: "#a1b2c3" },
+                { id: "202", name: "Meetings", color: "#00ff00" },
+              ],
+              archivedActivities: [
+                { id: "203", name: "Old work", color: "#000000" },
+              ],
+            })
+          )
+        );
+      }
+
       return Effect.succeed(
         HttpClientResponse.fromWeb(
           request,
-          request.headers.authorization === "Bearer early-token" &&
-            activitiesStatus === 200
-            ? Response.json({
-                activities: [
-                  { id: "201", name: "Design", color: "#a1b2c3" },
-                  { id: "202", name: "Meetings", color: "#00ff00" },
-                ],
-                archivedActivities: [
-                  { id: "203", name: "Old work", color: "#000000" },
-                ],
-              })
-            : new Response(null, { status: activitiesStatus })
+          new Response(null, { status: activitiesStatus })
         )
       );
     })
@@ -108,17 +121,17 @@ describe("Early project import", () => {
     const requests: Array<string> = [];
 
     return Effect.gen(function* () {
-      const ownerMember = yield* setup;
+      const ownerWorkspaceMember = yield* setup;
 
-      const importQueries = yield* ImportQueries.pipe(asMember(ownerMember));
-
-      const importOperations = yield* ImportOperations.pipe(
-        asMember(ownerMember)
+      const importQueries = yield* ImportQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
+      const projectQueries = yield* ProjectQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
-      const preview = yield* importQueries.previewImport(credentials);
+      const preview = yield* importQueries.preview(credentials);
 
       expect(preview).toStrictEqual({
         clients: [],
@@ -144,7 +157,7 @@ describe("Early project import", () => {
         "POST /api/v4/developer/logout",
       ]);
 
-      const result = yield* importOperations.applyImport(
+      const result = yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(
         ApplyImportCommand.make({
           credentials,
           externalProjectIds: [ExternalProjectId.make("201")],
@@ -182,7 +195,7 @@ describe("Early project import", () => {
 
   it.effect("reports a rejected key pair and fails on other errors", () =>
     Effect.gen(function* () {
-      const ownerMember = yield* setup;
+      const ownerWorkspaceMember = yield* setup;
 
       const preview = (
         apiSecret: string,
@@ -190,9 +203,9 @@ describe("Early project import", () => {
         requests: Array<string> = []
       ) =>
         ImportQueries.pipe(
-          asMember(ownerMember),
+          asWorkspaceMember(ownerWorkspaceMember),
           Effect.flatMap((importQueries) =>
-            importQueries.previewImport({
+            importQueries.preview({
               ...credentials,
               secrets: {
                 ...credentials.secrets,
@@ -237,11 +250,13 @@ describe("Early project import", () => {
     const requests: Array<string> = [];
 
     return Effect.gen(function* () {
-      const ownerMember = yield* setup;
+      const ownerWorkspaceMember = yield* setup;
 
-      const importQueries = yield* ImportQueries.pipe(asMember(ownerMember));
+      const importQueries = yield* ImportQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
-      const preview = yield* importQueries.previewImport(credentials);
+      const preview = yield* importQueries.preview(credentials);
 
       expect(preview.projects).toHaveLength(2);
 

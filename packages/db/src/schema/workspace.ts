@@ -16,6 +16,7 @@ export const workspacesTable = pgTable(
     name: text("name").notNull(),
     slug: text("slug").notNull().unique("workspaces_slug_key"),
     logoFileId: uuid("logo_file_id"),
+    timeZone: text("time_zone").notNull(),
     ...metadataColumns(),
   },
   // Annotated because files reference workspaces, which makes inference circular.
@@ -23,7 +24,6 @@ export const workspacesTable = pgTable(
     foreignKey({
       name: "workspaces_logo_file_id_id_fkey",
       columns: [table.logoFileId, table.id],
-      // oxlint-disable-next-line eslint/no-use-before-define -- Workspaces and files reference each other; this callback runs after both exist.
       foreignColumns: [filesTable.id, filesTable.workspaceId],
     }),
   ]

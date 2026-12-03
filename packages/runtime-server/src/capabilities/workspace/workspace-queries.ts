@@ -1,9 +1,11 @@
 import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
-import { Workspace } from "@recount/domain/workspace";
+import type { Workspace } from "@recount/domain/workspace";
 import { UserId } from "@recount/kernel";
-import { eq } from "drizzle-orm";
+import { and, eq, getTableColumns } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { WorkspaceRow } from "./workspace-row.ts";
 
 interface WorkspaceQueriesShape {
   readonly listForUser: (
@@ -22,21 +24,21 @@ export class WorkspaceQueries extends Context.Service<
 
       const listWorkspacesForUser = SqlSchema.findAll({
         Request: UserId,
-        Result: Workspace,
+        Result: WorkspaceRow,
         execute: (userId) =>
           database.drizzle
-            .select({
-              id: workspacesTable.id,
-              name: workspacesTable.name,
-              slug: workspacesTable.slug,
-              logoFileId: workspacesTable.logoFileId,
-            })
+            .select(getTableColumns(workspacesTable))
             .from(workspacesTable)
             .innerJoin(
               workspaceMembersTable,
               eq(workspaceMembersTable.workspaceId, workspacesTable.id)
             )
-            .where(eq(workspaceMembersTable.userId, userId))
+            .where(
+              and(
+                eq(workspaceMembersTable.userId, userId),
+                eq(workspaceMembersTable.status, "active")
+              )
+            )
             .execute(),
       });
 

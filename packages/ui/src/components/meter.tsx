@@ -22,7 +22,7 @@ const styles = stylex.create({
     fontSize: $fontSize.sm,
     fontWeight: $fontWeight.medium,
   },
-  bar: {
+  track: {
     borderRadius: $radius.full,
     overflow: "hidden",
     backgroundColor: $color.muted,
@@ -49,22 +49,30 @@ export function MeterLabel({ xstyle, ...props }: MeterLabelProps) {
   );
 }
 
-interface MeterBarProps
-  extends
-    BaseProps<Omit<MeterPrimitive.Track.Props, "children">>,
-    StyleXProps {}
+interface MeterTrackProps
+  extends BaseProps<MeterPrimitive.Track.Props>, StyleXProps {}
 
-/** The track and its fill; the fill never appears without the track. */
-export function MeterBar({ xstyle, ...props }: MeterBarProps) {
+export function MeterTrack({ xstyle, ...props }: MeterTrackProps) {
   return (
-    <MeterPrimitive.Track {...props} {...stylex.props(styles.bar, xstyle)}>
-      <MeterPrimitive.Indicator {...stylex.props(styles.indicator)} />
-    </MeterPrimitive.Track>
+    <MeterPrimitive.Track {...props} {...stylex.props(styles.track, xstyle)} />
   );
 }
 
-type MeterValueProps = BaseProps<MeterPrimitive.Value.Props>;
+interface MeterIndicatorProps
+  extends BaseProps<MeterPrimitive.Indicator.Props>, StyleXProps {}
 
-export function MeterValue(props: MeterValueProps) {
-  return <MeterPrimitive.Value {...props} />;
+export function MeterIndicator({ xstyle, ...props }: MeterIndicatorProps) {
+  return (
+    <MeterPrimitive.Indicator
+      {...props}
+      {...stylex.props(styles.indicator, xstyle)}
+    />
+  );
+}
+
+interface MeterValueProps
+  extends BaseProps<MeterPrimitive.Value.Props>, StyleXProps {}
+
+export function MeterValue({ xstyle, ...props }: MeterValueProps) {
+  return <MeterPrimitive.Value {...props} {...stylex.props(xstyle)} />;
 }

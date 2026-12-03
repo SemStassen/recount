@@ -1,5 +1,5 @@
 import { useToastManager } from "@recount/ui/toast";
-import { Exit } from "effect";
+import { Cause, Exit } from "effect";
 
 import { failureMessage } from "#lib/failure-message.ts";
 import type {
@@ -15,7 +15,6 @@ interface ExitToast<E, M> {
   readonly errorMessages?: FailureMessages<E, M>;
 }
 
-/** Returns a function that reports an operation's Exit in a toast. */
 export function useExitToast() {
   const toastManager = useToastManager();
 
@@ -30,6 +29,11 @@ export function useExitToast() {
         }
       },
       onFailure: (cause) => {
+        // Effect reports a canceled fiber (such as a superseded atom request or HMR) as an interrupt-only failure.
+        if (Cause.hasInterruptsOnly(cause)) {
+          return;
+        }
+
         toastManager.add({
           type: "error",
           title: failure,

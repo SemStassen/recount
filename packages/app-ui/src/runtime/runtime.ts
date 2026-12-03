@@ -1,46 +1,106 @@
-import { Effect, Layer, ManagedRuntime } from "effect";
-import { AtomRegistry, Reactivity } from "effect/reactivity";
+import { Effect, ErrorReporter, Layer, ManagedRuntime } from "effect";
+import type { Cause } from "effect";
+import { KeyValueStore } from "effect/persistence";
+import { Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 
-import { appAtomRegistry } from "#atoms/registry.ts";
+import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
+import { CommandClient } from "#command/command-client.ts";
+import { CommandOutbox } from "#command/command-outbox.ts";
+import { CommandRpcClient } from "#command/command-rpc-client.ts";
 import { env } from "#env.ts";
-import { CommandOutbox } from "#sync/command-outbox.ts";
 
 import type { AnalyticsEvent } from "./analytics-event.ts";
+import { analyticsPosthogLayer } from "./analytics.posthog.ts";
 import { Analytics } from "./analytics.ts";
-import { appMemoMap } from "./atom-runtime.ts";
+import { AtomRpcClient } from "./atom-rpc-client.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
-import { AppRpcClient } from "./rpc-client.ts";
-import { tracerLayer } from "./telemetry.ts";
+import { protocolHttpLayer } from "./protocol-http-layer.ts";
 
-const appRuntimeLayer = Layer.mergeAll(
-  CommandOutbox.layer.pipe(Layer.provideMerge(AppRpcClient.layer)),
+function analyticsLayer() {
+  if (
+    env.VITE_POSTHOG_KEY === undefined ||
+    env.VITE_POSTHOG_HOST === undefined
+  ) {
+    return Layer.merge(
+      Analytics.noopLayer,
+      Layer.effectDiscard(
+        Effect.logInfo(
+          "Analytics is not configured. Product events and error reports are not sent."
+        )
+      )
+    );
+  }
+
+  return analyticsPosthogLayer({
+    key: env.VITE_POSTHOG_KEY,
+    host: env.VITE_POSTHOG_HOST,
+  });
+}
+
+const commandLayer = CommandClient.layer.pipe(
+  Layer.provide(CommandOutbox.layer),
+  Layer.provide(CommandRpcClient.layer)
+);
+
+const appLayer = Layer.mergeAll(
+  commandLayer,
+  AtomRpcClient.layer,
   BetterAuthClient.layer,
-  env.VITE_POSTHOG_KEY === undefined || env.VITE_POSTHOG_HOST === undefined
-    ? Analytics.noopLayer
-    : Analytics.posthogLayer({
-        key: env.VITE_POSTHOG_KEY,
-        host: env.VITE_POSTHOG_HOST,
-      }),
-  tracerLayer
+  analyticsLayer()
 ).pipe(
+  Layer.provide(protocolHttpLayer),
   Layer.provideMerge(
     Layer.mergeAll(
       Reactivity.layer,
-      Layer.succeed(AtomRegistry.AtomRegistry, appAtomRegistry)
+      ErrorReporter.layer([
+        ErrorReporter.make(({ error }) => {
+          console.error(error);
+        }),
+      ])
     )
   )
 );
 
-/** Shared entry point for running Effects from interface callbacks and handlers. */
-export const appRuntime = ManagedRuntime.make(appRuntimeLayer, {
-  memoMap: appMemoMap,
-});
+// Both runtimes build the app layer in this memo map. Thus they share one instance of each
+// service, such as the Reactivity that refreshes queries after a write.
+const memoMap = Layer.makeMemoMapUnsafe();
+const atomContext = Atom.context({ memoMap });
+
+export const appAtomRuntime = atomContext(appLayer);
+
+export const localStorageAtomRuntime = atomContext(
+  Layer.unwrap(
+    Effect.try(() => localStorage).pipe(
+      Effect.match({
+        onFailure: () => KeyValueStore.layerMemory,
+        onSuccess: (storage) => KeyValueStore.layerStorage(() => storage),
+      })
+    )
+  )
+);
+
+export const appRuntime = ManagedRuntime.make(
+  appLayer.pipe(
+    Layer.provideMerge(
+      Layer.succeed(AtomRegistry.AtomRegistry, appAtomRegistry)
+    )
+  ),
+  { memoMap }
+);
 
 /** Sends a product event in the background, so the caller does not wait for it. */
 export const track = (event: AnalyticsEvent): void => {
   appRuntime.runFork(
     Analytics.pipe(Effect.flatMap((analytics) => analytics.track(event)))
   );
+};
+
+/**
+ * Reports a failure the app did not expect: to the console, and to PostHog when it is configured.
+ * A Cause or error object is reported once, however often it is passed.
+ */
+export const reportUnexpectedFailure = (cause: Cause.Cause<unknown>): void => {
+  appRuntime.runFork(ErrorReporter.report(cause));
 };
 
 if (import.meta.hot) {

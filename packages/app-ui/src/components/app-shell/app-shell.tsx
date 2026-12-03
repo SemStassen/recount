@@ -14,20 +14,14 @@ import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
-import { useIsMobile } from "#hooks/use-media-query.ts";
+import { useIsMobile } from "#hooks/use-is-mobile.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
-interface AppShellProps {
-  /** Whether the sidebar is open beside the page on desktop. If not, its toggle sits over the page header. */
-  readonly isSidebarOpen: boolean;
-  readonly children: React.ReactNode;
-}
-
 const styles = stylex.create({
   root: {
-    flex: 1,
+    flex: "1",
     display: "flex",
     position: "relative",
     minHeight: 0,
@@ -42,7 +36,7 @@ const styles = stylex.create({
     borderRadius: { default: $radius.lg, [$breakpoint.mobile]: "0px" },
     borderStyle: "solid",
     borderWidth: { default: "0.5px", [$breakpoint.mobile]: "0px" },
-    flex: 1,
+    flex: "1",
     display: "flex",
     flexDirection: "column",
     isolation: "isolate",
@@ -74,6 +68,11 @@ const styles = stylex.create({
   },
 });
 
+interface AppShellProps {
+  readonly isSidebarOpen: boolean;
+  readonly children: React.ReactNode;
+}
+
 export function AppShell({ isSidebarOpen, children }: AppShellProps) {
   const isMobile = useIsMobile();
 
@@ -96,6 +95,67 @@ interface AppShellMainProps {
 
 export function AppShellMain({ children }: AppShellMainProps) {
   return <main {...stylex.props(styles.main)}>{children}</main>;
+}
+
+interface SidebarToggleProps extends Pick<
+  React.ComponentProps<typeof Button>,
+  "onClick" | "render"
+> {
+  readonly isOpen: boolean;
+}
+
+function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
+  const label = isOpen ? "Close sidebar" : "Open sidebar";
+
+  return (
+    <div {...stylex.props(styles.toggle)}>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={label}
+              onClick={onClick}
+              render={render}
+            >
+              <Icons.PanelLeft />
+            </Button>
+          }
+        />
+        <TooltipContent side="bottom">{label}</TooltipContent>
+      </Tooltip>
+    </div>
+  );
+}
+
+interface SidebarSheetProps {
+  readonly children: React.ReactNode;
+}
+
+function SidebarSheet({ children }: SidebarSheetProps) {
+  // The sheet covers the page, so it starts closed and is not remembered.
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <Drawer open={isOpen} onOpenChange={setIsOpen}>
+      <SidebarToggle isOpen={isOpen} render={<DrawerTrigger />} />
+      <DrawerContent
+        aria-label="Sidebar"
+        // The sheet covers the page, so following any link in it closes it.
+        onClick={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest("a") != null
+          ) {
+            setIsOpen(false);
+          }
+        }}
+      >
+        <div {...stylex.props(styles.sheet)}>{children}</div>
+      </DrawerContent>
+    </Drawer>
+  );
 }
 
 interface FixedSidebarProps {
@@ -149,66 +209,5 @@ export function CollapsibleSidebar({
         )}
       </AnimatePresence>
     </>
-  );
-}
-
-interface SidebarSheetProps {
-  readonly children: React.ReactNode;
-}
-
-function SidebarSheet({ children }: SidebarSheetProps) {
-  // The sheet covers the page, so it starts closed and is not remembered.
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <Drawer open={isOpen} onOpenChange={setIsOpen}>
-      <SidebarToggle isOpen={isOpen} render={<DrawerTrigger />} />
-      <DrawerContent
-        aria-label="Sidebar"
-        // The sheet covers the page, so following any link in it closes it.
-        onClick={(event) => {
-          if (
-            event.target instanceof Element &&
-            event.target.closest("a") != null
-          ) {
-            setIsOpen(false);
-          }
-        }}
-      >
-        <div {...stylex.props(styles.sheet)}>{children}</div>
-      </DrawerContent>
-    </Drawer>
-  );
-}
-
-interface SidebarToggleProps extends Pick<
-  React.ComponentProps<typeof Button>,
-  "onClick" | "render"
-> {
-  readonly isOpen: boolean;
-}
-
-function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
-  const label = isOpen ? "Close sidebar" : "Open sidebar";
-
-  return (
-    <div {...stylex.props(styles.toggle)}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={label}
-              onClick={onClick}
-              render={render}
-            >
-              <Icons.PanelLeft />
-            </Button>
-          }
-        />
-        <TooltipContent side="bottom">{label}</TooltipContent>
-      </Tooltip>
-    </div>
   );
 }

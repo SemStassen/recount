@@ -1,0 +1,131 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "95e4761e-07af-4ea4-bbeb-a1458033be22",
+  "prevIds": ["9d6b50a0-8f41-489a-b0d4-ae2a226cbe32"],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "integration_credentials",
+        "integration_credentials_integration_id_workspace_id_key"
+      ],
+      "writes": [
+        "s|idx|public.integration_credentials_integration_id_workspace_id_key",
+        "n|idx|public.integration_credentials_integration_id_workspace_id_key",
+        "e|idx|public.integration_credentials_integration_id_workspace_id_key",
+        "n|rel|public.integration_credentials_integration_id_workspace_id_key"
+      ],
+      "reads": [
+        "n|tbl|public.integration_credentials",
+        "n|sch|public",
+        "e|col|public.integration_credentials.integration_id",
+        "e|col|public.integration_credentials.workspace_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.integration_credentials.integration_id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "project_links",
+        "project_links_project_id_workspace_id_key"
+      ],
+      "writes": [
+        "s|idx|public.project_links_project_id_workspace_id_key",
+        "n|idx|public.project_links_project_id_workspace_id_key",
+        "e|idx|public.project_links_project_id_workspace_id_key",
+        "n|rel|public.project_links_project_id_workspace_id_key"
+      ],
+      "reads": [
+        "n|tbl|public.project_links",
+        "n|sch|public",
+        "e|col|public.project_links.project_id",
+        "e|col|public.project_links.workspace_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.project_links.project_id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "integration_credentials", "id"],
+      "writes": [
+        "s|col|public.integration_credentials.id",
+        "n|col|public.integration_credentials.id",
+        "e|col|public.integration_credentials.id"
+      ],
+      "reads": ["n|tbl|public.integration_credentials", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "project_links", "id"],
+      "writes": [
+        "s|col|public.project_links.id",
+        "n|col|public.project_links.id",
+        "e|col|public.project_links.id"
+      ],
+      "reads": ["n|tbl|public.project_links", "n|sch|public"]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": ["table", "public", "integration_credentials"],
+      "writes": ["s|pk|public.integration_credentials"],
+      "reads": [
+        "n|tbl|public.integration_credentials",
+        "n|sch|public",
+        "n|col|public.integration_credentials.integration_id"
+      ],
+      "sharedWrites": ["e|uniqueness|public.integration_credentials.id"]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": ["table", "public", "project_links"],
+      "writes": ["s|pk|public.project_links"],
+      "reads": [
+        "n|tbl|public.project_links",
+        "n|sch|public",
+        "n|col|public.project_links.project_id"
+      ],
+      "sharedWrites": ["e|uniqueness|public.project_links.id"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"integration_credentials\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"project_links\",\"id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"integration_credentials_integration_id_workspace_id_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"project_links_project_id_workspace_id_key\"]"
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"integration_credentials\",\"integration_credentials_pkey\"]",
+      "set": {
+        "columns": ["integration_id"]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"project_links\",\"project_links_pkey\"]",
+      "set": {
+        "columns": ["project_id"]
+      }
+    }
+  ]
+}

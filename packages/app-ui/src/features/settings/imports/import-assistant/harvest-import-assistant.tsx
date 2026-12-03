@@ -1,246 +1,73 @@
+import type {
+  ExternalScope,
+  UnscopedImportCredentials,
+} from "@recount/domain/connector";
+import { HarvestCredentials } from "@recount/domain/connector";
+import type { ImportPreview } from "@recount/domain/import";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import type {
-  ImportPreview,
-  ImportSourceCredentials,
-  ExternalScope,
-} from "@recount/protocol/rpc/v1";
-import { ExternalScopeListCredentials } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
-import { listClientsQuery } from "#atoms/clients.ts";
-import { listExternalScopesMutation } from "#atoms/imports.ts";
+import { listClientsQuery } from "#atoms/client.ts";
+import { listExternalScopesRequest } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
   useWorkspaceAtomSet,
   useWorkspaceAtomSuspense,
-} from "#hooks/workspace-atoms.ts";
+} from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-import { AssistantCard } from "./assistant-card.tsx";
-import { AssistantStep } from "./assistant-step.tsx";
-import type { ClientChoice } from "./clients-step.tsx";
-import { ClientsStep, planClientImport } from "./clients-step.tsx";
-import { ConfirmStep } from "./confirm-step.tsx";
-import type { ExternalScopePreview } from "./external-scope-step.tsx";
-import { ExternalScopeStep } from "./external-scope-step.tsx";
-import { IntroStep } from "./intro-step.tsx";
-import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
+import { ImportAssistantCard } from "./import-assistant-card.tsx";
+import { ImportAssistantStep } from "./import-assistant-step.tsx";
+import type { ClientChoice } from "./import-clients-step.tsx";
+import { ImportClientsStep, planClientImport } from "./import-clients-step.tsx";
+import { ImportConfirmStep } from "./import-confirm-step.tsx";
+import type { ExternalScopePreview } from "./import-external-scope-step.tsx";
+import { ImportExternalScopeStep } from "./import-external-scope-step.tsx";
+import { ImportIntroStep } from "./import-intro-step.tsx";
+import {
+  ImportProjectsStep,
+  unimportedProjectIds,
+} from "./import-projects-step.tsx";
 
-interface HarvestConnection {
+const HarvestCredentialsForm = HarvestCredentials.fields.secrets;
+
+interface HarvestSource {
   readonly credentials: Extract<
-    ExternalScopeListCredentials,
+    UnscopedImportCredentials,
     { readonly provider: "harvest" }
   >;
   readonly externalScopes: ReadonlyArray<ExternalScope>;
 }
 
-type HarvestExternalScopePreview = ExternalScopePreview<
-  Extract<ImportSourceCredentials, { readonly provider: "harvest" }>
->;
-
-/** Every step carries what the steps before it chose, so it cannot run without it. */
-type HarvestStep =
-  | {
-      readonly id: "intro" | "connect";
-      readonly connection: HarvestConnection | null;
-    }
-  | {
-      readonly id: "externalScope";
-      readonly connection: HarvestConnection;
-      readonly externalScope: HarvestExternalScopePreview | null;
-    }
-  | {
-      readonly id: "projects" | "clients" | "confirm";
-      readonly connection: HarvestConnection;
-      readonly externalScope: HarvestExternalScopePreview;
-    };
-
-export function HarvestImportAssistant() {
-  const clients = useWorkspaceAtomSuspense(listClientsQuery);
-
-  // The credentials stay in memory for this import only.
-  const [step, setStep] = useState<HarvestStep>({
-    id: "intro",
-    connection: null,
-  });
-
-  const [selectedProjectIds, setSelectedProjectIds] = useState<
-    ReadonlySet<ExternalProjectId>
-  >(new Set());
-
-  const [clientChoices, setClientChoices] = useState<
-    ReadonlyMap<ExternalClientId, ClientChoice>
-  >(new Map());
-
-  const assignableClients = clients.filter(canAssignClient);
-
-  const importPlan = (preview: ImportPreview) =>
-    planClientImport({
-      preview,
-      selectedProjectIds,
-      clientChoices,
-      clients: assignableClients,
-    });
-
-  return (
-    <AssistantCard
-      steps={[
-        { id: "connect", label: "Connect" },
-        { id: "externalScope", label: "Account" },
-        { id: "projects", label: "Projects" },
-        { id: "clients", label: "Clients" },
-        { id: "confirm", label: "Confirm" },
-      ]}
-      currentStepId={step.id}
-    >
-      {step.id === "intro" && (
-        <IntroStep
-          sourceLabel="Harvest"
-          description="Connect Harvest, pick the projects you want, and match their clients to yours. Nothing changes in Harvest."
-          onContinue={() => {
-            setStep({ id: "connect", connection: step.connection });
-          }}
-        />
-      )}
-
-      {step.id === "connect" && (
-        <HarvestConnectStep
-          connection={step.connection}
-          onBack={() => {
-            setStep({ id: "intro", connection: step.connection });
-          }}
-          onConnected={(connection) => {
-            setStep({ id: "externalScope", connection, externalScope: null });
-          }}
-        />
-      )}
-
-      {step.id === "externalScope" && (
-        <ExternalScopeStep
-          sourceLabel="Harvest"
-          scopeLabel="Account"
-          externalScopes={step.connection.externalScopes}
-          externalScopeId={
-            step.externalScope?.credentials.externalScopeId ?? null
-          }
-          credentialsFor={(externalScopeId) => ({
-            ...step.connection.credentials,
-            externalScopeId,
-          })}
-          onBack={() => {
-            setStep({ id: "connect", connection: step.connection });
-          }}
-          onContinue={(externalScope) => {
-            setSelectedProjectIds(unimportedProjectIds(externalScope.preview));
-            setClientChoices(new Map());
-            setStep({
-              id: "projects",
-              connection: step.connection,
-              externalScope,
-            });
-          }}
-        />
-      )}
-
-      {step.id === "projects" && (
-        <ProjectsStep
-          sourceLabel="Harvest"
-          preview={step.externalScope.preview}
-          selectedProjectIds={selectedProjectIds}
-          onSelectedProjectIdsChange={setSelectedProjectIds}
-          onBack={() => {
-            setStep({
-              id: "externalScope",
-              connection: step.connection,
-              externalScope: step.externalScope,
-            });
-          }}
-          onContinue={() => {
-            setStep({
-              id: "clients",
-              connection: step.connection,
-              externalScope: step.externalScope,
-            });
-          }}
-        />
-      )}
-
-      {step.id === "clients" && (
-        <ClientsStep
-          sourceLabel="Harvest"
-          externalClients={
-            importPlan(step.externalScope.preview).externalClients
-          }
-          clients={assignableClients}
-          onChoiceChange={(externalId, choice) => {
-            setClientChoices(new Map(clientChoices).set(externalId, choice));
-          }}
-          onBack={() => {
-            setStep({
-              id: "projects",
-              connection: step.connection,
-              externalScope: step.externalScope,
-            });
-          }}
-          onContinue={() => {
-            setStep({
-              id: "confirm",
-              connection: step.connection,
-              externalScope: step.externalScope,
-            });
-          }}
-        />
-      )}
-
-      {step.id === "confirm" && (
-        <ConfirmStep
-          credentials={step.externalScope.credentials}
-          selection={importPlan(step.externalScope.preview).selection}
-          onBack={() => {
-            setStep({
-              id: "clients",
-              connection: step.connection,
-              externalScope: step.externalScope,
-            });
-          }}
-        />
-      )}
-    </AssistantCard>
-  );
-}
-
-const ConnectHarvestSchema =
-  ExternalScopeListCredentials.cases.harvest.fields.secrets;
-
-interface HarvestConnectStepProps {
-  connection: HarvestConnection | null;
+interface HarvestCredentialsStepProps {
+  source: HarvestSource | null;
   onBack: () => void;
-  onConnected: (connection: HarvestConnection) => void;
+  onSourceRead: (source: HarvestSource) => void;
 }
 
-function HarvestConnectStep({
-  connection,
+function HarvestCredentialsStep({
+  source,
   onBack,
-  onConnected,
-}: HarvestConnectStepProps) {
+  onSourceRead,
+}: HarvestCredentialsStepProps) {
   const exitToast = useExitToast();
 
-  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesMutation, {
+  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesRequest, {
     mode: "promiseExit",
   });
 
-  const formId = "import-harvest-connect";
+  const formId = "import-harvest-credentials";
 
-  const defaultValues: typeof ConnectHarvestSchema.Encoded = {
+  const defaultValues: typeof HarvestCredentialsForm.Encoded = {
     accessToken:
-      connection === null
+      source === null
         ? ""
-        : Redacted.value(connection.credentials.secrets.accessToken),
+        : Redacted.value(source.credentials.secrets.accessToken),
   };
 
   const form = useAppForm({
@@ -248,11 +75,11 @@ function HarvestConnectStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(ConnectHarvestSchema),
+      onDynamic: Schema.toStandardSchemaV1(HarvestCredentialsForm),
     },
     onSubmit: async ({ value }) => {
       const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(ConnectHarvestSchema)(value)
+        Schema.decodeEffect(HarvestCredentialsForm)(value)
       );
 
       const credentials = { provider: "harvest", secrets } as const;
@@ -260,20 +87,23 @@ function HarvestConnectStep({
       const exit = await listExternalScopes({ credentials });
 
       exitToast(exit, {
-        failure: "Couldn't connect to Harvest",
-        errorMessages: { BadRequest: "Check the token and try again." },
+        failure: "Couldn't read from Harvest",
+        errorMessages: {
+          "connector/ProviderCredentialsRejectedError":
+            "Check the token and try again.",
+        },
       });
 
       if (Exit.isSuccess(exit)) {
-        onConnected({ credentials, externalScopes: exit.value });
+        onSourceRead({ credentials, externalScopes: exit.value });
       }
     },
   });
 
   return (
     <form.AppForm>
-      <AssistantStep
-        title="Connect Harvest"
+      <ImportAssistantStep
+        title="Harvest access token"
         description="Your Harvest personal access token is only used for this import and isn't saved."
         actions={
           <>
@@ -296,7 +126,178 @@ function HarvestConnectStep({
             )}
           />
         </form.Form>
-      </AssistantStep>
+      </ImportAssistantStep>
     </form.AppForm>
+  );
+}
+
+type HarvestExternalScopePreview = ExternalScopePreview<HarvestCredentials>;
+
+type HarvestStep =
+  | {
+      readonly id: "intro" | "credentials";
+      readonly source: HarvestSource | null;
+    }
+  | {
+      readonly id: "externalScope";
+      readonly source: HarvestSource;
+      readonly externalScope: HarvestExternalScopePreview | null;
+    }
+  | {
+      readonly id: "projects" | "clients" | "confirm";
+      readonly source: HarvestSource;
+      readonly externalScope: HarvestExternalScopePreview;
+    };
+
+export function HarvestImportAssistant() {
+  const clients = useWorkspaceAtomSuspense(listClientsQuery);
+
+  const [step, setStep] = useState<HarvestStep>({
+    id: "intro",
+    source: null,
+  });
+
+  const [selectedProjectIds, setSelectedProjectIds] = useState<
+    ReadonlySet<ExternalProjectId>
+  >(new Set());
+
+  const [clientChoices, setClientChoices] = useState<
+    ReadonlyMap<ExternalClientId, ClientChoice>
+  >(new Map());
+
+  const assignableClients = clients.filter(canAssignClient);
+
+  const importPlan = (preview: ImportPreview) =>
+    planClientImport({
+      preview,
+      selectedProjectIds,
+      clientChoices,
+      clients: assignableClients,
+    });
+
+  return (
+    <ImportAssistantCard
+      steps={[
+        { id: "credentials", label: "Access token" },
+        { id: "externalScope", label: "Account" },
+        { id: "projects", label: "Projects" },
+        { id: "clients", label: "Clients" },
+        { id: "confirm", label: "Confirm" },
+      ]}
+      currentStepId={step.id}
+    >
+      {step.id === "intro" && (
+        <ImportIntroStep
+          sourceLabel="Harvest"
+          description="Enter your Harvest personal access token, pick the projects you want, and match their clients to yours. Nothing changes in Harvest."
+          onContinue={() => {
+            setStep({ id: "credentials", source: step.source });
+          }}
+        />
+      )}
+
+      {step.id === "credentials" && (
+        <HarvestCredentialsStep
+          source={step.source}
+          onBack={() => {
+            setStep({ id: "intro", source: step.source });
+          }}
+          onSourceRead={(source) => {
+            setStep({ id: "externalScope", source, externalScope: null });
+          }}
+        />
+      )}
+
+      {step.id === "externalScope" && (
+        <ImportExternalScopeStep
+          sourceLabel="Harvest"
+          scopeLabel="Account"
+          externalScopes={step.source.externalScopes}
+          externalScopeId={
+            step.externalScope?.credentials.externalScopeId ?? null
+          }
+          credentialsFor={(externalScopeId) => ({
+            ...step.source.credentials,
+            externalScopeId,
+          })}
+          onBack={() => {
+            setStep({ id: "credentials", source: step.source });
+          }}
+          onContinue={(externalScope) => {
+            setSelectedProjectIds(unimportedProjectIds(externalScope.preview));
+            setClientChoices(new Map());
+            setStep({
+              id: "projects",
+              source: step.source,
+              externalScope,
+            });
+          }}
+        />
+      )}
+
+      {step.id === "projects" && (
+        <ImportProjectsStep
+          sourceLabel="Harvest"
+          preview={step.externalScope.preview}
+          selectedProjectIds={selectedProjectIds}
+          onSelectedProjectIdsChange={setSelectedProjectIds}
+          onBack={() => {
+            setStep({
+              id: "externalScope",
+              source: step.source,
+              externalScope: step.externalScope,
+            });
+          }}
+          onContinue={() => {
+            setStep({
+              id: "clients",
+              source: step.source,
+              externalScope: step.externalScope,
+            });
+          }}
+        />
+      )}
+
+      {step.id === "clients" && (
+        <ImportClientsStep
+          sourceLabel="Harvest"
+          externalClients={
+            importPlan(step.externalScope.preview).externalClients
+          }
+          clients={assignableClients}
+          onChoiceChange={(externalId, choice) => {
+            setClientChoices(new Map(clientChoices).set(externalId, choice));
+          }}
+          onBack={() => {
+            setStep({
+              id: "projects",
+              source: step.source,
+              externalScope: step.externalScope,
+            });
+          }}
+          onContinue={() => {
+            setStep({
+              id: "confirm",
+              source: step.source,
+              externalScope: step.externalScope,
+            });
+          }}
+        />
+      )}
+
+      {step.id === "confirm" && (
+        <ImportConfirmStep
+          credentials={step.externalScope.credentials}
+          selection={importPlan(step.externalScope.preview).selection}
+          onBack={() => {
+            setStep({
+              id: "clients",
+              source: step.source,
+              externalScope: step.externalScope,
+            });
+          }}
+        />
+      )}
+    </ImportAssistantCard>
   );
 }

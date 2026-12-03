@@ -1,17 +1,17 @@
 import { describe, expect, it } from "@effect/vitest";
-import { DateTime, Schema } from "effect";
+import { DateTime, Duration, Schema } from "effect";
 
 import {
-  calendarTimeStepMinutes,
   getCalendarResizePieces,
   proposeCalendarInterval,
-} from "../../../src/features/time-tracking/calendar/interaction/calendar-interval-proposal.ts";
+} from "../../../src/features/time-entry/calendar/interaction/calendar-interval-proposal.ts";
 import type {
   CalendarHit,
   CalendarProposalIntent,
-} from "../../../src/features/time-tracking/calendar/interaction/calendar-interval-proposal.ts";
-import { makeCalendarScale } from "../../../src/features/time-tracking/calendar/layout/calendar-time-scale.ts";
-import { startOfDayInZone } from "../../../src/lib/utils/date-time.ts";
+} from "../../../src/features/time-entry/calendar/interaction/calendar-interval-proposal.ts";
+import { makeCalendarScale } from "../../../src/features/time-entry/calendar/layout/calendar-time-scale.ts";
+import { timeEntryStep } from "../../../src/features/time-entry/time-entry-step.ts";
+import { startOfDayInZone } from "../../../src/lib/date-time.ts";
 
 const utc = DateTime.makeUnsafe;
 
@@ -20,8 +20,8 @@ const zone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
 const day = (iso: string) => startOfDayInZone(utc(iso), zone);
 
 const interval = (start: string, stop: string) => ({
-  startedAt: utc(start),
-  stoppedAt: utc(stop),
+  start: utc(start),
+  end: utc(stop),
 });
 
 const hit = (iso: string): CalendarHit => ({
@@ -33,13 +33,15 @@ const hit = (iso: string): CalendarHit => ({
 const intent = (
   mode: CalendarProposalIntent["mode"],
   original: ReturnType<typeof interval>,
-  anchor = original.startedAt
+  anchor = original.start
 ): CalendarProposalIntent => ({
   mode,
   original,
   anchor,
-  rangeStart: utc("2026-10-19T00:00:00Z"),
-  rangeEnd: utc("2026-10-26T00:00:00Z"),
+  range: {
+    start: utc("2026-10-19T00:00:00Z"),
+    end: utc("2026-10-26T00:00:00Z"),
+  },
 });
 
 describe("calendar interval proposals", () => {
@@ -82,7 +84,7 @@ describe("calendar interval proposals", () => {
 
   it("flips a dragged stop above its fixed start across dates", () => {
     const original = interval("2026-10-20T09:00:00Z", "2026-10-20T10:00:00Z");
-    const drag = intent("stop", original, original.stoppedAt);
+    const drag = intent("stop", original, original.end);
     expect(
       proposeCalendarInterval(drag, hit("2026-10-19T10:00:00Z"))
     ).toStrictEqual(interval("2026-10-19T10:00:00Z", "2026-10-20T09:00:00Z"));
@@ -101,7 +103,7 @@ describe("calendar interval proposals", () => {
 
   it("keeps a resized entry at least one step long when its endpoints meet", () => {
     const original = interval("2026-10-19T10:07:00Z", "2026-10-19T10:22:00Z");
-    const drag = intent("stop", original, original.stoppedAt);
+    const drag = intent("stop", original, original.end);
     expect(
       proposeCalendarInterval(drag, hit("2026-10-19T10:07:00Z"))
     ).toStrictEqual(interval("2026-10-19T10:07:00Z", "2026-10-19T10:22:00Z"));
@@ -133,9 +135,9 @@ describe("calendar interval proposals", () => {
       hit("2026-10-25T00:45:00Z")
     );
 
-    expect(
-      moved.stoppedAt.epochMilliseconds - moved.startedAt.epochMilliseconds
-    ).toBe(30 * 60_000);
+    expect(moved.end.epochMilliseconds - moved.start.epochMilliseconds).toBe(
+      30 * 60_000
+    );
     expect(moved).toStrictEqual(
       interval("2026-10-25T00:45:00Z", "2026-10-25T01:15:00Z")
     );
@@ -146,19 +148,19 @@ describe("real resize endpoints", () => {
   it("does not add handles at midnight continuations", () => {
     const entry = {
       id: "overnight",
-      ...interval("2026-10-19T21:00:00Z", "2026-10-20T01:00:00Z"),
+      interval: interval("2026-10-19T21:00:00Z", "2026-10-20T01:00:00Z"),
     };
 
     const monday = makeCalendarScale(day("2026-10-19T12:00:00Z"), 7);
     const tuesday = makeCalendarScale(day("2026-10-20T12:00:00Z"), 7);
 
     const first = getCalendarResizePieces(
-      entry,
+      entry.interval,
       monday.layout([entry]).get(entry.id) ?? []
     );
 
     const second = getCalendarResizePieces(
-      entry,
+      entry.interval,
       tuesday.layout([entry]).get(entry.id) ?? []
     );
 
@@ -171,29 +173,29 @@ describe("real resize endpoints", () => {
   it("places a midnight stop on the preceding day's final piece", () => {
     const entry = {
       id: "midnight",
-      ...interval("2026-10-19T21:00:00Z", "2026-10-19T22:00:00Z"),
+      interval: interval("2026-10-19T21:00:00Z", "2026-10-19T22:00:00Z"),
     };
 
     const scale = makeCalendarScale(day("2026-10-19T12:00:00Z"), 7);
 
     const handles = getCalendarResizePieces(
-      entry,
+      entry.interval,
       scale.layout([entry]).get(entry.id) ?? []
     );
 
-    expect(handles.stop?.endUtc).toStrictEqual(entry.stoppedAt);
+    expect(handles.stop?.range.end).toStrictEqual(entry.interval.end);
   });
 
   it("follows chronological endpoints when the stop is visually above the start", () => {
     const entry = {
       id: "backwards",
-      ...interval("2026-10-25T00:45:00Z", "2026-10-25T01:15:00Z"),
+      interval: interval("2026-10-25T00:45:00Z", "2026-10-25T01:15:00Z"),
     };
 
     const scale = makeCalendarScale(day("2026-10-25T12:00:00Z"), 7);
 
     const handles = getCalendarResizePieces(
-      entry,
+      entry.interval,
       scale.layout([entry]).get(entry.id) ?? []
     );
 
@@ -205,7 +207,7 @@ describe("real resize endpoints", () => {
   });
 });
 
-const stepMillis = calendarTimeStepMinutes * 60_000;
+const stepMillis = Duration.toMillis(timeEntryStep);
 
 const rangeStart = utc("2026-10-19T00:00:00Z").epochMilliseconds;
 
@@ -223,10 +225,9 @@ const proposal = (
   proposeCalendarInterval(
     {
       mode,
-      original: { startedAt: utc(start), stoppedAt: utc(stop) },
+      original: { start: utc(start), end: utc(stop) },
       anchor: utc(start),
-      rangeStart: utc(rangeStart),
-      rangeEnd: utc(rangeEnd),
+      range: { start: utc(rangeStart), end: utc(rangeEnd) },
     },
     {
       instant: utc(hitMillis),
@@ -253,8 +254,8 @@ describe("calendar interval proposal properties", () => {
       const stop = Math.min(rangeEnd, start + length);
       const result = proposal(mode, start, stop, hitMillis);
 
-      const resultStart = result.startedAt.epochMilliseconds;
-      const resultStop = result.stoppedAt.epochMilliseconds;
+      const resultStart = result.start.epochMilliseconds;
+      const resultStop = result.end.epochMilliseconds;
 
       expect(resultStart).toBeLessThan(resultStop);
       expect(resultStart).toBeGreaterThanOrEqual(rangeStart);
@@ -275,10 +276,10 @@ describe("calendar interval proposal properties", () => {
       const stop = start + length;
       const result = proposal("move", start, stop, hitMillis);
 
-      const shift = result.startedAt.epochMilliseconds - start;
+      const shift = result.start.epochMilliseconds - start;
 
       expect(Math.abs(shift % stepMillis)).toBe(0);
-      expect(result.stoppedAt.epochMilliseconds - stop).toBe(shift);
+      expect(result.end.epochMilliseconds - stop).toBe(shift);
     }
   );
 });

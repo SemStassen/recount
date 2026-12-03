@@ -1,151 +1,60 @@
+import { EarlyCredentials } from "@recount/domain/connector";
 import { planImport } from "@recount/domain/import";
+import type { ImportPreview } from "@recount/domain/import";
 import type { ExternalProjectId } from "@recount/kernel";
-import type { ImportPreview } from "@recount/protocol/rpc/v1";
-import { ImportSourceCredentials } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
-import { previewImportMutation } from "#atoms/imports.ts";
+import { previewImportRequest } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-import { AssistantCard } from "./assistant-card.tsx";
-import { AssistantStep } from "./assistant-step.tsx";
-import { ConfirmStep } from "./confirm-step.tsx";
-import { IntroStep } from "./intro-step.tsx";
-import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
+import { ImportAssistantCard } from "./import-assistant-card.tsx";
+import { ImportAssistantStep } from "./import-assistant-step.tsx";
+import { ImportConfirmStep } from "./import-confirm-step.tsx";
+import { ImportIntroStep } from "./import-intro-step.tsx";
+import {
+  ImportProjectsStep,
+  unimportedProjectIds,
+} from "./import-projects-step.tsx";
 
-interface EarlyConnection {
-  readonly credentials: Extract<
-    ImportSourceCredentials,
-    { readonly provider: "early" }
-  >;
+const EarlyCredentialsForm = EarlyCredentials.fields.secrets;
+
+interface EarlySource {
+  readonly credentials: EarlyCredentials;
   readonly preview: ImportPreview;
 }
 
-/** Every step after Connect carries the connection, so it cannot run without one. */
-type EarlyStep =
-  | {
-      readonly id: "intro" | "connect";
-      readonly connection: EarlyConnection | null;
-    }
-  | {
-      readonly id: "projects" | "confirm";
-      readonly connection: EarlyConnection;
-    };
-
-/** Early has no clients, so its activities import as projects without one. */
-export function EarlyImportAssistant() {
-  // The credentials stay in memory for this import only.
-  const [step, setStep] = useState<EarlyStep>({
-    id: "intro",
-    connection: null,
-  });
-
-  const [selectedProjectIds, setSelectedProjectIds] = useState<
-    ReadonlySet<ExternalProjectId>
-  >(new Set());
-
-  return (
-    <AssistantCard
-      steps={[
-        { id: "connect", label: "Connect" },
-        { id: "projects", label: "Projects" },
-        { id: "confirm", label: "Confirm" },
-      ]}
-      currentStepId={step.id}
-    >
-      {step.id === "intro" && (
-        <IntroStep
-          sourceLabel="Early"
-          description="Connect Early and pick the activities you want as projects. Nothing changes in Early."
-          onContinue={() => {
-            setStep({ id: "connect", connection: step.connection });
-          }}
-        />
-      )}
-
-      {step.id === "connect" && (
-        <EarlyConnectStep
-          connection={step.connection}
-          onBack={() => {
-            setStep({ id: "intro", connection: step.connection });
-          }}
-          onConnected={(connection) => {
-            setSelectedProjectIds(unimportedProjectIds(connection.preview));
-            setStep({ id: "projects", connection });
-          }}
-        />
-      )}
-
-      {step.id === "projects" && (
-        <ProjectsStep
-          sourceLabel="Early"
-          preview={step.connection.preview}
-          selectedProjectIds={selectedProjectIds}
-          onSelectedProjectIdsChange={setSelectedProjectIds}
-          onBack={() => {
-            setStep({ id: "connect", connection: step.connection });
-          }}
-          onContinue={() => {
-            setStep({ id: "confirm", connection: step.connection });
-          }}
-        />
-      )}
-
-      {step.id === "confirm" && (
-        <ConfirmStep
-          credentials={step.connection.credentials}
-          selection={{
-            externalProjectIds: planImport(
-              step.connection.preview,
-              selectedProjectIds
-            ).projects.map((project) => project.externalId),
-            clients: {},
-          }}
-          onBack={() => {
-            setStep({ id: "projects", connection: step.connection });
-          }}
-        />
-      )}
-    </AssistantCard>
-  );
-}
-
-const ConnectEarlySchema = ImportSourceCredentials.cases.early.fields.secrets;
-
-interface EarlyConnectStepProps {
-  connection: EarlyConnection | null;
+interface EarlyCredentialsStepProps {
+  source: EarlySource | null;
   onBack: () => void;
-  onConnected: (connection: EarlyConnection) => void;
+  onSourceRead: (source: EarlySource) => void;
 }
 
-function EarlyConnectStep({
-  connection,
+function EarlyCredentialsStep({
+  source,
   onBack,
-  onConnected,
-}: EarlyConnectStepProps) {
+  onSourceRead,
+}: EarlyCredentialsStepProps) {
   const exitToast = useExitToast();
 
-  const previewImport = useWorkspaceAtomSet(previewImportMutation, {
+  const previewImport = useWorkspaceAtomSet(previewImportRequest, {
     mode: "promiseExit",
   });
 
-  const formId = "import-early-connect";
+  const formId = "import-early-credentials";
 
-  const defaultValues: typeof ConnectEarlySchema.Encoded = {
+  const defaultValues: typeof EarlyCredentialsForm.Encoded = {
     apiKey:
-      connection === null
-        ? ""
-        : Redacted.value(connection.credentials.secrets.apiKey),
+      source === null ? "" : Redacted.value(source.credentials.secrets.apiKey),
     apiSecret:
-      connection === null
+      source === null
         ? ""
-        : Redacted.value(connection.credentials.secrets.apiSecret),
+        : Redacted.value(source.credentials.secrets.apiSecret),
   };
 
   const form = useAppForm({
@@ -153,11 +62,11 @@ function EarlyConnectStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(ConnectEarlySchema),
+      onDynamic: Schema.toStandardSchemaV1(EarlyCredentialsForm),
     },
     onSubmit: async ({ value }) => {
       const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(ConnectEarlySchema)(value)
+        Schema.decodeEffect(EarlyCredentialsForm)(value)
       );
 
       const credentials = { provider: "early", secrets } as const;
@@ -165,22 +74,23 @@ function EarlyConnectStep({
       const exit = await previewImport({ credentials });
 
       exitToast(exit, {
-        failure: "Couldn't connect to Early",
+        failure: "Couldn't read from Early",
         errorMessages: {
-          BadRequest: "Check the API key and secret and try again.",
+          "connector/ProviderCredentialsRejectedError":
+            "Check the API key and secret and try again.",
         },
       });
 
       if (Exit.isSuccess(exit)) {
-        onConnected({ credentials, preview: exit.value });
+        onSourceRead({ credentials, preview: exit.value });
       }
     },
   });
 
   return (
     <form.AppForm>
-      <AssistantStep
-        title="Connect Early"
+      <ImportAssistantStep
+        title="Early API key"
         description="Your Early API key and secret are only used for this import and aren't saved."
         actions={
           <>
@@ -212,7 +122,94 @@ function EarlyConnectStep({
             )}
           />
         </form.Form>
-      </AssistantStep>
+      </ImportAssistantStep>
     </form.AppForm>
+  );
+}
+
+type EarlyStep =
+  | {
+      readonly id: "intro" | "credentials";
+      readonly source: EarlySource | null;
+    }
+  | {
+      readonly id: "projects" | "confirm";
+      readonly source: EarlySource;
+    };
+
+/** Early has no clients, so its activities import as projects without one. */
+export function EarlyImportAssistant() {
+  const [step, setStep] = useState<EarlyStep>({
+    id: "intro",
+    source: null,
+  });
+
+  const [selectedProjectIds, setSelectedProjectIds] = useState<
+    ReadonlySet<ExternalProjectId>
+  >(new Set());
+
+  return (
+    <ImportAssistantCard
+      steps={[
+        { id: "credentials", label: "API key" },
+        { id: "projects", label: "Projects" },
+        { id: "confirm", label: "Confirm" },
+      ]}
+      currentStepId={step.id}
+    >
+      {step.id === "intro" && (
+        <ImportIntroStep
+          sourceLabel="Early"
+          description="Enter your Early API key and pick the activities you want as projects. Nothing changes in Early."
+          onContinue={() => {
+            setStep({ id: "credentials", source: step.source });
+          }}
+        />
+      )}
+
+      {step.id === "credentials" && (
+        <EarlyCredentialsStep
+          source={step.source}
+          onBack={() => {
+            setStep({ id: "intro", source: step.source });
+          }}
+          onSourceRead={(source) => {
+            setSelectedProjectIds(unimportedProjectIds(source.preview));
+            setStep({ id: "projects", source });
+          }}
+        />
+      )}
+
+      {step.id === "projects" && (
+        <ImportProjectsStep
+          sourceLabel="Early"
+          preview={step.source.preview}
+          selectedProjectIds={selectedProjectIds}
+          onSelectedProjectIdsChange={setSelectedProjectIds}
+          onBack={() => {
+            setStep({ id: "credentials", source: step.source });
+          }}
+          onContinue={() => {
+            setStep({ id: "confirm", source: step.source });
+          }}
+        />
+      )}
+
+      {step.id === "confirm" && (
+        <ImportConfirmStep
+          credentials={step.source.credentials}
+          selection={{
+            externalProjectIds: planImport(
+              step.source.preview,
+              selectedProjectIds
+            ).projects.map((project) => project.externalId),
+            clients: {},
+          }}
+          onBack={() => {
+            setStep({ id: "projects", source: step.source });
+          }}
+        />
+      )}
+    </ImportAssistantCard>
   );
 }

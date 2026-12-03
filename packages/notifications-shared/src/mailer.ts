@@ -30,6 +30,10 @@ export interface MailerShape {
     inviterName: string;
     invitationId: WorkspaceInvitationId;
   }) => Effect.Effect<void>;
+  readonly sendWorkspaceMemberSuspended: (params: {
+    email: EmailAddress;
+    workspace: { id: WorkspaceId; name: string };
+  }) => Effect.Effect<void>;
   readonly sendSupportMessage: (params: {
     message: string;
     sender: { id: UserId; fullName: string; email: EmailAddress };

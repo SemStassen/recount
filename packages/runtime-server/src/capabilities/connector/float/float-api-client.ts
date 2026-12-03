@@ -1,3 +1,5 @@
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
+import type { FloatCredentials } from "@recount/domain/connector";
 import {
   Context,
   Effect,
@@ -10,9 +12,6 @@ import {
 } from "effect";
 import type { HttpClientError } from "effect/http";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-
-import { ProviderCredentialsRejectedError } from "../connector.ts";
-import type { FloatCredentials } from "../provider-credentials.ts";
 
 /**
  * Float caps a page at 200 records.
@@ -71,13 +70,18 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
           }),
           // Float answers 401 or 403 to a rejected key. Every other failure
           // is a defect.
-          HttpClient.catch((error: HttpClientError.HttpClientError) =>
-            error.response?.status === 401 || error.response?.status === 403
-              ? Effect.fail(
-                  new ProviderCredentialsRejectedError({ provider: "float" })
-                )
-              : Effect.die(error)
-          )
+          HttpClient.catch((error: HttpClientError.HttpClientError) => {
+            if (
+              error.response?.status === 401 ||
+              error.response?.status === 403
+            ) {
+              return Effect.fail(
+                new ProviderCredentialsRejectedError({ provider: "float" })
+              );
+            }
+
+            return Effect.die(error);
+          })
         );
 
         const listAll = <A, I>(

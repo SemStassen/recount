@@ -1,0 +1,30 @@
+import type { ProjectView } from "@recount/protocol/rpc/project";
+import type { WorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
+
+import { AppAvatar } from "./app-avatar.tsx";
+import { ColorDot } from "./color-dot.tsx";
+
+export const noProjectOption = {
+  value: null,
+  label: "No project",
+  icon: <ColorDot color={null} />,
+};
+
+export function projectOption(project: ProjectView) {
+  return {
+    label: project.name,
+    icon: <ColorDot color={project.color} />,
+  };
+}
+
+export function workspaceMemberOption(workspaceMember: WorkspaceMemberView) {
+  return {
+    label: workspaceMember.username,
+    icon: (
+      <AppAvatar
+        imageUrl={workspaceMember.avatarUrl}
+        name={workspaceMember.username}
+      />
+    ),
+  };
+}

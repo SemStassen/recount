@@ -1,5 +1,6 @@
 import { Database, integrationsTable } from "@recount/db";
-import { WorkspaceActor } from "@recount/kernel";
+import { requirePermission, WorkspaceActor } from "@recount/kernel";
+import type { AuthorizationError } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -7,7 +8,7 @@ import { SqlSchema } from "effect/sql";
 import { Integration } from "./integration.ts";
 
 interface IntegrationQueriesShape {
-  readonly list: Effect.Effect<Array<Integration>>;
+  readonly list: Effect.Effect<ReadonlyArray<Integration>, AuthorizationError>;
 }
 
 export class IntegrationQueries extends Context.Service<
@@ -29,14 +30,16 @@ export class IntegrationQueries extends Context.Service<
             .from(integrationsTable)
             .where(
               eq(integrationsTable.workspaceId, workspaceActor.workspaceId)
-            ),
+            )
+            .execute(),
       });
 
       return IntegrationQueries.of({
-        list: listIntegrations().pipe(
-          Effect.orDie,
-          Effect.withSpan("IntegrationQueries.list")
-        ),
+        list: Effect.gen(function* () {
+          yield* requirePermission(workspaceActor, "manageIntegrations");
+
+          return yield* listIntegrations().pipe(Effect.orDie);
+        }).pipe(Effect.withSpan("IntegrationQueries.list")),
       });
     })
   );

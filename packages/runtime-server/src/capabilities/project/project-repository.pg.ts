@@ -3,11 +3,13 @@ import {
   ProjectInUseError,
   ProjectNotFoundError,
 } from "@recount/domain/project";
-import { ProjectRepository, ProjectRow } from "@recount/domain/project/ports";
+import { ProjectRepository } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { ProjectRow } from "./project-row.ts";
 
 export const projectRepositoryPgLayer = Layer.effect(
   ProjectRepository,
@@ -29,7 +31,6 @@ export const projectRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("no key update")
           .execute(),
     });
 
@@ -43,31 +44,20 @@ export const projectRepositoryPgLayer = Layer.effect(
             ...project,
             workspaceId: workspaceActor.workspaceId,
           })
-          .onConflictDoNothing({ target: projectsTable.id })
           .returning()
           .execute(),
     });
 
     const updateProject = SqlSchema.findOne({
-      Request: Schema.Struct({
-        projectId: ProjectId,
-        values: Schema.Struct({
-          clientId: ProjectRow.fields.clientId,
-          name: ProjectRow.fields.name,
-          isBillable: ProjectRow.fields.isBillable,
-          color: ProjectRow.fields.color,
-          summary: ProjectRow.fields.summary,
-          archivedAt: ProjectRow.fields.archivedAt,
-        }),
-      }),
+      Request: ProjectRow,
       Result: ProjectRow,
-      execute: ({ projectId, values }) =>
+      execute: (project) =>
         database.drizzle
           .update(projectsTable)
-          .set(values)
+          .set(project)
           .where(
             and(
-              eq(projectsTable.id, projectId),
+              eq(projectsTable.id, project.id),
               eq(projectsTable.workspaceId, workspaceActor.workspaceId)
             )
           )
@@ -102,10 +92,7 @@ export const projectRepositoryPgLayer = Layer.effect(
         return yield* insertProject(project).pipe(Effect.orDie);
       }),
       update: Effect.fn("ProjectRepository.update")(function* (project) {
-        return yield* updateProject({
-          projectId: project.id,
-          values: project,
-        }).pipe(Effect.orDie);
+        return yield* updateProject(project).pipe(Effect.orDie);
       }),
       delete: Effect.fn("ProjectRepository.delete")(function* (project) {
         return yield* deleteProject(project.id).pipe(

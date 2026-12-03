@@ -4,8 +4,10 @@ export {
   roundToCurrency,
 } from "./currency.ts";
 
+export { MoneyAmount } from "./money-amount.ts";
+
 export {
-  billableAmount,
+  amountAtHourlyRate,
   effectiveHourlyRate,
   ownHourlyRate,
   HourlyRate,
@@ -19,6 +21,4 @@ export { BillingSettings } from "./billing-settings.ts";
 export {
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
-} from "./commands.ts";
-
-export { BillingOperations } from "./billing-operations.ts";
+} from "./sync-commands.ts";

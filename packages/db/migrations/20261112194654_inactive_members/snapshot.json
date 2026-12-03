@@ -1,0 +1,137 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "49afc0c1-b81d-4353-a109-17f32a3e4afe",
+  "prevIds": ["95e568ae-87f2-4d9e-9230-c5502eaa1165"],
+  "footprints": [
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "workspace_invitations",
+        "imported_workspace_member_id"
+      ],
+      "writes": [
+        "s|col|public.workspace_invitations.imported_workspace_member_id",
+        "n|col|public.workspace_invitations.imported_workspace_member_id",
+        "s|col|public.workspace_invitations.inactive_workspace_member_id",
+        "n|col|public.workspace_invitations.inactive_workspace_member_id"
+      ],
+      "reads": ["n|tbl|public.workspace_invitations", "n|sch|public"]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": ["table", "public", "workspace_invitations"],
+      "writes": [
+        "s|fk|public.workspace_invitations.workspace_invitations_imported_workspace_member_id_workspace_id_fkey",
+        "n|fk|public.workspace_invitations.workspace_invitations_imported_workspace_member_id_workspace_id_fkey",
+        "n|con|public.workspace_invitations.workspace_invitations_imported_workspace_member_id_workspace_id_fkey",
+        "s|fk|public.workspace_invitations.workspace_invitations_inactive_workspace_member_id_workspace_id_fkey",
+        "n|fk|public.workspace_invitations.workspace_invitations_inactive_workspace_member_id_workspace_id_fkey",
+        "n|con|public.workspace_invitations.workspace_invitations_inactive_workspace_member_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.workspace_invitations",
+        "n|sch|public",
+        "e|col|public.workspace_invitations.inactive_workspace_member_id",
+        "e|col|public.workspace_invitations.workspace_id"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": ["enum", "public", "workspace_member_status"],
+      "writes": [
+        "s|enum|public.workspace_member_status",
+        "n|enum|public.workspace_member_status",
+        "e|enum|public.workspace_member_status",
+        "n|type|public.workspace_member_status",
+        "s|colprop|public.workspace_members.status.type",
+        "s|colprop|public.workspace_members.status.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.workspace_members",
+        "n|sch|public",
+        "n|col|public.workspace_members.status"
+      ],
+      "sqlHash": "c18aad39be33ab21"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": ["table", "public", "workspace_members"],
+      "writes": [
+        "s|fk|public.workspace_members.workspace_members_user_id_fkey",
+        "n|fk|public.workspace_members.workspace_members_user_id_fkey",
+        "e|fk|public.workspace_members.workspace_members_user_id_fkey",
+        "n|con|public.workspace_members.workspace_members_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.workspace_members",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.workspace_members.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ],
+      "sqlHash": "8f8b3f8cc054ef83"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": ["table", "public", "workspace_members"],
+      "writes": [
+        "s|ck|public.workspace_members.workspace_members_status_identity_check"
+      ],
+      "reads": [
+        "n|tbl|public.workspace_members",
+        "n|sch|public",
+        "n|col|public.workspace_members.status",
+        "n|col|public.workspace_members.user_id",
+        "n|col|public.workspace_members.role",
+        "e|col|public.workspace_members.status",
+        "e|col|public.workspace_members.user_id",
+        "e|col|public.workspace_members.role"
+      ],
+      "sqlHash": "9a875f3095a74f1b"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"workspace_invitations\",\"imported_workspace_member_id\"]",
+      "set": {
+        "name": "inactive_workspace_member_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "fks\u0000[\"public\",\"workspace_invitations\",\"workspace_invitations_imported_workspace_member_id_workspace_id_fkey\"]",
+      "set": {
+        "name": "workspace_invitations_inactive_workspace_member_id_workspace_id_fkey"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"workspace_member_status\"]",
+      "set": {
+        "values": ["active", "inactive"]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"workspace_members\",\"workspace_members_user_id_fkey\"]",
+      "set": {
+        "onDelete": "SET NULL"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"workspace_members\",\"workspace_members_status_identity_check\"]",
+      "set": {
+        "value": "(\"status\" = 'active' and \"user_id\" is not null and \"role\" is not null) or (\"status\" = 'inactive' and \"role\" is null)"
+      }
+    }
+  ]
+}

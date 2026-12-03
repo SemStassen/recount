@@ -2,47 +2,65 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { PgClient } from "@effect/sql-pg";
 import * as PgDrizzle from "drizzle-orm/effect-postgres";
 import { migrate } from "drizzle-orm/effect-postgres/migrator";
-import { Effect, Exit, Path, Schedule, Scope, Stream } from "effect";
+import {
+  Effect,
+  Exit,
+  Path,
+  Result,
+  Schedule,
+  Schema,
+  Scope,
+  Stream,
+} from "effect";
 import { ChildProcess } from "effect/process";
 import { SqlClient } from "effect/sql";
 import type { TestProject } from "vite-plus/test/node";
 
 import { migrationsTable } from "../../src/migrations.ts";
 import { postgresServer, postgresUrl } from "./postgres-server.ts";
+import { installWriteOrderGuard } from "./write-order-guard.ts";
+
+const PostgresServerStatus = Schema.Union([
+  Schema.Struct({ status: Schema.Literal("running"), port: Schema.Int }),
+  Schema.Struct({
+    status: Schema.Literal("unavailable"),
+    reason: Schema.String,
+  }),
+]).pipe(Schema.toTaggedUnion("status"));
+
+type PostgresServerStatus = typeof PostgresServerStatus.Type;
 
 declare module "@effect/vitest" {
   interface ProvidedContext {
-    postgresPort: number;
+    postgres: PostgresServerStatus;
   }
 }
 
-const docker = Effect.fnUntraced(
-  function* (args: ReadonlyArray<string>) {
-    const child = yield* ChildProcess.make("docker", args, {
-      stdin: "ignore",
-      stderr: "inherit",
-    });
+class DockerCommandError extends Schema.TaggedError<DockerCommandError>()(
+  "DockerCommandError",
+  { command: Schema.String, exitCode: Schema.Int }
+) {
+  override get message() {
+    return `docker ${this.command} exited with status ${this.exitCode}.`;
+  }
+}
 
-    const output = yield* child.stdout.pipe(
-      Stream.decodeText(),
-      Stream.mkString
-    );
+const docker = Effect.fnUntraced(function* (args: ReadonlyArray<string>) {
+  const child = yield* ChildProcess.make("docker", args, {
+    stdin: "ignore",
+    stderr: "inherit",
+  });
 
-    const exitCode = yield* child.exitCode;
+  const output = yield* child.stdout.pipe(Stream.decodeText(), Stream.mkString);
 
-    if (exitCode !== 0) {
-      return yield* Effect.die(
-        new Error(
-          `docker ${args[0]} exited with status ${exitCode}. The PostgreSQL tests need a running Docker daemon.`
-        )
-      );
-    }
+  const exitCode = yield* child.exitCode;
 
-    return output.trim();
-  },
-  Effect.scoped,
-  Effect.orDie
-);
+  if (exitCode !== 0) {
+    return yield* new DockerCommandError({ command: args.join(" "), exitCode });
+  }
+
+  return output.trim();
+}, Effect.scoped);
 
 const startPostgres = Effect.acquireRelease(
   docker([
@@ -59,7 +77,7 @@ const startPostgres = Effect.acquireRelease(
     "127.0.0.1::5432",
     "postgres:18",
   ]),
-  (containerId) => docker(["rm", "--force", containerId])
+  (containerId) => docker(["rm", "--force", containerId]).pipe(Effect.orDie)
 );
 
 const migrateTemplate = Effect.gen(function* () {
@@ -79,16 +97,29 @@ const migrateTemplate = Effect.gen(function* () {
     migrationsFolder: path.join(import.meta.dirname, "../../migrations"),
     migrationsTable,
   });
+
+  yield* installWriteOrderGuard((statement) => database.execute(statement));
 });
 
+// Only tests that provide the native PostgreSQL layer need Docker, so a missing daemon fails those
+// tests instead of the whole run.
 export async function setup(project: TestProject) {
   const scope = Scope.makeUnsafe();
 
-  const publishedPort = await Effect.runPromise(
+  const postgres = await Effect.runPromise(
     Effect.gen(function* () {
-      const containerId = yield* startPostgres;
+      const started = yield* Effect.result(startPostgres);
 
-      const address = yield* docker(["port", containerId, "5432/tcp"]);
+      if (Result.isFailure(started)) {
+        return PostgresServerStatus.cases.unavailable.make({
+          status: "unavailable",
+          reason: `Native PostgreSQL tests could not start their Docker container. ${started.failure.message}`,
+        });
+      }
+
+      const address = yield* docker(["port", started.success, "5432/tcp"]).pipe(
+        Effect.orDie
+      );
 
       const port = Number(address.slice(address.lastIndexOf(":") + 1));
 
@@ -100,7 +131,10 @@ export async function setup(project: TestProject) {
         )
       );
 
-      return port;
+      return PostgresServerStatus.cases.running.make({
+        status: "running",
+        port,
+      });
     }).pipe(
       Scope.provide(scope),
       // Vitest runs no teardown after a failed setup, so remove the container here.
@@ -109,7 +143,7 @@ export async function setup(project: TestProject) {
     )
   );
 
-  project.provide("postgresPort", publishedPort);
+  project.provide("postgres", postgres);
 
   return async () => {
     await Effect.runPromise(Scope.close(scope, Exit.void));

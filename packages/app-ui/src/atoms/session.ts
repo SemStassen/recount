@@ -1,15 +1,13 @@
 import { Effect } from "effect";
 import { Atom } from "effect/reactivity";
 
-import { appAtomRuntime } from "#runtime/atom-runtime.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
+import { appAtomRuntime } from "#runtime/runtime.ts";
 
-import { withRevalidation } from "./revalidation.ts";
-
-const betterAuthAtomRuntime = appAtomRuntime(BetterAuthClient.layer);
+import { withRevalidation } from "./with-revalidation.ts";
 
 /** The signed-in session, or null. Revalidating keeps the current value, so routes stay mounted. */
-export const sessionAtom = betterAuthAtomRuntime
+export const sessionAtom = appAtomRuntime
   .atom(
     Effect.gen(function* () {
       const betterAuthClient = yield* BetterAuthClient;

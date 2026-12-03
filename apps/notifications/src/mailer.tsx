@@ -1,4 +1,4 @@
-import { EmailAddress, HttpUrlString } from "@recount/kernel";
+import { EmailAddress, HttpUrlFromString } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer, Schema } from "effect";
 import type { ReactElement } from "react";
@@ -9,9 +9,10 @@ import type { EmailMessage } from "./email-delivery.ts";
 import { OtpEmail } from "./emails/otp-email.tsx";
 import { SupportMessageEmail } from "./emails/support-message-email.tsx";
 import { WorkspaceInvitationEmail } from "./emails/workspace-invitation-email.tsx";
+import { WorkspaceMemberSuspendedEmail } from "./emails/workspace-member-suspended-email.tsx";
 
 const MailerOptions = Schema.Struct({
-  webAppOrigin: HttpUrlString,
+  webAppOrigin: HttpUrlFromString,
   supportRecipient: EmailAddress,
 });
 
@@ -93,6 +94,18 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
               workspaceName={params.workspace.name}
             />
           ).pipe(Effect.annotateLogs({ invitationId: params.invitationId })),
+
+        sendWorkspaceMemberSuspended: (params) =>
+          sendEmail(
+            "workspace-member-suspended",
+            {
+              to: params.email,
+              subject: "You were suspended from a Recount workspace",
+            },
+            <WorkspaceMemberSuspendedEmail
+              workspaceName={params.workspace.name}
+            />
+          ).pipe(Effect.annotateLogs({ workspaceId: params.workspace.id })),
 
         sendSupportMessage: (params) =>
           sendEmail(

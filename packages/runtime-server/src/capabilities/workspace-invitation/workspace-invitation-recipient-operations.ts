@@ -1,32 +1,41 @@
-import type { WorkspaceNotFoundError } from "@recount/domain/workspace";
-import { WorkspaceLookupRepository } from "@recount/domain/workspace";
-import type { WorkspaceInvitationNotFoundError } from "@recount/domain/workspace-invitation";
+import type {
+  Workspace,
+  WorkspaceNotFoundError,
+} from "@recount/domain/workspace";
 import {
-  WorkspaceInvitation,
-  WorkspaceInvitationNotPendingError,
-  WorkspaceInvitationExpiredError,
-  workspaceInvitationStatusAt,
+  markWorkspaceInvitationAccepted,
+  requirePendingWorkspaceInvitation,
 } from "@recount/domain/workspace-invitation";
-import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
-import type { WorkspaceId } from "@recount/kernel";
-import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
+import type {
+  WorkspaceInvitationExpiredError,
+  WorkspaceInvitationNotFoundError,
+  WorkspaceInvitationNotPendingError,
+} from "@recount/domain/workspace-invitation";
+import { WorkspaceMember } from "@recount/domain/workspace-member";
+import { SelfWorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
+import { WorkspaceLookupRepository } from "@recount/domain/workspace/operations";
+import { AuthorizationError, Transaction, UserActor } from "@recount/kernel";
+import type {
+  WorkspaceBusyError,
+  WorkspaceInvitationId,
+} from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 
-import type { AcceptWorkspaceInvitationCommand } from "./commands.ts";
 import { WorkspaceInvitationRecipientRepository } from "./workspace-invitation-recipient-repository.ts";
 
 interface WorkspaceInvitationRecipientOperationsShape {
-  readonly accept: (
-    command: AcceptWorkspaceInvitationCommand
+  readonly acceptWorkspaceInvitation: (
+    workspaceInvitationId: WorkspaceInvitationId
   ) => Effect.Effect<
-    { readonly workspaceId: WorkspaceId; readonly workspaceSlug: string },
+    Workspace,
     | AuthorizationError
     | WorkspaceNotFoundError
     | WorkspaceInvitationNotFoundError
     | WorkspaceInvitationNotPendingError
     | WorkspaceInvitationExpiredError
+    | WorkspaceBusyError
   >;
 }
 
@@ -47,83 +56,89 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
       const workspaceMemberCreationOperations =
         yield* WorkspaceMemberCreationOperations;
 
-      const workspaceMemberLookupRepository =
-        yield* WorkspaceMemberLookupRepository;
+      const selfWorkspaceMemberLookupRepository =
+        yield* SelfWorkspaceMemberLookupRepository;
 
       const workspaceLookupRepository = yield* WorkspaceLookupRepository;
       const transaction = yield* Transaction;
 
       return WorkspaceInvitationRecipientOperations.of({
-        accept: Effect.fn("WorkspaceInvitationRecipientOperations.accept")(
-          function* ({ id }) {
-            if (!userActor.emailVerified) {
-              return yield* new AuthorizationError();
-            }
+        acceptWorkspaceInvitation: Effect.fn(
+          "WorkspaceInvitationRecipientOperations.acceptWorkspaceInvitation"
+        )(function* (workspaceInvitationId) {
+          if (!userActor.emailVerified) {
+            return yield* new AuthorizationError();
+          }
 
-            const invitation =
-              yield* workspaceInvitationRecipientRepository.getById(id);
-
-            if (userActor.email !== invitation.email) {
-              return yield* new AuthorizationError();
-            }
-
-            const workspace = yield* workspaceLookupRepository.getById(
-              invitation.workspaceId
+          const storedInvitation =
+            yield* workspaceInvitationRecipientRepository.getById(
+              workspaceInvitationId
             );
 
-            const existingMember =
-              yield* workspaceMemberLookupRepository.findByUser({
-                workspaceId: invitation.workspaceId,
-                userId: userActor.userId,
-              });
+          // Authorize before acquiring the target Workspace's advisory lock.
+          if (userActor.email !== storedInvitation.email) {
+            return yield* new AuthorizationError();
+          }
 
-            const now = yield* DateTime.now;
-            const status = workspaceInvitationStatusAt(invitation, now);
+          return yield* transaction.withTransaction(
+            storedInvitation.workspaceId
+          )(
+            Effect.gen(function* () {
+              const invitation =
+                yield* workspaceInvitationRecipientRepository.getById(
+                  workspaceInvitationId
+                );
 
-            if (status === "accepted" && Option.isSome(existingMember)) {
-              return {
-                workspaceId: invitation.workspaceId,
-                workspaceSlug: workspace.slug,
-              };
-            }
-
-            if (status === "expired") {
-              return yield* new WorkspaceInvitationExpiredError({
-                invitationId: id,
-              });
-            }
-
-            if (status !== "pending") {
-              return yield* new WorkspaceInvitationNotPendingError({
-                invitationId: id,
-                status,
-              });
-            }
-
-            if (Option.isNone(existingMember)) {
-              yield* workspaceMemberCreationOperations.create({
-                workspaceId: invitation.workspaceId,
-                userId: userActor.userId,
-                fullName: userActor.fullName,
-                role: "member",
-              });
-            }
-
-            const acceptedInvitation =
-              yield* workspaceInvitationRecipientRepository.update(
-                WorkspaceInvitation.make({
-                  ...invitation,
-                  status: "accepted",
-                })
+              const workspace = yield* workspaceLookupRepository.getById(
+                invitation.workspaceId
               );
 
-            return {
-              workspaceId: acceptedInvitation.workspaceId,
-              workspaceSlug: workspace.slug,
-            };
-          },
-          transaction.run
-        ),
+              const workspaceMember =
+                yield* selfWorkspaceMemberLookupRepository.findByWorkspace(
+                  invitation.workspaceId
+                );
+
+              const isActiveWorkspaceMember = Option.exists(
+                workspaceMember,
+                WorkspaceMember.isAnyOf(["active"])
+              );
+
+              if (invitation.status === "accepted" && isActiveWorkspaceMember) {
+                return workspace;
+              }
+
+              const now = yield* DateTime.now;
+
+              const pendingInvitation =
+                yield* requirePendingWorkspaceInvitation(invitation);
+
+              const acceptedInvitation = yield* markWorkspaceInvitationAccepted(
+                pendingInvitation,
+                now
+              );
+
+              yield* workspaceInvitationRecipientRepository.update(
+                acceptedInvitation
+              );
+
+              if (!isActiveWorkspaceMember) {
+                yield* workspaceMemberCreationOperations.admit({
+                  workspaceId: invitation.workspaceId,
+                  userId: userActor.userId,
+                  fullName: userActor.fullName,
+                  role: "member",
+                  // An Inactive Workspace Member keeps its User, so the User's own Workspace Member wins over the recorded one.
+                  inactiveWorkspaceMemberId: Option.match(workspaceMember, {
+                    onNone: () => invitation.inactiveWorkspaceMemberId,
+                    onSome: (ownWorkspaceMember) => ownWorkspaceMember.id,
+                  }),
+                });
+              }
+
+              return workspace;
+            })
+          );
+        }),
       });
     })
   );

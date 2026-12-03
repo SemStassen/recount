@@ -11,6 +11,11 @@ import { scan, setOptions } from "react-scan";
 
 import { AnimationSpeedMenu } from "./animation-speed-menu.tsx";
 import { ClockMenu } from "./clock-menu.tsx";
+import { RoleMenu } from "./role-menu.tsx";
+
+// Previews run production builds, where the TanStack devtools build step and event client remove
+// themselves, so they stay in local development.
+const hasTanStackDevtools = import.meta.env.DEV;
 
 const styles = stylex.create({
   root: {
@@ -30,6 +35,8 @@ export function DeveloperTools() {
       showToolbar: isScanEnabled,
       // Desktop's CSP blocks blob workers, so draw on the main thread.
       useOffscreenCanvasWorker: false,
+      // Previews ship production React builds.
+      dangerouslyForceRunInProduction: true,
     });
 
     // Startup restores saved options. Apply the requested pause state after that.
@@ -42,15 +49,18 @@ export function DeveloperTools() {
       <div {...stylex.props(styles.root)}>
         <ClockMenu />
         <AnimationSpeedMenu />
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            devtoolsEventClient.emit("trigger-toggled", { isOpen: true });
-          }}
-        >
-          Tanstack
-        </Button>
+        <RoleMenu />
+        {hasTanStackDevtools && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              devtoolsEventClient.emit("trigger-toggled", { isOpen: true });
+            }}
+          >
+            Tanstack
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="sm"
@@ -61,21 +71,23 @@ export function DeveloperTools() {
           React Scan
         </Button>
       </div>
-      <TanStackDevtools
-        config={{
-          triggerHidden: true,
-        }}
-        plugins={[
-          {
-            name: "Tanstack Router",
-            render: <TanStackRouterDevtoolsPanel />,
-          },
-          {
-            name: "Tanstack Form",
-            render: <FormDevtoolsPanel />,
-          },
-        ]}
-      />
+      {hasTanStackDevtools && (
+        <TanStackDevtools
+          config={{
+            triggerHidden: true,
+          }}
+          plugins={[
+            {
+              name: "Tanstack Router",
+              render: <TanStackRouterDevtoolsPanel />,
+            },
+            {
+              name: "Tanstack Form",
+              render: <FormDevtoolsPanel />,
+            },
+          ]}
+        />
+      )}
     </>
   );
 }

@@ -1,18 +1,19 @@
 import {
-  WorkspaceMember,
+  WorkspaceMemberUsername,
   UpdateSelfWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
 import type { FileId } from "@recount/kernel";
+import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Cause, Schema } from "effect";
-import { AsyncResult } from "effect/reactivity";
+import { Schema } from "effect";
 
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
-import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
+import { leaveWorkspaceDialogHandle } from "#features/settings/leave-workspace-dialog.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
@@ -21,82 +22,37 @@ import {
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
-import { changedValues } from "#lib/utils/changed-values.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { changedValues } from "#utils/changed-values.ts";
 
-const UpdateWorkspaceMemberSchema = Schema.Struct({
-  username: WorkspaceMember.fields.username,
+const UpdateWorkspaceMemberForm = Schema.Struct({
+  username: WorkspaceMemberUsername,
 });
 
-export function ProfileSettingsPage() {
-  const member = useWorkspaceAtomValue(getSelfWorkspaceMemberQuery);
-
-  return (
-    <AppPage>
-      <AppPageContent width="narrow">
-        <SettingsContent title="Profile">
-          <SettingsSection title="Details">
-            {AsyncResult.match(member, {
-              onInitial: () => null,
-              onSuccess: ({ value }) => (
-                <UpdateWorkspaceMemberForm member={value} />
-              ),
-              onFailure: ({ cause }) => {
-                throw Cause.squash(cause);
-              },
-            })}
-          </SettingsSection>
-          <SettingsSection title="Session">
-            <SettingsGroup>
-              <SettingsGroupRow>
-                <SignOutButton />
-              </SettingsGroupRow>
-            </SettingsGroup>
-          </SettingsSection>
-        </SettingsContent>
-      </AppPageContent>
-    </AppPage>
-  );
+interface UpdateSelfWorkspaceMemberFormProps {
+  activeWorkspaceMember: ActiveWorkspaceMemberView;
 }
 
-function SignOutButton() {
-  const signOut = useSignOut();
-
-  return (
-    <Button
-      variant="outline"
-      onClick={() => {
-        void signOut();
-      }}
-    >
-      Sign out
-    </Button>
-  );
-}
-
-interface UpdateWorkspaceMemberFormProps {
-  member: WorkspaceMemberView;
-}
-
-function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
+function UpdateSelfWorkspaceMemberForm({
+  activeWorkspaceMember,
+}: UpdateSelfWorkspaceMemberFormProps) {
   const exitToast = useExitToast();
 
-  const { pushCommands } = usePushCommands();
+  const { mutate } = useMutate();
 
   const handleAvatarChange = async (avatarFileId: FileId | null) => {
-    const exit = await pushCommands([
+    const exit = await mutate(
       UpdateSelfWorkspaceMemberCommand.make({
-        input: { patch: { avatarFileId } },
-      }),
-    ]);
+        patch: { avatarFileId },
+      })
+    );
 
     exitToast(exit, { failure: "Couldn't update avatar" });
   };
 
-  const defaultValues: typeof UpdateWorkspaceMemberSchema.Encoded = {
-    username: member.username,
+  const defaultValues: typeof UpdateWorkspaceMemberForm.Encoded = {
+    username: activeWorkspaceMember.username,
   };
 
   const form = useAppForm({
@@ -104,22 +60,22 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceMemberSchema),
+      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceMemberForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateWorkspaceMemberSchema)(value)
+        Schema.decodeEffect(UpdateWorkspaceMemberForm)(value)
       );
 
-      const patch = changedValues(member, input);
+      const patch = changedValues(activeWorkspaceMember, input);
 
       if (Object.keys(patch).length === 0) {
         return;
       }
 
-      const exit = await pushCommands([
-        UpdateSelfWorkspaceMemberCommand.make({ input: { patch } }),
-      ]);
+      const exit = await mutate(
+        UpdateSelfWorkspaceMemberCommand.make({ patch })
+      );
 
       exitToast(exit, {
         success: "Username updated",
@@ -134,8 +90,8 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
         <SettingsGroup>
           <SettingsGroupRow label="Avatar">
             <AvatarUpload
-              imageUrl={member.avatarUrl}
-              name={member.username}
+              imageUrl={activeWorkspaceMember.avatarUrl}
+              name={activeWorkspaceMember.username}
               shape="circle"
               onChange={(fileId) => {
                 void handleAvatarChange(fileId);
@@ -160,5 +116,64 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
         </SettingsGroup>
       </form.Form>
     </form.AppForm>
+  );
+}
+
+function SignOutButton() {
+  const signOut = useSignOut();
+
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        void signOut();
+      }}
+    >
+      Sign out
+    </Button>
+  );
+}
+
+export function ProfileSettingsPage() {
+  const activeWorkspaceMember = useWorkspaceAtomSuspense(
+    getSelfWorkspaceMemberQuery
+  );
+
+  return (
+    <AppPage>
+      <AppPageContent width="narrow">
+        <SettingsContent title="Profile">
+          <SettingsSection title="Details">
+            <UpdateSelfWorkspaceMemberForm
+              activeWorkspaceMember={activeWorkspaceMember}
+            />
+          </SettingsSection>
+          <SettingsSection title="Workspace">
+            <SettingsGroup>
+              <SettingsGroupRow
+                label="Leave workspace"
+                description="You lose access. Your time entries stay with the workspace."
+              >
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    leaveWorkspaceDialogHandle.open(null);
+                  }}
+                >
+                  Leave
+                </Button>
+              </SettingsGroupRow>
+            </SettingsGroup>
+          </SettingsSection>
+          <SettingsSection title="Session">
+            <SettingsGroup>
+              <SettingsGroupRow>
+                <SignOutButton />
+              </SettingsGroupRow>
+            </SettingsGroup>
+          </SettingsSection>
+        </SettingsContent>
+      </AppPageContent>
+    </AppPage>
   );
 }

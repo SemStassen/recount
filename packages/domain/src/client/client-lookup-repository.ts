@@ -9,12 +9,11 @@ interface ClientLookupRepositoryShape {
   readonly getById: (
     id: ClientId
   ) => Effect.Effect<Client, ClientNotFoundError>;
+  readonly listByIds: (
+    ids: ReadonlyArray<ClientId>
+  ) => Effect.Effect<ReadonlyArray<Client>>;
 }
 
-/**
- * Workspace-scoped reads for reference checks in commands. It cannot write.
- * Call it inside Transaction.run. It takes no lock: see docs/architecture.md.
- */
 export class ClientLookupRepository extends Context.Service<
   ClientLookupRepository,
   ClientLookupRepositoryShape

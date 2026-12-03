@@ -18,8 +18,8 @@ import { seedProject } from "../../seed/project.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
-  asMember,
-  dispatchAs,
+  asWorkspaceMember,
+  dispatchAsWorkspaceMember,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
@@ -49,9 +49,10 @@ describe("hourly rates", () => {
       });
 
       const setHourlyRate = (target: HourlyRateTarget, value: string | null) =>
-        dispatchAs(owner)(
+        dispatchAsWorkspaceMember(owner)(
           SetHourlyRateCommand.make({
-            input: { target, amount: value === null ? null : amount(value) },
+            target,
+            amount: value === null ? null : amount(value),
           })
         );
 
@@ -59,16 +60,15 @@ describe("hourly rates", () => {
         const billingQueries = yield* BillingQueries;
 
         return (yield* billingQueries.get).hourlyRates;
-      }).pipe(asMember(owner));
+      }).pipe(asWorkspaceMember(owner));
 
       yield* setHourlyRate(workspaceTarget, "95.10");
-      yield* setHourlyRate(workspaceTarget, "90.00");
+      yield* setHourlyRate(workspaceTarget, "90");
       yield* setHourlyRate(clientTarget, "80");
       yield* setHourlyRate(projectTarget, "100");
       yield* setHourlyRate(projectTarget, "0.01");
       yield* setHourlyRate(clientTarget, null);
 
-      // PostgreSQL returns every amount with two decimals.
       const replaced = yield* getHourlyRates;
 
       yield* setHourlyRate(workspaceTarget, null);
@@ -76,7 +76,7 @@ describe("hourly rates", () => {
       expect(replaced).toHaveLength(2);
       expect(replaced).toContainEqual({
         target: workspaceTarget,
-        amount: amount("90.00"),
+        amount: amount("90"),
       });
       expect(replaced).toContainEqual({
         target: projectTarget,
@@ -102,14 +102,12 @@ describe("hourly rates", () => {
         role: "owner",
       });
 
-      const error = yield* dispatchAs(owner)(
+      const error = yield* dispatchAsWorkspaceMember(owner)(
         SetHourlyRateCommand.make({
-          input: {
-            target: HourlyRateTarget.cases.Project.make({
-              projectId: otherProject.id,
-            }),
-            amount: amount("50"),
-          },
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: otherProject.id,
+          }),
+          amount: amount("50"),
         })
       ).pipe(Effect.flip);
 
@@ -130,14 +128,12 @@ describe("hourly rates", () => {
         role: "owner",
       });
 
-      const error = yield* dispatchAs(owner)(
+      const error = yield* dispatchAsWorkspaceMember(owner)(
         SetHourlyRateCommand.make({
-          input: {
-            target: HourlyRateTarget.cases.Client.make({
-              clientId: otherClient.id,
-            }),
-            amount: amount("50"),
-          },
+          target: HourlyRateTarget.cases.Client.make({
+            clientId: otherClient.id,
+          }),
+          amount: amount("50"),
         })
       ).pipe(Effect.flip);
 
@@ -156,17 +152,15 @@ describe("hourly rates", () => {
         role: "owner",
       });
 
-      const dispatch = dispatchAs(owner);
+      const dispatch = dispatchAsWorkspaceMember(owner);
 
       yield* dispatch(
         SetHourlyRateCommand.make({
-          input: {
-            target: HourlyRateTarget.cases.Client.make({ clientId: client.id }),
-            amount: amount("50"),
-          },
+          target: HourlyRateTarget.cases.Client.make({ clientId: client.id }),
+          amount: amount("50"),
         })
       );
-      yield* dispatch(DeleteClientCommand.make({ input: { id: client.id } }));
+      yield* dispatch(DeleteClientCommand.make({ clientId: client.id }));
 
       const rows = yield* database.drizzle
         .select()
@@ -188,19 +182,17 @@ describe("hourly rates", () => {
         role: "owner",
       });
 
-      const dispatch = dispatchAs(owner);
+      const dispatch = dispatchAsWorkspaceMember(owner);
 
       yield* dispatch(
         SetHourlyRateCommand.make({
-          input: {
-            target: HourlyRateTarget.cases.Project.make({
-              projectId: project.id,
-            }),
-            amount: amount("50"),
-          },
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: project.id,
+          }),
+          amount: amount("50"),
         })
       );
-      yield* dispatch(DeleteProjectCommand.make({ input: { id: project.id } }));
+      yield* dispatch(DeleteProjectCommand.make({ projectId: project.id }));
 
       const rows = yield* database.drizzle
         .select()
@@ -228,14 +220,15 @@ describe("billing reads", () => {
         role: "owner",
       });
 
-      yield* dispatchAs(otherOwner)(
+      yield* dispatchAsWorkspaceMember(otherOwner)(
         SetHourlyRateCommand.make({
-          input: { target: workspaceTarget, amount: amount("90") },
+          target: workspaceTarget,
+          amount: amount("90"),
         })
       );
-      yield* dispatchAs(otherOwner)(
+      yield* dispatchAsWorkspaceMember(otherOwner)(
         UpdateBillingSettingsCommand.make({
-          input: { patch: { currency: CurrencyCode.make("USD") } },
+          patch: { currency: CurrencyCode.make("USD") },
         })
       );
 
@@ -243,7 +236,7 @@ describe("billing reads", () => {
         const billingQueries = yield* BillingQueries;
 
         return yield* billingQueries.get;
-      }).pipe(asMember(owner));
+      }).pipe(asWorkspaceMember(owner));
 
       expect(billing).toStrictEqual({
         settings: { currency: "EUR" },
@@ -267,19 +260,38 @@ describe("billing settings", () => {
         const billingQueries = yield* BillingQueries;
 
         return (yield* billingQueries.get).settings.currency;
-      }).pipe(asMember(owner));
+      }).pipe(asWorkspaceMember(owner));
 
       const initial = yield* getCurrency;
 
-      yield* dispatchAs(owner)(
+      yield* dispatchAsWorkspaceMember(owner)(
         UpdateBillingSettingsCommand.make({
-          input: { patch: { currency: CurrencyCode.make("USD") } },
+          patch: { currency: CurrencyCode.make("USD") },
         })
       );
 
       expect(initial).toBe("EUR");
       const currency = yield* getCurrency;
       expect(currency).toBe("USD");
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("are hidden from Members", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
+
+      const member = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
+
+      const error = yield* BillingQueries.pipe(
+        Effect.flatMap((billingQueries) => billingQueries.get),
+        asWorkspaceMember(member),
+        Effect.flip
+      );
+
+      expect(error._tag).toBe("authorization/AuthorizationError");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

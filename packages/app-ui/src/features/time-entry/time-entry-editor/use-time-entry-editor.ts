@@ -1,0 +1,219 @@
+import type { TimeEntry } from "@recount/domain/time-entry";
+import type { TimeRange } from "@recount/kernel";
+import { generateUuid, TimeEntryId } from "@recount/kernel";
+import { revalidateLogic } from "@tanstack/react-form";
+import { DateTime, Schema } from "effect";
+import { useState } from "react";
+
+import { useAppForm } from "#components/app-form.tsx";
+import { appRuntime } from "#runtime/runtime.ts";
+import { changedValues } from "#utils/changed-values.ts";
+
+import { getNewTimeEntryInterval } from "./get-new-time-entry-interval.ts";
+import {
+  emptyTimeEntryFormValues,
+  TimeEntryForm,
+} from "./time-entry-form-schema.ts";
+import type { TimeEntryFormValues } from "./time-entry-form-schema.ts";
+import { useTimeEntryWrites } from "./use-time-entry-writes.ts";
+
+/**
+ * A draft opened from a Work Suggestion. Save accepts the suggestion. The user can also dismiss it.
+ */
+interface SuggestionDraftSteps {
+  readonly onAccepted: () => void;
+  readonly dismiss: () => Promise<void>;
+}
+
+/** Reads the form's state without `setState`; `useStore` accepts it as a source. */
+interface TimeEntryDraftState {
+  readonly get: () => { readonly values: TimeEntryFormValues };
+  readonly subscribe: (
+    listener: (state: { readonly values: TimeEntryFormValues }) => void
+  ) => {
+    readonly unsubscribe: () => void;
+  };
+}
+
+export type NewTimeEntryDraft = Pick<
+  TimeEntry,
+  "interval" | "projectId" | "activityId"
+>;
+
+export type TimeEntryEditorSelection = {
+  readonly id: TimeEntryId;
+  readonly zone: DateTime.TimeZone;
+  readonly initialValues: TimeEntryFormValues;
+} & (
+  | {
+      readonly kind: "new";
+      readonly suggestion: SuggestionDraftSteps | null;
+    }
+  | { readonly kind: "edit"; readonly entry: TimeEntry }
+);
+
+/**
+ * One page-local form owns every editable value; selection retains its opening baseline.
+ * Callers speak intervals and new drafts; only the panel's fields edit `form` directly.
+ */
+export function useTimeEntryEditor() {
+  const [selection, setSelection] = useState<TimeEntryEditorSelection | null>(
+    null
+  );
+
+  const writes = useTimeEntryWrites();
+
+  function handleClose() {
+    setSelection(null);
+  }
+
+  /** Closes the panel unless another item was opened while the write was in flight. */
+  function closeIfStillOpen(written: TimeEntryEditorSelection) {
+    setSelection((current) => (current === written ? null : current));
+  }
+
+  const form = useAppForm({
+    formId: "time-entry",
+    // Must match the values `open` resets to: an untouched form adopts any new defaults on render.
+    defaultValues: selection?.initialValues ?? emptyTimeEntryFormValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(TimeEntryForm),
+    },
+    onSubmit: async ({ value }) => {
+      if (!selection) {
+        return;
+      }
+
+      const input = await appRuntime.runPromise(
+        Schema.decodeEffect(TimeEntryForm)(value)
+      );
+
+      if (selection.kind === "new") {
+        if (await writes.create(input)) {
+          selection.suggestion?.onAccepted();
+          closeIfStillOpen(selection);
+        }
+
+        return;
+      }
+
+      const patch = changedValues(selection.entry, input);
+
+      if (Object.keys(patch).length === 0) {
+        handleClose();
+
+        return;
+      }
+
+      if (await writes.update(selection.id, patch)) {
+        closeIfStillOpen(selection);
+      }
+    },
+  });
+
+  function open(next: TimeEntryEditorSelection) {
+    if (writes.isWriting) {
+      return;
+    }
+
+    form.reset(next.initialValues);
+    setSelection(next);
+  }
+
+  function handleCreateFrom(
+    zone: DateTime.TimeZone,
+    draft: NewTimeEntryDraft,
+    suggestion: SuggestionDraftSteps | null = null
+  ) {
+    open({
+      kind: "new",
+      id: TimeEntryId.make(generateUuid()),
+      zone,
+      suggestion,
+      initialValues: { ...draft, notes: "" },
+    });
+  }
+
+  /** Opens a new entry on `day`, filling the gap after its last recorded entry. */
+  function handleCreate(
+    day: DateTime.Zoned,
+    timeEntries: ReadonlyArray<TimeEntry>
+  ) {
+    handleCreateFrom(day.zone, {
+      interval: getNewTimeEntryInterval(
+        day,
+        DateTime.nowUnsafe(),
+        timeEntries.map(({ interval }) => interval)
+      ),
+      projectId: null,
+      activityId: null,
+    });
+  }
+
+  /** Opens a saved entry; a gesture may propose unsaved times. Patches compare against `entry`. */
+  function handleEdit(
+    entry: TimeEntry,
+    zone: DateTime.TimeZone,
+    interval: TimeRange = entry.interval
+  ) {
+    if (selection?.id === entry.id) {
+      return;
+    }
+
+    open({
+      kind: "edit",
+      id: entry.id,
+      entry,
+      zone,
+      initialValues: {
+        interval,
+        projectId: entry.projectId,
+        activityId: entry.activityId,
+        notes: entry.notes,
+      },
+    });
+  }
+
+  function handleIntervalChange(interval: TimeRange) {
+    form.setFieldValue("interval", interval, { dontRunListeners: true });
+  }
+
+  /** Deletes the open saved entry; the panel closes when the write lands. */
+  async function handleDelete() {
+    if (selection?.kind !== "edit" || writes.isWriting) {
+      return;
+    }
+
+    if (await writes.remove(selection.id)) {
+      closeIfStillOpen(selection);
+    }
+  }
+
+  async function handleDismissSuggestion() {
+    if (selection?.kind !== "new" || selection.suggestion === null) {
+      return;
+    }
+
+    await selection.suggestion.dismiss();
+    closeIfStillOpen(selection);
+  }
+
+  const draftState: TimeEntryDraftState = form.store;
+
+  return {
+    form,
+    draftState,
+    selection,
+    isWriting: writes.isWriting,
+    handleCreate,
+    handleCreateFrom,
+    handleEdit,
+    handleIntervalChange,
+    handleClose,
+    handleDelete,
+    handleDismissSuggestion,
+  };
+}
+
+export type TimeEntryEditor = ReturnType<typeof useTimeEntryEditor>;

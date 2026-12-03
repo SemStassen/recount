@@ -19,9 +19,11 @@ const returnedValue = (body: ESTree.Node) => {
 
   const [onlyStatement] = body.body;
 
-  return onlyStatement?.type === "ReturnStatement" && body.body.length === 1
-    ? onlyStatement.argument
-    : null;
+  if (onlyStatement?.type === "ReturnStatement" && body.body.length === 1) {
+    return onlyStatement.argument;
+  }
+
+  return null;
 };
 
 // `(error) => Effect.succeed(error)`.
@@ -56,7 +58,7 @@ export const noErrorAsSuccessRule = defineRule({
     schema: [],
     messages: {
       errorAsSuccess:
-        "This turns the error into a success value. Branch on `yield* Effect.result(...)` instead.",
+        "This handler turns an error into a normal success value. Mixing errors into the success channel loses failure semantics. Fix: inspect `yield* Effect.result(...)` with `Result.isFailure` / `Result.match`.",
     },
   },
   createOnce(context) {

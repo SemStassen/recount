@@ -11,10 +11,6 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { env } from "../env.ts";
 
-export const Route = createFileRoute("/")({
-  component: LandingPage,
-});
-
 const steps = [
   {
     title: "Work as usual",
@@ -57,7 +53,7 @@ function LandingPage() {
             size="xl"
             variant="secondary"
             nativeButton={false}
-            render={<a href={env.VITE_WEB_APP_URL}>Open web app</a>}
+            render={<a href={env.VITE_WEB_APP_URL.href}>Open web app</a>}
           />
         </div>
       </section>
@@ -169,4 +165,8 @@ const styles = stylex.create({
     color: $color.mutedForeground,
     marginBlockStart: $spacing[2],
   },
+});
+
+export const Route = createFileRoute("/")({
+  component: LandingPage,
 });

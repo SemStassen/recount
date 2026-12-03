@@ -9,7 +9,6 @@ const aesGcmIvLength = 12;
 
 const aesGcmTagLength = 16;
 
-/** An opaque authenticated ciphertext envelope. */
 export const EncryptedValue = Schema.Struct({
   iv: Schema.String,
   ciphertext: Schema.String,
@@ -18,7 +17,7 @@ export const EncryptedValue = Schema.Struct({
 export type EncryptedValue = typeof EncryptedValue.Type;
 
 class DecryptionError extends Schema.TaggedError<DecryptionError>()(
-  "DecryptionError",
+  "encryption/DecryptionError",
   {
     cause: Schema.Unknown,
   }

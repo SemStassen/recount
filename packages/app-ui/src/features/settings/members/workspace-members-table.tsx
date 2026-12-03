@@ -1,24 +1,38 @@
+import { useAtomValue } from "@effect/atom-react";
+import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
+import type { WorkspaceInvitationView } from "@recount/protocol/rpc/workspace-invitation-management";
+import { WorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
+import type {
+  ActiveWorkspaceMemberView,
+  InactiveWorkspaceMemberView,
+} from "@recount/protocol/rpc/workspace-member";
+import { Badge } from "@recount/ui/badge";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
-import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
-import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
+import { nowUtcMinuteAtom } from "#atoms/clock.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
+import { ActiveWorkspaceMemberMenu } from "./active-workspace-member-menu.tsx";
+import { InactiveWorkspaceMemberMenu } from "./inactive-workspace-member-menu.tsx";
 import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
+import { workspaceRoleLabels } from "./workspace-role-labels.ts";
 
-const roleLabels = {
-  owner: "Owner",
-  admin: "Admin",
-  member: "Member",
-};
-
-type WorkspaceMemberRow = WorkspaceMemberView | WorkspaceInvitationView;
+type WorkspaceMemberRow =
+  | ({ readonly kind: "active" } & ActiveWorkspaceMemberView)
+  | ({ readonly kind: "inactive" } & InactiveWorkspaceMemberView)
+  | ({
+      readonly kind: "invitation";
+      /** The username of the Inactive Workspace Member that accepting claims. */
+      readonly joinsAs: string | undefined;
+    } & WorkspaceInvitationView);
 
 const columnHelper = createAppColumnHelper<WorkspaceMemberRow>();
 
@@ -30,76 +44,136 @@ const styles = stylex.create({
   },
 });
 
-const columns = columnHelper.columns([
-  columnHelper.accessor(
-    (row) => ("username" in row ? row.username : row.email),
-    {
-      id: "name",
-      header: "Name",
-      sortFn: "text",
-      cell: ({ getValue, row }) => (
-        <div {...stylex.props(styles.nameCell)}>
-          <AppAvatar
-            imageUrl={
-              "avatarUrl" in row.original ? row.original.avatarUrl : null
-            }
-            name={getValue()}
-          />
-          {getValue()}
-        </div>
-      ),
-    }
-  ),
-  columnHelper.accessor((row) => ("role" in row ? row.role : undefined), {
-    id: "role",
-    header: "Role",
-    sortFn: "text",
-    cell: ({ getValue }) => {
-      const role = getValue();
-
-      return role === undefined ? "—" : roleLabels[role];
-    },
-  }),
-  columnHelper.accessor((row) => row.createdAt.epochMilliseconds, {
-    id: "date",
-    header: "Joined",
-    enableGlobalFilter: false,
-    cell: ({ row }) => {
-      const date = row.original.createdAt;
-
-      return (
-        <time dateTime={DateTime.formatIso(date)}>
-          {DateTime.formatLocal(date, { dateStyle: "medium" })}
-        </time>
-      );
-    },
-  }),
-  columnHelper.display({
-    id: "actions",
-    header: "",
-    cell: ({ row }) =>
-      "email" in row.original ? (
-        <WorkspaceInvitationMenu invitation={row.original} />
-      ) : null,
-  }),
-]);
-
 interface WorkspaceMembersTableProps {
-  members: ReadonlyArray<WorkspaceMemberView>;
+  workspaceMembers: ReadonlyArray<WorkspaceMemberView>;
   invitations: ReadonlyArray<WorkspaceInvitationView>;
   search: string;
   onSearchChange: Dispatch<SetStateAction<string>>;
 }
 
 export function WorkspaceMembersTable({
-  members,
+  workspaceMembers,
   invitations,
   search,
   onSearchChange,
 }: WorkspaceMembersTableProps) {
+  const now = useAtomValue(nowUtcMinuteAtom);
+
+  const selfWorkspaceMember = useWorkspaceAtomSuspense(
+    getSelfWorkspaceMemberQuery
+  );
+
+  const columns = columnHelper.columns([
+    columnHelper.accessor(
+      (row) => (row.kind === "invitation" ? row.email : row.username),
+      {
+        id: "name",
+        header: "Name",
+        sortFn: "text",
+        cell: ({ getValue, row }) => (
+          <div {...stylex.props(styles.nameCell)}>
+            <AppAvatar
+              imageUrl={
+                row.original.kind === "invitation"
+                  ? null
+                  : row.original.avatarUrl
+              }
+              name={getValue()}
+              size="sm"
+            />
+            {getValue()}
+            {row.original.kind === "active" &&
+            row.original.id === selfWorkspaceMember.id ? (
+              <Badge variant="primary">me</Badge>
+            ) : null}
+            {row.original.kind === "inactive" ? (
+              <Badge>
+                {row.original.userId === null ? "imported" : "suspended"}
+              </Badge>
+            ) : null}
+            {row.original.kind === "invitation" &&
+            workspaceInvitationStatusAt(row.original, now) === "expired" ? (
+              <Badge>expired</Badge>
+            ) : null}
+            {row.original.kind === "invitation" &&
+            row.original.joinsAs != null ? (
+              <Badge>joins as {row.original.joinsAs}</Badge>
+            ) : null}
+          </div>
+        ),
+      }
+    ),
+    columnHelper.accessor(
+      (row) => (row.kind === "active" ? row.role : undefined),
+      {
+        id: "role",
+        header: "Role",
+        sortFn: "text",
+        cell: ({ getValue }) => {
+          const role = getValue();
+
+          return role === undefined ? "—" : workspaceRoleLabels[role];
+        },
+      }
+    ),
+    columnHelper.accessor((row) => row.createdAt.epochMilliseconds, {
+      id: "date",
+      header: "Joined",
+      enableGlobalFilter: false,
+      cell: ({ row }) => {
+        if (row.original.kind === "inactive" && row.original.userId === null) {
+          return "—";
+        }
+
+        const date = row.original.createdAt;
+
+        return (
+          <time dateTime={DateTime.formatIso(date)}>
+            {DateTime.formatLocal(date, { dateStyle: "medium" })}
+          </time>
+        );
+      },
+    }),
+    columnHelper.display({
+      id: "actions",
+      header: "",
+      cell: ({ row }) => {
+        if (row.original.kind === "invitation") {
+          return <WorkspaceInvitationMenu invitation={row.original} />;
+        }
+
+        if (row.original.kind === "active") {
+          return <ActiveWorkspaceMemberMenu workspaceMember={row.original} />;
+        }
+
+        return <InactiveWorkspaceMemberMenu workspaceMember={row.original} />;
+      },
+    }),
+  ]);
+
   const data = useMemo<ReadonlyArray<WorkspaceMemberRow>>(
-    () => [...members, ...invitations],
-    [members, invitations]
+    () => [
+      ...workspaceMembers.map(
+        WorkspaceMemberView.match({
+          active: (workspaceMember) => ({
+            kind: "active" as const,
+            ...workspaceMember,
+          }),
+          inactive: (workspaceMember) => ({
+            kind: "inactive" as const,
+            ...workspaceMember,
+          }),
+        })
+      ),
+      ...invitations.map((invitation) => ({
+        kind: "invitation" as const,
+        joinsAs: workspaceMembers.find(
+          ({ id }) => id === invitation.inactiveWorkspaceMemberId
+        )?.username,
+        ...invitation,
+      })),
+    ],
+    [workspaceMembers, invitations]
   );
 
   const table = useAppTable(
@@ -111,8 +185,7 @@ export function WorkspaceMembersTable({
       globalFilterFn: "includesString",
       getColumnCanGlobalFilter: (column) =>
         column.id === "name" || column.id === "role",
-      getRowId: (row) =>
-        `${"username" in row ? "member" : "invitation"}:${row.id}`,
+      getRowId: (row) => `${row.kind}:${row.id}`,
     },
     () => null
   );
@@ -131,8 +204,14 @@ export function WorkspaceMembersTable({
               <table.Header />
               <table.Body
                 rows={() => table.getRowModel().rows}
-                groups={["Active", "Invited"]}
-                groupBy={(row) => ("username" in row ? "Active" : "Invited")}
+                groups={["Active", "Invited", "Inactive"]}
+                groupBy={(row) => {
+                  if (row.kind === "invitation") {
+                    return "Invited";
+                  }
+
+                  return row.kind === "active" ? "Active" : "Inactive";
+                }}
               >
                 {(row) => <table.Row key={row.id} row={row} />}
               </table.Body>

@@ -4,12 +4,13 @@ status: accepted
 
 # Commands at every operation; decode at edges, make inside
 
-Every Operation takes one Command, including server-only Operations. One calling convention lets future runtimes execute the same intent and supports one lint rule. Transport payloads and trusted values require different construction paths:
+See [Architecture: Operations](../architecture.md#operations) for how Command payloads and Server-only Command Operation callbacks become dispatcher-facing `prepare` and `apply` calls. A step that runs only inside another Command's Operation, such as writing an external link, is not a Command, because no surface sends it. A Command is a `WorkspaceCommand`. A write that a User makes outside any Workspace, such as creating one, is a plain RPC, not a Command ([ADR-0012](0012-two-write-lanes-and-idempotent-responses.md)). One calling convention lets future runtimes execute the same intent, and the tag-keyed Operations types hold it. Transport payloads and trusted values require different construction paths:
 
 - Decode untrusted payloads and persisted rows with `decodeUnknown`.
 - Use `.make` for trusted canonical values. A construction failure is a defect.
-- Use `.makeEffect` once to materialize a Command and apply defaults. Decoding a materialized Command requires every field and never resamples defaults.
+- Use `.makeEffect` once to materialize a Command from values nothing has decoded against its fields, such as provider records, and apply defaults. Decoding a materialized Command requires every field and never resamples defaults.
+- Whoever causes a Command makes it with `.make`, so its defaults (generated ids and times) run once, where it is made. An RPC carries the whole Command as its payload; the server decodes it and passes it to the Operation, and never makes it again (`recount/command-conventions`). A value the server decides is not in the Command: the Operation reads it, or returns it as the result.
 
-Server-only handlers validate stronger domain fields before materializing the Command. Brands do not exist at runtime. Pass derived strings through their branded schema constructor before using them as entity input.
+Brands do not exist at runtime. Pass derived strings through their branded schema constructor before using them as entity input.
 
-[ADR-0012](0012-one-write-path-through-the-command-log.md) owns Sync Command generation and delivery. [ADR-0005](0005-request-scoped-workspace-execution.md) keeps trusted authority outside Commands.
+[ADR-0012](0012-two-write-lanes-and-idempotent-responses.md) owns Sync Command generation and delivery. [ADR-0005](0005-request-scoped-workspace-execution.md) keeps trusted authority outside Commands.

@@ -1,4 +1,4 @@
-import { Schema, SchemaTransformation } from "effect";
+import { DateTime, Option, Schema, SchemaTransformation } from "effect";
 
 export const HttpUrlString = Schema.String.check(
   Schema.makeFilter(
@@ -16,8 +16,7 @@ export const HttpUrlFromString = HttpUrlString.pipe(
 );
 
 export const EmailAddress = Schema.Trim.check(
-  Schema.isPattern(/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/u),
-  Schema.isLowercased()
+  Schema.isPattern(/^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/u)
 ).pipe(Schema.brand("EmailAddress"));
 
 export type EmailAddress = typeof EmailAddress.Type;
@@ -53,3 +52,21 @@ export type Weekday = typeof Weekday.Type;
 export const ClockFormat = Schema.Literals(["12h", "24h"]);
 
 export type ClockFormat = typeof ClockFormat.Type;
+
+/** A year, month and day without a time or zone, written `YYYY-MM-DD`. PostgreSQL has no year 0. */
+export const CalendarDate = Schema.String.check(
+  Schema.isPattern(/^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/u),
+  Schema.makeFilter(
+    // Date rolls 2026-02-30 over to March 2, so a real date survives the round trip unchanged.
+    (value) =>
+      !value.startsWith("0000") &&
+      DateTime.make(`${value}T00:00:00Z`).pipe(
+        Option.exists(
+          (dateTime) => DateTime.formatIsoDateUtc(dateTime) === value
+        )
+      ),
+    { message: "Expected a date such as 2026-11-01" }
+  )
+).pipe(Schema.brand("CalendarDate"));
+
+export type CalendarDate = typeof CalendarDate.Type;

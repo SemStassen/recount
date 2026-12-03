@@ -3,36 +3,25 @@ import {
   integrationCredentialsTable,
   integrationsTable,
 } from "@recount/db";
-import {
-  generateUuid,
-  IntegrationCredentialsId,
-  IntegrationId,
-  WorkspaceActor,
-} from "@recount/kernel";
+import type { LinearCredentials } from "@recount/domain/connector";
+import { IntegrationNotFoundError } from "@recount/domain/integration";
+import { IntegrationId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { LinearCredentials } from "#capabilities/connector";
+import { Encryption } from "#encryption";
 
-import { EncryptedValue, Encryption } from "../../encryption/encryption.ts";
-import { IntegrationNotFoundError } from "./integration-errors.ts";
+import {
+  IntegrationCredentialsRow,
+  LinearSecretsJson,
+} from "./integration-row.ts";
 import { Integration } from "./integration.ts";
 
-export const IntegrationCredentialsRow = Schema.Struct({
-  id: IntegrationCredentialsId,
-  integrationId: IntegrationId,
-  credentials: Schema.RedactedFromValue(EncryptedValue),
-});
-
-type IntegrationCredentialsRow = typeof IntegrationCredentialsRow.Type;
-
-/** The row's Integration holds the provider, so only the secrets are stored. */
-export const LinearSecretsJson = Schema.fromJsonString(
-  LinearCredentials.fields.secrets
-);
-
 interface IntegrationRepositoryShape {
+  readonly getById: (
+    integrationId: IntegrationId
+  ) => Effect.Effect<Integration, IntegrationNotFoundError>;
   readonly insertIntegration: (
     integration: Integration
   ) => Effect.Effect<Integration>;
@@ -41,9 +30,6 @@ interface IntegrationRepositoryShape {
     credentials: LinearCredentials;
   }) => Effect.Effect<void>;
   readonly delete: (integration: Integration) => Effect.Effect<void>;
-  readonly getById: (
-    integrationId: IntegrationId
-  ) => Effect.Effect<Integration, IntegrationNotFoundError>;
 }
 
 export class IntegrationRepository extends Context.Service<
@@ -64,9 +50,8 @@ export class IntegrationRepository extends Context.Service<
           database.drizzle
             .insert(integrationsTable)
             .values({
-              workspaceId: workspaceActor.workspaceId,
-              createdByWorkspaceMemberId: workspaceActor.workspaceMemberId,
               ...integration,
+              workspaceId: workspaceActor.workspaceId,
             })
             .returning()
             .execute(),
@@ -114,7 +99,6 @@ export class IntegrationRepository extends Context.Service<
               )
             )
             .limit(1)
-            .for("no key update")
             .execute(),
       });
 
@@ -135,7 +119,6 @@ export class IntegrationRepository extends Context.Service<
 
             yield* insertIntegrationCredentials(
               IntegrationCredentialsRow.make({
-                id: IntegrationCredentialsId.make(generateUuid()),
                 integrationId,
                 credentials: encryptedCredentials,
               })

@@ -30,7 +30,6 @@ type NativeReply = typeof NativeReply.Type;
 
 const encoder = new TextEncoder();
 
-/** One serial native classifier, with streams and termination owned by the run scope. */
 export const acquireAppleWorkClassifier = Effect.fn(
   "acquireAppleWorkClassifier"
 )(function* (path: string) {
@@ -101,6 +100,7 @@ export const acquireAppleWorkClassifier = Effect.fn(
           response,
           Schema.decodeEffect(Schema.fromJsonString(NativeReply))(line).pipe(
             Effect.mapError(
+              // oxlint-disable-next-line anti-slop-effect/require-cause-when-narrowing -- WorkSuggestionError crosses IPC with only a reason code.
               () => new WorkSuggestionError({ reason: "invalidResult" })
             )
           )

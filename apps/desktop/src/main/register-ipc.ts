@@ -1,9 +1,10 @@
 import { Effect, FiberSet, Layer, Record, Schema } from "effect";
 
-import type { DesktopIpcOperation } from "../ipc/contracts.ts";
+import type { DesktopIpcChannel } from "../ipc/contracts.ts";
 import {
+  dailyReviewIpcHandlers,
   recordedActivityIpcHandlers,
-  workSuggestionIpcHandlers,
+  workSuggestionsIpcHandlers,
 } from "./ipc-handlers.ts";
 import type { DesktopIpcHandler } from "./ipc-handlers.ts";
 import { MainWindow } from "./main-window.ts";
@@ -21,19 +22,17 @@ interface InvokeEvent {
   };
 }
 
-/** Electron registration with only the event fields application handlers consume. */
 interface IpcRegistration {
   readonly handle: (
-    channel: DesktopIpcOperation["channel"],
+    channel: DesktopIpcChannel,
     listener: (
       event: InvokeEvent,
       ...args: ReadonlyArray<Schema.Json | undefined>
     ) => Promise<Schema.Json>
   ) => void;
-  readonly removeHandler: (channel: DesktopIpcOperation["channel"]) => void;
+  readonly removeHandler: (channel: DesktopIpcChannel) => void;
 }
 
-/** Registers desktop IPC for the lifetime of the layer's scope. */
 export const desktopIpcLayer = (registration: IpcRegistration) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
@@ -42,8 +41,9 @@ export const desktopIpcLayer = (registration: IpcRegistration) =>
 
       const handlers = {
         ...(yield* recordedActivityIpcHandlers),
-        ...(yield* workSuggestionIpcHandlers),
-      } satisfies Record<DesktopIpcOperation["channel"], DesktopIpcHandler>;
+        ...(yield* workSuggestionsIpcHandlers),
+        ...(yield* dailyReviewIpcHandlers),
+      } satisfies Record<DesktopIpcChannel, DesktopIpcHandler>;
 
       for (const [channel, handler] of Record.toEntries(handlers)) {
         yield* Effect.acquireRelease(

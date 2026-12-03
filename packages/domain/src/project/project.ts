@@ -16,15 +16,14 @@ export const Project = Schema.Struct({
   name: ProjectName,
   isBillable: Schema.Boolean,
   color: HexColor,
-  summary: Schema.String,
+  summary: Schema.Trim,
   archivedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
-});
+}).annotate({ identifier: "Project" });
 
 export type Project = typeof Project.Type;
 
-/** Shared by ordinary creation and system-derived imports. */
 export const projectDefaults = {
   clientId: null,
   isBillable: true,
@@ -56,7 +55,6 @@ export function unarchiveProject(project: Project): Project {
   return Project.make({ ...project, archivedAt: null });
 }
 
-/** An archived Client gets no new Projects. */
 export function canAssignClient(client: Client): boolean {
   return client.archivedAt === null;
 }

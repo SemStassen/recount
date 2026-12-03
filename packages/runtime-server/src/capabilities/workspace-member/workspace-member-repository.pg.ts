@@ -1,5 +1,9 @@
 import { Database, workspaceMembersTable } from "@recount/db";
-import { WorkspaceMember } from "@recount/domain/workspace-member";
+import {
+  ActiveWorkspaceMember,
+  WorkspaceMember,
+  WorkspaceMemberNotFoundError,
+} from "@recount/domain/workspace-member";
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
 import { WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
@@ -12,9 +16,9 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
-    const getActingMember = SqlSchema.findOne({
+    const getSelf = SqlSchema.findOne({
       Request: Schema.Void,
-      Result: WorkspaceMember,
+      Result: ActiveWorkspaceMember,
       execute: () =>
         database.drizzle
           .select()
@@ -26,25 +30,53 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("no key update")
           .execute(),
     });
 
-    const update = SqlSchema.findOne({
-      Request: Schema.Struct({
-        id: WorkspaceMemberId,
-        username: WorkspaceMember.fields.username,
-        avatarFileId: WorkspaceMember.fields.avatarFileId,
-      }),
+    const findWorkspaceMember = SqlSchema.findOneOption({
+      Request: WorkspaceMemberId,
       Result: WorkspaceMember,
-      execute: ({ id, username, avatarFileId }) =>
+      execute: (workspaceMemberId) =>
         database.drizzle
-          .update(workspaceMembersTable)
-          .set({ username, avatarFileId })
+          .select()
+          .from(workspaceMembersTable)
           .where(
             and(
               eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
-              eq(workspaceMembersTable.id, id)
+              eq(workspaceMembersTable.id, workspaceMemberId)
+            )
+          )
+          .limit(1)
+          .execute(),
+    });
+
+    const listActiveWorkspaceMembers = SqlSchema.findAll({
+      Request: Schema.Void,
+      Result: ActiveWorkspaceMember,
+      execute: () =>
+        database.drizzle
+          .select()
+          .from(workspaceMembersTable)
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
+              eq(workspaceMembersTable.status, "active")
+            )
+          )
+          .execute(),
+    });
+
+    const updateWorkspaceMember = SqlSchema.findOne({
+      Request: WorkspaceMember,
+      Result: WorkspaceMember,
+      execute: (workspaceMember) =>
+        database.drizzle
+          .update(workspaceMembersTable)
+          .set(workspaceMember)
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
+              eq(workspaceMembersTable.id, workspaceMember.id)
             )
           )
           .returning()
@@ -52,10 +84,34 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
     });
 
     return WorkspaceMemberRepository.of({
-      // The Workspace middleware verified the acting membership, so a missing row is a defect.
-      getActingMember: getActingMember().pipe(Effect.orDie),
-      update: Effect.fn("WorkspaceMemberRepository.update")(function* (member) {
-        return yield* update(member).pipe(Effect.orDie);
+      // The Workspace middleware verified the actor's own Workspace Member, so a missing row is a defect.
+      getSelf: getSelf().pipe(
+        Effect.orDie,
+        Effect.withSpan("WorkspaceMemberRepository.getSelf")
+      ),
+      getById: Effect.fn("WorkspaceMemberRepository.getById")(
+        function* (workspaceMemberId) {
+          return yield* findWorkspaceMember(workspaceMemberId).pipe(
+            Effect.orDie,
+            Effect.flatMap(
+              Effect.fromOption(
+                () => new WorkspaceMemberNotFoundError({ workspaceMemberId })
+              )
+            )
+          );
+        }
+      ),
+      listActive: listActiveWorkspaceMembers().pipe(
+        Effect.orDie,
+        Effect.withSpan("WorkspaceMemberRepository.listActive")
+      ),
+      update: Effect.fn("WorkspaceMemberRepository.update")(function* <
+        Variant extends WorkspaceMember,
+      >(workspaceMember: Variant) {
+        yield* updateWorkspaceMember(workspaceMember).pipe(Effect.orDie);
+
+        // The update sets every column, so the stored Workspace Member is the one given, in its variant.
+        return workspaceMember;
       }),
     });
   })

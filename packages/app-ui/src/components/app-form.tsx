@@ -1,16 +1,6 @@
+import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import { HexColor } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import type { ComboboxProps, ComboboxTriggerProps } from "@recount/ui/combobox";
-import {
-  Combobox,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxInput,
-  ComboboxItem,
-  ComboboxList,
-  ComboboxTrigger,
-  ComboboxValue,
-} from "@recount/ui/combobox";
 import type {
   FieldDescriptionProps,
   FieldErrorProps,
@@ -57,9 +47,14 @@ import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { DateTime, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
-import { zonedFromMillis } from "#lib/utils/date-time.ts";
+import { HourlyRateInput } from "#lib/amount-input.ts";
+import type { DayRange } from "#lib/date-time-format.ts";
+import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
+import { AppCombobox } from "./app-combobox.tsx";
+import type { AppComboboxProps, AppComboboxValue } from "./app-combobox.tsx";
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
+import { DayRangePicker } from "./day-range-picker.tsx";
 import { TimeCombobox } from "./time-combobox.tsx";
 import type { TimeComboboxProps } from "./time-combobox.tsx";
 
@@ -67,14 +62,6 @@ const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts();
 
 const ValidationError = Schema.Struct({ message: Schema.String });
-
-interface FormFieldProps extends PropsWithChildren {
-  layout?: FieldProps["layout"];
-  field?: Omit<FieldProps, "dirty" | "invalid" | "layout" | "name" | "touched">;
-  label: Omit<FieldLabelProps, "children"> & { children: React.ReactNode };
-  description?: FieldDescriptionProps;
-  error?: Omit<FieldErrorProps, "children">;
-}
 
 const styles = stylex.create({
   submitLabel: {
@@ -102,6 +89,14 @@ const styles = stylex.create({
     flexDirection: "column",
   },
 });
+
+interface FormFieldProps extends PropsWithChildren {
+  layout?: FieldProps["layout"];
+  field?: Omit<FieldProps, "dirty" | "invalid" | "layout" | "name" | "touched">;
+  label: Omit<FieldLabelProps, "children"> & { children: React.ReactNode };
+  description?: FieldDescriptionProps;
+  error?: Omit<FieldErrorProps, "children">;
+}
 
 export function FormField({
   layout = "vertical",
@@ -239,6 +234,29 @@ function FormInputGroup({
   );
 }
 
+interface FormHourlyRateProps extends FormFieldProps {
+  currency: CurrencyCode;
+  /** The rate that applies while the field is empty, shown as its placeholder. */
+  inheritedHourlyRate: HourlyRateAmount | null;
+}
+
+function FormHourlyRate({
+  currency,
+  inheritedHourlyRate,
+  ...props
+}: FormHourlyRateProps) {
+  return (
+    <FormInputGroup
+      {...props}
+      prefix={makeMoneyFormat(currency).symbol}
+      suffix="per hour"
+      input={{
+        placeholder: Schema.encodeSync(HourlyRateInput)(inheritedHourlyRate),
+      }}
+    />
+  );
+}
+
 interface FormTextareaProps extends FormFieldProps {
   textarea: Omit<TextareaProps, "name" | "value" | "onChange" | "onBlur">;
 }
@@ -315,50 +333,24 @@ function FormSelect<
   );
 }
 
-interface FormSwitchProps extends FormFieldProps {
-  switch?: Omit<SwitchProps, "name" | "checked" | "onCheckedChange" | "onBlur">;
-}
-
-type FormComboboxValue = string | number | bigint | null;
-
-interface FormComboboxItem<Value extends FormComboboxValue> {
-  value: Value;
-  label: React.ReactNode;
-}
-
 interface FormComboboxProps<
-  Value extends FormComboboxValue,
+  Value extends AppComboboxValue,
 > extends FormFieldProps {
-  combobox: Omit<
-    ComboboxProps<FormComboboxItem<Value>, false, FormComboboxItem<Value>>,
-    "value" | "onValueChange" | "children" | "items"
-  > & {
-    items: ReadonlyArray<FormComboboxItem<Value>>;
-  };
-  trigger?: ComboboxTriggerProps;
+  combobox: Omit<AppComboboxProps<Value>, "value" | "onValueChange">;
 }
 
-function FormCombobox<Value extends FormComboboxValue>({
-  combobox: { items, ...combobox },
-  trigger,
+function FormCombobox<Value extends AppComboboxValue>({
+  combobox,
   ...props
 }: FormComboboxProps<Value>) {
   const field = useFieldContext<Value | null>();
 
-  const itemsByValue = new Map<Value | null, FormComboboxItem<Value>>(
-    items.map((item) => [item.value, item])
-  );
-
   return (
     <FormField {...props}>
-      <Combobox
+      <AppCombobox
         {...combobox}
-        items={items}
-        value={itemsByValue.get(field.state.value) ?? null}
-        onValueChange={(item) => {
-          // Selecting the item object lets a null-valued row behave like every other option.
-          field.handleChange(item?.value ?? null);
-        }}
+        value={field.state.value}
+        onValueChange={field.handleChange}
         onOpenChange={(open, eventDetails) => {
           if (!open) {
             field.handleBlur();
@@ -366,28 +358,13 @@ function FormCombobox<Value extends FormComboboxValue>({
 
           combobox.onOpenChange?.(open, eventDetails);
         }}
-      >
-        <ComboboxTrigger {...trigger}>
-          <ComboboxValue />
-        </ComboboxTrigger>
-        <ComboboxContent>
-          <ComboboxInput />
-          <ComboboxEmpty>No results found</ComboboxEmpty>
-          <ComboboxList>
-            {(item: FormComboboxItem<Value>) => (
-              <ComboboxItem key={String(item.value)} value={item}>
-                {item.label}
-              </ComboboxItem>
-            )}
-          </ComboboxList>
-        </ComboboxContent>
-      </Combobox>
+      />
     </FormField>
   );
 }
 
 interface FormTimeComboboxProps extends FormFieldProps {
-  /** The field stores epoch milliseconds. The zone turns them into the times that are shown. */
+  /** The field stores the instant. The zone turns it into the times that are shown. */
   zone: DateTime.TimeZone;
   timeCombobox: Omit<TimeComboboxProps, "value" | "onValueChange">;
 }
@@ -397,15 +374,15 @@ function FormTimeCombobox({
   timeCombobox,
   ...props
 }: FormTimeComboboxProps) {
-  const field = useFieldContext<number>();
+  const field = useFieldContext<DateTime.Utc>();
 
   return (
     <FormField {...props}>
       <TimeCombobox
         {...timeCombobox}
-        value={zonedFromMillis(field.state.value, zone)}
+        value={DateTime.setZone(field.state.value, zone)}
         onValueChange={(time) => {
-          field.handleChange(DateTime.toEpochMillis(time));
+          field.handleChange(DateTime.toUtc(time));
         }}
         onOpenChange={(open, eventDetails) => {
           if (!open) {
@@ -417,6 +394,10 @@ function FormTimeCombobox({
       />
     </FormField>
   );
+}
+
+interface FormSwitchProps extends FormFieldProps {
+  switch?: Omit<SwitchProps, "name" | "checked" | "onCheckedChange" | "onBlur">;
 }
 
 function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
@@ -447,6 +428,26 @@ function FormColorPicker(props: FormColorPickerProps) {
       <ColorPickerPopover
         value={HexColor.make(field.state.value)}
         onValueChange={field.handleChange}
+      />
+    </FormField>
+  );
+}
+
+type FormDayRangePickerProps = FormFieldProps;
+
+function FormDayRangePicker(props: FormDayRangePickerProps) {
+  const field = useFieldContext<DayRange>();
+
+  return (
+    <FormField {...props}>
+      <DayRangePicker
+        value={field.state.value}
+        onValueChange={field.handleChange}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            field.handleBlur();
+          }
+        }}
       />
     </FormField>
   );
@@ -511,12 +512,14 @@ export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
     InputGroup: FormInputGroup,
+    HourlyRate: FormHourlyRate,
     Textarea: FormTextarea,
     Select: FormSelect,
     Combobox: FormCombobox,
     TimeCombobox: FormTimeCombobox,
     Switch: FormSwitch,
     ColorPicker: FormColorPicker,
+    DayRangePicker: FormDayRangePicker,
   },
   formComponents: { Form: FormRoot, SubmitButton: FormSubmitButton },
   fieldContext,

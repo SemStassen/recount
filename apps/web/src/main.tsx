@@ -1,4 +1,4 @@
-import { App } from "@recount/app-ui";
+import { App, appRootOptions } from "@recount/app-ui";
 import type { AppHost } from "@recount/app-ui/host";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
@@ -6,13 +6,14 @@ import ReactDOM from "react-dom/client";
 const host: AppHost = {
   platform: "web",
   workSuggestions: { kind: "unsupported" },
+  dailyReview: { kind: "unsupported" },
   recordedActivity: { kind: "unsupported" },
 };
 
 const rootElement = document.querySelector("#root");
 
-if (rootElement && rootElement.innerHTML === "") {
-  ReactDOM.createRoot(rootElement).render(
+if (rootElement?.innerHTML === "") {
+  ReactDOM.createRoot(rootElement, appRootOptions).render(
     <StrictMode>
       <App host={host} />
     </StrictMode>

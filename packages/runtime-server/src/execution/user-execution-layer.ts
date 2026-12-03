@@ -1,8 +1,8 @@
-import { UserPreferencesOperations } from "@recount/domain/identity";
 import { Layer } from "effect";
 
 import {
   SessionOperations,
+  UserPreferencesOperations,
   UserPreferencesQueries,
 } from "#capabilities/identity";
 import {
@@ -17,7 +17,7 @@ import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-
 import { WorkspaceInvitationRecipientRepository } from "#capabilities/workspace-invitation/adapters";
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 import {
-  workspaceMemberLookupRepositoryPgLayer,
+  selfWorkspaceMemberLookupRepositoryPgLayer,
   WorkspaceMemberCreationRepository,
 } from "#capabilities/workspace-member/adapters";
 import {
@@ -25,19 +25,17 @@ import {
   workspaceLookupRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
 
-const operationsLayer = Layer.mergeAll(
-  UserPreferencesOperations.layer.pipe(
-    Layer.provide(userPreferencesRepositoryPgLayer)
-  ),
+const workspaceAdmissionOperationsLayer = Layer.mergeAll(
   WorkspaceCreationOperations.layer.pipe(
     Layer.provide(
       SessionOperations.layer.pipe(Layer.provide(SessionRepository.layer))
     ),
-    Layer.provide(WorkspaceCreationRepository.layer)
+    Layer.provide(WorkspaceCreationRepository.layer),
+    Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer)
   ),
   WorkspaceInvitationRecipientOperations.layer.pipe(
     Layer.provide(WorkspaceInvitationRecipientRepository.layer),
-    Layer.provide(workspaceMemberLookupRepositoryPgLayer),
+    Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer),
     Layer.provide(workspaceLookupRepositoryPgLayer)
   )
 ).pipe(
@@ -48,9 +46,11 @@ const operationsLayer = Layer.mergeAll(
   )
 );
 
-/** Request-scoped user services. They do not require Workspace membership. */
 export const userExecutionLayer = Layer.mergeAll(
   UserPreferencesQueries.layer,
+  UserPreferencesOperations.layer.pipe(
+    Layer.provide(userPreferencesRepositoryPgLayer)
+  ),
   WorkspaceQueries.layer,
-  operationsLayer
+  workspaceAdmissionOperationsLayer
 );

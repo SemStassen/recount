@@ -1,9 +1,8 @@
-import { Database, PgPool, sessionsTable } from "@recount/db";
+import { PgPool } from "@recount/db";
 import { EmailAddress, HttpUrlString } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { betterAuth } from "better-auth";
-import { bearer, customSession, emailOTP } from "better-auth/plugins";
-import { eq } from "drizzle-orm";
+import { bearer, emailOTP } from "better-auth/plugins";
 import { Layer, Context, Effect, Redacted, Schema } from "effect";
 
 const HttpOrigin = HttpUrlString.check(
@@ -29,10 +28,9 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
       ).pipe(Effect.orDie);
 
       const pgPool = yield* PgPool;
-      const database = yield* Database;
       const mailer = yield* Mailer;
 
-      const services = yield* Effect.context<Database | Mailer>();
+      const services = yield* Effect.context<Mailer>();
       const runPromise = Effect.runPromiseWith(services);
 
       const betterAuthClient = betterAuth({
@@ -76,6 +74,14 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
             userAgent: "user_agent",
             userId: "user_id",
           },
+          additionalFields: {
+            lastActiveWorkspaceId: {
+              type: "string",
+              fieldName: "last_active_workspace_id",
+              required: false,
+              input: false,
+            },
+          },
         },
         account: {
           modelName: "accounts",
@@ -103,26 +109,6 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         plugins: [
           bearer({
             requireSignature: true,
-          }),
-          customSession(async ({ user, session }) => {
-            const [storedSession] = await runPromise(
-              database.drizzle
-                .select({
-                  lastActiveWorkspaceId: sessionsTable.lastActiveWorkspaceId,
-                })
-                .from(sessionsTable)
-                .where(eq(sessionsTable.id, session.id))
-                .limit(1)
-            );
-
-            return {
-              user,
-              session: {
-                ...session,
-                lastActiveWorkspaceId:
-                  storedSession?.lastActiveWorkspaceId ?? null,
-              },
-            };
           }),
           emailOTP({
             disableSignUp: false,

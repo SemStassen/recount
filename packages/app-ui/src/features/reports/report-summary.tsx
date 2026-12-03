@@ -1,21 +1,30 @@
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import type { HexColor } from "@recount/kernel";
-import { Meter, MeterBar, MeterLabel, MeterValue } from "@recount/ui/meter";
+import { projectBurnSpent } from "@recount/domain/budget";
+import type { TimeEntry } from "@recount/domain/time-entry";
+import {
+  Meter,
+  MeterIndicator,
+  MeterLabel,
+  MeterTrack,
+  MeterValue,
+} from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
   $fontSize,
   $fontWeight,
-  $radius,
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Array, BigDecimal, Duration } from "effect";
+import { Array, BigDecimal, Duration, Option } from "effect";
 
+import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { useMoneyFormat } from "#hooks/use-money-format.ts";
-import { formatDuration } from "#lib/utils/date-time-format.ts";
+import { ColorDot } from "#components/color-dot.tsx";
+import { ProjectBudgetMeter } from "#features/project/project-budget-meter.tsx";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { formatDuration } from "#lib/date-time-format.ts";
+import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
 import { groupTimeEntries } from "./report-groups.ts";
@@ -30,7 +39,7 @@ const groupingLabels = {
 } satisfies Record<ReportGrouping, string>;
 
 interface ReportSummaryProps {
-  readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
+  readonly timeEntries: ReadonlyArray<TimeEntry>;
   readonly grouping: ReportGrouping;
   readonly catalog: ReportCatalog;
 }
@@ -56,14 +65,7 @@ const styles = stylex.create({
     fontSize: $fontSize.xl,
     fontWeight: $fontWeight.medium,
   },
-  swatch: (color: HexColor) => ({
-    borderRadius: $radius.full,
-    backgroundColor: color,
-    flexShrink: 0,
-    height: 8,
-    width: 8,
-  }),
-  shareBar: {
+  shareTrack: {
     width: 80,
   },
 });
@@ -73,7 +75,8 @@ export function ReportSummary({
   grouping,
   catalog,
 }: ReportSummaryProps) {
-  const moneyFormat = useMoneyFormat();
+  const moneyFormat = Option.map(catalog.currency, makeMoneyFormat);
+  const projectBurns = useWorkspaceAtomSuspense(listViewableProjectBurnsQuery);
 
   const { groups, duration, billableDuration, billableAmount, timeEntryCount } =
     groupTimeEntries(timeEntries, grouping, catalog);
@@ -85,10 +88,7 @@ export function ReportSummary({
       cell: ({ cell, row }) => (
         <cell.ExpandableCell>
           {row.original.color != null && (
-            <span
-              aria-hidden="true"
-              {...stylex.props(styles.swatch(row.original.color))}
-            />
+            <ColorDot color={row.original.color} size="sm" />
           )}
           {row.original.name}
         </cell.ExpandableCell>
@@ -112,18 +112,23 @@ export function ReportSummary({
             : formatDuration(row.original.billableDuration),
       }
     ),
-    columnHelper.accessor(
-      (group) => BigDecimal.toNumberUnsafe(group.billableAmount),
-      {
-        id: "amount",
-        header: "Amount",
-        sortFn: "number",
-        cell: ({ row }) =>
-          BigDecimal.isZero(row.original.billableAmount)
-            ? "—"
-            : moneyFormat.format(row.original.billableAmount),
-      }
-    ),
+    ...Option.match(moneyFormat, {
+      onNone: () => [],
+      onSome: ({ format }) => [
+        columnHelper.accessor(
+          (group) => BigDecimal.toNumberUnsafe(group.billableAmount),
+          {
+            id: "amount",
+            header: "Amount",
+            sortFn: "number",
+            cell: ({ row }) =>
+              BigDecimal.isZero(row.original.billableAmount)
+                ? "—"
+                : format(row.original.billableAmount),
+          }
+        ),
+      ],
+    }),
     columnHelper.accessor((group) => Duration.toMillis(group.duration), {
       id: "share",
       header: "Share",
@@ -132,10 +137,41 @@ export function ReportSummary({
         row.original.share == null ? null : (
           <Meter value={row.original.share} max={1}>
             <MeterLabel xstyle={a11yStyles.visuallyHidden}>Share</MeterLabel>
-            <MeterBar xstyle={styles.shareBar} />
+            <MeterTrack xstyle={styles.shareTrack}>
+              <MeterIndicator />
+            </MeterTrack>
             <MeterValue />
           </Meter>
         ),
+    }),
+    ...Option.match(projectBurns, {
+      onNone: () => [],
+      onSome: (projectBurnByProject) => [
+        columnHelper.display({
+          id: "budget",
+          header: "Project budget",
+          cell: ({ row }) => {
+            const { projectId } = row.original;
+
+            const projectBurn =
+              projectId === null
+                ? undefined
+                : projectBurnByProject.get(projectId);
+
+            if (projectBurn?.budget == null) {
+              return null;
+            }
+
+            return (
+              <ProjectBudgetMeter
+                budget={projectBurn.budget}
+                spent={projectBurnSpent(projectBurn)}
+                size="small"
+              />
+            );
+          },
+        }),
+      ],
     }),
   ]);
 
@@ -153,7 +189,7 @@ export function ReportSummary({
     return (
       <AppEmptyState
         title="No time in this period"
-        description="Completed time entries that start in this period appear here."
+        description="Time entries that start in this period appear here."
       />
     );
   }
@@ -173,12 +209,14 @@ export function ReportSummary({
             {formatDuration(billableDuration)}
           </dd>
         </div>
-        <div>
-          <dt {...stylex.props(styles.figureLabel)}>Amount</dt>
-          <dd {...stylex.props(styles.figureValue)}>
-            {moneyFormat.format(billableAmount)}
-          </dd>
-        </div>
+        {Option.isSome(moneyFormat) && (
+          <div>
+            <dt {...stylex.props(styles.figureLabel)}>Amount</dt>
+            <dd {...stylex.props(styles.figureValue)}>
+              {moneyFormat.value.format(billableAmount)}
+            </dd>
+          </div>
+        )}
         <div>
           <dt {...stylex.props(styles.figureLabel)}>Time entries</dt>
           <dd {...stylex.props(styles.figureValue)}>{timeEntryCount}</dd>

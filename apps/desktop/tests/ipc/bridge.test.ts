@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach, vi } from "@effect/vitest";
 import { WorkSuggestionError } from "@recount/app-ui/host";
-import { Effect, Exit, Result, Schema } from "effect";
+import { Effect, Exit } from "effect";
 
 import { desktopIpc } from "../../src/ipc/contracts.ts";
 import { desktopRecordedActivity } from "../../src/renderer/recorded-activity.ts";
@@ -38,14 +38,16 @@ describe("desktop bridge", () => {
   it.effect("an expected failure reaches the dashboard as that error", () =>
     Effect.gen(function* () {
       vi.stubGlobal("window", { recount });
-      fakeElectron.ipcMain.handle("workSuggestions:progress", () =>
-        Schema.encodeSync(desktopIpc.workSuggestions.progress.reply)(
-          Result.fail(new WorkSuggestionError({ reason: "cancelled" }))
-        )
-      );
+      const { getProgress } = desktopIpc.workSuggestions;
+
+      const reply = yield* getProgress.handle(() =>
+        Effect.fail(new WorkSuggestionError({ reason: "cancelled" }))
+      )(...(yield* getProgress.encodeArgs({ runId: "run" })));
+
+      fakeElectron.ipcMain.handle(getProgress.channel, () => reply);
 
       const error = yield* desktopWorkSuggestions
-        .progress("run")
+        .getProgress("run")
         .pipe(Effect.flip);
 
       expect(error).toStrictEqual(
@@ -59,7 +61,10 @@ describe("desktop bridge", () => {
     ([, reply]) =>
       Effect.gen(function* () {
         vi.stubGlobal("window", { recount });
-        fakeElectron.ipcMain.handle("recordedActivity:getCaptureStatus", reply);
+        fakeElectron.ipcMain.handle(
+          "recorded-activity/get-capture-status",
+          reply
+        );
 
         const exit = yield* Effect.exit(
           desktopRecordedActivity.getCaptureStatus
@@ -68,4 +73,11 @@ describe("desktop bridge", () => {
         expect(Exit.hasDies(exit)).toBe(true);
       })
   );
+
+  it("refuses a channel that no contract declares", async () => {
+    await expect(
+      // @ts-expect-error -- A compromised renderer is untyped, so the preload checks the channel itself.
+      recount?.invoke("shell/open-external")
+    ).rejects.toThrow("Unknown desktop channel");
+  });
 });

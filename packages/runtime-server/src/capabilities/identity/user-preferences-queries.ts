@@ -24,10 +24,7 @@ export class UserPreferencesQueries extends Context.Service<
         Result: UserPreferences,
         execute: () =>
           database.drizzle
-            .select({
-              weekStartsOn: userPreferencesTable.weekStartsOn,
-              clockFormat: userPreferencesTable.clockFormat,
-            })
+            .select()
             .from(userPreferencesTable)
             .where(eq(userPreferencesTable.userId, userActor.userId))
             .limit(1)

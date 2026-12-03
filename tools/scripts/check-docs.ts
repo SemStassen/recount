@@ -5,6 +5,7 @@ import { Console, Effect, FileSystem, Path } from "effect";
 
 const skippedDirectories = new Set([
   ".git",
+  ".agent_sources",
   ".agents",
   ".codex",
   ".cache",
@@ -14,7 +15,6 @@ const skippedDirectories = new Set([
   "node_modules",
   "dist",
   "coverage",
-  "anti-slop",
 ]);
 
 const entryFiles = new Set(["README.md", "AGENTS.md", "CONTEXT.md"]);
@@ -47,6 +47,14 @@ const checkDocs = Effect.gen(function* () {
 
   const root = yield* path.fromFileUrl(new URL("../..", import.meta.url));
 
+  const screenpipeRoot = path.join(
+    root,
+    "apps",
+    "desktop",
+    "native",
+    "screenpipe"
+  );
+
   const collectMarkdown = Effect.fn("collectMarkdown")(function* (
     directory: string,
     shouldIncludeAllMarkdown: boolean
@@ -62,8 +70,7 @@ const checkDocs = Effect.gen(function* () {
         if (
           type === "Directory" &&
           !skippedDirectories.has(name) &&
-          entryPath !==
-            path.join(root, "apps", "desktop", "native", "screenpipe")
+          entryPath !== screenpipeRoot
         ) {
           return yield* collectMarkdown(entryPath, shouldIncludeAllMarkdown);
         }
@@ -157,7 +164,6 @@ const checkDocs = Effect.gen(function* () {
     concurrency: "unbounded",
   });
 
-  // A replaced ADR stays, marked superseded, so the README must still list every ADR.
   const adrDirectory = path.join(root, "docs", "adr");
 
   const adrIndex = yield* fileSystem.readFileString(

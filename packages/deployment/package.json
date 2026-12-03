@@ -7,29 +7,26 @@
     "./domains": "./src/domains.ts",
     "./email": "./src/email.ts",
     "./local-database": "./src/local-database.ts",
+    "./placement": "./src/placement.ts",
+    "./planetscale-database": "./src/planetscale-database.ts",
     "./preview-access": "./src/preview-access.ts",
     "./preview-comment": "./src/preview-comment.ts",
-    "./preview-database-provider": "./src/preview-database-provider.ts",
+    "./preview-database": "./src/preview-database.ts",
     "./stage": "./src/stage.ts",
-    "./storage": "./src/storage.ts"
+    "./storage": "./src/storage.ts",
+    "./workers": "./src/workers.ts"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:alchemy",
     "@alchemy.run/docker": "catalog:alchemy",
     "@alchemy.run/github": "catalog:alchemy",
     "@alchemy.run/planetscale": "catalog:alchemy",
-    "@alchemy.run/sql": "catalog:alchemy",
-    "@effect/sql-pg": "catalog:effect",
     "@recount/db": "workspace:*",
-    "@recount/domain": "workspace:*",
-    "@recount/kernel": "workspace:*",
-    "@recount/runtime-server": "workspace:*",
+    "@recount/notifications-shared": "workspace:*",
     "alchemy": "catalog:alchemy",
-    "effect": "catalog:effect",
-    "pg": "catalog:"
+    "effect": "catalog:effect"
   },
   "devDependencies": {
-    "@recount/config": "workspace:*",
-    "@types/pg": "catalog:"
+    "@tools/tsconfig": "workspace:*"
   }
 }

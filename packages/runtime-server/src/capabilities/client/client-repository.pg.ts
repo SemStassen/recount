@@ -1,10 +1,12 @@
 import { Database, clientsTable, isConstraintError } from "@recount/db";
 import { ClientInUseError, ClientNotFoundError } from "@recount/domain/client";
-import { ClientRepository, ClientRow } from "@recount/domain/client/ports";
+import { ClientRepository } from "@recount/domain/client/ports";
 import { ClientId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { ClientRow } from "./client-row.ts";
 
 export const clientRepositoryPgLayer = Layer.effect(
   ClientRepository,
@@ -26,7 +28,6 @@ export const clientRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("no key update")
           .execute(),
     });
 
@@ -40,27 +41,20 @@ export const clientRepositoryPgLayer = Layer.effect(
             ...client,
             workspaceId: workspaceActor.workspaceId,
           })
-          .onConflictDoNothing({ target: clientsTable.id })
           .returning()
           .execute(),
     });
 
     const updateClient = SqlSchema.findOne({
-      Request: Schema.Struct({
-        clientId: ClientRow.fields.id,
-        values: Schema.Struct({
-          name: ClientRow.fields.name,
-          archivedAt: ClientRow.fields.archivedAt,
-        }),
-      }),
+      Request: ClientRow,
       Result: ClientRow,
-      execute: ({ clientId, values }) =>
+      execute: (client) =>
         database.drizzle
           .update(clientsTable)
-          .set(values)
+          .set(client)
           .where(
             and(
-              eq(clientsTable.id, clientId),
+              eq(clientsTable.id, client.id),
               eq(clientsTable.workspaceId, workspaceActor.workspaceId)
             )
           )
@@ -69,7 +63,7 @@ export const clientRepositoryPgLayer = Layer.effect(
     });
 
     const deleteClient = SqlSchema.void({
-      Request: ClientRow.fields.id,
+      Request: ClientId,
       execute: (clientId) =>
         database.drizzle
           .delete(clientsTable)
@@ -95,10 +89,7 @@ export const clientRepositoryPgLayer = Layer.effect(
         return yield* insertClient(client).pipe(Effect.orDie);
       }),
       update: Effect.fn("ClientRepository.update")(function* (client) {
-        return yield* updateClient({
-          clientId: client.id,
-          values: client,
-        }).pipe(Effect.orDie);
+        return yield* updateClient(client).pipe(Effect.orDie);
       }),
       delete: Effect.fn("ClientRepository.delete")(function* (client) {
         return yield* deleteClient(client.id).pipe(

@@ -3,7 +3,7 @@ import type {
   WorkSuggestionRequest,
   WorkSuggestionProgress,
 } from "@recount/app-ui/host";
-import { Effect, Result, Schema } from "effect";
+import { DateTime, Effect, Result, Schema } from "effect";
 import type { Scope } from "effect";
 
 import type { RecordedActivityEvidence } from "../recorder/recording-engine.ts";
@@ -27,7 +27,6 @@ export const Classification = Schema.Struct({
   activityId: Schema.NullOr(Schema.String),
 });
 
-/** A classification of `candidate` that picks only from the offered catalogs, decoded to their typed IDs. */
 function offeredClassification(
   candidate: Candidate,
   request: WorkSuggestionRequest
@@ -47,7 +46,7 @@ interface WorkSuggestionGenerationDependencies {
   readonly readEvidence: (
     request: WorkSuggestionRequest
   ) => Effect.Effect<RecordedActivityEvidence, WorkSuggestionError>;
-  /** The run acquires it only when there is recorded work to classify. */
+  /** The run acquires it only when there is Recorded Activity to classify. */
   readonly acquireClassifier: Effect.Effect<
     {
       readonly classify: (
@@ -61,18 +60,20 @@ interface WorkSuggestionGenerationDependencies {
   readonly reportProgress: (progress: WorkSuggestionProgress) => void;
 }
 
-function validSnapshot(
+function isValidSnapshot(
   request: WorkSuggestionRequest,
   snapshot: RecordedActivityEvidence
 ) {
+  const { start, end } = snapshot.range;
+
   return (
-    snapshot.start === request.start &&
-    snapshot.end <= request.end &&
-    snapshot.end >= snapshot.start &&
+    start.epochMilliseconds === request.range.start.epochMilliseconds &&
+    !DateTime.isLessThan(end, start) &&
+    !DateTime.isGreaterThan(end, request.range.end) &&
     !snapshot.observations.some(
       (e) =>
-        e.timestamp < snapshot.start ||
-        e.timestamp >= snapshot.end ||
+        e.timestamp < start.epochMilliseconds ||
+        e.timestamp >= end.epochMilliseconds ||
         !Number.isFinite(e.timestamp)
     ) &&
     new Set(snapshot.observations.map((e) => e.id)).size ===
@@ -101,13 +102,15 @@ function canMerge(
   const mayCombine = hasClassification || hasSameContext;
 
   const continuous =
-    suggestion.start - previous.end <= preparationLimits.gap &&
+    suggestion.interval.start.epochMilliseconds -
+      previous.interval.end.epochMilliseconds <=
+      preparationLimits.gap &&
     (hasClassification ||
       !snapshot.observations.some(
         (e) =>
           e.focused === true &&
-          e.timestamp > previous.end &&
-          e.timestamp < suggestion.start
+          e.timestamp > previous.interval.end.epochMilliseconds &&
+          e.timestamp < suggestion.interval.start.epochMilliseconds
       ));
 
   return (
@@ -118,7 +121,6 @@ function canMerge(
   );
 }
 
-/** Local-only orchestration. No server mutation, authority, or persistence. */
 export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
   function* (
     request: WorkSuggestionRequest,
@@ -130,11 +132,13 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
       completed: 0,
       total: 0,
     });
-    const snapshot = yield* dependencies.readEvidence(request);
 
-    if (!validSnapshot(request, snapshot)) {
-      return yield* new WorkSuggestionError({ reason: "invalidResult" });
-    }
+    const snapshot = yield* dependencies.readEvidence(request).pipe(
+      Effect.filterOrFail(
+        (evidence) => isValidSnapshot(request, evidence),
+        () => new WorkSuggestionError({ reason: "invalidResult" })
+      )
+    );
 
     const { candidates } = prepareCandidates(snapshot);
 
@@ -160,6 +164,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
               offeredClassification(candidate, request)
             )(reply).pipe(
               Effect.mapError(
+                // oxlint-disable-next-line anti-slop-effect/require-cause-when-narrowing -- Unrecognized catalog IDs map to invalidResult so the block falls back to unclassified.
                 () => new WorkSuggestionError({ reason: "invalidResult" })
               )
             )
@@ -182,8 +187,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
 
       const suggestion: GeneratedSuggestion = {
         id: `${request.runId}:${candidate.id}`,
-        start: candidate.start,
-        end: candidate.end,
+        interval: candidate.interval,
         evidence: candidate.evidence,
         projectId: classification.projectId,
         activityId: classification.activityId,
@@ -194,7 +198,10 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
       if (previous && canMerge(previous, suggestion, snapshot)) {
         proposals[proposals.length - 1] = {
           ...previous,
-          end: suggestion.end,
+          interval: {
+            start: previous.interval.start,
+            end: suggestion.interval.end,
+          },
           evidence: [...previous.evidence, ...suggestion.evidence],
         };
       } else {
@@ -218,7 +225,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
     });
 
     return {
-      end: snapshot.end,
+      end: snapshot.range.end,
       suggestions: proposals,
     };
   }

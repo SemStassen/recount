@@ -1,0 +1,52 @@
+import type { CommandsByTag, WorkspaceCommandSchema } from "@recount/kernel";
+import { Array, Order, Schema } from "effect";
+
+import * as activity from "#activity/sync-commands";
+import * as billing from "#billing/sync-commands";
+import * as budget from "#budget/sync-commands";
+import * as client from "#client/sync-commands";
+import * as project from "#project/sync-commands";
+import * as spend from "#spend/sync-commands";
+import * as timeEntry from "#time-entry/sync-commands";
+import * as workspaceMember from "#workspace-member/sync-commands";
+import * as workspace from "#workspace/sync-commands";
+
+import type { CommandRejectionOf } from "./workspace-command.ts";
+
+const syncCommands = {
+  ...activity,
+  ...billing,
+  ...budget,
+  ...client,
+  ...project,
+  ...spend,
+  ...timeEntry,
+  ...workspace,
+  ...workspaceMember,
+} satisfies Record<string, WorkspaceCommandSchema & { readonly lane: "sync" }>;
+
+export type SyncCommands = CommandsByTag<typeof syncCommands>;
+
+export type SyncCommandTag = keyof SyncCommands;
+
+const syncCommandMembers = Array.sortWith(
+  Object.values(syncCommands),
+  (command) => command.tag,
+  Order.String
+);
+
+export const SyncCommand = Schema.Union(syncCommandMembers);
+
+export type SyncCommand = typeof SyncCommand.Type;
+
+const isRejectionByTag = new Map(
+  syncCommandMembers.map(
+    (command) => [command.tag, Schema.is(command.rejection)] as const
+  )
+);
+
+export const isDeclaredSyncCommandRejection = <Command extends SyncCommand>(
+  command: Command,
+  error: unknown
+): error is CommandRejectionOf<Command> =>
+  isRejectionByTag.get(command._tag)?.(error) ?? false;

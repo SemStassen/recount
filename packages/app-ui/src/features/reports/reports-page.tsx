@@ -1,4 +1,6 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
+import { timeRangeContains } from "@recount/kernel";
+import type { TimeRange } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
@@ -16,12 +18,12 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime, Effect, Option, Schema } from "effect";
 import { Atom, AsyncResult } from "effect/reactivity";
 
-import { listActivitiesQuery } from "#atoms/activities.ts";
-import { getBillingQuery } from "#atoms/billing.ts";
-import { listClientsQuery } from "#atoms/clients.ts";
+import { listActivitiesQuery } from "#atoms/activity.ts";
+import { getViewableBillingQuery } from "#atoms/billing.ts";
+import { listClientsQuery } from "#atoms/client.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
-import { listProjectsQuery } from "#atoms/projects.ts";
-import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
+import { listProjectsQuery } from "#atoms/project.ts";
+import { listTimeEntriesQuery } from "#atoms/time-entry.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import {
@@ -36,16 +38,15 @@ import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import {
   useWorkspaceAtomSuspense,
   useWorkspaceAtomValue,
-} from "#hooks/workspace-atoms.ts";
+} from "#hooks/use-workspace-atom.ts";
+import { startOfDayInZone, weekdayIndex } from "#lib/date-time.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
-import { startOfDayInZone, weekdayIndex } from "#lib/utils/date-time.ts";
-import { localStorageAtomRuntime } from "#runtime/local-storage.ts";
-import { track } from "#runtime/runtime.ts";
+import { localStorageAtomRuntime, track } from "#runtime/runtime.ts";
 
+import { formatTimeEntriesCsv } from "./format-time-entries-csv.ts";
 import { makeReportCatalog } from "./report-catalog.ts";
 import { ReportGrouping } from "./report-groups.ts";
 import { ReportSummary } from "./report-summary.tsx";
-import { formatTimeEntriesCsv } from "./time-entries-csv.ts";
 
 const ReportPeriod = Schema.Literals(["week", "month"]);
 
@@ -106,7 +107,7 @@ export function ReportsPage() {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
-  const billing = useWorkspaceAtomSuspense(getBillingQuery);
+  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
 
   const catalog = makeReportCatalog({
     billing,
@@ -130,17 +131,22 @@ export function ReportsPage() {
   const end = DateTime.startOf(DateTime.add(start, step), "day");
   const lastDay = DateTime.subtract(end, { days: 1 });
 
-  const includesToday =
-    !DateTime.isLessThan(today, start) && DateTime.isLessThan(today, end);
+  const range: TimeRange = {
+    start: DateTime.toUtc(start),
+    end: DateTime.toUtc(end),
+  };
 
-  // A Time Entry counts whole in the period it starts in.
+  const includesToday = timeRangeContains(range, today);
+
+  // The list also holds entries crossing the period's edges. One counts whole in the period it
+  // starts in.
   const timeEntriesResult = AsyncResult.map(
-    useWorkspaceAtomValue(listTimeEntriesQuery),
+    useWorkspaceAtomValue((workspaceId) =>
+      listTimeEntriesQuery(workspaceId, range)
+    ),
     (timeEntries) =>
-      timeEntries.filter(
-        (entry) =>
-          !DateTime.isLessThan(entry.startedAt, start) &&
-          DateTime.isLessThan(entry.startedAt, end)
+      timeEntries.filter((entry) =>
+        timeRangeContains(range, entry.interval.start)
       )
   );
 

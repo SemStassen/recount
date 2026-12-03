@@ -1,9 +1,8 @@
 import { Database, filesTable } from "@recount/db";
+import { File } from "@recount/domain/file";
 import { WorkspaceActor } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
-
-import { File } from "./file.ts";
 
 interface FileRepositoryShape {
   readonly insert: (file: File) => Effect.Effect<File>;
@@ -34,7 +33,9 @@ export class FileRepository extends Context.Service<
       });
 
       return FileRepository.of({
-        insert: (file) => insertFile(file).pipe(Effect.orDie),
+        insert: Effect.fn("FileRepository.insert")(function* (file) {
+          return yield* insertFile(file).pipe(Effect.orDie);
+        }),
       });
     })
   );

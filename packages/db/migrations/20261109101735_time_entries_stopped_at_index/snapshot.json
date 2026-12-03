@@ -1,0 +1,88 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f621b722-a023-4948-aaf7-ef62493f235b",
+  "prevIds": ["e212fe57-6ab8-4e33-bff0-14fed462d8ba"],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "time_entries",
+        "time_entries_workspace_member_id_started_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.time_entries_workspace_member_id_started_at_idx",
+        "n|idx|public.time_entries_workspace_member_id_started_at_idx",
+        "e|idx|public.time_entries_workspace_member_id_started_at_idx",
+        "n|rel|public.time_entries_workspace_member_id_started_at_idx"
+      ],
+      "reads": [
+        "e|tbl|public.time_entries",
+        "n|sch|public",
+        "e|col|public.time_entries.workspace_member_id",
+        "e|col|public.time_entries.started_at"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "time_entries",
+        "time_entries_workspace_member_id_stopped_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.time_entries_workspace_member_id_stopped_at_idx",
+        "n|idx|public.time_entries_workspace_member_id_stopped_at_idx",
+        "e|idx|public.time_entries_workspace_member_id_stopped_at_idx",
+        "n|rel|public.time_entries_workspace_member_id_stopped_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public",
+        "n|col|public.time_entries.workspace_member_id",
+        "n|col|public.time_entries.stopped_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "time_entries",
+        "name": "time_entries_workspace_member_id_stopped_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_member_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "stopped_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"time_entries_workspace_member_id_started_at_idx\"]"
+    }
+  ]
+}

@@ -5,7 +5,9 @@ const openedAtLoginArgument = "--opened-at-login";
 /** Windows passes these to login launches; macOS ignores them and reports wasOpenedAtLogin instead. */
 const loginItemArguments = [openedAtLoginArgument];
 
-/** Login launches start in the menu bar without opening the dashboard. */
+export const canStartAtLogin =
+  process.platform === "darwin" || process.platform === "win32";
+
 export const isOpenedAtLogin = () =>
   process.argv.includes(openedAtLoginArgument) ||
   (process.platform === "darwin" &&

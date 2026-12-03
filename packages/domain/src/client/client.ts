@@ -14,7 +14,7 @@ export const Client = Schema.Struct({
   archivedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
-});
+}).annotate({ identifier: "Client" });
 
 export type Client = typeof Client.Type;
 

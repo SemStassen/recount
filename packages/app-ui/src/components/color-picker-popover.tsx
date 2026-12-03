@@ -25,11 +25,6 @@ const colorPresets = [
   { color: HexColor.make("#EB5757"), label: "Red" },
 ] as const;
 
-export interface ColorPickerPopoverProps {
-  value: HexColor;
-  onValueChange: (value: HexColor) => void;
-}
-
 const styles = stylex.create({
   valueSwatch: (color: string) => ({
     borderRadius: $radius.full,
@@ -65,7 +60,7 @@ const styles = stylex.create({
     height: 100,
   },
   area: {
-    flex: 1,
+    flex: "1",
   },
   areaBackground: {
     borderRadius: $radius.md,
@@ -100,6 +95,24 @@ const styles = stylex.create({
     width: 20,
   },
 });
+
+function allowPopoverEscape(
+  props: HTMLAttributes<HTMLElement>
+): HTMLAttributes<HTMLElement> {
+  return {
+    ...props,
+    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+      if (event.key !== "Escape") {
+        props.onKeyDown?.(event);
+      }
+    },
+  };
+}
+
+export interface ColorPickerPopoverProps {
+  value: HexColor;
+  onValueChange: (value: HexColor) => void;
+}
 
 export function ColorPickerPopover({
   value,
@@ -220,17 +233,4 @@ export function ColorPickerPopover({
       </PopoverContent>
     </Popover>
   );
-}
-
-function allowPopoverEscape(
-  props: HTMLAttributes<HTMLElement>
-): HTMLAttributes<HTMLElement> {
-  return {
-    ...props,
-    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
-      if (event.key !== "Escape") {
-        props.onKeyDown?.(event);
-      }
-    },
-  };
 }

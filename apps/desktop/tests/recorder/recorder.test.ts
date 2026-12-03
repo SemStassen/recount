@@ -1,17 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
+import { CaptureStatus } from "@recount/app-ui/host";
 import type { RecordedActivityStatus } from "@recount/app-ui/host";
 import { Cause, Deferred, Effect, Exit, Fiber } from "effect";
 import { TestClock } from "effect/testing";
 
 import { RecordingEngineFailure } from "../../src/main/recorder/recording-engine.ts";
-import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
+import { recordedActivityRange } from "../fixtures/recorded-activity-range.ts";
 import { makeRecorderHarness } from "../harness/recorder.ts";
 import type { RecorderHarness } from "../harness/recorder.ts";
-
-const unavailable = new RecordingEngineFailure({
-  reason: "unavailable",
-  cause: "The test engine is unavailable.",
-});
 
 describe("consent and privacy", () => {
   it.effect("capture starts only when the user enables it", () =>
@@ -24,7 +20,9 @@ describe("consent and privacy", () => {
       expect(log).toStrictEqual(["engine opened"]);
 
       yield* harness.recorder.setCaptureEnabled(true);
-      yield* harness.awaitStatus({ capture: { phase: "ready" } });
+      yield* harness.awaitStatus({
+        capture: CaptureStatus.cases.Ready.make({}),
+      });
       const logAfterReady = yield* harness.log;
       expect(logAfterReady).toStrictEqual([
         "engine opened",
@@ -38,17 +36,21 @@ describe("consent and privacy", () => {
     () =>
       Effect.gen(function* () {
         const harness = yield* makeRecorderHarness({ isCaptureEnabled: true });
-        yield* harness.awaitStatus({ capture: { phase: "ready" } });
+        yield* harness.awaitStatus({
+          capture: CaptureStatus.cases.Ready.make({}),
+        });
 
         yield* harness.recorder.handlePowerEvent("lock-screen");
         yield* harness.recorder.handlePowerEvent("suspend");
         yield* harness.recorder.handlePowerEvent("resume");
-        expect((yield* harness.recorder.getCaptureStatus).capture.phase).toBe(
-          "stopped"
-        );
+        expect(
+          (yield* harness.recorder.getCaptureStatus).capture
+        ).toStrictEqual(CaptureStatus.cases.Stopped.make({}));
 
         yield* harness.recorder.handlePowerEvent("unlock-screen");
-        yield* harness.awaitStatus({ capture: { phase: "ready" } });
+        yield* harness.awaitStatus({
+          capture: CaptureStatus.cases.Ready.make({}),
+        });
         const log = yield* harness.log;
         expect(log).toStrictEqual([
           "engine opened",
@@ -97,14 +99,16 @@ describe("consent and privacy", () => {
             : Effect.void,
       });
 
-      yield* harness.awaitStatus({ capture: { phase: "ready" } });
+      yield* harness.awaitStatus({
+        capture: CaptureStatus.cases.Ready.make({}),
+      });
       yield* stopCapture(harness);
 
       const log = yield* harness.log;
       expect(log).toContain("capture stopped");
       const captureStatus = yield* harness.recorder.getCaptureStatus;
       expect(captureStatus).toMatchObject({
-        capture: { phase: "stopped" },
+        capture: CaptureStatus.cases.Stopped.make({}),
         historyAvailability,
       });
     })
@@ -146,9 +150,9 @@ describe("consent and privacy", () => {
 
         const log = yield* harness.log;
         expect(log).not.toContain("capture started (request)");
-        expect((yield* harness.recorder.getCaptureStatus).capture.phase).toBe(
-          "stopped"
-        );
+        expect(
+          (yield* harness.recorder.getCaptureStatus).capture
+        ).toStrictEqual(CaptureStatus.cases.Stopped.make({}));
       })
   );
 
@@ -168,7 +172,9 @@ describe("consent and privacy", () => {
       });
 
       yield* harness.awaitStatus({
-        capture: { phase: "failed", reason: "permissionRequired" },
+        capture: CaptureStatus.cases.Failed.make({
+          reason: "permissionRequired",
+        }),
       });
 
       yield* TestClock.adjust("1 minute");
@@ -179,10 +185,17 @@ describe("consent and privacy", () => {
       ]);
 
       yield* harness.recorder.retryCapture;
-      yield* harness.awaitStatus({ capture: { phase: "ready" } });
+      yield* harness.awaitStatus({
+        capture: CaptureStatus.cases.Ready.make({}),
+      });
       expect((yield* harness.log).at(-1)).toBe("capture started (request)");
     })
   );
+});
+
+const unavailable = new RecordingEngineFailure({
+  reason: "unavailable",
+  cause: "The test engine is unavailable.",
 });
 
 describe("recovery", () => {
@@ -209,7 +222,7 @@ describe("recovery", () => {
         const captureStatus = yield* harness.recorder.getCaptureStatus;
         expect(captureStatus).toMatchObject({
           isCaptureEnabled: true,
-          capture: { phase: "failed", reason: "unavailable" },
+          capture: CaptureStatus.cases.Failed.make({ reason: "unavailable" }),
         });
       })
   );
@@ -226,10 +239,14 @@ describe("recovery", () => {
         });
 
         yield* TestClock.adjust("1 hour");
-        yield* harness.awaitStatus({ capture: { phase: "failed" } });
+        yield* harness.awaitStatus({
+          capture: CaptureStatus.cases.Failed.make({ reason: "unavailable" }),
+        });
 
         yield* harness.recorder.retryCapture;
-        yield* harness.awaitStatus({ capture: { phase: "ready" } });
+        yield* harness.awaitStatus({
+          capture: CaptureStatus.cases.Ready.make({}),
+        });
         expect((yield* harness.log).at(-1)).toBe("capture started (request)");
       })
   );
@@ -287,7 +304,9 @@ describe("recovery", () => {
               : Effect.void,
         });
 
-        yield* harness.awaitStatus({ capture: { phase: "ready" } });
+        yield* harness.awaitStatus({
+          capture: CaptureStatus.cases.Ready.make({}),
+        });
 
         const sleeping = yield* harness.recorder
           .handlePowerEvent("suspend")
@@ -297,7 +316,9 @@ describe("recovery", () => {
         yield* harness.recorder.handlePowerEvent("resume");
         yield* Deferred.succeed(release, true);
         yield* Fiber.join(sleeping);
-        yield* harness.awaitStatus({ capture: { phase: "ready" } });
+        yield* harness.awaitStatus({
+          capture: CaptureStatus.cases.Ready.make({}),
+        });
 
         const log = yield* harness.log;
         expect(log).toStrictEqual([
@@ -329,7 +350,9 @@ describe("recovery", () => {
         });
 
         if (failing === "capture") {
-          yield* harness.awaitStatus({ capture: { phase: "ready" } });
+          yield* harness.awaitStatus({
+            capture: CaptureStatus.cases.Ready.make({}),
+          });
 
           const disabled = yield* harness.recorder
             .setCaptureEnabled(false)
@@ -370,7 +393,7 @@ describe("history", () => {
       yield* harness.awaitStatus({ historyAvailability: "available" });
 
       const query = yield* harness.recorder
-        .getRecordedActivitySummary(recordedActivityQuery)
+        .getRecordedActivitySummary(recordedActivityRange)
         .pipe(Effect.forkChild);
 
       yield* Deferred.await(querying);
@@ -389,7 +412,7 @@ describe("history", () => {
         const harness = yield* makeRecorderHarness({ isCaptureEnabled: false });
         yield* harness.awaitStatus({ historyAvailability: "available" });
         yield* harness.recorder.getRecordedActivitySummary(
-          recordedActivityQuery
+          recordedActivityRange
         );
 
         yield* harness.crashEngine();
@@ -399,7 +422,7 @@ describe("history", () => {
         yield* TestClock.adjust("1 minute");
         yield* harness.awaitStatus({ historyAvailability: "available" });
         yield* harness.recorder.getRecordedActivitySummary(
-          recordedActivityQuery
+          recordedActivityRange
         );
 
         const log = yield* harness.log;

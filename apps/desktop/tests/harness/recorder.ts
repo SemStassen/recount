@@ -1,3 +1,4 @@
+import { CaptureStatus } from "@recount/app-ui/host";
 import type { RecordedActivityStatus } from "@recount/app-ui/host";
 import {
   Context,
@@ -7,6 +8,7 @@ import {
   Fiber,
   Layer,
   Option,
+  Schema,
   Scope,
   Stream,
 } from "effect";
@@ -23,11 +25,6 @@ import type {
 } from "../../src/main/recorder/recording-engine.ts";
 import { emptyRecordedActivitySummary } from "../fixtures/recorded-activity-summary.ts";
 
-interface RecorderPreferences {
-  readonly isCaptureEnabled: boolean;
-}
-
-/** What ran, what stopped and what never started, in order: the outcomes a user depends on. */
 export type RecorderEvent =
   | "engine opened"
   | "engine failed to open"
@@ -40,10 +37,11 @@ export type RecorderEvent =
 export interface StatusMatch {
   readonly isCaptureEnabled?: boolean;
   readonly historyAvailability?: RecordedActivityStatus["historyAvailability"];
-  readonly capture?: {
-    readonly phase?: RecordedActivityStatus["capture"]["phase"];
-    readonly reason?: "permissionRequired" | "unavailable";
-  };
+  readonly capture?: CaptureStatus;
+}
+
+interface RecorderPreferences {
+  readonly isCaptureEnabled: boolean;
 }
 
 export interface RecorderHarnessOptions {
@@ -58,12 +56,10 @@ export interface RecorderHarnessOptions {
   readonly openEngine?: (
     attempt: number
   ) => Effect.Effect<void, RecordingEngineFailure, Scope.Scope>;
-  /** Runs inside every capture acquisition, numbered from 1, in the capture's scope. */
   readonly acquireCapture?: (
     attempt: number,
     access: CaptureAccessMode
   ) => Effect.Effect<void, RecordingEngineFailure, Scope.Scope>;
-  /** Runs before a history query answers, for example to hold it open. */
   readonly query?: Effect.Effect<void>;
   /** Runs before a preference save is stored; failing it leaves the old value. */
   readonly savePreferences?: (
@@ -76,11 +72,8 @@ const matches = (status: RecordedActivityStatus, expected: StatusMatch) =>
     status.isCaptureEnabled === expected.isCaptureEnabled) &&
   (expected.historyAvailability === undefined ||
     status.historyAvailability === expected.historyAvailability) &&
-  (expected.capture?.phase === undefined ||
-    status.capture.phase === expected.capture.phase) &&
-  (expected.capture?.reason === undefined ||
-    ("reason" in status.capture &&
-      status.capture.reason === expected.capture.reason));
+  (expected.capture === undefined ||
+    Schema.toEquivalence(CaptureStatus)(status.capture, expected.capture));
 
 /**
  * The real Recorder over a scripted engine and an in-memory preference store,
@@ -180,9 +173,9 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
             (options.query ?? Effect.void).pipe(
               Effect.as(emptyRecordedActivitySummary)
             ),
-          getRecordedActivityEvidence: (query) =>
+          getRecordedActivityEvidence: (range) =>
             (options.query ?? Effect.void).pipe(
-              Effect.as({ ...query, observations: [] })
+              Effect.as({ range, observations: [] })
             ),
           waitForFailure: Deferred.await(failed),
         } satisfies RecordingEngineSession;
@@ -232,7 +225,6 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
     run,
     log: Effect.sync((): ReadonlyArray<RecorderEvent> => [...eventLog]),
     storedPreferences: Effect.sync(() => stored),
-    /** Waits for the first status, current or later, that matches. */
     awaitStatus: (expected: StatusMatch) =>
       recorder.captureStatusChanges.pipe(
         Stream.filter((status) => matches(status, expected)),
@@ -263,7 +255,6 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
           ? Deferred.fail(captureFailure, failure)
           : Effect.die(new Error("No capture is running to fail."))
       ),
-    /** Closes the Recorder as quitting would. */
     shutdown: Scope.close(recorderScope, Exit.void),
   };
 });

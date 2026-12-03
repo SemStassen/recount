@@ -1,5 +1,5 @@
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import type { HexColor } from "@recount/kernel";
+import type { TimeEntry } from "@recount/domain/time-entry";
+import type { HexColor, ProjectId } from "@recount/kernel";
 import { Array, BigDecimal, Duration, Match, Order, Schema } from "effect";
 
 import type { Classification, ReportCatalog } from "./report-catalog.ts";
@@ -12,26 +12,14 @@ export const ReportGrouping = Schema.Literals([
 
 export type ReportGrouping = typeof ReportGrouping.Type;
 
-export interface ReportGroup {
-  readonly id: string;
-  readonly name: string;
-  readonly color: HexColor | null;
-  readonly duration: Duration.Duration;
-  readonly billableDuration: Duration.Duration;
-  /** The sum of the entries' rounded amounts, so it matches the CSV. */
-  readonly billableAmount: BigDecimal.BigDecimal;
-  readonly share: number | null;
-  readonly subGroups: ReadonlyArray<ReportGroup>;
-}
-
-const noAmount = BigDecimal.fromBigInt(0n);
-
 // A Project belongs to one Client, so nothing nests a Client under a Project.
 const levelsByGrouping = {
   project: ["project", "activity"],
   client: ["client", "project", "activity"],
   activity: ["activity", "project"],
 } satisfies Record<ReportGrouping, ReadonlyArray<ReportGrouping>>;
+
+const noAmount = BigDecimal.fromBigInt(0n);
 
 function dimension(level: ReportGrouping, classification: Classification) {
   const { project, client, activity } = classification;
@@ -56,6 +44,19 @@ function dimension(level: ReportGrouping, classification: Classification) {
   );
 }
 
+export interface ReportGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly color: HexColor | null;
+  readonly projectId: ProjectId | null;
+  readonly duration: Duration.Duration;
+  readonly billableDuration: Duration.Duration;
+  /** The sum of the entries' rounded amounts, so it matches the CSV. */
+  readonly billableAmount: BigDecimal.BigDecimal;
+  readonly share: number | null;
+  readonly subGroups: ReadonlyArray<ReportGroup>;
+}
+
 function groupLevel(
   entries: ReadonlyArray<Classification>,
   [level, ...nextLevels]: ReadonlyArray<ReportGrouping>,
@@ -70,6 +71,7 @@ function groupLevel(
     {
       readonly name: string;
       readonly color: HexColor | null;
+      readonly projectId: ProjectId | null;
       readonly entries: Array<Classification>;
     }
   >();
@@ -80,7 +82,12 @@ function groupLevel(
     const bucket = buckets.get(key);
 
     if (bucket === undefined) {
-      buckets.set(key, { name, color, entries: [entry] });
+      buckets.set(key, {
+        name,
+        color,
+        projectId: level === "project" ? (entry.project?.id ?? null) : null,
+        entries: [entry],
+      });
     } else {
       bucket.entries.push(entry);
     }
@@ -112,6 +119,7 @@ function groupLevel(
       id,
       name: bucket.name,
       color: bucket.color,
+      projectId: bucket.projectId,
       duration,
       billableDuration,
       billableAmount: amount,
@@ -132,7 +140,7 @@ function groupLevel(
 }
 
 export function groupTimeEntries(
-  timeEntries: ReadonlyArray<CompletedTimeEntry>,
+  timeEntries: ReadonlyArray<TimeEntry>,
   grouping: ReportGrouping,
   catalog: ReportCatalog
 ) {

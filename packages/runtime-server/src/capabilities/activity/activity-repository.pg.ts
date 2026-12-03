@@ -3,14 +3,13 @@ import {
   ActivityInUseError,
   ActivityNotFoundError,
 } from "@recount/domain/activity";
-import {
-  ActivityRepository,
-  ActivityRow,
-} from "@recount/domain/activity/ports";
+import { ActivityRepository } from "@recount/domain/activity/ports";
 import { ActivityId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { ActivityRow } from "./activity-row.ts";
 
 export const activityRepositoryPgLayer = Layer.effect(
   ActivityRepository,
@@ -32,7 +31,6 @@ export const activityRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("no key update")
           .execute(),
     });
 
@@ -46,27 +44,20 @@ export const activityRepositoryPgLayer = Layer.effect(
             ...activity,
             workspaceId: workspaceActor.workspaceId,
           })
-          .onConflictDoNothing({ target: activitiesTable.id })
           .returning()
           .execute(),
     });
 
     const updateActivity = SqlSchema.findOne({
-      Request: Schema.Struct({
-        activityId: ActivityRow.fields.id,
-        values: Schema.Struct({
-          name: ActivityRow.fields.name,
-          archivedAt: ActivityRow.fields.archivedAt,
-        }),
-      }),
+      Request: ActivityRow,
       Result: ActivityRow,
-      execute: ({ activityId, values }) =>
+      execute: (activity) =>
         database.drizzle
           .update(activitiesTable)
-          .set(values)
+          .set(activity)
           .where(
             and(
-              eq(activitiesTable.id, activityId),
+              eq(activitiesTable.id, activity.id),
               eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
             )
           )
@@ -75,7 +66,7 @@ export const activityRepositoryPgLayer = Layer.effect(
     });
 
     const deleteActivity = SqlSchema.void({
-      Request: ActivityRow.fields.id,
+      Request: ActivityId,
       execute: (activityId) =>
         database.drizzle
           .delete(activitiesTable)
@@ -103,10 +94,7 @@ export const activityRepositoryPgLayer = Layer.effect(
         return yield* insertActivity(activity).pipe(Effect.orDie);
       }),
       update: Effect.fn("ActivityRepository.update")(function* (activity) {
-        return yield* updateActivity({
-          activityId: activity.id,
-          values: activity,
-        }).pipe(Effect.orDie);
+        return yield* updateActivity(activity).pipe(Effect.orDie);
       }),
       delete: Effect.fn("ActivityRepository.delete")(function* (activity) {
         return yield* deleteActivity(activity.id).pipe(

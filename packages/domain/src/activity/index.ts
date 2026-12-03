@@ -2,14 +2,10 @@ export { Activity, ActivityName } from "./activity.ts";
 
 export * from "./activity-errors.ts";
 
-export { ActivityLookupRepository } from "./activity-lookup-repository.ts";
-
 export {
   ArchiveActivityCommand,
   UnarchiveActivityCommand,
   CreateActivityCommand,
   UpdateActivityCommand,
   DeleteActivityCommand,
-} from "./commands.ts";
-
-export { ActivityOperations } from "./activity-operations.ts";
+} from "./sync-commands.ts";

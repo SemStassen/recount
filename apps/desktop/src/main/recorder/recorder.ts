@@ -1,9 +1,9 @@
+import { CaptureStatus } from "@recount/app-ui/host";
 import type {
-  CaptureStatus,
   RecordedActivitySummary,
-  RecordedActivitySummaryQuery,
   RecordedActivityStatus,
 } from "@recount/app-ui/host";
+import type { TimeRange } from "@recount/kernel";
 import type { Scope, Stream } from "effect";
 import {
   Cause,
@@ -14,6 +14,7 @@ import {
   Fiber,
   Layer,
   Latch,
+  Match,
   Option,
   Result,
   Semaphore,
@@ -27,7 +28,6 @@ import type {
   CaptureAccessMode,
   RecordedActivityEvidence,
   RecordedActivityEvidenceError,
-  RecordedActivityEvidenceQuery,
   RecordingEngineSession,
   RecordingEngineSessionError,
   RecordingEngineFailure,
@@ -46,7 +46,6 @@ interface CaptureIntentAndEligibilityState {
   revision: number;
 }
 
-/** A failed capture keeps why it failed; no other phase carries a reason. */
 type CaptureState =
   | { readonly phase: "stopped" | "starting" | "ready" }
   | {
@@ -85,7 +84,7 @@ interface AcceptedCaptureIntent {
 interface RecorderShape {
   readonly run: Effect.Effect<void>;
   readonly getRecordedActivityEvidence: (
-    query: RecordedActivityEvidenceQuery
+    range: TimeRange
   ) => Effect.Effect<
     RecordedActivityEvidence,
     RecorderError | RecordedActivityEvidenceError
@@ -98,7 +97,7 @@ interface RecorderShape {
   ) => Effect.Effect<RecordedActivityStatus>;
   readonly retryCapture: Effect.Effect<RecordedActivityStatus>;
   readonly getRecordedActivitySummary: (
-    query: RecordedActivitySummaryQuery
+    range: TimeRange
   ) => Effect.Effect<RecordedActivitySummary>;
   readonly handlePowerEvent: (
     event: "suspend" | "resume" | "lock-screen" | "unlock-screen"
@@ -131,7 +130,6 @@ const interruptAndJoinWorker = Effect.fnUntraced(function* <A, E>(
   return yield* Effect.void;
 });
 
-/** One serialization point for capture enablement, power state, and recording engine lifetime. */
 export class Recorder extends Context.Service<Recorder, RecorderShape>()(
   "@recount/desktop/Recorder"
 ) {
@@ -182,21 +180,29 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               ? "available"
               : "recordingEngineUnavailable";
 
-        /** Engine failure reasons stay here; the status names only what the user can act on. */
         const getCaptureSnapshot = (): CaptureStatus => {
           const { state } = captureLifetime;
 
-          if (state.phase !== "failed") {
-            return state;
-          }
-
-          return {
-            phase: "failed",
-            reason:
-              state.reason === "permissionDenied"
-                ? "permissionRequired"
-                : "unavailable",
-          };
+          return Match.value(state).pipe(
+            Match.when({ phase: "stopped" }, () =>
+              CaptureStatus.cases.Stopped.make({})
+            ),
+            Match.when({ phase: "starting" }, () =>
+              CaptureStatus.cases.Starting.make({})
+            ),
+            Match.when({ phase: "ready" }, () =>
+              CaptureStatus.cases.Ready.make({})
+            ),
+            Match.when({ phase: "failed" }, ({ reason }) =>
+              CaptureStatus.cases.Failed.make({
+                reason:
+                  reason === "permissionDenied"
+                    ? "permissionRequired"
+                    : "unavailable",
+              })
+            ),
+            Match.exhaustive
+          );
         };
 
         const getStatusSnapshot = (): RecordedActivityStatus => ({
@@ -662,18 +668,22 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             ),
             (fiber) =>
               Fiber.await(fiber).pipe(
-                Effect.flatMap((exit) =>
-                  Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)
-                    ? Effect.fail(
-                        new RecorderError({ reason: "queryCancelled" })
-                      )
-                    : exit
-                )
+                Effect.flatMap((exit) => {
+                  if (
+                    Exit.isFailure(exit) &&
+                    Cause.hasInterruptsOnly(exit.cause)
+                  ) {
+                    return Effect.fail(
+                      new RecorderError({ reason: "queryCancelled" })
+                    );
+                  }
+
+                  return exit;
+                })
               ),
             Fiber.interrupt
           );
 
-        // Closing the Recorder's scope is the only way to shut it down.
         yield* Effect.addFinalizer(() =>
           Effect.gen(function* () {
             captureIntent.isShuttingDown = true;
@@ -805,9 +815,9 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               return getStatusSnapshot();
             })
           ).pipe(Effect.uninterruptible, Effect.catchCause(failWithFatalCause)),
-          getRecordedActivitySummary: (query) =>
+          getRecordedActivitySummary: (range) =>
             queryRecordingEngineHistory((session) =>
-              session.getRecordedActivitySummary(query)
+              session.getRecordedActivitySummary(range)
             ).pipe(Effect.catchCause(failWithFatalCause)),
           getRecordedActivityEvidence: (query) =>
             queryRecordingEngineHistory((session) =>

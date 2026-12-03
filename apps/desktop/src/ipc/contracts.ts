@@ -3,7 +3,6 @@ import {
   DailyReviewSettings,
   RecordedActivityStatus,
   RecordedActivitySummary,
-  RecordedActivitySummaryQuery,
   WorkSuggestionDay,
   WorkSuggestionDayRange,
   WorkSuggestionRequest,
@@ -11,60 +10,63 @@ import {
   WorkSuggestionDecision,
   WorkSuggestionError,
 } from "@recount/app-ui/host";
+import { TimeRange } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { defineIpcContract } from "./define-ipc-contract.ts";
-import type { BridgeOf, OperationsOf } from "./define-ipc-contract.ts";
+import type { ChannelsOf } from "./define-ipc-contract.ts";
 
-/** Electron-free declarations for everything exposed by preload. */
 export const desktopIpc = {
   recordedActivity: {
-    getRecordedActivitySummary: defineIpcContract(
-      "recordedActivity:getRecordedActivitySummary",
+    getSummary: defineIpcContract("recorded-activity/get-summary", {
+      payload: Schema.Struct({ range: TimeRange }),
+      success: RecordedActivitySummary,
+      error: Schema.Never,
+    }),
+    getCaptureStatus: defineIpcContract(
+      "recorded-activity/get-capture-status",
       {
-        payload: Schema.Struct({ query: RecordedActivitySummaryQuery }),
-        success: RecordedActivitySummary,
+        payload: Schema.Void,
+        success: RecordedActivityStatus,
         error: Schema.Never,
       }
     ),
-    getCaptureStatus: defineIpcContract("recordedActivity:getCaptureStatus", {
+    retryCapture: defineIpcContract("recorded-activity/retry-capture", {
       payload: Schema.Void,
       success: RecordedActivityStatus,
       error: Schema.Never,
     }),
-    retryCapture: defineIpcContract("recordedActivity:retryCapture", {
-      payload: Schema.Void,
-      success: RecordedActivityStatus,
-      error: Schema.Never,
-    }),
-    setCaptureEnabled: defineIpcContract("recordedActivity:setCaptureEnabled", {
-      payload: Schema.Struct({ enabled: Schema.Boolean }),
-      success: RecordedActivityStatus,
-      error: Schema.Never,
-    }),
+    setCaptureEnabled: defineIpcContract(
+      "recorded-activity/set-capture-enabled",
+      {
+        payload: Schema.Struct({ enabled: Schema.Boolean }),
+        success: RecordedActivityStatus,
+        error: Schema.Never,
+      }
+    ),
   },
   workSuggestions: {
-    generate: defineIpcContract("workSuggestions:generate", {
+    generate: defineIpcContract("work-suggestions/generate", {
       payload: WorkSuggestionRequest,
       success: WorkSuggestionDay,
       error: WorkSuggestionError,
     }),
-    progress: defineIpcContract("workSuggestions:progress", {
+    getProgress: defineIpcContract("work-suggestions/get-progress", {
       payload: Schema.Struct({ runId: Schema.String }),
       success: WorkSuggestionProgress,
       error: WorkSuggestionError,
     }),
-    cancel: defineIpcContract("workSuggestions:cancel", {
+    cancel: defineIpcContract("work-suggestions/cancel", {
       payload: Schema.Struct({ runId: Schema.String }),
       success: Schema.Void,
       error: Schema.Never,
     }),
-    listForDay: defineIpcContract("workSuggestions:listForDay", {
+    getDay: defineIpcContract("work-suggestions/get-day", {
       payload: WorkSuggestionDayRange,
       success: WorkSuggestionDay,
       error: Schema.Never,
     }),
-    recordDecision: defineIpcContract("workSuggestions:recordDecision", {
+    recordDecision: defineIpcContract("work-suggestions/record-decision", {
       payload: Schema.Struct({
         dayRange: WorkSuggestionDayRange,
         decision: WorkSuggestionDecision,
@@ -72,29 +74,31 @@ export const desktopIpc = {
       success: WorkSuggestionDay,
       error: Schema.Never,
     }),
-    getSettings: defineIpcContract("workSuggestions:getSettings", {
+  },
+  dailyReview: {
+    getSettings: defineIpcContract("daily-review/get-settings", {
       payload: Schema.Void,
       success: DailyReviewSettings,
       error: Schema.Never,
     }),
-    setSettings: defineIpcContract("workSuggestions:setSettings", {
+    setSettings: defineIpcContract("daily-review/set-settings", {
       payload: DailyReviewSettings,
       success: Schema.Void,
       error: Schema.Never,
     }),
-    setActiveWorkspace: defineIpcContract(
-      "workSuggestions:setActiveWorkspace",
+    setActiveWorkspace: defineIpcContract("daily-review/set-active-workspace", {
+      payload: ActiveWorkspace,
+      success: Schema.Void,
+      error: Schema.Never,
+    }),
+    takeRequestedReviewDay: defineIpcContract(
+      "daily-review/take-requested-review-day",
       {
-        payload: ActiveWorkspace,
-        success: Schema.Void,
+        payload: Schema.Void,
+        success: Schema.NullOr(WorkSuggestionDayRange),
         error: Schema.Never,
       }
     ),
-    takeDayToOpen: defineIpcContract("workSuggestions:takeDayToOpen", {
-      payload: Schema.Void,
-      success: Schema.NullOr(WorkSuggestionDayRange),
-      error: Schema.Never,
-    }),
   },
 };
 
@@ -103,20 +107,36 @@ export const desktopIpc = {
  * details through requests.
  */
 export const desktopSignals = {
-  dayToOpen: "workSuggestions:dayToOpen",
-  dayChanged: "workSuggestions:dayChanged",
+  reviewDayRequested: "daily-review/review-day-requested",
+  suggestionsChanged: "work-suggestions/changed",
 } as const;
 
 export type DesktopSignal =
   (typeof desktopSignals)[keyof typeof desktopSignals];
 
-export type DesktopBridge = BridgeOf<typeof desktopIpc> & {
+export type DesktopIpcChannel = ChannelsOf<typeof desktopIpc>;
+
+export const desktopIpcChannels: ReadonlySet<string> = new Set(
+  Object.values(desktopIpc).flatMap((capability) =>
+    Object.values<{ readonly channel: string }>(capability).map(
+      ({ channel }) => channel
+    )
+  )
+);
+
+/**
+ * What the preload exposes. It forwards JSON on the contract channels and never encodes or decodes:
+ * the contract does that on each side of the wire.
+ */
+export interface DesktopBridge {
+  readonly invoke: (
+    channel: DesktopIpcChannel,
+    ...args: ReadonlyArray<Schema.Json>
+  ) => Promise<Schema.Json>;
   readonly signals: {
     readonly subscribe: (
       signal: DesktopSignal,
       listener: () => void
     ) => () => void;
   };
-};
-
-export type DesktopIpcOperation = OperationsOf<typeof desktopIpc>;
+}

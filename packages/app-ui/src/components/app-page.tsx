@@ -1,3 +1,4 @@
+import { useRender } from "@base-ui/react/use-render";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
@@ -10,10 +11,6 @@ import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 
 import { $appPage, $appPageHeader } from "./app-page.stylex.ts";
-
-interface AppPageProps {
-  children: React.ReactNode;
-}
 
 const styles = stylex.create({
   root: {
@@ -46,7 +43,7 @@ const styles = stylex.create({
     minHeight: $appPageHeader.height,
   },
   headerStart: {
-    flex: 1,
+    flex: "1",
     gap: $spacing[3],
     alignItems: "center",
     display: "flex",
@@ -58,23 +55,54 @@ const styles = stylex.create({
     display: "flex",
     flexShrink: 0,
   },
+  body: {
+    flex: "1",
+    overflow: "hidden",
+    display: "flex",
+    minHeight: 0,
+  },
+  toolbar: {
+    gap: $spacing[2],
+    paddingBlock: $spacing[2],
+    paddingInline: $appPageHeader.paddingInline,
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "flex-end",
+  },
   content: {
     marginInline: "auto",
     paddingInline: $spacing[4],
+    minWidth: 0,
     overflowY: "scroll",
-    paddingTop: $spacing[10],
     width: "100%",
   },
-  narrow: {
+  contentNarrow: {
     maxWidth: "44rem",
   },
-  wide: {
+  contentWide: {
     maxWidth: "72rem",
   },
 });
 
-export function AppPage({ children }: AppPageProps) {
-  return <section {...stylex.props(styles.root)}>{children}</section>;
+const paddingTopStyles = stylex.create({
+  base: {
+    paddingTop: $spacing[10],
+  },
+  none: {},
+});
+
+type AppPageProps = Pick<
+  useRender.ComponentProps<"section">,
+  "children" | "render"
+>;
+
+/** Render it as a form when the whole page edits one thing, so the toolbar can hold the submit button. */
+export function AppPage({ children, render }: AppPageProps) {
+  return useRender({
+    defaultTagName: "section",
+    render,
+    props: { children, ...stylex.props(styles.root) },
+  });
 }
 
 interface AppPageBackLinkProps {
@@ -126,18 +154,43 @@ export function AppPageHeaderEnd({ children }: AppPageHeaderEndProps) {
 interface AppPageContentProps {
   children: React.ReactNode;
   width: "narrow" | "wide" | "full";
+  /** "none" lines the content up with a panel beside it. */
+  paddingTop?: "base" | "none";
 }
 
-export function AppPageContent({ children, width }: AppPageContentProps) {
+export function AppPageContent({
+  children,
+  width,
+  paddingTop = "base",
+}: AppPageContentProps) {
   return (
     <div
       {...stylex.props(
         styles.content,
-        width === "narrow" && styles.narrow,
-        width === "wide" && styles.wide
+        paddingTopStyles[paddingTop],
+        width === "narrow" && styles.contentNarrow,
+        width === "wide" && styles.contentWide
       )}
     >
       {children}
     </div>
   );
+}
+
+interface AppPageToolbarProps {
+  children: React.ReactNode;
+}
+
+/** A row below the header for actions on the page's content: view controls, the submit button, a panel toggle. */
+export function AppPageToolbar({ children }: AppPageToolbarProps) {
+  return <div {...stylex.props(styles.toolbar)}>{children}</div>;
+}
+
+interface AppPageBodyProps {
+  children: React.ReactNode;
+}
+
+/** The area below the header and toolbar: the content, and a panel beside it. */
+export function AppPageBody({ children }: AppPageBodyProps) {
+  return <div {...stylex.props(styles.body)}>{children}</div>;
 }

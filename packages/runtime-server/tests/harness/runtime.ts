@@ -1,20 +1,49 @@
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { postgresDatabaseLayer } from "@recount/db/tests/harness/postgres";
+import {
+  isSyncCommand,
+  makeCommandEnvelope,
+  workspaceCommandsByTag,
+} from "@recount/domain/command";
+import type {
+  CommandEnvelopeOf,
+  CommandRejectionOf,
+  CommandResultOf,
+  WorkspaceCommand,
+} from "@recount/domain/command";
 import type { User } from "@recount/domain/identity";
-import type { SyncCommand } from "@recount/domain/sync";
 import { UserActor, WorkspaceActor } from "@recount/kernel";
+import type {
+  IdempotencyConflictError,
+  IdempotencyExpiredError,
+  WorkspaceAccessDeniedError,
+  WorkspaceBusyError,
+} from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
-import { Effect, Layer } from "effect";
+import { DateTime, Effect, Layer, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
-import { CommandDispatcher } from "#sync";
+import { LinearApiClient } from "#capabilities/connector/adapters";
+import { WorkspaceCommandDispatcher } from "#command";
+import { Encryption } from "#encryption";
+import { FileStorage } from "#file-storage";
+import { RateLimits } from "#rate-limits";
 
-import type { WorkspaceMemberSeed } from "../../seed/workspace-member.ts";
-import { Encryption } from "../../src/encryption/encryption.ts";
+import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { userExecutionLayer } from "../../src/execution/user-execution-layer.ts";
-import { workspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
-import { FileStorage } from "../../src/file-storage/file-storage.ts";
+import {
+  statelessCapabilitiesLayer,
+  workspaceExecutionLayer,
+} from "../../src/execution/workspace-execution-layer.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
+
+export const makeSignedUpload = (signedUploadUrl: string) =>
+  DateTime.now.pipe(
+    Effect.map((now) => ({
+      signedUploadUrl,
+      expiresAt: DateTime.add(now, { minutes: 5 }),
+    }))
+  );
 
 /** A Mailer for tests that do not expect mail. A test that expects mail spreads it and replaces that method. */
 export const unexpectedMailer = Mailer.of({
@@ -25,13 +54,15 @@ export const unexpectedMailer = Mailer.of({
     Effect.die(new Error("Unexpected password reset OTP")),
   sendWorkspaceInvitation: () =>
     Effect.die(new Error("Unexpected workspace invitation")),
+  sendWorkspaceMemberSuspended: () =>
+    Effect.die(new Error("Unexpected workspace member suspension")),
   sendSupportMessage: () => Effect.die(new Error("Unexpected support message")),
 });
 
 /**
- * Mail, file storage, encryption and outgoing HTTP, which die when a test calls
- * them. A test that expects one provides its own `Mailer`, `FileStorage`,
- * `Encryption` or `HttpClient` before the runtime layer.
+ * Mail, file storage, encryption, rate limits and outgoing HTTP, which die when a
+ * test calls them. A test that expects one provides its own `Mailer`,
+ * `FileStorage`, `Encryption`, `RateLimits` or `HttpClient` before the runtime layer.
  */
 const unexpectedExternalServicesLayer = Layer.mergeAll(
   Layer.succeed(
@@ -49,6 +80,21 @@ const unexpectedExternalServicesLayer = Layer.mergeAll(
       encrypt: () => Effect.die(new Error("Unexpected encryption")),
       decrypt: () => Effect.die(new Error("Unexpected decryption")),
     })
+  ),
+  Layer.succeed(
+    RateLimits,
+    RateLimits.of({
+      allows: (name) => Effect.die(new Error(`Unexpected rate limit ${name}`)),
+    })
+  ),
+  Layer.succeed(
+    LinearApiClient,
+    LinearApiClient.of(() => ({
+      getOrganization: Effect.die(new Error("Unexpected Linear API request")),
+      listActiveProjects: Effect.die(
+        new Error("Unexpected Linear API request")
+      ),
+    }))
   ),
   Layer.succeed(
     HttpClient.HttpClient,
@@ -75,12 +121,16 @@ export const postgresRuntimeTestLayer = Layer.mergeAll(
 );
 
 /**
- * Runs through the production capability graph as a seeded member. Each call
+ * Runs through the production capability graph as a seeded Workspace Member. Each call
  * builds a new graph in the test's scope. Services bound with
- * `yield* ClientOperations.pipe(asMember(member))` live until the test ends.
+ * `yield* ClientQueries.pipe(asWorkspaceMember(member))` live until the test ends.
  */
-export const asMember = ({ user, actor }: WorkspaceMemberSeed) => {
-  const actorLayer = Layer.fresh(workspaceExecutionLayer).pipe(
+export const asWorkspaceMember = ({ user, actor }: SeededWorkspaceMember) => {
+  const actorLayer = Layer.fresh(
+    Layer.mergeAll(workspaceExecutionLayer, userExecutionLayer).pipe(
+      Layer.provide(statelessCapabilitiesLayer)
+    )
+  ).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
         Layer.succeed(WorkspaceActor, actor),
@@ -95,15 +145,58 @@ export const asMember = ({ user, actor }: WorkspaceMemberSeed) => {
     );
 };
 
-/** Dispatches one Command as a seeded member, through the production capability graph. */
-export const dispatchAs = (member: WorkspaceMemberSeed) =>
-  Effect.fnUntraced(function* <Command extends SyncCommand>(command: Command) {
-    const commandDispatcher = yield* CommandDispatcher;
+type DeliveryError<Command extends WorkspaceCommand> =
+  | CommandRejectionOf<Command>
+  | WorkspaceAccessDeniedError
+  | WorkspaceBusyError
+  | IdempotencyConflictError
+  | IdempotencyExpiredError;
 
-    return yield* commandDispatcher.dispatch(command);
-  }, asMember(member));
+/**
+ * Delivers a Command of either lane under the envelope's key, as its RPC does: a Sync Command as a
+ * push of one, whose rejection fails the delivery, and a Server-only Command as itself.
+ */
+export function deliverEnvelope<Command extends WorkspaceCommand>(
+  dispatcher: WorkspaceCommandDispatcher["Service"],
+  envelope: CommandEnvelopeOf<Command>
+): Effect.Effect<CommandResultOf<Command>, DeliveryError<Command>>;
+export function deliverEnvelope(
+  dispatcher: WorkspaceCommandDispatcher["Service"],
+  { idempotencyKey, command }: CommandEnvelopeOf<WorkspaceCommand>
+): Effect.Effect<unknown, DeliveryError<WorkspaceCommand>> {
+  if (!isSyncCommand(command)) {
+    return dispatcher.dispatchServerOnly({ idempotencyKey, command });
+  }
 
-/** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asMember` does. */
+  return dispatcher
+    .dispatchSyncGroup({ idempotencyKey, commands: [command] })
+    .pipe(
+      Effect.catchTag("command/GroupNotAppliedError", ({ error }) =>
+        Effect.fail(error)
+      ),
+      Effect.flatMap(([applied]) =>
+        Schema.decodeEffect(
+          Schema.toCodecJson(workspaceCommandsByTag[command._tag].success)
+        )(applied?.result ?? null).pipe(Effect.orDie)
+      )
+    );
+}
+
+/** Delivers an envelope as its RPC does. A retry delivers the same envelope again. */
+export const deliverAsWorkspaceMember = (member: SeededWorkspaceMember) =>
+  Effect.fnUntraced(function* <Command extends WorkspaceCommand>(
+    envelope: CommandEnvelopeOf<Command>
+  ) {
+    return yield* deliverEnvelope(yield* WorkspaceCommandDispatcher, envelope);
+  }, asWorkspaceMember(member));
+
+/** Runs a Command of either lane in a new envelope, as its RPC does, and returns its result. */
+export const dispatchAsWorkspaceMember =
+  (member: SeededWorkspaceMember) =>
+  <Command extends WorkspaceCommand>(command: Command) =>
+    deliverAsWorkspaceMember(member)(makeCommandEnvelope(command));
+
+/** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asWorkspaceMember` does. */
 export const asUser = (user: User) => {
   const actorLayer = Layer.fresh(userExecutionLayer).pipe(
     Layer.provideMerge(Layer.succeed(UserActor, makeUserActor(user)))

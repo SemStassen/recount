@@ -1,78 +1,78 @@
-import {
-  ReviewedWorkSuggestion,
-  subtractIntervals,
-} from "@recount/app-ui/host";
+import { ReviewedWorkSuggestion } from "@recount/app-ui/host";
 import type {
   WorkSuggestionDay,
   WorkSuggestionDayRange,
   WorkSuggestionDecision,
+  WorkSuggestionRequest,
 } from "@recount/app-ui/host";
-import { Duration, Schema, Struct } from "effect";
+import {
+  subtractTimeRanges,
+  TimeRange,
+  timeRangesOverlap,
+} from "@recount/kernel";
+import { DateTime, Duration, Equal, Order, Schema, Struct } from "effect";
 
 import type { WorkSuggestionResult } from "./ports.ts";
 import { preparationLimits } from "./work-suggestion-preparation.ts";
 
 const minimumSuggestionDuration = Duration.minutes(10);
 
-const Interval = Schema.Struct({
-  start: Schema.Finite,
-  end: Schema.Finite,
-});
+const rangesByStart = Order.mapInput(
+  DateTime.Order,
+  ({ start }: TimeRange) => start
+);
 
-type Interval = typeof Interval.Type;
+const byStart = Order.mapInput(
+  rangesByStart,
+  ({ interval }: { readonly interval: TimeRange }) => interval
+);
 
-const overlaps = (a: Interval, b: Interval) =>
-  a.start < b.end && b.start < a.end;
-
-const byStart = (a: Interval, b: Interval) => a.start - b.start;
-
-/** The parts of `intervals` outside `removed`, plus `added`. Parts that touch are merged. */
+/** The parts of `ranges` outside `removed`, plus `added`. Parts that touch are merged. */
 function withCovered(
-  intervals: ReadonlyArray<Interval>,
-  removed: Interval,
-  added: Interval
-): Array<Interval> {
-  const kept = intervals.flatMap((interval) =>
-    subtractIntervals(interval, [removed])
-  );
+  ranges: ReadonlyArray<TimeRange>,
+  removed: TimeRange,
+  added: TimeRange
+): Array<TimeRange> {
+  const kept = ranges.flatMap((range) => subtractTimeRanges(range, [removed]));
+  const merged: Array<TimeRange> = [];
 
-  const merged: Array<Interval> = [];
-
-  for (const interval of [
+  for (const range of [
     ...kept,
-    ...(added.end > added.start ? [added] : []),
-  ].toSorted(byStart)) {
+    ...(DateTime.isGreaterThan(added.end, added.start) ? [added] : []),
+  ].toSorted(rangesByStart)) {
     const last = merged.at(-1);
 
-    if (last !== undefined && interval.start <= last.end) {
+    if (
+      last !== undefined &&
+      DateTime.isLessThanOrEqualTo(range.start, last.end)
+    ) {
       merged[merged.length - 1] = {
         start: last.start,
-        end: Math.max(last.end, interval.end),
+        end: DateTime.max(last.end, range.end),
       };
     } else {
-      merged.push(interval);
+      merged.push(range);
     }
   }
 
   return merged;
 }
 
-function partsOutside<S extends Interval & { readonly id: string }>(
-  suggestion: S,
-  settled: ReadonlyArray<Interval>
-): Array<S> {
-  const pieces = subtractIntervals(suggestion, settled);
+function partsOutside<
+  S extends { readonly id: string; readonly interval: TimeRange },
+>(suggestion: S, settled: ReadonlyArray<TimeRange>): Array<S> {
+  const pieces = subtractTimeRanges(suggestion.interval, settled);
   const [onlyPiece] = pieces;
 
-  return pieces.length === 1 &&
-    onlyPiece?.start === suggestion.start &&
-    onlyPiece.end === suggestion.end
-    ? [suggestion]
-    : pieces.map((piece) => ({
-        ...suggestion,
-        ...piece,
-        id: `${suggestion.id}@${piece.start}`,
-      }));
+  if (pieces.length === 1 && Equal.equals(onlyPiece, suggestion.interval)) {
+    return [suggestion];
+  }
+
+  return pieces.map((piece) => ({
+    ...suggestion,
+    interval: piece,
+    id: `${suggestion.id}@${piece.start.epochMilliseconds}`,
+  }));
 }
 
 /**
@@ -80,7 +80,7 @@ function partsOutside<S extends Interval & { readonly id: string }>(
  * that the calendar shows is a range over it. `covered` is the time that runs finished.
  */
 export const WorkSuggestionTimeline = Schema.Struct({
-  covered: Schema.Array(Interval),
+  covered: Schema.Array(TimeRange),
   suggestions: Schema.Array(ReviewedWorkSuggestion),
 });
 
@@ -92,12 +92,24 @@ export const emptyWorkSuggestionTimeline: WorkSuggestionTimeline = {
 };
 
 /** The point up to which runs finished in `range`. Null when no run covered a part of it. */
-function coveredThrough(timeline: WorkSuggestionTimeline, range: Interval) {
-  const last = timeline.covered.findLast((interval) =>
-    overlaps(interval, range)
+function coveredThrough(timeline: WorkSuggestionTimeline, range: TimeRange) {
+  const last = timeline.covered.findLast((covered) =>
+    timeRangesOverlap(covered, range)
   );
 
-  return last === undefined ? null : Math.min(last.end, range.end);
+  return last === undefined ? null : DateTime.min(last.end, range.end);
+}
+
+/** Where covered time ends before `instant`. A covered range that spans it ends at `instant`. */
+export function coveredBefore(
+  timeline: WorkSuggestionTimeline,
+  instant: DateTime.Utc
+) {
+  const last = timeline.covered.findLast((covered) =>
+    DateTime.isLessThan(covered.start, instant)
+  );
+
+  return last === undefined ? null : DateTime.min(last.end, instant);
 }
 
 export function dayView(
@@ -106,17 +118,17 @@ export function dayView(
 ): WorkSuggestionDay {
   return {
     ...dayRange,
-    through: coveredThrough(timeline, dayRange),
+    through: coveredThrough(timeline, dayRange.range),
     suggestions: timeline.suggestions.filter((suggestion) =>
-      overlaps(suggestion, dayRange)
+      timeRangesOverlap(suggestion.interval, dayRange.range)
     ),
   };
 }
 
 export function generationStart(
   timeline: WorkSuggestionTimeline,
-  day: Interval,
-  scope: "remaining" | "day"
+  day: TimeRange,
+  scope: WorkSuggestionRequest["scope"]
 ) {
   return (
     (scope === "remaining" ? coveredThrough(timeline, day) : null) ?? day.start
@@ -131,22 +143,31 @@ export function generationStart(
 export function withGeneratedSuggestions(
   timeline: WorkSuggestionTimeline,
   generated: WorkSuggestionResult,
-  range: Interval
+  range: TimeRange
 ): WorkSuggestionTimeline {
   let finished = generated.suggestions;
   let through = generated.end;
   const last = finished.at(-1);
 
-  if (generated.end < range.end) {
+  if (DateTime.isLessThan(generated.end, range.end)) {
     // Work shorter than a block is not a candidate yet. Thus the next run reads its start again.
-    through = Math.max(range.start, generated.end - preparationLimits.minimum);
+    through = DateTime.max(
+      range.start,
+      DateTime.subtractDuration(
+        generated.end,
+        Duration.millis(preparationLimits.minimum)
+      )
+    );
 
     if (
       last !== undefined &&
-      generated.end - last.end < preparationLimits.gap
+      Duration.isLessThan(
+        DateTime.distance(last.interval.end, generated.end),
+        Duration.millis(preparationLimits.gap)
+      )
     ) {
       finished = finished.slice(0, -1);
-      through = last.start;
+      through = last.interval.start;
     }
   }
 
@@ -160,10 +181,17 @@ export function withGeneratedSuggestions(
 
   const pending = finished
     .map((suggestion) => Struct.omit(suggestion, ["evidence"]))
-    .flatMap((suggestion) => partsOutside(suggestion, decided))
-    .filter(
-      ({ start, end }) =>
-        end - start >= Duration.toMillis(minimumSuggestionDuration)
+    .flatMap((suggestion) =>
+      partsOutside(
+        suggestion,
+        decided.map(({ interval }) => interval)
+      )
+    )
+    .filter(({ interval }) =>
+      Duration.isGreaterThanOrEqualTo(
+        DateTime.distance(interval.start, interval.end),
+        minimumSuggestionDuration
+      )
     )
     .map((suggestion): ReviewedWorkSuggestion => ({
       ...suggestion,
@@ -191,12 +219,14 @@ export function applyDecision(
     ({ id, status }) => id === suggestionId && status.kind === "pending"
   );
 
-  return suggestion === undefined
-    ? timeline
-    : {
-        ...timeline,
-        suggestions: timeline.suggestions.map((current) =>
-          current === suggestion ? { ...current, status: { kind } } : current
-        ),
-      };
+  if (suggestion === undefined) {
+    return timeline;
+  }
+
+  return {
+    ...timeline,
+    suggestions: timeline.suggestions.map((current) =>
+      current === suggestion ? { ...current, status: { kind } } : current
+    ),
+  };
 }

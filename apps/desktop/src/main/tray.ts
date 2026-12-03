@@ -1,8 +1,13 @@
+import { canRetryCapture, CaptureStatus } from "@recount/app-ui/host";
 import type { RecordedActivityStatus } from "@recount/app-ui/host";
 import { Effect, FiberSet, Layer, Stream } from "effect";
 import { app, Menu, nativeImage, Tray } from "electron";
 
-import { isStartAtLoginEnabled, setStartAtLogin } from "./login-item.ts";
+import {
+  canStartAtLogin,
+  isStartAtLoginEnabled,
+  setStartAtLogin,
+} from "./login-item.ts";
 import { MainWindow } from "./main-window.ts";
 import { Recorder } from "./recorder/recorder.ts";
 import trayIconDataUrl from "./tray-icon.png?inline";
@@ -25,16 +30,18 @@ const captureStatusLabel = ({
     return "Screen capture disabled";
   }
 
-  if (capture.phase !== "failed") {
-    return `Screen capture ${capture.phase}`;
-  }
-
-  return capture.reason === "permissionRequired"
-    ? "Screen recording permission required"
-    : "Screen capture failed";
+  return CaptureStatus.match(capture, {
+    Stopped: () => "Screen capture stopped",
+    Starting: () => "Screen capture starting",
+    Ready: () => "Screen capture ready",
+    Failed: ({ reason }) =>
+      ({
+        permissionRequired: "Screen recording permission required",
+        unavailable: "Screen capture failed",
+      })[reason],
+  });
 };
 
-/** Menu-bar controls that stay available while the dashboard is closed. */
 export const trayLayer = Layer.effectDiscard(
   Effect.gen(function* () {
     const recorder = yield* Recorder;
@@ -64,22 +71,20 @@ export const trayLayer = Layer.effectDiscard(
         },
         {
           label: status.isCaptureEnabled
-            ? "Disable Screen Capture"
-            : "Enable Screen Capture",
+            ? "Disable screen capture"
+            : "Enable screen capture",
           click: () => {
             run(recorder.setCaptureEnabled(!status.isCaptureEnabled));
           },
         },
         {
           label: "Retry startup",
-          enabled:
-            status.capture.phase === "failed" ||
-            status.historyAvailability !== "available",
+          enabled: canRetryCapture(status),
           click: () => {
             run(recorder.retryCapture);
           },
         },
-        ...(process.platform === "darwin" || process.platform === "win32"
+        ...(canStartAtLogin
           ? [
               {
                 id: "start-at-login",

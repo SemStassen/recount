@@ -1,16 +1,29 @@
-import { useAtom } from "@effect/atom-react";
+import { useAtom, useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
+import { Calendar } from "@recount/ui/calendar";
+import {
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSubmenu,
+  MenuSubmenuContent,
+  MenuSubmenuTrigger,
+  MenuTrigger,
+} from "@recount/ui/menu";
 import { StatusDot } from "@recount/ui/status-dot";
 import { DateTime, Duration } from "effect";
+import { useState } from "react";
 
-import { clockOffsetMillisAtom } from "#atoms/clock.ts";
-import { calendarSelectionAtom } from "#features/time-tracking/calendar/calendar-state.ts";
 import {
+  developerClockOffsetMillisAtom,
+  nowUtcMinuteAtom,
+} from "#atoms/clock.ts";
+import { calendarSelectionAtom } from "#features/time-entry/calendar-state.ts";
+import {
+  addCalendarDays,
   getOffsetTransitions,
   startOfDayInZone,
-  zonedDayBounds,
-} from "#lib/utils/date-time.ts";
+} from "#lib/date-time.ts";
 
 /** A development preset 15 minutes after the next matching offset transition. */
 function getNextOffsetTransitionPreset(
@@ -24,14 +37,13 @@ function getNextOffsetTransitionPreset(
   let day = DateTime.startOf(now, "day");
 
   for (let index = 0; index < 400; index += 1) {
-    const { start, end } = zonedDayBounds(day);
-    const beforeDay = DateTime.subtractDuration(start, Duration.millis(1));
-    const nextDayStart = DateTime.addDuration(end, Duration.millis(1));
+    const end = addCalendarDays(day, 2);
 
-    if (
-      DateTime.zonedOffset(beforeDay) !== DateTime.zonedOffset(nextDayStart)
-    ) {
-      const transition = getOffsetTransitions(beforeDay, nextDayStart).find(
+    if (DateTime.zonedOffset(day) !== DateTime.zonedOffset(end)) {
+      const transition = getOffsetTransitions(
+        { start: DateTime.toUtc(day), end: DateTime.toUtc(end) },
+        now.zone
+      ).find(
         ({ atUtc, offsetBeforeMillis, offsetAfterMillis }) =>
           DateTime.isGreaterThanOrEqualTo(atUtc, now) &&
           (direction === "forward"
@@ -47,17 +59,25 @@ function getNextOffsetTransitionPreset(
       }
     }
 
-    day = nextDayStart;
+    day = addCalendarDays(day, 1);
   }
 
   return null;
 }
 
 export function ClockMenu() {
-  const [offsetMillis, setOffsetMillis] = useAtom(clockOffsetMillisAtom);
+  const [offsetMillis, setOffsetMillis] = useAtom(
+    developerClockOffsetMillisAtom
+  );
+
   const [{ focusedDay }, setSelection] = useAtom(calendarSelectionAtom);
 
+  const [isOpen, setIsOpen] = useState(false);
+
   const isLive = offsetMillis === 0;
+
+  const nowUtc = useAtomValue(nowUtcMinuteAtom);
+  const appNow = DateTime.setZone(nowUtc, focusedDay.zone);
 
   const systemNowZoned = DateTime.setZone(
     DateTime.nowUnsafe(),
@@ -104,7 +124,7 @@ export function ClockMenu() {
   };
 
   return (
-    <Menu>
+    <Menu open={isOpen} onOpenChange={setIsOpen}>
       <MenuTrigger
         render={({ children, ...props }) => (
           <Button variant="ghost" size="sm" {...props}>
@@ -116,16 +136,46 @@ export function ClockMenu() {
       />
       <MenuContent side="top">
         <MenuItem onClick={handleResetClock}>Now</MenuItem>
-        {nextBackwardTransitionPreset == null ? null : (
-          <MenuItem onClick={handleBackwardTransition}>
-            Clock moves backward — repeated time
-          </MenuItem>
-        )}
-        {nextForwardTransitionPreset == null ? null : (
-          <MenuItem onClick={handleForwardTransition}>
-            Clock moves forward — skipped time
-          </MenuItem>
-        )}
+        <MenuSubmenu>
+          <MenuSubmenuTrigger>Presets</MenuSubmenuTrigger>
+          <MenuSubmenuContent>
+            {nextBackwardTransitionPreset == null ? null : (
+              <MenuItem onClick={handleBackwardTransition}>
+                Clock moves backward — repeated time
+              </MenuItem>
+            )}
+            {nextForwardTransitionPreset == null ? null : (
+              <MenuItem onClick={handleForwardTransition}>
+                Clock moves forward — skipped time
+              </MenuItem>
+            )}
+          </MenuSubmenuContent>
+        </MenuSubmenu>
+        <MenuSubmenu>
+          <MenuSubmenuTrigger>Date</MenuSubmenuTrigger>
+          <MenuSubmenuContent>
+            <Calendar
+              mode="single"
+              required
+              selected={DateTime.toDate(appNow)}
+              defaultMonth={DateTime.toDate(appNow)}
+              timeZone={DateTime.zoneToString(appNow.zone)}
+              onSelect={(date) => {
+                const { year, month, day } = DateTime.toParts(
+                  DateTime.setZone(DateTime.makeUnsafe(date), appNow.zone)
+                );
+
+                // Keep the time of day, so the app opens on a realistic moment of that date.
+                handleSetAppTime(
+                  DateTime.toUtc(
+                    DateTime.setParts(appNow, { year, month, day })
+                  )
+                );
+                setIsOpen(false);
+              }}
+            />
+          </MenuSubmenuContent>
+        </MenuSubmenu>
       </MenuContent>
     </Menu>
   );

@@ -3,7 +3,6 @@
  * `electron` to this module, so source code and tests share one instance;
  * tests drive it through `fakeElectron`. The setup file resets it after each test.
  */
-// oxlint-disable unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 import { EventEmitter } from "node:events";
 
 import { Effect, Latch, Path } from "effect";
@@ -40,7 +39,6 @@ const roleAccelerators = new Map([
   ["close", "CommandOrControl+W"],
 ]);
 
-/** Notified on every change a test may wait for. */
 const changes = new EventEmitter();
 
 // Deferred so a waiting test sees the end of a synchronous series of calls,
@@ -57,14 +55,10 @@ interface FakeElectronState {
   dockShows: number;
   quitRequests: number;
   screenAccess: "granted" | "denied" | "not-determined";
-  /** What the user answers when macOS asks for Screen Recording access. */
   consentAnswer: "granted" | "denied";
   consentPrompts: number;
   readonly errorBoxes: Array<{ title: string; content: string }>;
   readonly openedExternally: Array<string>;
-  applicationMenu: FakeMenu | undefined;
-  readonly windows: Array<FakeBrowserWindow>;
-  readonly trays: Array<FakeTray>;
   readonly ipcHandlers: Map<string, IpcHandler>;
   readonly mainWorld: Map<string, DesktopBridge>;
 }
@@ -79,9 +73,6 @@ const initialState = (): FakeElectronState => ({
   consentPrompts: 0,
   errorBoxes: [],
   openedExternally: [],
-  applicationMenu: undefined,
-  windows: [],
-  trays: [],
   ipcHandlers: new Map(),
   mainWorld: new Map(),
 });
@@ -145,8 +136,161 @@ export const app = Object.assign(new EventEmitter(), {
 // A getter, so a test can package the app after the module has loaded.
 Object.defineProperty(app, "isPackaged", { get: () => state.isPackaged });
 
+class FakeWebContents extends EventEmitter {
+  readonly id: number;
+  isDestroyedFlag = false;
+  windowOpenHandler: WindowOpenHandler | undefined;
+
+  readonly session = {
+    setPermissionRequestHandler: () => {
+      // No test asks for a browser permission.
+    },
+    setPermissionCheckHandler: () => {
+      // No test asks for a browser permission.
+    },
+  };
+
+  constructor() {
+    super();
+    this.id = nextWebContentsId;
+    nextWebContentsId += 1;
+  }
+
+  setWindowOpenHandler(handler: WindowOpenHandler) {
+    this.windowOpenHandler = handler;
+  }
+
+  isDestroyed() {
+    return this.isDestroyedFlag;
+  }
+
+  /** A link or script asks to leave the page; returns whether the app allowed it. */
+  navigate(url: string) {
+    const event = new Event("will-navigate", { cancelable: true });
+    this.emit("will-navigate", event, url);
+
+    if (!event.defaultPrevented) {
+      this.loadDocument();
+    }
+
+    return !event.defaultPrevented;
+  }
+
+  /** The page asks to open a new window, as a `target="_blank"` link does. */
+  openWindow(url: string) {
+    return this.windowOpenHandler?.({
+      url,
+      frameName: "",
+      features: "",
+      disposition: "foreground-tab",
+      referrer: { url: "", policy: "default" },
+    });
+  }
+
+  loadDocument() {
+    this.emit("did-start-navigation", {
+      isMainFrame: true,
+      isSameDocument: false,
+    });
+    this.emit("did-navigate");
+    this.emit("did-stop-loading");
+  }
+
+  crash() {
+    this.emit("render-process-gone");
+  }
+
+  destroy() {
+    if (!this.isDestroyedFlag) {
+      this.isDestroyedFlag = true;
+      this.emit("destroyed");
+    }
+  }
+}
+
+export class FakeBrowserWindow extends EventEmitter {
+  static readonly windows: Array<FakeBrowserWindow> = [];
+
+  readonly options: Electron.BrowserWindowConstructorOptions;
+  readonly webContents = new FakeWebContents();
+  url: string | undefined;
+  isDestroyedFlag = false;
+  isMinimizedFlag = false;
+  isFocusedFlag = false;
+  isVisibleFlag: boolean;
+
+  constructor(options: Electron.BrowserWindowConstructorOptions) {
+    super();
+    this.options = options;
+    this.isVisibleFlag = options.show ?? true;
+    FakeBrowserWindow.windows.push(this);
+    notify();
+  }
+
+  async loadURL(url: string) {
+    this.url = url;
+    this.webContents.loadDocument();
+    this.emit("ready-to-show");
+    await Promise.resolve();
+  }
+
+  async loadFile(file: string) {
+    const url = await Path.Path.pipe(
+      Effect.flatMap((path) => path.toFileUrl(file)),
+      Effect.provide(Path.layer),
+      Effect.runPromise
+    );
+
+    await this.loadURL(url.href);
+  }
+
+  isDestroyed() {
+    return this.isDestroyedFlag;
+  }
+
+  minimize() {
+    this.isMinimizedFlag = true;
+    this.isFocusedFlag = false;
+    notify();
+  }
+
+  isMinimized() {
+    return this.isMinimizedFlag;
+  }
+
+  restore() {
+    this.isMinimizedFlag = false;
+    notify();
+  }
+
+  show() {
+    this.isVisibleFlag = true;
+    notify();
+  }
+
+  focus() {
+    this.isFocusedFlag = true;
+    notify();
+  }
+
+  close() {
+    this.destroy();
+  }
+
+  destroy() {
+    if (this.isDestroyedFlag) {
+      return;
+    }
+
+    this.isDestroyedFlag = true;
+    this.webContents.destroy();
+    this.emit("closed");
+    notify();
+  }
+}
+
 const currentWindow = () =>
-  state.windows.findLast((window) => !window.isDestroyed());
+  FakeBrowserWindow.windows.findLast((window) => !window.isDestroyed());
 
 const findItem = (
   items: ReadonlyArray<MenuTemplateItem>,
@@ -184,6 +328,8 @@ const activate = (item: MenuTemplateItem | undefined, name: string) => {
 };
 
 class FakeMenu extends EventEmitter {
+  static applicationMenu: FakeMenu | undefined;
+
   readonly template: ReadonlyArray<MenuTemplateItem>;
 
   constructor(template: ReadonlyArray<MenuTemplateItem>) {
@@ -196,7 +342,7 @@ class FakeMenu extends EventEmitter {
   }
 
   static setApplicationMenu(menu: FakeMenu | null) {
-    state.applicationMenu = menu ?? undefined;
+    FakeMenu.applicationMenu = menu ?? undefined;
     notify();
   }
 
@@ -204,7 +350,6 @@ class FakeMenu extends EventEmitter {
     return findItem(this.template, (item) => item.id === id) ?? null;
   }
 
-  /** Opens the menu and clicks an item by its label, as a user would. */
   click(label: string) {
     this.emit("menu-will-show");
     activate(
@@ -221,13 +366,15 @@ class FakeMenu extends EventEmitter {
 }
 
 class FakeTray extends EventEmitter {
+  static readonly trays: Array<FakeTray> = [];
+
   toolTip = "";
   contextMenu: FakeMenu | undefined;
   isDestroyed = false;
 
   constructor() {
     super();
-    state.trays.push(this);
+    FakeTray.trays.push(this);
     notify();
   }
 
@@ -243,156 +390,6 @@ class FakeTray extends EventEmitter {
 
   destroy() {
     this.isDestroyed = true;
-    notify();
-  }
-}
-
-class FakeWebContents extends EventEmitter {
-  readonly id: number;
-  isDestroyedFlag = false;
-  windowOpenHandler: WindowOpenHandler | undefined;
-
-  readonly session = {
-    setPermissionRequestHandler: () => {
-      // No test asks for a browser permission.
-    },
-    setPermissionCheckHandler: () => {
-      // No test asks for a browser permission.
-    },
-  };
-
-  constructor() {
-    super();
-    this.id = nextWebContentsId;
-    nextWebContentsId += 1;
-  }
-
-  setWindowOpenHandler(handler: WindowOpenHandler) {
-    this.windowOpenHandler = handler;
-  }
-
-  isDestroyed() {
-    return this.isDestroyedFlag;
-  }
-
-  /** A link or script asks to leave the page; returns whether the app allowed it. */
-  navigate(url: string) {
-    let isPrevented = false;
-    this.emit(
-      "will-navigate",
-      {
-        preventDefault: () => {
-          isPrevented = true;
-        },
-      },
-      url
-    );
-
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- The will-navigate handler sets it, which TypeScript does not see.
-    if (!isPrevented) {
-      this.loadDocument();
-    }
-
-    return !isPrevented;
-  }
-
-  /** The page asks to open a new window, as a `target="_blank"` link does. */
-  openWindow(url: string) {
-    return this.windowOpenHandler?.({
-      url,
-      frameName: "",
-      features: "",
-      disposition: "foreground-tab",
-      referrer: { url: "", policy: "default" },
-    });
-  }
-
-  /** A full document load, as on reload or an allowed navigation. */
-  loadDocument() {
-    this.emit("did-start-navigation", {
-      isMainFrame: true,
-      isSameDocument: false,
-    });
-    this.emit("did-navigate");
-    this.emit("did-stop-loading");
-  }
-
-  /** The renderer process dies. */
-  crash() {
-    this.emit("render-process-gone");
-  }
-
-  destroy() {
-    if (!this.isDestroyedFlag) {
-      this.isDestroyedFlag = true;
-      this.emit("destroyed");
-    }
-  }
-}
-
-export class FakeBrowserWindow extends EventEmitter {
-  readonly options: Electron.BrowserWindowConstructorOptions;
-  readonly webContents = new FakeWebContents();
-  url: string | undefined;
-  isDestroyedFlag = false;
-
-  constructor(options: Electron.BrowserWindowConstructorOptions) {
-    super();
-    this.options = options;
-    state.windows.push(this);
-    notify();
-  }
-
-  async loadURL(url: string) {
-    this.url = url;
-    this.webContents.loadDocument();
-    await Promise.resolve();
-  }
-
-  async loadFile(file: string) {
-    const url = await Path.Path.pipe(
-      Effect.flatMap((path) => path.toFileUrl(file)),
-      Effect.provide(Path.layer),
-      Effect.runPromise
-    );
-
-    await this.loadURL(url.href);
-  }
-
-  isDestroyed() {
-    return this.isDestroyedFlag;
-  }
-
-  /* oxlint-disable class-methods-use-this -- Electron exposes these as window methods. */
-  isMinimized() {
-    return false;
-  }
-
-  restore() {
-    // Never minimized.
-  }
-
-  show() {
-    // Always shown.
-  }
-
-  focus() {
-    // Focus is not observed.
-  }
-  /* oxlint-enable class-methods-use-this */
-
-  close() {
-    this.destroy();
-  }
-
-  destroy() {
-    if (this.isDestroyedFlag) {
-      return;
-    }
-
-    this.isDestroyedFlag = true;
-    this.webContents.destroy();
-    this.emit("closed");
     notify();
   }
 }
@@ -524,19 +521,16 @@ export const fakeElectron = {
   get state() {
     return state;
   },
-  /** The dashboard window, while one is open. */
   get window() {
     return currentWindow();
   },
-  /** The menu-bar item, while one exists. */
   get tray() {
-    return state.trays.findLast((tray) => !tray.isDestroyed);
+    return FakeTray.trays.findLast((tray) => !tray.isDestroyed);
   },
-  /** Presses a keyboard shortcut against the application menu. */
   press: (accelerator: string) => {
     activate(
       findItem(
-        state.applicationMenu?.template ?? [],
+        FakeMenu.applicationMenu?.template ?? [],
         (item) =>
           (item.accelerator ?? roleAccelerators.get(item.role ?? "")) ===
           accelerator
@@ -559,10 +553,10 @@ export const fakeElectron = {
       .eventNames()
       .reduce((count, name) => count + powerMonitor.listenerCount(name), 0),
     ipcHandlers: state.ipcHandlers.size,
-    trays: state.trays.filter((tray) => !tray.isDestroyed).length,
-    windows: state.windows.filter((window) => !window.isDestroyed()).length,
+    trays: FakeTray.trays.filter((tray) => !tray.isDestroyed).length,
+    windows: FakeBrowserWindow.windows.filter((window) => !window.isDestroyed())
+      .length,
   }),
-  /** Waits until the fake reaches a state, re-checking after every change. */
   waitFor: Effect.fnUntraced(function* (isReached: () => boolean) {
     const reached = yield* Latch.make();
 
@@ -589,5 +583,8 @@ export const fakeElectron = {
     powerMonitor.removeAllListeners();
     changes.removeAllListeners();
     state = initialState();
+    FakeMenu.applicationMenu = undefined;
+    FakeTray.trays.length = 0;
+    FakeBrowserWindow.windows.length = 0;
   },
 };

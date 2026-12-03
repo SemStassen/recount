@@ -1,19 +1,14 @@
-import { UserPreferences } from "@recount/domain/identity";
-
-import { AppRpcClient } from "#runtime/rpc-client.ts";
-
 import { userPreferencesReactivityKeys } from "./reactivity-keys.ts";
 import { rpcMutation, rpcQuery } from "./rpc.ts";
 
-export const getUserPreferencesQuery = rpcQuery("v1/user-preferences/get", {
-  schema: UserPreferences,
-  reactivityKeys: userPreferencesReactivityKeys(),
-})();
-
-export const updateUserPreferencesMutation = rpcMutation(
-  AppRpcClient.mutation("v1/user-preferences/update"),
+export const getUserPreferencesQuery = rpcQuery(
+  "identity/get-user-preferences",
   {
-    schema: UserPreferences,
     reactivityKeys: userPreferencesReactivityKeys(),
   }
+)();
+
+export const updateUserPreferencesMutation = rpcMutation(
+  "identity/update-user-preferences",
+  { reactivityKeys: userPreferencesReactivityKeys() }
 );

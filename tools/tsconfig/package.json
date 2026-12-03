@@ -1,0 +1,11 @@
+{
+  "name": "@tools/tsconfig",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./base.tsconfig.json": "./src/base.tsconfig.json",
+    "./browser.tsconfig.json": "./src/browser.tsconfig.json",
+    "./server.tsconfig.json": "./src/server.tsconfig.json"
+  }
+}

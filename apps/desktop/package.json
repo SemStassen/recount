@@ -36,12 +36,11 @@
   },
   "devDependencies": {
     "@effect/vitest": "catalog:effect",
-    "@recount/config": "workspace:*",
+    "@tools/tsconfig": "workspace:*",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
     "electron": "45.2.1",
     "electron-builder": "26.18.0",
-    "typescript": "7.0.2",
     "vite": "catalog:",
     "vite-plugin-electron": "^1.2.0",
     "vite-plus": "catalog:"

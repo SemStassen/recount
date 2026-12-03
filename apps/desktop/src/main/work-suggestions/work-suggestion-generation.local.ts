@@ -19,7 +19,6 @@ import { generateWorkSuggestions } from "./work-suggestion-generation.ts";
 /** Captured frames reach Screenpipe's database a few seconds after their timestamp. */
 const evidenceSettleMargin = Duration.seconds(30);
 
-/** Local generation adapter; each run owns its classifier and evidence snapshot. */
 export const workSuggestionGenerationLocalLayer = (classifierPath: string) =>
   Layer.effect(
     WorkSuggestionGeneration,
@@ -45,22 +44,26 @@ export const workSuggestionGenerationLocalLayer = (classifierPath: string) =>
               // read.
               const now = yield* DateTime.now;
 
-              const end = Math.min(
-                request.end,
-                DateTime.toEpochMillis(now) -
-                  Duration.toMillis(evidenceSettleMargin)
+              const end = DateTime.min(
+                request.range.end,
+                DateTime.subtractDuration(now, evidenceSettleMargin)
               );
 
-              if (end <= request.start) {
+              if (!DateTime.isLessThan(request.range.start, end)) {
                 return {
-                  start: request.start,
-                  end: request.start,
+                  range: {
+                    start: request.range.start,
+                    end: request.range.start,
+                  },
                   observations: [],
                 };
               }
 
               return yield* recorder
-                .getRecordedActivityEvidence({ start: request.start, end })
+                .getRecordedActivityEvidence({
+                  start: request.range.start,
+                  end,
+                })
                 .pipe(
                   Effect.mapError((error) => {
                     if (

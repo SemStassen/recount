@@ -1,0 +1,57 @@
+import { Database, timeEntriesTable } from "@recount/db";
+import type { TimeEntry } from "@recount/domain/time-entry";
+import { WorkspaceActor, TimeRangeFromDate } from "@recount/kernel";
+import type { TimeRange } from "@recount/kernel";
+import { and, eq, gt, lt } from "drizzle-orm";
+import { Context, Effect, Layer } from "effect";
+import { SqlSchema } from "effect/sql";
+
+import { TimeEntryRow } from "./time-entry-row.ts";
+
+interface TimeEntryQueriesShape {
+  /**
+   * The actor's Time Entries that start before `end` and stop after `start`. Unlike
+   * `timeRangesOverlap`, a zero-length entry strictly inside the range counts.
+   */
+  readonly list: (range: TimeRange) => Effect.Effect<ReadonlyArray<TimeEntry>>;
+}
+
+export class TimeEntryQueries extends Context.Service<
+  TimeEntryQueries,
+  TimeEntryQueriesShape
+>()("@recount/runtime-server/time-entry/TimeEntryQueries") {
+  static readonly layer = Layer.effect(
+    TimeEntryQueries,
+    Effect.gen(function* () {
+      const database = yield* Database;
+      const workspaceActor = yield* WorkspaceActor;
+
+      const listTimeEntriesInRange = SqlSchema.findAll({
+        Request: TimeRangeFromDate,
+        Result: TimeEntryRow,
+        execute: ({ start, end }) =>
+          database.drizzle
+            .select()
+            .from(timeEntriesTable)
+            .where(
+              and(
+                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
+                eq(
+                  timeEntriesTable.workspaceMemberId,
+                  workspaceActor.workspaceMemberId
+                ),
+                lt(timeEntriesTable.startedAt, end),
+                gt(timeEntriesTable.stoppedAt, start)
+              )
+            )
+            .execute(),
+      });
+
+      return TimeEntryQueries.of({
+        list: Effect.fn("TimeEntryQueries.list")(function* (range) {
+          return yield* listTimeEntriesInRange(range).pipe(Effect.orDie);
+        }),
+      });
+    })
+  );
+}

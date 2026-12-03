@@ -2,14 +2,17 @@
   "name": "@recount/protocol",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "imports": {
     "#*": "./src/*"
   },
   "exports": {
-    "./rpc/v1": "./src/rpc/v1/index.ts",
-    "./rpc/v1/errors": "./src/rpc/v1/errors.ts",
-    "./rpc/v1/middleware": "./src/rpc/v1/middleware.ts",
+    "./rpc": "./src/rpc/index.ts",
+    "./rpc/*": "./src/rpc/*.ts",
     "./workspace": "./src/workspace.ts"
+  },
+  "scripts": {
+    "test": "vp test run"
   },
   "dependencies": {
     "@recount/domain": "workspace:*",
@@ -17,6 +20,7 @@
     "effect": "catalog:effect"
   },
   "devDependencies": {
-    "@recount/config": "workspace:*"
+    "@effect/vitest": "catalog:effect",
+    "@tools/tsconfig": "workspace:*"
   }
 }

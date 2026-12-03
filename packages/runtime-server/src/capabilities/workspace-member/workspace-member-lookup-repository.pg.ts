@@ -1,29 +1,109 @@
-import { Database, usersTable, workspaceMembersTable } from "@recount/db";
+import {
+  Database,
+  usersTable,
+  workspaceMemberLinksTable,
+  workspaceMembersTable,
+} from "@recount/db";
+import { User } from "@recount/domain/identity";
 import {
   WorkspaceMember,
-  WorkspaceMemberLookupRepository,
+  WorkspaceMemberNotFoundError,
 } from "@recount/domain/workspace-member";
-import { EmailAddress, UserId, WorkspaceId } from "@recount/kernel";
-import { and, eq, sql } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
+import {
+  EmailAddress,
+  WorkspaceActor,
+  WorkspaceMemberId,
+} from "@recount/kernel";
+import {
+  and,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
+import { Effect, Layer, Schema, Struct } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
   WorkspaceMemberLookupRepository,
   Effect.gen(function* () {
     const database = yield* Database;
+    const { workspaceId } = yield* WorkspaceActor;
 
-    const findByEmail = SqlSchema.findOneOption({
-      Request: Schema.Struct({ workspaceId: WorkspaceId, email: EmailAddress }),
+    const getWorkspaceMemberById = SqlSchema.findOneOption({
+      Request: WorkspaceMemberId,
       Result: WorkspaceMember,
-      execute: ({ workspaceId, email }) =>
+      execute: (workspaceMemberId) =>
+        database.drizzle
+          .select()
+          .from(workspaceMembersTable)
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, workspaceId),
+              eq(workspaceMembersTable.id, workspaceMemberId)
+            )
+          )
+          .limit(1)
+          .execute(),
+    });
+
+    const listWorkspaceMembersByEmail = SqlSchema.findAll({
+      Request: EmailAddress,
+      Result: WorkspaceMember,
+      execute: (email) =>
+        database.drizzle
+          .select(getTableColumns(workspaceMembersTable))
+          .from(workspaceMembersTable)
+          .leftJoin(usersTable, eq(usersTable.id, workspaceMembersTable.userId))
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, workspaceId),
+              or(
+                sql`lower(${usersTable.email}) = ${email}`,
+                and(
+                  // A claimed Workspace Member keeps its links, and only its own User claims it again. So a
+                  // link email finds a Workspace Member only while it has no User.
+                  eq(workspaceMembersTable.status, "inactive"),
+                  isNull(workspaceMembersTable.userId),
+                  inArray(
+                    workspaceMembersTable.id,
+                    database.drizzle
+                      .select({
+                        id: workspaceMemberLinksTable.workspaceMemberId,
+                      })
+                      .from(workspaceMemberLinksTable)
+                      .where(
+                        and(
+                          eq(
+                            workspaceMemberLinksTable.workspaceId,
+                            workspaceId
+                          ),
+                          eq(workspaceMemberLinksTable.email, email)
+                        )
+                      )
+                  )
+                )
+              )
+            )
+          )
+          .orderBy(workspaceMembersTable.id)
+          .execute(),
+    });
+
+    const findWorkspaceMemberUser = SqlSchema.findOneOption({
+      Request: WorkspaceMemberId,
+      Result: Schema.Struct(
+        Struct.pick(User.fields, ["id", "fullName", "email"])
+      ),
+      execute: (workspaceMemberId) =>
         database.drizzle
           .select({
-            id: workspaceMembersTable.id,
-            userId: workspaceMembersTable.userId,
-            role: workspaceMembersTable.role,
-            username: workspaceMembersTable.username,
-            avatarFileId: workspaceMembersTable.avatarFileId,
+            id: usersTable.id,
+            fullName: usersTable.fullName,
+            email: sql<string>`lower(${usersTable.email})`,
           })
           .from(workspaceMembersTable)
           .innerJoin(
@@ -33,24 +113,7 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
           .where(
             and(
               eq(workspaceMembersTable.workspaceId, workspaceId),
-              sql`lower(${usersTable.email}) = ${email}`
-            )
-          )
-          .limit(1)
-          .execute(),
-    });
-
-    const findByUser = SqlSchema.findOneOption({
-      Request: Schema.Struct({ workspaceId: WorkspaceId, userId: UserId }),
-      Result: WorkspaceMember,
-      execute: ({ workspaceId, userId }) =>
-        database.drizzle
-          .select()
-          .from(workspaceMembersTable)
-          .where(
-            and(
-              eq(workspaceMembersTable.workspaceId, workspaceId),
-              eq(workspaceMembersTable.userId, userId)
+              eq(workspaceMembersTable.id, workspaceMemberId)
             )
           )
           .limit(1)
@@ -58,14 +121,29 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
     });
 
     return WorkspaceMemberLookupRepository.of({
-      findByEmail: Effect.fn("WorkspaceMemberLookupRepository.findByEmail")(
-        function* (params) {
-          return yield* findByEmail(params).pipe(Effect.orDie);
+      getById: Effect.fn("WorkspaceMemberLookupRepository.getById")(
+        function* (id) {
+          return yield* getWorkspaceMemberById(id).pipe(
+            Effect.orDie,
+            Effect.flatMap(
+              Effect.fromOption(
+                () =>
+                  new WorkspaceMemberNotFoundError({
+                    workspaceMemberId: id,
+                  })
+              )
+            )
+          );
         }
       ),
-      findByUser: Effect.fn("WorkspaceMemberLookupRepository.findByUser")(
-        function* (params) {
-          return yield* findByUser(params).pipe(Effect.orDie);
+      listByEmail: Effect.fn("WorkspaceMemberLookupRepository.listByEmail")(
+        function* (email) {
+          return yield* listWorkspaceMembersByEmail(email).pipe(Effect.orDie);
+        }
+      ),
+      findUser: Effect.fn("WorkspaceMemberLookupRepository.findUser")(
+        function* (id) {
+          return yield* findWorkspaceMemberUser(id).pipe(Effect.orDie);
         }
       ),
     });

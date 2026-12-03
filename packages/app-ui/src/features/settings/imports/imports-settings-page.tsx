@@ -4,7 +4,7 @@ import { Button } from "@recount/ui/button";
 import { Link } from "@tanstack/react-router";
 
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { importSourceDisplay } from "#features/settings/imports/import-assistant/import-source-display.ts";
+import { importSourceDisplay } from "#features/settings/imports/import-source-display.ts";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
@@ -21,7 +21,7 @@ export function ImportsSettingsPage() {
               <SettingsGroupRow
                 key={source}
                 icon={
-                  <Avatar shape="square" size="md">
+                  <Avatar shape="square">
                     <AvatarImage
                       fit="contain"
                       src={importSourceDisplay[source].icon}

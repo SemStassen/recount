@@ -3,19 +3,11 @@ import { BigDecimal, Duration, Equal, Schema } from "effect";
 
 import { roundToCurrency } from "./currency.ts";
 import type { CurrencyCode } from "./currency.ts";
+import { MoneyAmount } from "./money-amount.ts";
 
-/** An amount of the Workspace currency for one hour of billable work. */
-export const HourlyRateAmount = Schema.BigDecimal.check(
-  Schema.isGreaterThanOrEqualToBigDecimal(BigDecimal.fromBigInt(0n)),
-  // PostgreSQL stores amounts as numeric(12, 2).
-  Schema.isLessThanBigDecimal(BigDecimal.fromBigInt(10_000_000_000n), {
-    message: "Use an amount below 10,000,000,000",
-  }),
-  Schema.makeFilter(
-    (amount: BigDecimal.BigDecimal) => BigDecimal.normalize(amount).scale <= 2,
-    { message: "Use at most two decimals" }
-  )
-).pipe(Schema.brand("HourlyRateAmount"));
+export const HourlyRateAmount = MoneyAmount.pipe(
+  Schema.brand("HourlyRateAmount")
+);
 
 export type HourlyRateAmount = typeof HourlyRateAmount.Type;
 
@@ -23,18 +15,18 @@ export const HourlyRateAmountFromString = Schema.BigDecimalFromString.pipe(
   Schema.decodeTo(HourlyRateAmount)
 );
 
-export const HourlyRateTarget = Schema.Union([
-  Schema.TaggedStruct("Workspace", {}),
-  Schema.TaggedStruct("Client", { clientId: ClientId }),
-  Schema.TaggedStruct("Project", { projectId: ProjectId }),
-]).pipe(Schema.toTaggedUnion("_tag"));
+export const HourlyRateTarget = Schema.TaggedUnion({
+  Workspace: {},
+  Client: { clientId: ClientId },
+  Project: { projectId: ProjectId },
+});
 
 export type HourlyRateTarget = typeof HourlyRateTarget.Type;
 
 export const HourlyRate = Schema.Struct({
   target: HourlyRateTarget,
   amount: HourlyRateAmount,
-});
+}).annotate({ identifier: "HourlyRate" });
 
 export type HourlyRate = typeof HourlyRate.Type;
 
@@ -61,32 +53,32 @@ export function effectiveHourlyRate(
   }
 ): HourlyRateAmount | null {
   if (projectId !== null) {
-    const projectRate = ownHourlyRate(
+    const projectHourlyRate = ownHourlyRate(
       hourlyRates,
       HourlyRateTarget.cases.Project.make({ projectId })
     );
 
-    if (projectRate !== null) {
-      return projectRate;
+    if (projectHourlyRate !== null) {
+      return projectHourlyRate;
     }
   }
 
   if (clientId !== null) {
-    const clientRate = ownHourlyRate(
+    const clientHourlyRate = ownHourlyRate(
       hourlyRates,
       HourlyRateTarget.cases.Client.make({ clientId })
     );
 
-    if (clientRate !== null) {
-      return clientRate;
+    if (clientHourlyRate !== null) {
+      return clientHourlyRate;
     }
   }
 
   return ownHourlyRate(hourlyRates, HourlyRateTarget.cases.Workspace.make({}));
 }
 
-/** What billable time charges, rounded per time entry so the lines of a bill add up to its total. */
-export function billableAmount(
+/** What time is worth at an Hourly Rate, rounded per Time Entry so the lines of a bill add up to its total. */
+export function amountAtHourlyRate(
   duration: Duration.Duration,
   hourlyRate: HourlyRateAmount,
   currency: CurrencyCode

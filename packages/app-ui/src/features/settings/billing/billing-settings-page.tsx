@@ -1,4 +1,5 @@
 import {
+  BillingSettings,
   CurrencyCode,
   HourlyRateTarget,
   ownHourlyRate,
@@ -9,6 +10,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Array, Schema } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
+import { useMutate } from "#command/use-mutate.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
@@ -18,24 +20,24 @@ import {
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
-import { changedValues } from "#lib/utils/changed-values.ts";
-import { currencySymbol } from "#lib/utils/money-format.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { HourlyRateInput } from "#lib/amount-input.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { changedValues } from "#utils/changed-values.ts";
 
 const BillingForm = Schema.Struct({
-  currency: CurrencyCode,
-  defaultRate: HourlyRateInput,
+  currency: Schema.toType(BillingSettings.fields.currency),
+  defaultHourlyRate: HourlyRateInput,
 });
+
+const currencyNames = new Intl.DisplayNames(undefined, { type: "currency" });
 
 const currencyItems = Intl.supportedValuesOf("currency").map((code) => {
   const currency = CurrencyCode.make(code);
 
   return {
     value: currency,
-    label: `${new Intl.DisplayNames(undefined, { type: "currency" }).of(currency) ?? currency} (${currency})`,
+    label: `${currencyNames.of(currency) ?? currency} (${currency})`,
   };
 });
 
@@ -45,11 +47,11 @@ export function BillingSettingsPage() {
   const exitToast = useExitToast();
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
 
-  const { pushCommands } = usePushCommands();
+  const { mutate } = useMutate();
 
   const defaultValues: typeof BillingForm.Encoded = {
     currency: billing.settings.currency,
-    defaultRate: Schema.encodeSync(HourlyRateInput)(
+    defaultHourlyRate: Schema.encodeSync(HourlyRateInput)(
       ownHourlyRate(billing.hourlyRates, workspaceTarget)
     ),
   };
@@ -66,10 +68,13 @@ export function BillingSettingsPage() {
         Schema.decodeEffect(BillingForm)(value)
       );
 
-      const { currency, defaultRate } = changedValues(
+      const { currency, defaultHourlyRate } = changedValues(
         {
           currency: billing.settings.currency,
-          defaultRate: ownHourlyRate(billing.hourlyRates, workspaceTarget),
+          defaultHourlyRate: ownHourlyRate(
+            billing.hourlyRates,
+            workspaceTarget
+          ),
         },
         decoded
       );
@@ -79,14 +84,15 @@ export function BillingSettingsPage() {
           ? []
           : [
               UpdateBillingSettingsCommand.make({
-                input: { patch: { currency } },
+                patch: { currency },
               }),
             ]),
-        ...(defaultRate === undefined
+        ...(defaultHourlyRate === undefined
           ? []
           : [
               SetHourlyRateCommand.make({
-                input: { target: workspaceTarget, amount: defaultRate },
+                target: workspaceTarget,
+                amount: defaultHourlyRate,
               }),
             ]),
       ];
@@ -95,7 +101,7 @@ export function BillingSettingsPage() {
         return;
       }
 
-      const exit = await pushCommands(commands);
+      const exit = await mutate(commands);
 
       exitToast(exit, {
         success: "Billing updated",
@@ -111,11 +117,7 @@ export function BillingSettingsPage() {
           <form.AppForm>
             <form.Form>
               <form.Subscribe
-                selector={(state) =>
-                  Schema.decodeSync(BillingForm.fields.currency)(
-                    state.values.currency
-                  )
-                }
+                selector={(state) => state.values.currency}
                 children={(currency) => (
                   <SettingsSection title="Workspace">
                     <SettingsGroup>
@@ -133,17 +135,17 @@ export function BillingSettingsPage() {
                       </SettingsGroupRow>
                       <SettingsGroupRow>
                         <form.AppField
-                          name="defaultRate"
+                          name="defaultHourlyRate"
                           children={(field) => (
-                            <field.InputGroup
+                            <field.HourlyRate
                               layout="horizontal"
                               label={{ children: "Default rate" }}
+                              inheritedHourlyRate={null}
                               description={{
                                 children:
                                   "Applies to clients and projects without a rate of their own.",
                               }}
-                              prefix={currencySymbol(currency)}
-                              suffix="per hour"
+                              currency={currency}
                             />
                           )}
                         />

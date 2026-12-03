@@ -1,0 +1,334 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "559fc4ce-6850-4c54-83fd-25e85c6f3a0a",
+  "prevIds": [
+    "0cc782fc-5f5e-4d6c-8f2f-5abd84616a52",
+    "95e4761e-07af-4ea4-bbeb-a1458033be22"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "idempotent_responses"],
+      "writes": [
+        "s|tbl|public.idempotent_responses",
+        "n|tbl|public.idempotent_responses",
+        "e|tbl|public.idempotent_responses",
+        "n|rel|public.idempotent_responses",
+        "n|type|public.idempotent_responses",
+        "n|rel|public.idempotent_responses_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": ["table", "public", "command_log"],
+      "writes": [
+        "s|tbl|public.command_log",
+        "n|tbl|public.command_log",
+        "e|tbl|public.command_log",
+        "n|rel|public.command_log",
+        "n|type|public.command_log"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "idempotent_responses",
+        "idempotent_responses_expires_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.idempotent_responses_expires_at_idx",
+        "n|idx|public.idempotent_responses_expires_at_idx",
+        "e|idx|public.idempotent_responses_expires_at_idx",
+        "n|rel|public.idempotent_responses_expires_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.idempotent_responses",
+        "n|sch|public",
+        "n|col|public.idempotent_responses.expires_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "idempotent_responses"],
+      "writes": [
+        "s|fk|public.idempotent_responses.idempotent_responses_workspace_id_fkey",
+        "n|fk|public.idempotent_responses.idempotent_responses_workspace_id_fkey",
+        "e|fk|public.idempotent_responses.idempotent_responses_workspace_id_fkey",
+        "n|con|public.idempotent_responses.idempotent_responses_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.idempotent_responses",
+        "n|sch|public",
+        "n|tbl|public.workspaces",
+        "n|sch|public",
+        "n|col|public.idempotent_responses.workspace_id",
+        "n|col|public.workspaces.id",
+        "e|uniqueness|public.workspaces.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "idempotent_responses"],
+      "writes": [
+        "s|fk|public.idempotent_responses.idempotent_responses_workspace_member_id_workspace_id_fkey",
+        "n|fk|public.idempotent_responses.idempotent_responses_workspace_member_id_workspace_id_fkey",
+        "e|fk|public.idempotent_responses.idempotent_responses_workspace_member_id_workspace_id_fkey",
+        "n|con|public.idempotent_responses.idempotent_responses_workspace_member_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.idempotent_responses",
+        "n|sch|public",
+        "n|tbl|public.workspace_members",
+        "n|sch|public",
+        "n|col|public.idempotent_responses.workspace_member_id",
+        "n|col|public.idempotent_responses.workspace_id",
+        "n|col|public.workspace_members.id",
+        "n|col|public.workspace_members.workspace_id",
+        "e|uniqueness|public.workspace_members.id.workspace_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "idempotent_responses",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotent_responses",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotent_responses",
+        "name": "idempotency_key",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotent_responses",
+        "name": "workspace_member_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotent_responses",
+        "name": "operation",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotent_responses",
+        "name": "response",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotent_responses",
+        "name": "created_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotent_responses",
+        "name": "expires_at",
+        "type": "timestamp(3) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotent_responses",
+        "name": "idempotent_responses_expires_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotent_responses",
+        "name": "idempotent_responses_workspace_id_fkey",
+        "nameExplicit": true,
+        "columns": ["workspace_id"],
+        "schemaTo": "public",
+        "tableTo": "workspaces",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotent_responses",
+        "name": "idempotent_responses_workspace_member_id_workspace_id_fkey",
+        "nameExplicit": true,
+        "columns": ["workspace_member_id", "workspace_id"],
+        "schemaTo": "public",
+        "tableTo": "workspace_members",
+        "columnsTo": ["id", "workspace_id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "idempotent_responses",
+        "name": "idempotent_responses_pkey",
+        "columns": ["workspace_id", "idempotency_key"],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"command_log\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_log\",\"seq\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_log\",\"workspace_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_log\",\"command_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_log\",\"workspace_member_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_log\",\"tag\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_log\",\"input\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"command_log\",\"applied_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"command_log_workspace_id_command_id_key\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"command_log\",\"command_log_workspace_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"command_log\",\"command_log_workspace_member_id_workspace_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"command_log\",\"command_log_pkey\"]"
+    }
+  ]
+}

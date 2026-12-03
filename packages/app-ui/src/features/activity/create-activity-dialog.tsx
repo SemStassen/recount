@@ -1,0 +1,99 @@
+import { Activity, CreateActivityCommand } from "@recount/domain/activity";
+import { Button } from "@recount/ui/button";
+import {
+  Dialog,
+  DialogHeader,
+  DialogFooter,
+  DialogBody,
+  DialogContent,
+  createDialogHandle,
+  DialogClose,
+  DialogTitle,
+} from "@recount/ui/dialog";
+import { revalidateLogic } from "@tanstack/react-form";
+import { Exit, Schema } from "effect";
+
+import { useMutate } from "#command/use-mutate.ts";
+import { useAppForm } from "#components/app-form.tsx";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { workspaceRoute } from "#lib/workspace-route.ts";
+import { appRuntime } from "#runtime/runtime.ts";
+
+export const createActivityDialogHandle = createDialogHandle();
+
+const CreateActivityForm = Schema.Struct({
+  name: Activity.fields.name,
+});
+
+export function CreateActivityDialog() {
+  const navigate = workspaceRoute.useNavigate();
+
+  const exitToast = useExitToast();
+
+  const { mutate } = useMutate();
+
+  const defaultValues: typeof CreateActivityForm.Encoded = {
+    name: "",
+  };
+
+  const form = useAppForm({
+    formId: "create-activity",
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(CreateActivityForm),
+    },
+    onSubmit: async ({ value }) => {
+      const input = await appRuntime.runPromise(
+        Schema.decodeEffect(CreateActivityForm)(value)
+      );
+
+      const exit = await mutate(CreateActivityCommand.make(input));
+
+      exitToast(exit, {
+        failure: "Couldn't create activity",
+      });
+
+      if (Exit.isSuccess(exit)) {
+        createActivityDialogHandle.close();
+        void navigate({
+          to: "/$workspaceSlug/activities/$activityId",
+          params: {
+            activityId: exit.value.id,
+          },
+        });
+      }
+    },
+  });
+
+  return (
+    <Dialog handle={createActivityDialogHandle}>
+      <DialogContent>
+        <form.AppForm>
+          <form.Form>
+            <DialogHeader>
+              <DialogTitle>New activity</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <form.AppField
+                name="name"
+                children={(field) => (
+                  <field.Input
+                    label={{ children: "Name" }}
+                    input={{ type: "text" }}
+                  />
+                )}
+              />
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose render={<Button variant="ghost">Cancel</Button>} />
+              <form.SubmitButton variant="primary">
+                Create activity
+              </form.SubmitButton>
+            </DialogFooter>
+          </form.Form>
+        </form.AppForm>
+      </DialogContent>
+    </Dialog>
+  );
+}

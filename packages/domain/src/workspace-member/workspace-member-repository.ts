@@ -1,14 +1,25 @@
+import type { WorkspaceMemberId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect } from "effect";
 
-import type { WorkspaceMember } from "./workspace-member.ts";
+import type { WorkspaceMemberNotFoundError } from "./workspace-member-errors.ts";
+import type {
+  ActiveWorkspaceMember,
+  WorkspaceMember,
+} from "./workspace-member.ts";
 
-/** Reads and writes memberships only within the trusted actor's Workspace. */
 interface WorkspaceMemberRepositoryShape {
-  readonly getActingMember: Effect.Effect<WorkspaceMember>;
-  readonly update: (member: WorkspaceMember) => Effect.Effect<WorkspaceMember>;
+  readonly getSelf: Effect.Effect<ActiveWorkspaceMember>;
+  readonly getById: (
+    workspaceMemberId: WorkspaceMemberId
+  ) => Effect.Effect<WorkspaceMember, WorkspaceMemberNotFoundError>;
+  readonly listActive: Effect.Effect<ReadonlyArray<ActiveWorkspaceMember>>;
+  readonly update: <Variant extends WorkspaceMember>(
+    workspaceMember: Variant
+  ) => Effect.Effect<Variant>;
 }
 
+/** Reads and writes the Workspace Members of the trusted actor's Workspace only. */
 export class WorkspaceMemberRepository extends Context.Service<
   WorkspaceMemberRepository,
   WorkspaceMemberRepositoryShape

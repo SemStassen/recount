@@ -44,15 +44,13 @@ export const TimeEntryId = UuidV7.pipe(Schema.brand("TimeEntryId"));
 
 export type TimeEntryId = typeof TimeEntryId.Type;
 
+export const SpendId = UuidV7.pipe(Schema.brand("SpendId"));
+
+export type SpendId = typeof SpendId.Type;
+
 export const IntegrationId = UuidV7.pipe(Schema.brand("IntegrationId"));
 
 export type IntegrationId = typeof IntegrationId.Type;
-
-export const IntegrationCredentialsId = UuidV7.pipe(
-  Schema.brand("IntegrationCredentialsId")
-);
-
-export type IntegrationCredentialsId = typeof IntegrationCredentialsId.Type;
 
 export const ExternalScopeId = Schema.NonEmptyString.pipe(
   Schema.brand("ExternalScopeId")
@@ -72,6 +70,6 @@ export const ExternalClientId = Schema.NonEmptyString.pipe(
 
 export type ExternalClientId = typeof ExternalClientId.Type;
 
-export const CommandId = UuidV7.pipe(Schema.brand("CommandId"));
+export const IdempotencyKey = UuidV7.pipe(Schema.brand("IdempotencyKey"));
 
-export type CommandId = typeof CommandId.Type;
+export type IdempotencyKey = typeof IdempotencyKey.Type;
