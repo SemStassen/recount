@@ -1,5 +1,6 @@
 import type { StyleXProps } from "@recount/ui/base-props";
 import { Kbd, KbdGroup } from "@recount/ui/kbd";
+import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useFormatForDisplay } from "@tanstack/react-hotkeys";
@@ -40,10 +41,10 @@ export function ShortcutKeys({ hotkey, variant, xstyle }: ShortcutKeysProps) {
   const steps = formatForDisplay([hotkey].flat(), { parts: true });
 
   return (
-    <span
-      aria-label={formatForDisplay(hotkey, { sequenceSeparator: " then " })}
-      {...stylex.props(styles.root, xstyle)}
-    >
+    <span {...stylex.props(styles.root, xstyle)}>
+      <span {...stylex.props(a11yStyles.visuallyHidden)}>
+        {formatForDisplay(hotkey, { sequenceSeparator: " then " })}
+      </span>
       {steps.map((keys, step) => (
         // oxlint-disable-next-line react/no-array-index-key -- A shortcut's steps are fixed and can repeat, such as G then G; position is their identity.
         <Fragment key={step}>

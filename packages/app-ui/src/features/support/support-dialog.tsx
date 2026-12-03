@@ -15,13 +15,16 @@ import { Effect, Schema } from "effect";
 import { sendSupportMessageRequest } from "#atoms/support.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
+import { useIsMounted } from "#hooks/use-is-mounted.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const supportDialogHandle = createDialogHandle();
 
 const SupportMessageForm = Schema.Struct({ message: SupportMessage });
 
-export function SupportDialog() {
+function SupportDialogForm() {
+  const isMounted = useIsMounted();
+
   const form = useWorkspaceForm({
     formId: "support-message",
     schema: SupportMessageForm,
@@ -32,42 +35,49 @@ export function SupportDialog() {
         failure: "Couldn't send message",
       });
 
-      supportDialogHandle.close();
-      form.reset();
+      if (isMounted()) {
+        supportDialogHandle.close();
+      }
     }),
   });
 
   return (
+    <form.AppForm>
+      <form.Form>
+        <DialogHeader>
+          <DialogTitle>Contact us</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <form.AppField
+            name="message"
+            children={(field) => (
+              <field.Textarea
+                label={{
+                  children: "Message",
+                  xstyle: a11yStyles.visuallyHidden,
+                }}
+                textarea={{
+                  rows: 6,
+                  placeholder: "Can you help me with...",
+                }}
+              />
+            )}
+          />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button variant="ghost">Cancel</Button>} />
+          <form.SubmitButton variant="primary">Send</form.SubmitButton>
+        </DialogFooter>
+      </form.Form>
+    </form.AppForm>
+  );
+}
+
+export function SupportDialog() {
+  return (
     <Dialog handle={supportDialogHandle}>
       <AppDialogContent>
-        <form.AppForm>
-          <form.Form>
-            <DialogHeader>
-              <DialogTitle>Contact us</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <form.AppField
-                name="message"
-                children={(field) => (
-                  <field.Textarea
-                    label={{
-                      children: "Message",
-                      xstyle: a11yStyles.visuallyHidden,
-                    }}
-                    textarea={{
-                      rows: 6,
-                      placeholder: "Can you help me with...",
-                    }}
-                  />
-                )}
-              />
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-              <form.SubmitButton variant="primary">Send</form.SubmitButton>
-            </DialogFooter>
-          </form.Form>
-        </form.AppForm>
+        <SupportDialogForm />
       </AppDialogContent>
     </Dialog>
   );

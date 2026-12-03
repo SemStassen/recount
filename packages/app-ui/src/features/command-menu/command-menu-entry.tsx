@@ -52,7 +52,7 @@ export function toActionEntries(
     return [
       {
         kind: "run",
-        id: `${groupId}:${action.id}`,
+        id: `${groupId}:${action.runKey(undefined)}`,
         label,
         searchText: `${label} ${groupLabel}`,
         icon: <action.icon />,

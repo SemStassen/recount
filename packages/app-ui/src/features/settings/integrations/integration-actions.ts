@@ -14,8 +14,8 @@ export const providerLabels = {
   linear: "Linear",
 } satisfies Record<IntegrationSummary["provider"], string>;
 
-export const importIntegrationAction = defineAction<IntegrationSummary>({
-  id: "integration.import",
+export const applyIntegrationImportAction = defineAction<IntegrationSummary>({
+  id: "integration-import.apply",
   label: { short: "Import projects", full: "Import projects from integration" },
   icon: Icons.Download,
   isAvailable: (_, selfWorkspaceMember) =>

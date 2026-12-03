@@ -26,9 +26,9 @@ interface WorkspaceMemberRoleChange {
   readonly role: WorkspaceRole;
 }
 
-export const changeRoleWorkspaceMemberAction =
+export const changeWorkspaceMemberRoleAction =
   defineAction<WorkspaceMemberRoleChange>({
-    id: "workspace-member.change-role",
+    id: "workspace-member-role.change",
     label: ({ role }) => ({
       short: workspaceRoleLabels[role],
       full: `Change role to ${workspaceRoleLabels[role]}`,
@@ -40,23 +40,25 @@ export const changeRoleWorkspaceMemberAction =
       assignableWorkspaceRoles(selfWorkspaceMember, workspaceMember).includes(
         role
       ),
-    confirmation: ({ workspaceMember, role }) =>
-      role === "owner" || workspaceMember.role === "owner"
-        ? {
-            title:
-              role === "owner"
-                ? `Make ${workspaceMember.username} an owner`
-                : `Change ${workspaceMember.username}'s role to ${workspaceRoleLabels[role]}`,
-            description:
-              role === "owner"
-                ? `${workspaceMember.username} gets full control over this workspace, including billing and other owners.`
-                : `${workspaceMember.username} loses owner permissions for this workspace.`,
-            confirmLabel:
-              role === "owner"
-                ? "Make owner"
-                : `Change to ${workspaceRoleLabels[role]}`,
-          }
-        : null,
+    confirmation: ({ workspaceMember, role }) => {
+      if (role === "owner") {
+        return {
+          title: `Make ${workspaceMember.username} an owner`,
+          description: `${workspaceMember.username} gets full control over this workspace, including billing and other owners.`,
+          confirmLabel: "Make owner",
+        };
+      }
+
+      if (workspaceMember.role === "owner") {
+        return {
+          title: `Change ${workspaceMember.username}'s role to ${workspaceRoleLabels[role]}`,
+          description: `${workspaceMember.username} loses owner permissions for this workspace.`,
+          confirmLabel: `Change to ${workspaceRoleLabels[role]}`,
+        };
+      }
+
+      return null;
+    },
     run: ({ workspaceMember, role }) =>
       withExitToast(
         mutateWorkspace(
@@ -113,9 +115,9 @@ interface InactiveWorkspaceMemberEmail {
   readonly email: EmailAddress;
 }
 
-export const inviteWorkspaceMemberAction =
+export const sendWorkspaceInvitationAction =
   defineAction<InactiveWorkspaceMemberEmail>({
-    id: "workspace-member.invite",
+    id: "workspace-invitation.send",
     label: ({ email }) => `Invite ${email}`,
     icon: Icons.Plus,
     runKey: ({ workspaceMember, email }) => `${workspaceMember.id}:${email}`,

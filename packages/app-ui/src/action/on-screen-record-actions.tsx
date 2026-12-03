@@ -23,7 +23,7 @@ export function OnScreenRecordActions<Subject>({
 
   return actions.map((action) => (
     <ActionButton
-      key={action.id}
+      key={action.runKey(subject)}
       action={action}
       subject={subject}
       variant={variant}

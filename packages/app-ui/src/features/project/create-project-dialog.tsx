@@ -18,6 +18,7 @@ import { Effect, Schema } from "effect";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
+import { useIsMounted } from "#hooks/use-is-mounted.ts";
 import { navigateTo } from "#runtime/ui-services.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
@@ -29,6 +30,8 @@ const CreateProjectForm = Schema.Struct({
 });
 
 function CreateProjectDialogForm() {
+  const isMounted = useIsMounted();
+
   const form = useWorkspaceForm({
     formId: "create-project",
     schema: CreateProjectForm,
@@ -50,7 +53,7 @@ function CreateProjectDialogForm() {
         }
       );
 
-      if (!createProjectDialogHandle.isOpen) {
+      if (!isMounted()) {
         return;
       }
 

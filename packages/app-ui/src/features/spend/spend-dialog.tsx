@@ -33,6 +33,7 @@ import {
   workspaceMemberOption,
   projectOption,
 } from "#components/picker-options.tsx";
+import { useIsMounted } from "#hooks/use-is-mounted.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { SpendAmountInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
@@ -138,6 +139,8 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
           notes: "",
         };
 
+  const isMounted = useIsMounted();
+
   const form = useWorkspaceForm({
     formId: "spend",
     schema: SpendForm,
@@ -165,7 +168,9 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
         },
       });
 
-      spendDialogHandle.close();
+      if (isMounted()) {
+        spendDialogHandle.close();
+      }
     }),
   });
 
