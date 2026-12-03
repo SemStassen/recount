@@ -5,8 +5,7 @@ import { Effect } from "effect";
 import { defineAction } from "#action/action.ts";
 import { setDeviceSetting } from "#atoms/device-settings.ts";
 import { hotkeys } from "#lib/hotkeys.ts";
-
-import { isMobileViewport } from "./mobile-viewport.ts";
+import { isMobileViewport } from "#lib/is-mobile-viewport.ts";
 
 export const navigationSidebarSheetHandle = createDrawerHandle();
 
