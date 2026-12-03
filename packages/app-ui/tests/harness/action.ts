@@ -30,10 +30,6 @@ type ConfirmationAnswer = "confirm" | "cancel";
 
 interface ActionTestLayerOptions {
   readonly currentRoute?: string;
-  readonly rpcHandlers?: Parameters<typeof fakeAtomRpcClient>[0];
-  readonly serverOnlyCommands?: Parameters<
-    typeof fakeCommandRpcClient
-  >[0]["serverOnlyCommands"];
   readonly push?: SyncPushHandler;
   readonly respond?: (commands: ReadonlyArray<SyncCommand>) => SyncPushOutcome;
 }
@@ -86,8 +82,6 @@ const applyAll = (commands: ReadonlyArray<SyncCommand>) =>
 
 export function makeActionTestLayer({
   currentRoute,
-  rpcHandlers = {},
-  serverOnlyCommands = {},
   push,
   respond = applyAll,
 }: ActionTestLayerOptions = {}) {
@@ -96,7 +90,7 @@ export function makeActionTestLayer({
   const visited: Array<string | undefined> = [];
   const reported: Array<unknown> = [];
 
-  const atomRpcClient = fakeAtomRpcClient(rpcHandlers);
+  const atomRpcClient = fakeAtomRpcClient({});
 
   const commandRpcClient = fakeCommandRpcClient({
     push:
@@ -107,7 +101,6 @@ export function makeActionTestLayer({
 
           return respond(commands);
         })),
-    serverOnlyCommands,
   });
 
   const commandLayer = CommandClient.layer.pipe(
@@ -154,11 +147,9 @@ export function makeActionTestLayer({
   return {
     actionTestLayer,
     pushed,
-    serverOnlyCommandCalls: commandRpcClient.serverOnlyCommandCalls,
     toasts,
     visited,
     reported,
-    rpcCalls: atomRpcClient.calls,
   };
 }
 
