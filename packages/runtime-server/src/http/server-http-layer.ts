@@ -27,6 +27,7 @@ import { statelessCapabilitiesLayer } from "#execution";
 import { appRpcHandlersLayer } from "#rpc";
 import { sessionRpcMiddlewareLayer } from "#rpc/session";
 
+import { mcpRouterLayer } from "../mcp/mcp-router.ts";
 import { desktopVersionMiddleware } from "./desktop-version-middleware.ts";
 import { serverErrorReporterLayer } from "./error-reporter.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
@@ -52,6 +53,7 @@ const rpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
 
 const httpRoutesLayer = Layer.mergeAll(
   rpcRoutesLayer,
+  mcpRouterLayer,
   betterAuthRouterLayer,
   wellKnownRouterLayer,
   healthRouterLayer

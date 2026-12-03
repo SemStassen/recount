@@ -1,5 +1,5 @@
 import { cimd } from "@better-auth/cimd";
-import { mcp } from "@better-auth/mcp";
+import { mcp, requireMcpAuth } from "@better-auth/mcp";
 import { PgPool } from "@recount/db";
 import {
   EmailAddress,
@@ -11,10 +11,14 @@ import {
 import { Mailer } from "@recount/notifications-shared";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
+import { createInsufficientScopeError } from "better-auth/oauth2";
+import type { verifyAccessTokenRequest } from "better-auth/oauth2";
 import { bearer, emailOTP, jwt } from "better-auth/plugins";
 import {
+  Cause,
   Context,
   Effect,
+  Exit,
   Layer,
   Option,
   Redacted,
@@ -41,7 +45,18 @@ const BetterAuthOptions = Schema.Struct({
 
 export type BetterAuthOptions = typeof BetterAuthOptions.Encoded;
 
-const oauthWorkspaceIdClaim = "urn:recount:workspace_id" as const;
+export const oauthWorkspaceIdClaim = "urn:recount:workspace_id" as const;
+
+export type McpVerifiedClaims = Awaited<
+  ReturnType<typeof verifyAccessTokenRequest>
+>;
+
+export class McpInsufficientScopeError extends Schema.TaggedError<McpInsufficientScopeError>()(
+  "mcp/InsufficientScopeError",
+  {
+    requiredScopes: Schema.Array(OauthScope),
+  }
+) {}
 
 export class BetterAuth extends Context.Service<BetterAuth>()(
   "@recount/runtime-server/BetterAuth",
@@ -130,6 +145,8 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         },
         verification: {
           modelName: "verifications",
+          // Required by @better-auth/mcp's requireMcpAuth() BetterAuthOptions type.
+          storeInDatabase: true,
           fields: {
             expiresAt: "expires_at",
             createdAt: "created_at",
@@ -394,6 +411,49 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           ): Effect.Effect<A> =>
             Effect.promise(async () => await fn(betterAuthClient))
         ),
+        protectMcpRequest: Effect.fn("BetterAuth.protectMcpRequest")(function* <
+          R,
+        >(
+          request: globalThis.Request,
+          handler: (
+            req: globalThis.Request,
+            claims: McpVerifiedClaims
+          ) => Effect.Effect<globalThis.Response, McpInsufficientScopeError, R>,
+          challengeScopes: ReadonlyArray<OauthScope>
+        ): Effect.fn.Return<globalThis.Response, never, R> {
+          const handlerServices = yield* Effect.context<R>();
+          const runHandlerExit = Effect.runPromiseExitWith(handlerServices);
+
+          const protectedHandler = requireMcpAuth(
+            betterAuthClient,
+            async (req, claims) => {
+              const exit = await runHandlerExit(handler(req, claims));
+
+              return Exit.match(exit, {
+                onSuccess: (response) => response,
+                onFailure: (cause) =>
+                  Option.match(Cause.findErrorOption(cause), {
+                    onSome: (scopeError) => {
+                      throw createInsufficientScopeError(
+                        scopeError.requiredScopes
+                      );
+                    },
+                    onNone: () => {
+                      throw Cause.squash(cause);
+                    },
+                  }),
+              });
+            },
+            {
+              resource: `${config.baseUrl}/mcp`,
+              challengeScopes: [...challengeScopes],
+            }
+          );
+
+          return yield* Effect.promise(
+            async () => await protectedHandler(request)
+          );
+        }),
       };
     }),
   }
