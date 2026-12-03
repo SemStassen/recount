@@ -94,7 +94,7 @@ A view control that has a shortcut or belongs in ⌘K, such as a sidebar toggle,
 | [ActionButton](src/action/action-button.tsx) | `label.short`, tooltip `label.full` |
 | [ActionIconButton](src/action/action-icon-button.tsx) | icon only, `aria-label` and tooltip `label.full` |
 | [ActionMenu](src/action/action-menu.tsx), `ActionMenuItem` | `label.short` |
-| [OnScreenRecordActions](src/action/on-screen-record-actions.tsx) | renders `ActionButton`s for a detail page header and registers them for the command menu |
+| [RecordActions](src/action/record-actions.tsx) | renders `ActionButton`s for a detail page header and registers them for the command menu |
 | [Command menu](src/features/command-menu/command-menu.tsx) | `label.full` |
 
 A surface that shows the record beside the control reads `short`; every other surface reads `full`. Each hides an action that is not available, and `ActionMenu` renders nothing when none is. A menu with custom layout, such as the role radio submenu in `ActiveMemberMenu`, composes `<Menu>` with `ActionMenuItem` and [useActionRunner](src/action/action-runner.tsx). Do not run an action through an atom or a click handler of your own.
@@ -105,7 +105,7 @@ A pending run shows on the control that started it: `ActionButton`, `ActionIconB
 
 The menu lists sections in the order of [actionSections](src/action/action-sections.ts). Each section shows, in order: its leading entries (the "Go to" links and the Switch workspace submenu, which are links and not actions), the actions of [commandMenuCatalogue](src/features/command-menu/command-menu-catalogue.ts) in array order, then the actions on screen that registered to it. Above the sections come the record groups on screen, the most recent first, and below them the record search groups when the query is not empty. An empty group is not shown. [composeCommandMenuGroups](src/features/command-menu/compose-command-menu-groups.ts) composes these groups as a pure function a test calls without React, while [useCommandMenuGroups](src/features/command-menu/use-command-menu-groups.ts) gathers the live entries.
 
-An action that works from anywhere goes in the catalogue under its section. An action that needs what is on screen registers while it is shown, through [on-screen-actions.ts](src/action/on-screen-actions.ts): `useOnScreenRecordActions` adds a record group (`OnScreenRecordActions` calls it for you), and `useOnScreenSectionAction(sectionId, action)` adds one action to a section, such as the sidebar toggle the shell renders. A registration has a `kind`, and unmounting removes it.
+An action that works from anywhere goes in the catalogue under its section. An action that needs what is on screen registers while it is shown, through [registered-actions.ts](src/action/registered-actions.ts): `useRegisterRecordActions` adds a record group (`RecordActions` calls it for you), and `useRegisterSectionAction(sectionId, action)` adds one action to a section, such as the sidebar toggle the shell renders. A registration has a `kind`, and unmounting removes it.
 
 An entry either runs or opens a submenu (`kind: "run" | "submenu"`). A submenu has a title, a placeholder and its own groups, and submenus nest to any depth; Backspace on an empty query goes back one level.
 
@@ -174,7 +174,7 @@ These wait for the event that names them. Do them then, not before.
 - A hotkey on a record action: after a selection model names the record a key press acts on.
 - A question in the middle of a run: when a run must ask after a step, `askConfirmation` becomes a service the run yields, and the `confirmation` field stays for the question asked first.
 - Search of submenu entries from the root: when root search needs to reach into submenus, flatten their entries into root search results.
-- `useOnScreenSectionActions`: when one component registers more than one action into a section.
+- `useRegisterSectionActions`: when one component registers more than one action into a section.
 - Component tests render under `RegistryContext.Provider` with `AtomRegistry.make({ initialValues })` when the first wiring bug escapes (see [testing](../../docs/guides/testing.md)).
 
 ## Folder structure

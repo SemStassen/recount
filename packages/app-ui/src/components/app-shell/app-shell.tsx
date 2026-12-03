@@ -13,7 +13,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 
 import { ActionIconButton } from "#action/action-icon-button.tsx";
-import { useOnScreenSectionAction } from "#action/on-screen-actions.ts";
+import { useRegisterSectionAction } from "#action/registered-actions.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
@@ -111,7 +111,7 @@ function NavigationSidebarToggle({ isOpen }: NavigationSidebarToggleProps) {
     ? closeNavigationSidebarAction
     : openNavigationSidebarAction;
 
-  useOnScreenSectionAction("navigation", action);
+  useRegisterSectionAction("navigation", action);
 
   return (
     <div {...stylex.props(styles.toggle)}>

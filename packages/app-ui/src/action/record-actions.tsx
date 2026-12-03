@@ -2,23 +2,23 @@ import type { Button } from "@recount/ui/button";
 
 import { ActionButton } from "./action-button.tsx";
 import { toActionListItems } from "./action.ts";
-import { useOnScreenRecordActions } from "./on-screen-actions.ts";
-import type { UseOnScreenRecordActionsOptions } from "./on-screen-actions.ts";
+import { useRegisterRecordActions } from "./registered-actions.ts";
+import type { UseRegisterRecordActionsOptions } from "./registered-actions.ts";
 
-interface OnScreenRecordActionsProps<
+interface RecordActionsProps<
   Subject,
-> extends UseOnScreenRecordActionsOptions<Subject> {
+> extends UseRegisterRecordActionsOptions<Subject> {
   readonly variant?: React.ComponentProps<typeof Button>["variant"] | undefined;
 }
 
-export function OnScreenRecordActions<Subject>({
+export function RecordActions<Subject>({
   id,
   title,
   actions,
   subject,
   variant,
-}: OnScreenRecordActionsProps<Subject>) {
-  useOnScreenRecordActions({ id, title, actions, subject });
+}: RecordActionsProps<Subject>) {
+  useRegisterRecordActions({ id, title, actions, subject });
 
   return toActionListItems(actions).map(({ key, action }) => (
     <ActionButton

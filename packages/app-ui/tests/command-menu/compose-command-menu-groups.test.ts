@@ -6,7 +6,7 @@ import type { ActionRunner } from "../../src/action/action-runner.tsx";
 import type { ActionSectionId } from "../../src/action/action-sections.ts";
 import { bindAction, defineAction } from "../../src/action/action.ts";
 import type { Action } from "../../src/action/action.ts";
-import type { OnScreenRegistration } from "../../src/action/on-screen-actions.ts";
+import type { ActionRegistration } from "../../src/action/registered-actions.ts";
 import type { CommandMenuEntry } from "../../src/features/command-menu/command-menu-entry.tsx";
 import { composeCommandMenuGroups } from "../../src/features/command-menu/compose-command-menu-groups.ts";
 import { ownerWorkspaceMember } from "../harness/action.ts";
@@ -72,10 +72,7 @@ const goToReportsEntry: CommandMenuEntry = {
   run: () => {},
 };
 
-const recordRegistration = (
-  id: string,
-  title: string
-): OnScreenRegistration => ({
+const recordRegistration = (id: string, title: string): ActionRegistration => ({
   kind: "record",
   id,
   title,
@@ -83,11 +80,11 @@ const recordRegistration = (
 });
 
 const groupSummary = (
-  onScreenActions: ReadonlyArray<OnScreenRegistration>,
+  registeredActions: ReadonlyArray<ActionRegistration>,
   catalogue = emptyCatalogue
 ) =>
   composeCommandMenuGroups({
-    onScreenActions,
+    registeredActions,
     catalogue,
     leadingEntries: { navigation: [goToReportsEntry] },
     actionRunner,
@@ -179,7 +176,7 @@ describe(composeCommandMenuGroups, () => {
     ];
 
     const groups = composeCommandMenuGroups({
-      onScreenActions: [
+      registeredActions: [
         {
           kind: "record",
           id: "record:1",
