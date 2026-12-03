@@ -14,6 +14,8 @@ export * from "./identity.ts";
 
 export * from "./integration.ts";
 
+export * from "./oauth.ts";
+
 export * from "./project.ts";
 
 export * from "./spend.ts";
