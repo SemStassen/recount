@@ -1,18 +1,17 @@
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
-import { MenuItem } from "@recount/ui/menu";
 import { Link } from "@tanstack/react-router";
 import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
+import { ActionMenu } from "#action/action-menu.tsx";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
-import { deleteClientDialogHandle } from "./delete-client-dialog.tsx";
-import { useClientArchive } from "./use-client-archive.ts";
+import { clientActions } from "./client-actions.ts";
 
 const columnHelper = createAppColumnHelper<
   Client & { hourlyRate: HourlyRateAmount | null }
@@ -23,8 +22,7 @@ interface ClientsTableProps {
 }
 
 export function ClientsTable({ clients }: ClientsTableProps) {
-  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
-  const clientArchive = useClientArchive();
+  const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {
@@ -59,35 +57,12 @@ export function ClientsTable({ clients }: ClientsTableProps) {
     columnHelper.display({
       id: "actions",
       header: "Actions",
-      cell: ({ cell, row }) => (
-        <cell.MenuCell label={`Actions for ${row.original.name}`}>
-          {row.original.archivedAt == null ? (
-            <MenuItem
-              disabled={clientArchive.isPending}
-              onClick={() => {
-                void clientArchive.archive(row.original.id);
-              }}
-            >
-              Archive
-            </MenuItem>
-          ) : (
-            <MenuItem
-              disabled={clientArchive.isPending}
-              onClick={() => {
-                void clientArchive.unarchive(row.original.id);
-              }}
-            >
-              Unarchive
-            </MenuItem>
-          )}
-          <MenuItem
-            onClick={() => {
-              deleteClientDialogHandle.openWithPayload(row.original.id);
-            }}
-          >
-            Delete
-          </MenuItem>
-        </cell.MenuCell>
+      cell: ({ row }) => (
+        <ActionMenu
+          label={`Actions for ${row.original.name}`}
+          actions={clientActions}
+          subject={row.original}
+        />
       ),
     }),
   ]);

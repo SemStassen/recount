@@ -4,7 +4,7 @@ import { Atom } from "effect/reactivity";
 
 import { getViewableBillingQuery } from "./billing.ts";
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import { workspaceQuery } from "./workspace-rpc.ts";
+import { workspaceQuery } from "./rpc.ts";
 
 const listProjectBurnsQuery = workspaceQuery("budget/list-project-burns", {
   reactivityKeys: workspaceReactivityKeys("billing", "spends", "timeEntries"),

@@ -4,8 +4,8 @@ import { Effect, Option } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
+import { workspaceQuery } from "./rpc.ts";
 import { getSelfWorkspaceMemberQuery } from "./workspace-member.ts";
-import { workspaceQuery } from "./workspace-rpc.ts";
 
 export const getBillingQuery = workspaceQuery("billing/get", {
   reactivityKeys: workspaceReactivityKeys("billing"),

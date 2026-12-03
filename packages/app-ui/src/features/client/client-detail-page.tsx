@@ -5,20 +5,19 @@ import {
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
 import { Client, UpdateClientCommand } from "@recount/domain/client";
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Effect } from "effect";
 
+import { RecordActions } from "#action/record-actions.tsx";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/client.ts";
-import { useMutate } from "#command/use-mutate.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
@@ -27,14 +26,11 @@ import {
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
-import { deleteClientDialogHandle } from "./delete-client-dialog.tsx";
-import { useClientArchive } from "./use-client-archive.ts";
+import { clientActions } from "./client-actions.ts";
 
 const UpdateClientForm = Schema.Struct({
   name: Client.fields.name,
@@ -60,13 +56,14 @@ const styles = stylex.create({
 
 export function ClientDetailPage() {
   const { clientId } = clientRoute.useParams();
-  const exitToast = useExitToast();
 
-  const client = useWorkspaceAtomSuspense((workspaceId) =>
+  const client = useWorkspaceQuerySuspense((workspaceId) =>
     getClientQuery(workspaceId, { id: clientId })
   );
 
-  const manageableBilling = useWorkspaceAtomSuspense(getManageableBillingQuery);
+  const manageableBilling = useWorkspaceQuerySuspense(
+    getManageableBillingQuery
+  );
 
   const rateTarget = HourlyRateTarget.cases.Client.make({
     clientId: client.id,
@@ -77,30 +74,17 @@ export function ClientDetailPage() {
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
 
-  const { mutate } = useMutate();
-
-  const clientArchive = useClientArchive();
-
-  const defaultValues: typeof UpdateClientForm.Encoded = {
-    name: client.name,
-    hourlyRate: Schema.encodeSync(HourlyRateInput)(clientHourlyRate),
-  };
-
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "update-client",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateClientForm),
+    schema: UpdateClientForm,
+    defaultValues: {
+      name: client.name,
+      hourlyRate: Schema.encodeSync(HourlyRateInput)(clientHourlyRate),
     },
-    onSubmit: async ({ value }) => {
-      const decoded = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateClientForm)(value)
-      );
-
+    onSubmit: ({ value }) => {
       const { hourlyRate, ...patch } = changedValues(
         { ...client, hourlyRate: clientHourlyRate },
-        decoded
+        value
       );
 
       const commands = [
@@ -118,12 +102,10 @@ export function ClientDetailPage() {
       ];
 
       if (!Array.isArrayNonEmpty(commands)) {
-        return;
+        return Effect.void;
       }
 
-      const exit = await mutate(commands);
-
-      exitToast(exit, {
+      return withExitToast(mutateWorkspace(commands), {
         success: "Client updated",
         failure: "Couldn't update client",
         errorMessages: {
@@ -152,38 +134,13 @@ export function ClientDetailPage() {
             />
           </AppPageHeaderStart>
           <AppPageHeaderEnd>
-            {client.archivedAt == null ? (
-              <Button
-                variant="ghost"
-                disabled={clientArchive.isPending}
-                onClick={() => {
-                  void clientArchive.archive(client.id);
-                }}
-              >
-                <Icons.Archive />
-                Archive
-              </Button>
-            ) : (
-              <Button
-                variant="ghost"
-                disabled={clientArchive.isPending}
-                onClick={() => {
-                  void clientArchive.unarchive(client.id);
-                }}
-              >
-                <Icons.Unarchive />
-                Unarchive
-              </Button>
-            )}
-            <Button
+            <RecordActions
+              id={client.id}
+              title={client.name}
+              actions={clientActions}
+              subject={client}
               variant="ghost"
-              onClick={() => {
-                deleteClientDialogHandle.openWithPayload(client.id);
-              }}
-            >
-              <Icons.Delete />
-              Delete
-            </Button>
+            />
           </AppPageHeaderEnd>
         </AppPageHeader>
         <AppPageToolbar>

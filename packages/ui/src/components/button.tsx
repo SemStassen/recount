@@ -117,7 +117,7 @@ const sizeStyles = stylex.create({
 });
 
 interface ButtonProps extends BaseProps<ButtonPrimitive.Props>, StyleXProps {
-  variant?: keyof typeof variantStyles;
+  variant?: keyof typeof variantStyles | undefined;
   size?: keyof typeof sizeStyles;
 }
 

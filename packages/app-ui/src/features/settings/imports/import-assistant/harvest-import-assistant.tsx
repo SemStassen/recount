@@ -7,19 +7,14 @@ import type { ImportPreview } from "@recount/domain/import";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Redacted, Schema } from "effect";
+import { Effect, Redacted } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
 import { listExternalScopesRequest } from "#atoms/import.ts";
-import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomSuspense,
-} from "#hooks/use-workspace-atom.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
+import { useWorkspaceForm } from "#components/app-form.tsx";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -55,49 +50,36 @@ function HarvestCredentialsStep({
   onBack,
   onSourceRead,
 }: HarvestCredentialsStepProps) {
-  const exitToast = useExitToast();
-
-  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesRequest, {
-    mode: "promiseExit",
-  });
-
   const formId = "import-harvest-credentials";
 
-  const defaultValues: typeof HarvestCredentialsForm.Encoded = {
-    accessToken:
-      source === null
-        ? ""
-        : Redacted.value(source.credentials.secrets.accessToken),
-  };
-
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId,
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(HarvestCredentialsForm),
+    schema: HarvestCredentialsForm,
+    defaultValues: {
+      accessToken:
+        source === null
+          ? ""
+          : Redacted.value(source.credentials.secrets.accessToken),
     },
-    onSubmit: async ({ value }) => {
-      const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(HarvestCredentialsForm)(value)
+    onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
+      const externalScopes = yield* withExitToast(
+        listExternalScopesRequest({
+          credentials: { provider: "harvest", secrets },
+        }),
+        {
+          failure: "Couldn't read from Harvest",
+          errorMessages: {
+            "connector/ProviderCredentialsRejectedError":
+              "Check the token and try again.",
+          },
+        }
       );
 
-      const credentials = { provider: "harvest", secrets } as const;
-
-      const exit = await listExternalScopes({ credentials });
-
-      exitToast(exit, {
-        failure: "Couldn't read from Harvest",
-        errorMessages: {
-          "connector/ProviderCredentialsRejectedError":
-            "Check the token and try again.",
-        },
+      onSourceRead({
+        credentials: { provider: "harvest", secrets },
+        externalScopes,
       });
-
-      if (Exit.isSuccess(exit)) {
-        onSourceRead({ credentials, externalScopes: exit.value });
-      }
-    },
+    }),
   });
 
   return (
@@ -107,9 +89,17 @@ function HarvestCredentialsStep({
         description="Your Harvest personal access token is only used for this import and isn't saved."
         actions={
           <>
-            <Button variant="ghost" onClick={onBack}>
-              Back
-            </Button>
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button
+                  variant="ghost"
+                  disabled={isSubmitting}
+                  onClick={onBack}
+                >
+                  Back
+                </Button>
+              )}
+            </form.Subscribe>
             {/* The actions sit outside the form to stay pinned below the scrolling body, so the button submits the form by id. */}
             <form.SubmitButton form={formId}>Continue</form.SubmitButton>
           </>
@@ -150,7 +140,7 @@ type HarvestStep =
     };
 
 export function HarvestImportAssistant() {
-  const clients = useWorkspaceAtomSuspense(listClientsQuery);
+  const clients = useWorkspaceQuerySuspense(listClientsQuery);
 
   const [step, setStep] = useState<HarvestStep>({
     id: "intro",

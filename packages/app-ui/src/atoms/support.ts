@@ -1,6 +1,5 @@
-import { workspaceMutation } from "./workspace-rpc.ts";
+import { workspaceRequest } from "./rpc.ts";
 
-export const sendSupportMessageMutation = workspaceMutation(
-  "support/send-message",
-  { reactivityKeys: () => [] }
+export const sendSupportMessageRequest = workspaceRequest(
+  "support/send-message"
 );

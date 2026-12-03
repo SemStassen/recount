@@ -7,16 +7,43 @@ import { focusStyles } from "@recount/ui/mixins.stylex";
 import { $duration } from "@recount/ui/tokens.stylex";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
-import { Exit } from "effect";
+import { Effect } from "effect";
 import { useRef, useState } from "react";
 
-import { uploadAvatarMutation } from "#atoms/file.ts";
+import { uploadAvatarRequest } from "#atoms/file.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
+import type { WorkspaceUiServices } from "#runtime/ui-services.ts";
+import { useWorkspaceRunner } from "#runtime/use-runner.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
+import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
 import { CropImageDialog } from "./crop-image-dialog.tsx";
+
+interface UploadAndChangeAvatarOptions {
+  readonly image: File;
+  readonly crop: ImageCrop;
+  readonly closeCropDialog: () => void;
+  readonly onChange: AvatarUploadProps["onChange"];
+}
+
+const uploadAndChangeAvatar = Effect.fnUntraced(function* ({
+  image,
+  crop,
+  closeCropDialog,
+  onChange,
+}: UploadAndChangeAvatarOptions) {
+  const fileId = yield* withExitToast(uploadAvatarRequest({ image, ...crop }), {
+    failure: "Couldn't upload this image",
+    errorMessages: {
+      "image/CropImageError": "Choose a PNG, JPEG or WebP file and try again.",
+    },
+  });
+
+  closeCropDialog();
+
+  yield* onChange(fileId);
+});
 
 interface PickedImage {
   readonly file: File;
@@ -27,7 +54,9 @@ interface AvatarUploadProps {
   imageUrl: string | null;
   name: string;
   shape: NonNullable<AvatarProps["shape"]>;
-  onChange: (fileId: FileId | null) => void;
+  onChange: (
+    fileId: FileId | null
+  ) => Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>;
 }
 
 const styles = stylex.create({
@@ -64,41 +93,13 @@ export function AvatarUpload({
   shape,
   onChange,
 }: AvatarUploadProps) {
-  const exitToast = useExitToast();
+  const runEffect = useWorkspaceRunner();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pickedImage, setPickedImage] = useState<PickedImage | null>(null);
 
-  const [uploadResult, uploadAvatar] = useWorkspaceAtom(uploadAvatarMutation, {
-    mode: "promiseExit",
-  });
-
-  const closeCropDialog = () => {
-    if (pickedImage !== null) {
-      URL.revokeObjectURL(pickedImage.url);
-    }
-
-    setPickedImage(null);
-  };
-
-  const handleSave = async (crop: ImageCrop) => {
-    if (pickedImage === null) {
-      return;
-    }
-
-    const exit = await uploadAvatar({ image: pickedImage.file, ...crop });
-
-    exitToast(exit, {
-      failure: "Couldn't upload this image",
-      errorMessages: {
-        "image/CropImageError":
-          "Choose a PNG, JPEG or WebP file and try again.",
-      },
-    });
-
-    if (Exit.isSuccess(exit)) {
-      closeCropDialog();
-      onChange(exit.value);
-    }
+  const closeCropDialog = (image: PickedImage) => {
+    URL.revokeObjectURL(image.url);
+    setPickedImage((current) => (current === image ? null : current));
   };
 
   const triggerProps = stylex.props(
@@ -151,7 +152,7 @@ export function AvatarUpload({
               </MenuItem>
               <MenuItem
                 onClick={() => {
-                  onChange(null);
+                  void runEffect(onChange(null));
                 }}
               >
                 Remove image
@@ -167,7 +168,7 @@ export function AvatarUpload({
         ref={inputRef}
         type="file"
         accept="image/png,image/jpeg,image/webp"
-        hidden
+        hidden={true}
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
@@ -180,11 +181,23 @@ export function AvatarUpload({
       <CropImageDialog
         imageUrl={pickedImage?.url ?? null}
         shape={shape}
-        isPending={uploadResult.waiting}
-        onCancel={closeCropDialog}
-        onSave={(crop) => {
-          void handleSave(crop);
+        onCancel={() => {
+          if (pickedImage !== null) {
+            closeCropDialog(pickedImage);
+          }
         }}
+        onSave={(crop) =>
+          pickedImage === null
+            ? Effect.void
+            : uploadAndChangeAvatar({
+                image: pickedImage.file,
+                crop,
+                closeCropDialog: () => {
+                  closeCropDialog(pickedImage);
+                },
+                onChange,
+              })
+        }
       />
     </>
   );
