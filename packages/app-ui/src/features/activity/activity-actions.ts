@@ -5,7 +5,7 @@ import {
   UnarchiveActivityCommand,
 } from "@recount/domain/activity";
 import type { Activity } from "@recount/domain/activity";
-import { mayRunCommand } from "@recount/kernel";
+import { canRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
 
@@ -26,7 +26,7 @@ export const createActivityAction = defineAction({
   label: "New activity",
   icon: Icons.Plus,
   isAvailable: (_, selfWorkspaceMember) =>
-    mayRunCommand(selfWorkspaceMember.role, CreateActivityCommand),
+    canRunCommand(selfWorkspaceMember.role, CreateActivityCommand),
   run: () =>
     Effect.sync(() => {
       createActivityDialogHandle.open(null);
@@ -39,7 +39,7 @@ const archiveActivityAction = defineAction<Activity>({
   icon: Icons.Archive,
   isAvailable: (activity, selfWorkspaceMember) =>
     activity.archivedAt === null &&
-    mayRunCommand(selfWorkspaceMember.role, ArchiveActivityCommand),
+    canRunCommand(selfWorkspaceMember.role, ArchiveActivityCommand),
   run: (activity) =>
     withExitToast(
       mutateWorkspace(ArchiveActivityCommand.make({ activityId: activity.id })),
@@ -57,7 +57,7 @@ const unarchiveActivityAction = defineAction<Activity>({
   icon: Icons.Unarchive,
   isAvailable: (activity, selfWorkspaceMember) =>
     activity.archivedAt !== null &&
-    mayRunCommand(selfWorkspaceMember.role, UnarchiveActivityCommand),
+    canRunCommand(selfWorkspaceMember.role, UnarchiveActivityCommand),
   run: (activity) =>
     withExitToast(
       mutateWorkspace(
@@ -76,7 +76,7 @@ const deleteActivityAction = defineAction<Activity>({
   label: { short: "Delete", full: "Delete activity" },
   icon: Icons.Delete,
   isAvailable: (_, selfWorkspaceMember) =>
-    mayRunCommand(selfWorkspaceMember.role, DeleteActivityCommand),
+    canRunCommand(selfWorkspaceMember.role, DeleteActivityCommand),
   confirmation: (activity) => ({
     title: `Delete ${activity.name}`,
     description: "Deleted activities are permanently lost.",

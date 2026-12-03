@@ -106,7 +106,7 @@ export const workspaceMembersWith = <
     ),
 });
 
-export const mayRunCommand = (
+export const canRunCommand = (
   role: WorkspaceRole,
   command: {
     readonly access: {

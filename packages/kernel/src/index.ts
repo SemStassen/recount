@@ -27,7 +27,7 @@ export {
   AuthorizationError,
   hasPermission,
   hasRoleAtLeast,
-  mayRunCommand,
+  canRunCommand,
   WorkspaceAccessDeniedError,
   workspaceMembersWith,
   requirePermission,

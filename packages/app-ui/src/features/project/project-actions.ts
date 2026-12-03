@@ -4,7 +4,7 @@ import {
   DeleteProjectCommand,
   UnarchiveProjectCommand,
 } from "@recount/domain/project";
-import { mayRunCommand } from "@recount/kernel";
+import { canRunCommand } from "@recount/kernel";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
@@ -26,7 +26,7 @@ export const createProjectAction = defineAction({
   label: "New project",
   icon: Icons.Plus,
   isAvailable: (_, selfWorkspaceMember) =>
-    mayRunCommand(selfWorkspaceMember.role, CreateProjectCommand),
+    canRunCommand(selfWorkspaceMember.role, CreateProjectCommand),
   run: () =>
     Effect.sync(() => {
       createProjectDialogHandle.open(null);
@@ -39,7 +39,7 @@ const archiveProjectAction = defineAction<ProjectView>({
   icon: Icons.Archive,
   isAvailable: (project, selfWorkspaceMember) =>
     project.archivedAt === null &&
-    mayRunCommand(selfWorkspaceMember.role, ArchiveProjectCommand),
+    canRunCommand(selfWorkspaceMember.role, ArchiveProjectCommand),
   run: (project) =>
     withExitToast(
       mutateWorkspace(ArchiveProjectCommand.make({ projectId: project.id })),
@@ -57,7 +57,7 @@ const unarchiveProjectAction = defineAction<ProjectView>({
   icon: Icons.Unarchive,
   isAvailable: (project, selfWorkspaceMember) =>
     project.archivedAt !== null &&
-    mayRunCommand(selfWorkspaceMember.role, UnarchiveProjectCommand),
+    canRunCommand(selfWorkspaceMember.role, UnarchiveProjectCommand),
   run: (project) =>
     withExitToast(
       mutateWorkspace(UnarchiveProjectCommand.make({ projectId: project.id })),
@@ -74,7 +74,7 @@ const deleteProjectAction = defineAction<ProjectView>({
   label: { short: "Delete", full: "Delete project" },
   icon: Icons.Delete,
   isAvailable: (_, selfWorkspaceMember) =>
-    mayRunCommand(selfWorkspaceMember.role, DeleteProjectCommand),
+    canRunCommand(selfWorkspaceMember.role, DeleteProjectCommand),
   confirmation: (project) => ({
     title: `Delete ${project.name}`,
     description: "Deleted projects are permanently lost.",

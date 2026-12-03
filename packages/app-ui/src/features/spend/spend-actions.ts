@@ -5,7 +5,7 @@ import {
   UpdateSpendCommand,
 } from "@recount/domain/spend";
 import type { Spend } from "@recount/domain/spend";
-import { mayRunCommand } from "@recount/kernel";
+import { canRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
 
@@ -21,7 +21,7 @@ export const createSpendAction = defineAction<SpendTarget | null>({
   label: "Add spend",
   icon: Icons.Plus,
   isAvailable: (_, selfWorkspaceMember) =>
-    mayRunCommand(selfWorkspaceMember.role, CreateSpendCommand),
+    canRunCommand(selfWorkspaceMember.role, CreateSpendCommand),
   runKey: (target) =>
     target === null
       ? "any"
@@ -41,7 +41,7 @@ const updateSpendAction = defineAction<Spend>({
   label: { short: "Edit", full: "Edit spend" },
   icon: Icons.Edit,
   isAvailable: (_, selfWorkspaceMember) =>
-    mayRunCommand(selfWorkspaceMember.role, UpdateSpendCommand),
+    canRunCommand(selfWorkspaceMember.role, UpdateSpendCommand),
   run: (spend) =>
     Effect.sync(() => {
       spendDialogHandle.openWithPayload({ kind: "edit", spend });
@@ -53,7 +53,7 @@ const deleteSpendAction = defineAction<Spend>({
   label: { short: "Delete", full: "Delete spend" },
   icon: Icons.Delete,
   isAvailable: (_, selfWorkspaceMember) =>
-    mayRunCommand(selfWorkspaceMember.role, DeleteSpendCommand),
+    canRunCommand(selfWorkspaceMember.role, DeleteSpendCommand),
   confirmation: (spend) => ({
     title: `Delete spend from ${spend.vendor}`,
     description:

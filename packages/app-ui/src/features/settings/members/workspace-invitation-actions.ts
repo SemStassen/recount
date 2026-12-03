@@ -3,7 +3,7 @@ import {
   RevokeWorkspaceInvitationCommand,
 } from "@recount/domain/workspace-invitation";
 import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
-import { mayRunCommand } from "@recount/kernel";
+import { canRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 
 import { defineAction } from "#action/action.ts";
@@ -23,7 +23,7 @@ const resendWorkspaceInvitationAction = defineAction<WorkspaceInvitation>({
   label: { short: "Resend", full: "Resend invitation" },
   icon: Icons.Rotate,
   isAvailable: (_, selfWorkspaceMember) =>
-    mayRunCommand(selfWorkspaceMember.role, ResendWorkspaceInvitationCommand),
+    canRunCommand(selfWorkspaceMember.role, ResendWorkspaceInvitationCommand),
   run: (invitation) =>
     withExitToast(
       mutateWorkspace(
@@ -44,7 +44,7 @@ const revokeWorkspaceInvitationAction = defineAction<WorkspaceInvitation>({
   label: { short: "Revoke", full: "Revoke invitation" },
   icon: Icons.Close,
   isAvailable: (_, selfWorkspaceMember) =>
-    mayRunCommand(selfWorkspaceMember.role, RevokeWorkspaceInvitationCommand),
+    canRunCommand(selfWorkspaceMember.role, RevokeWorkspaceInvitationCommand),
   confirmation: (invitation) => ({
     title: `Revoke invitation for ${invitation.email}`,
     description:
