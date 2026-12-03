@@ -6,16 +6,13 @@ import {
 import type { TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { Effect } from "effect";
 
-import {
-  useWorkspaceQuerySuspense,
-  useWorkspaceQuerySettled,
-} from "#atoms/use-workspace-query.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { trackEvent } from "#runtime/analytics.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
-import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
+import { waitForCalendarTimeEntries } from "../calendar-time-entries-query.ts";
 import type { TimeEntryForm } from "./time-entry-form-schema.ts";
 
 const fieldFailureMessages = {
@@ -31,8 +28,7 @@ const notFoundMessage = "This time entry no longer exists.";
 
 const createTimeEntry = Effect.fnUntraced(function* (
   workspaceMemberId: WorkspaceMemberId,
-  input: TimeEntryForm,
-  calendarSettled: () => Promise<void>
+  input: TimeEntryForm
 ) {
   const result = yield* withExitToast(
     mutateWorkspace(
@@ -49,15 +45,14 @@ const createTimeEntry = Effect.fnUntraced(function* (
 
   yield* trackEvent({ name: "time_entry_created" });
 
-  yield* Effect.promise(calendarSettled);
+  yield* waitForCalendarTimeEntries;
 
   return result;
 });
 
 const updateTimeEntry = Effect.fnUntraced(function* (
   id: TimeEntryId,
-  patch: Partial<TimeEntryForm>,
-  calendarSettled: () => Promise<void>
+  patch: Partial<TimeEntryForm>
 ) {
   const result = yield* withExitToast(
     mutateWorkspace(UpdateTimeEntryCommand.make({ timeEntryId: id, patch })),
@@ -70,15 +65,12 @@ const updateTimeEntry = Effect.fnUntraced(function* (
     }
   );
 
-  yield* Effect.promise(calendarSettled);
+  yield* waitForCalendarTimeEntries;
 
   return result;
 });
 
-const deleteTimeEntry = Effect.fnUntraced(function* (
-  id: TimeEntryId,
-  calendarSettled: () => Promise<void>
-) {
+const deleteTimeEntry = Effect.fnUntraced(function* (id: TimeEntryId) {
   const result = yield* withExitToast(
     mutateWorkspace(DeleteTimeEntryCommand.make({ timeEntryId: id })),
     {
@@ -89,7 +81,7 @@ const deleteTimeEntry = Effect.fnUntraced(function* (
     }
   );
 
-  yield* Effect.promise(calendarSettled);
+  yield* waitForCalendarTimeEntries;
 
   return result;
 });
@@ -105,13 +97,13 @@ export function useTimeEntryWrites() {
     getSelfWorkspaceMemberQuery
   );
 
-  const calendarSettled = useWorkspaceQuerySettled(calendarTimeEntriesQuery);
-
   return {
     create: (input: TimeEntryForm) =>
-      createTimeEntry(selfWorkspaceMember.id, input, calendarSettled),
+      createTimeEntry(selfWorkspaceMember.id, input),
     update: (id: TimeEntryId, patch: Partial<TimeEntryForm>) =>
-      updateTimeEntry(id, patch, calendarSettled),
-    delete: (id: TimeEntryId) => deleteTimeEntry(id, calendarSettled),
+      updateTimeEntry(id, patch),
+    delete: (id: TimeEntryId) => deleteTimeEntry(id),
   };
 }
+
+export type TimeEntryWrites = ReturnType<typeof useTimeEntryWrites>;
