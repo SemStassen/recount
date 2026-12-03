@@ -72,78 +72,89 @@ const workspacePages: ReadonlyArray<WorkspacePage> = [
   },
 ];
 
-export interface SettingsPage {
+interface SettingsPage {
   readonly label: string;
-  readonly group: "Account" | "Workspace";
   readonly to: Extract<WorkspacePageTo, `/$workspaceSlug/settings/${string}`>;
   readonly permission: WorkspacePermission | null;
 }
 
-const settingsPages: ReadonlyArray<SettingsPage> = [
+export interface SettingsPageGroup {
+  readonly label: string;
+  readonly pages: ReadonlyArray<SettingsPage>;
+}
+
+const settingsPageGroups: ReadonlyArray<SettingsPageGroup> = [
   {
-    label: "Profile",
-    group: "Account",
-    to: "/$workspaceSlug/settings/profile",
-    permission: null,
+    label: "Account",
+    pages: [
+      {
+        label: "Profile",
+        to: "/$workspaceSlug/settings/profile",
+        permission: null,
+      },
+      {
+        label: "Preferences",
+        to: "/$workspaceSlug/settings/preferences",
+        permission: null,
+      },
+      {
+        label: "Recorded activity",
+        to: "/$workspaceSlug/settings/recorded-activity",
+        permission: null,
+      },
+    ],
   },
   {
-    label: "Preferences",
-    group: "Account",
-    to: "/$workspaceSlug/settings/preferences",
-    permission: null,
-  },
-  {
-    label: "Recorded activity",
-    group: "Account",
-    to: "/$workspaceSlug/settings/recorded-activity",
-    permission: null,
-  },
-  {
-    label: "General",
-    group: "Workspace",
-    to: "/$workspaceSlug/settings/workspace",
-    permission: workspacePagePermissions.workspaceSettings,
-  },
-  {
-    label: "Members",
-    group: "Workspace",
-    to: "/$workspaceSlug/settings/members",
-    permission: workspacePagePermissions.membersSettings,
-  },
-  {
-    label: "Billing",
-    group: "Workspace",
-    to: "/$workspaceSlug/settings/billing",
-    permission: workspacePagePermissions.billingSettings,
-  },
-  {
-    label: "Integrations",
-    group: "Workspace",
-    to: "/$workspaceSlug/settings/integrations",
-    permission: workspacePagePermissions.integrationsSettings,
-  },
-  {
-    label: "Imports",
-    group: "Workspace",
-    to: "/$workspaceSlug/settings/imports",
-    permission: workspacePagePermissions.importsSettings,
+    label: "Workspace",
+    pages: [
+      {
+        label: "General",
+        to: "/$workspaceSlug/settings/workspace",
+        permission: workspacePagePermissions.workspaceSettings,
+      },
+      {
+        label: "Members",
+        to: "/$workspaceSlug/settings/members",
+        permission: workspacePagePermissions.membersSettings,
+      },
+      {
+        label: "Billing",
+        to: "/$workspaceSlug/settings/billing",
+        permission: workspacePagePermissions.billingSettings,
+      },
+      {
+        label: "Integrations",
+        to: "/$workspaceSlug/settings/integrations",
+        permission: workspacePagePermissions.integrationsSettings,
+      },
+      {
+        label: "Imports",
+        to: "/$workspaceSlug/settings/imports",
+        permission: workspacePagePermissions.importsSettings,
+      },
+    ],
   },
 ];
 
-function useAllowedPages<
-  Page extends { readonly permission: WorkspacePermission | null },
->(pages: ReadonlyArray<Page>): ReadonlyArray<Page> {
+function useCanOpenPage() {
   const { role } = useWorkspaceQuerySuspense(getSelfWorkspaceMemberQuery);
 
-  return pages.filter(
-    (page) => page.permission === null || hasPermission(role, page.permission)
-  );
+  return (page: { readonly permission: WorkspacePermission | null }) =>
+    page.permission === null || hasPermission(role, page.permission);
 }
 
 export function useWorkspacePages(): ReadonlyArray<WorkspacePage> {
-  return useAllowedPages(workspacePages);
+  const canOpenPage = useCanOpenPage();
+
+  return workspacePages.filter(canOpenPage);
 }
 
-export function useSettingsPages(): ReadonlyArray<SettingsPage> {
-  return useAllowedPages(settingsPages);
+export function useSettingsPageGroups(): ReadonlyArray<SettingsPageGroup> {
+  const canOpenPage = useCanOpenPage();
+
+  return settingsPageGroups.flatMap(({ label, pages }) => {
+    const openablePages = pages.filter(canOpenPage);
+
+    return openablePages.length === 0 ? [] : [{ label, pages: openablePages }];
+  });
 }
