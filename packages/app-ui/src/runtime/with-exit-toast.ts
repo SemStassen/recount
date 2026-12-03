@@ -1,5 +1,6 @@
 import { Cause, Effect, Exit, Schema } from "effect";
 
+import { failureMessage } from "#lib/failure-message.ts";
 import type { PartialFailureMessages } from "#lib/failure-message.ts";
 import { makeExitToast } from "#lib/make-exit-toast.ts";
 import type { ExitToastOptions } from "#lib/make-exit-toast.ts";
@@ -50,3 +51,20 @@ export const withExitToast = Effect.fnUntraced(function* <
 
   return yield* new ToastedFailure();
 });
+
+export const withDefectToast = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  effect.pipe(
+    Effect.tapCause((cause) =>
+      Cause.hasInterruptsOnly(cause) || Cause.hasFails(cause)
+        ? Effect.void
+        : Toasts.pipe(
+            Effect.flatMap((toasts) =>
+              toasts.add({
+                type: "error",
+                title: failureMessage(cause),
+              })
+            ),
+            Effect.andThen(reportFailure(cause))
+          )
+    )
+  );

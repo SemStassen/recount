@@ -2,6 +2,7 @@ import type {
   NavigateOptions,
   RegisteredRouter,
   ToOptions,
+  useRouter,
 } from "@tanstack/react-router";
 import { Context, Effect } from "effect";
 import type { AtomRegistry, Reactivity } from "effect/reactivity";
@@ -32,6 +33,16 @@ interface NavigationShape {
 export class Navigation extends Context.Service<Navigation, NavigationShape>()(
   "@recount/app-ui/Navigation"
 ) {}
+
+export const provideNavigation = (router: ReturnType<typeof useRouter>) =>
+  Effect.provideService(Navigation, {
+    navigateTo: (options) =>
+      Effect.promise(async () => {
+        await router.navigate(options);
+      }),
+    isOnRoute: (options) =>
+      Effect.sync(() => router.matchRoute(options) !== false),
+  });
 
 interface ToastsShape {
   readonly add: (toast: ToastContent) => Effect.Effect<void>;
