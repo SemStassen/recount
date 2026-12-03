@@ -1,13 +1,13 @@
 import { Effect, Exit } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { toUserRun } from "../../src/runtime/to-user-run.ts";
-import type { RunRouter } from "../../src/runtime/to-user-run.ts";
 import type { UserUiServices } from "../../src/runtime/ui-services.ts";
+import { withDefectToastAndNavigation } from "../../src/runtime/with-defect-toast-and-navigation.ts";
+import type { NavigationRouter } from "../../src/runtime/with-defect-toast-and-navigation.ts";
 import { ToastedFailure } from "../../src/runtime/with-exit-toast.ts";
 import { makeActionTestLayer } from "../harness/action.ts";
 
-const fakeRouter: RunRouter = {
+const fakeRouter: NavigationRouter = {
   navigate: async () => {
     await Promise.resolve();
   },
@@ -20,13 +20,15 @@ async function runEffectTest<A>(
   const { actionTestLayer, toasts, reported } = makeActionTestLayer();
 
   const exit = await Effect.runPromiseExit(
-    toUserRun(effect, fakeRouter).pipe(Effect.provide(actionTestLayer))
+    withDefectToastAndNavigation(effect, fakeRouter).pipe(
+      Effect.provide(actionTestLayer)
+    )
   );
 
   return { exit, toasts, reported };
 }
 
-describe(toUserRun, () => {
+describe(withDefectToastAndNavigation, () => {
   it("stays silent on ToastedFailure", async () => {
     const { exit, toasts, reported } = await runEffectTest(
       Effect.fail(new ToastedFailure())

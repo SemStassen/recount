@@ -5,7 +5,7 @@ import { makeExitToast } from "#lib/make-exit-toast.ts";
 import type { ExitToastOptions } from "#lib/make-exit-toast.ts";
 
 import { reportFailure } from "./runtime.ts";
-import { Toaster } from "./ui-services.ts";
+import { Toasts } from "./ui-services.ts";
 
 export class ToastedFailure extends Schema.TaggedError<ToastedFailure>()(
   "ToastedFailure",
@@ -24,9 +24,9 @@ export const showExitToast = Effect.fnUntraced(function* <
   const toast = makeExitToast(exit, options);
 
   if (toast !== undefined) {
-    const toaster = yield* Toaster;
+    const toasts = yield* Toasts;
 
-    yield* toaster.add(toast);
+    yield* toasts.add(toast);
   }
 });
 

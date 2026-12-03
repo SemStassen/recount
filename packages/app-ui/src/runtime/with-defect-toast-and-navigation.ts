@@ -5,25 +5,25 @@ import { failureMessage } from "#lib/failure-message.ts";
 
 import { reportFailure } from "./runtime.ts";
 import type { UserUiServices } from "./ui-services.ts";
-import { Navigation, Toaster } from "./ui-services.ts";
+import { Navigation, Toasts } from "./ui-services.ts";
 import type { ToastedFailure } from "./with-exit-toast.ts";
 
-export type RunRouter = Pick<
+export type NavigationRouter = Pick<
   ReturnType<typeof useRouter>,
   "navigate" | "matchRoute"
 >;
 
-export const toUserRun = <A>(
+export const withDefectToastAndNavigation = <A>(
   effect: Effect.Effect<A, ToastedFailure, UserUiServices>,
-  router: RunRouter
+  router: NavigationRouter
 ) =>
   effect.pipe(
     Effect.tapCause((cause) =>
       Cause.hasInterruptsOnly(cause) || Cause.hasFails(cause)
         ? Effect.void
-        : Toaster.pipe(
-            Effect.flatMap((toaster) =>
-              toaster.add({
+        : Toasts.pipe(
+            Effect.flatMap((toasts) =>
+              toasts.add({
                 type: "error",
                 title: failureMessage(cause),
               })

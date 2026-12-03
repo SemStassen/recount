@@ -17,7 +17,7 @@ import { appToastManager } from "./app-toast-manager.ts";
 import { AtomRpcClient } from "./atom-rpc-client.ts";
 import { AuthClient } from "./auth-client.ts";
 import { protocolHttpLayer } from "./protocol-http-layer.ts";
-import { Toaster } from "./ui-services.ts";
+import { Toasts } from "./ui-services.ts";
 
 function analyticsLayer() {
   if (
@@ -45,7 +45,7 @@ const commandLayer = CommandClient.layer.pipe(
   Layer.provide(CommandRpcClient.layer)
 );
 
-const toasterLayer = Layer.succeed(Toaster, {
+const toastsLayer = Layer.succeed(Toasts, {
   add: (toast) =>
     Effect.sync(() => {
       appToastManager.add(toast);
@@ -56,7 +56,7 @@ const appLayer = Layer.mergeAll(
   commandLayer,
   AtomRpcClient.layer,
   AuthClient.layer,
-  toasterLayer,
+  toastsLayer,
   analyticsLayer()
 ).pipe(
   Layer.provide(protocolHttpLayer),
@@ -100,7 +100,7 @@ export const appRuntime = ManagedRuntime.make(
 );
 
 /** Sends a product event in the background from code outside an Effect, so the caller does not wait for it. */
-export const trackEventSync = (event: AnalyticsEvent): void => {
+export const runForkTrackEvent = (event: AnalyticsEvent): void => {
   appRuntime.runFork(trackEvent(event));
 };
 
@@ -117,7 +117,7 @@ export const reportFailure = (
     : Effect.void;
 
 /** Non-Effect boundary entry point for React error boundaries and QueryResult. */
-export const reportFailureSync = (cause: Cause.Cause<unknown>): void => {
+export const runForkReportFailure = (cause: Cause.Cause<unknown>): void => {
   if (shouldReportFailure(cause)) {
     appRuntime.runFork(ErrorReporter.report(cause));
   }
