@@ -329,7 +329,7 @@ describe("import ownership", () => {
     ["packages/app-ui/src/features/spend/spend-page.tsx", "#routes/__root.tsx"],
     ["packages/app-ui/src/features/spend/spend-page.tsx", "#atoms/rpc.ts"],
     [
-      "packages/app-ui/src/features/project/delete-project-dialog.tsx",
+      "packages/app-ui/src/features/project/create-project-dialog.tsx",
       "#command/command-rpc-client.ts",
     ],
     ["packages/app-ui/src/atoms/project.ts", "#command/command-outbox.ts"],
@@ -338,11 +338,11 @@ describe("import ownership", () => {
       "#command/command-rpc-client.ts",
     ],
     [
-      "packages/app-ui/src/hooks/use-sign-out.ts",
+      "packages/app-ui/src/hooks/use-workspace.ts",
       "#runtime/atom-rpc-client.ts",
     ],
     [
-      "packages/app-ui/src/hooks/use-sign-out.ts",
+      "packages/app-ui/src/hooks/use-workspace.ts",
       "#runtime/protocol-http-layer.ts",
     ],
     [
