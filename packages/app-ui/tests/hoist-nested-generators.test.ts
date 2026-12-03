@@ -139,7 +139,7 @@ describe(hoistNestedGeneratorsPlugin, () => {
       import { Effect } from "effect";
 
       export function ActionButton({ id }: { id: string }) {
-        const [run] = useWorkspaceRunner();
+        const run = useWorkspaceRunner();
 
         return (
           <button

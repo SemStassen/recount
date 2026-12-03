@@ -6,7 +6,7 @@ import { DateTime, Effect, Exit } from "effect";
 import { useState } from "react";
 
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { useWorkspaceRunner } from "#runtime/use-runner.ts";
+import { usePendingRunner, useWorkspaceRunner } from "#runtime/use-runner.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { getNewTimeEntryInterval } from "./get-new-time-entry-interval.ts";
@@ -62,7 +62,7 @@ export function useTimeEntryEditor() {
   );
 
   const writes = useTimeEntryWrites();
-  const [runDelete, isDeletePending] = useWorkspaceRunner();
+  const [runDelete, isDeletePending] = usePendingRunner(useWorkspaceRunner());
 
   function handleClose() {
     setSelection(null);

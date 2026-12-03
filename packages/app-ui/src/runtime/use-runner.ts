@@ -19,7 +19,7 @@ const runUserEffect = async <A>(
 ): Promise<Exit.Exit<A, ToastedFailure>> =>
   await appRuntime.runPromiseExit(toUserRun(effect, router));
 
-export const runWorkspaceEffect = async <A>(
+const runWorkspaceEffect = async <A>(
   effect: Effect.Effect<A, ToastedFailure, WorkspaceUiServices>,
   router: RunRouter,
   workspaceId: WorkspaceId
@@ -29,11 +29,11 @@ export const runWorkspaceEffect = async <A>(
     router
   );
 
-type RunEffect<Services> = <A>(
+export type RunEffect<Services> = <A>(
   effect: Effect.Effect<A, ToastedFailure, Services>
 ) => Promise<Exit.Exit<A, ToastedFailure>>;
 
-function usePendingRunner<Services>(
+export function usePendingRunner<Services>(
   run: RunEffect<Services>
 ): readonly [RunEffect<Services>, boolean] {
   const [pendingCount, setPendingCount] = useState(0);
@@ -51,22 +51,16 @@ function usePendingRunner<Services>(
   return [runEffect, pendingCount > 0];
 }
 
-export function useUserRunner(): readonly [RunEffect<UserUiServices>, boolean] {
+export function useUserRunner(): RunEffect<UserUiServices> {
   const router = useRouter();
 
-  return usePendingRunner<UserUiServices>(
-    async (effect) => await runUserEffect(effect, router)
-  );
+  return async (effect) => await runUserEffect(effect, router);
 }
 
-export function useWorkspaceRunner(): readonly [
-  RunEffect<WorkspaceUiServices>,
-  boolean,
-] {
+export function useWorkspaceRunner(): RunEffect<WorkspaceUiServices> {
   const router = useRouter();
   const workspaceId = useWorkspaceId();
 
-  return usePendingRunner<WorkspaceUiServices>(
-    async (effect) => await runWorkspaceEffect(effect, router, workspaceId)
-  );
+  return async (effect) =>
+    await runWorkspaceEffect(effect, router, workspaceId);
 }

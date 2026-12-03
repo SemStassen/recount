@@ -19,7 +19,7 @@ import {
 } from "#features/settings/settings-section.tsx";
 import type { DailyReview, DailyReviewSettings } from "#host/daily-review.ts";
 import { instantsEvery } from "#lib/date-time.ts";
-import { useWorkspaceRunner } from "#runtime/use-runner.ts";
+import { usePendingRunner, useWorkspaceRunner } from "#runtime/use-runner.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { clockTimesOnDay } from "#utils/time-text.ts";
 
@@ -50,7 +50,7 @@ export function DailyReviewSettingsSection({
   const settingsQuery = dailyReviewSettingsQuery(operations);
   const settingsResult = useAtomValue(settingsQuery);
   const refreshSettings = useAtomRefresh(settingsQuery);
-  const [runEffect, isPending] = useWorkspaceRunner();
+  const [runEffect, isPending] = usePendingRunner(useWorkspaceRunner());
 
   const save = (next: DailyReviewSettings) => {
     void runEffect(

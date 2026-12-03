@@ -29,7 +29,7 @@ const weekStartItems = Weekday.literals.map((weekday) => ({
 }));
 
 export function WeekStartSelect() {
-  const [runEffect] = useUserRunner();
+  const runEffect = useUserRunner();
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
 
   return (
