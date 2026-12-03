@@ -26,17 +26,10 @@ import { Navigation, Toaster } from "../../src/runtime/ui-services.ts";
 import { fakeAtomRpcClient, fakeCommandRpcClient } from "./rpc-client.ts";
 import type { SyncPushHandler } from "./rpc-client.ts";
 
-type ConfirmationAnswer = "confirm" | "cancel";
-
 interface ActionTestLayerOptions {
   readonly currentRoute?: string;
   readonly push?: SyncPushHandler;
   readonly respond?: (commands: ReadonlyArray<SyncCommand>) => SyncPushOutcome;
-}
-
-interface ActionTestOptions extends ActionTestLayerOptions {
-  readonly answer?: ConfirmationAnswer;
-  readonly selfWorkspaceMember?: ActiveWorkspaceMemberView;
 }
 
 const testWorkspaceId = WorkspaceId.make(generateUuid());
@@ -51,8 +44,7 @@ export const ownerWorkspaceMember = ActiveWorkspaceMemberView.make({
   createdAt: DateTime.makeUnsafe("2026-01-01T00:00:00Z"),
 });
 
-const answerConfirmationQuestions = Effect.fnUntraced(function* (
-  answer: ConfirmationAnswer,
+const confirmQuestions = Effect.fnUntraced(function* (
   questions: Array<ConfirmationQuestion>
 ) {
   const atomRegistry = yield* AtomRegistry.AtomRegistry;
@@ -66,7 +58,7 @@ const answerConfirmationQuestions = Effect.fnUntraced(function* (
 
         questions.push(state.question);
         atomRegistry.set(confirmationDialogAtom, {
-          status: answer === "confirm" ? "pending" : "closed",
+          status: "pending",
           question: state.question,
         });
       })
@@ -156,19 +148,15 @@ export function makeActionTestLayer({
 export async function runActionTest<Subject>(
   action: Action<Subject>,
   subject: Subject,
-  {
-    answer = "confirm",
-    selfWorkspaceMember = ownerWorkspaceMember,
-    ...layerOptions
-  }: ActionTestOptions = {}
+  layerOptions: ActionTestLayerOptions = {}
 ) {
   const { actionTestLayer, ...records } = makeActionTestLayer(layerOptions);
   const questions: Array<ConfirmationQuestion> = [];
 
   await Effect.runPromise(
     Effect.gen(function* () {
-      yield* answerConfirmationQuestions(answer, questions);
-      yield* runAction(action, subject, selfWorkspaceMember);
+      yield* confirmQuestions(questions);
+      yield* runAction(action, subject, ownerWorkspaceMember);
     }).pipe(
       Effect.catchTag("ToastedFailure", () => Effect.void),
       Effect.scoped,
