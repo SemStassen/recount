@@ -148,7 +148,6 @@ export const appUiRpcSeam = new Set([
   "src/atoms/with-revalidation.ts",
 ]);
 
-// Outside command/, callers write through CommandClient / mutateWorkspace; only runtime.ts wires command/ internals.
 const appUiCommandDoors = new Set(["src/command/command-client.ts"]);
 
 function appUiArea(
@@ -317,7 +316,6 @@ function canReachAtomSeam(file: string): boolean {
   );
 }
 
-/** The sealed name an import brings in, if any. */
 export function appUiSealedImport(
   filename: string,
   specifier: string,
@@ -332,7 +330,6 @@ export function appUiSealedImport(
   return names.find((name) => sealed?.has(name) === true);
 }
 
-/** Components read atoms through hooks, and run Effects as actions, form submits or with useWorkspaceRunner / useUserRunner. */
 function appUiSealedSeamViolation(
   filename: string,
   specifier: string,
