@@ -62,7 +62,7 @@
     "@t3-oss/env-core": "^0.13.11",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
-    "better-auth": "^1.7.15",
+    "better-auth": "1.7.29",
     "drizzle-kit": "1.0.0-rc.6",
     "drizzle-orm": "1.0.0-rc.6",
     "pg": "^8.23.1",
