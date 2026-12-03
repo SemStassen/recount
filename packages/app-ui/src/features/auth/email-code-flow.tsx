@@ -232,18 +232,30 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
 
           const betterAuthClient = yield* BetterAuthClient;
 
-          yield* betterAuthClient.use(
+          const response = yield* betterAuthClient.use(
             async (client) =>
               await client.signIn.emailOtp({
                 otp: input.otp,
                 email,
               })
           );
+
+          return Schema.is(
+            Schema.Struct({
+              redirect: Schema.Literal(true),
+              url: Schema.NonEmptyString,
+            })
+          )(response.data);
         })
       );
 
       await Exit.match(exit, {
-        onSuccess: resumeNavigation,
+        onSuccess: async (didRedirect) => {
+          // Better Auth's built-in redirectPlugin already navigated when redirect is true.
+          if (!didRedirect) {
+            await resumeNavigation();
+          }
+        },
         onFailure: (cause) => {
           const error = Option.getOrUndefined(Cause.findErrorOption(cause));
 

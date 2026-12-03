@@ -34,6 +34,8 @@ export {
   WorkspacePermission,
 } from "./permission.ts";
 
+export { OauthScope, parseOauthScopes } from "./oauth-scope.ts";
+
 export * from "./ids.ts";
 
 export {
