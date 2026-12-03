@@ -5,26 +5,33 @@ import { WorkspaceId } from "./ids.ts";
 import type { WorkspaceRole } from "./primitives.ts";
 
 /**
- * Canonical area:action permissions shared by human Workspace Roles and attenuated
- * external grants. A check names a permission, never a role.
+ * Canonical `<capability>:<action>` permissions shared by human Workspace Roles and
+ * attenuated external grants. Every prefix matches a domain capability folder.
  */
 export const WorkspacePermission = Schema.Literals([
-  "catalog:read",
-  "clients:write",
-  "projects:write",
-  "activities:write",
-  "timeEntries:readOwn",
-  "timeEntries:writeOwn",
-  "timeEntries:readAll",
-  "timeEntries:writeAll",
-  "economics:read",
-  "spend:write",
-  "budgets:write",
+  "activity:read",
+  "activity:write",
+  "billing:read",
   "billing:write",
+  "budget:read",
+  "budget:write",
+  "client:read",
+  "client:write",
+  "import:read",
+  "import:write",
+  "integration:read",
+  "integration:write",
+  "project:read",
+  "project:write",
+  "spend:read",
+  "spend:write",
+  "time-entry:read-own",
+  "time-entry:write-own",
+  "time-entry:read-all",
+  "time-entry:write-all",
   "workspace:write",
-  "members:write",
-  "imports:write",
-  "integrations:write",
+  "workspace-member:read",
+  "workspace-member:write",
 ]);
 
 export type WorkspacePermission = typeof WorkspacePermission.Type;
@@ -47,22 +54,29 @@ const roleRank: Record<WorkspaceRole, number> = {
 };
 
 const minimumRole: Record<WorkspacePermission, WorkspaceRole> = {
-  "catalog:read": "member",
-  "clients:write": "admin",
-  "projects:write": "admin",
-  "activities:write": "admin",
-  "timeEntries:readOwn": "member",
-  "timeEntries:writeOwn": "member",
-  "timeEntries:readAll": "admin",
-  "timeEntries:writeAll": "admin",
-  "economics:read": "admin",
-  "spend:write": "admin",
-  "budgets:write": "admin",
+  "activity:read": "member",
+  "activity:write": "admin",
+  "billing:read": "admin",
   "billing:write": "admin",
+  "budget:read": "admin",
+  "budget:write": "admin",
+  "client:read": "member",
+  "client:write": "admin",
+  "import:read": "admin",
+  "import:write": "admin",
+  "integration:read": "admin",
+  "integration:write": "admin",
+  "project:read": "member",
+  "project:write": "admin",
+  "spend:read": "admin",
+  "spend:write": "admin",
+  "time-entry:read-own": "member",
+  "time-entry:write-own": "member",
+  "time-entry:read-all": "admin",
+  "time-entry:write-all": "admin",
   "workspace:write": "admin",
-  "members:write": "admin",
-  "imports:write": "admin",
-  "integrations:write": "admin",
+  "workspace-member:read": "member",
+  "workspace-member:write": "admin",
 };
 
 export const hasRoleAtLeast = (role: WorkspaceRole, other: WorkspaceRole) =>

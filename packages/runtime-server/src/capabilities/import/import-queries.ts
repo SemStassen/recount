@@ -112,13 +112,13 @@ export class ImportQueries extends Context.Service<
       return ImportQueries.of({
         listExternalScopes: Effect.fn("ImportQueries.listExternalScopes")(
           function* (credentials) {
-            yield* requirePermission(workspaceActor, "imports:write");
+            yield* requirePermission(workspaceActor, "import:read");
 
             return yield* connectors.listExternalScopes(credentials);
           }
         ),
         preview: Effect.fn("ImportQueries.preview")(function* (credentials) {
-          yield* requirePermission(workspaceActor, "imports:write");
+          yield* requirePermission(workspaceActor, "import:read");
 
           const externalRecords =
             yield* importReader.readExternalRecords(credentials);

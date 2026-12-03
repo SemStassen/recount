@@ -7,7 +7,7 @@ import { preloadQueries } from "#runtime/preload-queries.ts";
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects"
 )({
-  beforeLoad: requireWorkspacePermission("projects:write"),
+  beforeLoad: requireWorkspacePermission("/$workspaceSlug/projects"),
   loader: async ({ context: { workspaceId } }) => {
     await preloadQueries(listViewableProjectBurnsQuery(workspaceId));
   },

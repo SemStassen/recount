@@ -117,7 +117,7 @@ export class ImportServerOnlyOperations extends Context.Service<
         { provider, externalScopeId }: ExternalRecords,
         projects: ReadonlyArray<LinkedExternalProject>,
         clientIds: ReadonlyMap<ExternalClientId, ClientId>,
-        dispatch: DispatchWithin<"projects:write">
+        dispatch: DispatchWithin<"project:write">
       ) {
         yield* Effect.forEach(
           projects,
@@ -168,7 +168,7 @@ export class ImportServerOnlyOperations extends Context.Service<
           readonly name: CreateClientCommand["name"];
         }>,
         choices: ImportSelection["clients"],
-        dispatch: DispatchWithin<"clients:write">
+        dispatch: DispatchWithin<"client:write">
       ) {
         const resolvedChoices = yield* Effect.forEach(
           unlinkedClients,

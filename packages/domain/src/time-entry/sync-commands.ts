@@ -41,7 +41,7 @@ export const CreateTimeEntryCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("timeEntries:writeOwn"),
+    access: workspaceMembersWith("time-entry:write-own"),
     rejects: [
       WorkspaceMemberNotFoundError,
       ActivityNotFoundError,
@@ -63,7 +63,7 @@ export const UpdateTimeEntryCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("timeEntries:writeOwn"),
+    access: workspaceMembersWith("time-entry:write-own"),
     rejects: [
       TimeEntryNotFoundError,
       ActivityNotFoundError,
@@ -84,7 +84,7 @@ export const DeleteTimeEntryCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("timeEntries:writeOwn"),
+    access: workspaceMembersWith("time-entry:write-own"),
     rejects: [TimeEntryNotFoundError],
     success: Schema.Void,
   }

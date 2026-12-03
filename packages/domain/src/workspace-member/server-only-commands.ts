@@ -32,7 +32,7 @@ export const SuspendWorkspaceMemberCommand = WorkspaceCommand(
   { workspaceMemberId: WorkspaceMemberId },
   {
     lane: "server-only",
-    access: workspaceMembersWith("members:write"),
+    access: workspaceMembersWith("workspace-member:write"),
     rejects: [AuthorizationError, WorkspaceMemberNotFoundError],
     success: Schema.Void,
   }
@@ -46,7 +46,7 @@ export const ChangeWorkspaceMemberRoleCommand = WorkspaceCommand(
   { workspaceMemberId: WorkspaceMemberId, role: WorkspaceRole },
   {
     lane: "server-only",
-    access: workspaceMembersWith("members:write"),
+    access: workspaceMembersWith("workspace-member:write"),
     rejects: [
       AuthorizationError,
       WorkspaceMemberNotFoundError,

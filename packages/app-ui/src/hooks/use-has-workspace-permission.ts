@@ -5,9 +5,9 @@ import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 
 import { useWorkspaceAtomSuspense } from "./use-workspace-atom.ts";
 
-/** Whether the signed-in Workspace Member's role grants the permission. The server checks it again. */
-export function useWorkspacePermission(permission: WorkspacePermission) {
+/** Returns a predicate checking whether the signed-in Workspace Member's role grants a permission. The server checks it again. */
+export function useHasWorkspacePermission() {
   const { role } = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
 
-  return hasPermission(role, permission);
+  return (permission: WorkspacePermission) => hasPermission(role, permission);
 }

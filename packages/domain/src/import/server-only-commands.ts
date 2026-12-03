@@ -34,7 +34,7 @@ export const ApplyIntegrationImportCommand = WorkspaceCommand(
   },
   {
     lane: "server-only",
-    access: workspaceMembersWith("imports:write", "projects:write"),
+    access: workspaceMembersWith("import:write", "project:write"),
     rejects: [
       IntegrationNotFoundError,
       ProviderCredentialsRejectedError,
@@ -56,9 +56,9 @@ export const ApplyImportCommand = WorkspaceCommand(
   {
     lane: "server-only",
     access: workspaceMembersWith(
-      "imports:write",
-      "clients:write",
-      "projects:write"
+      "import:write",
+      "client:write",
+      "project:write"
     ),
     rejects: [
       ProviderCredentialsRejectedError,
