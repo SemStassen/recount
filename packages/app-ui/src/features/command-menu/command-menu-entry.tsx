@@ -2,6 +2,7 @@ import type { Hotkey } from "@tanstack/react-hotkeys";
 import type { ReactNode } from "react";
 
 import type { ActionRunner } from "#action/action-runner.tsx";
+import { toActionListItems } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
 
 interface CommandMenuEntryBase {
@@ -42,27 +43,29 @@ export function toActionEntries(
   actions: ReadonlyArray<Action<undefined>>,
   actionRunner: ActionRunner
 ): ReadonlyArray<CommandMenuEntry> {
-  return actions.flatMap((action): ReadonlyArray<CommandMenuEntry> => {
-    if (!actionRunner.isAvailable(action, undefined)) {
-      return [];
-    }
+  return toActionListItems(actions).flatMap(
+    ({ key, action }): ReadonlyArray<CommandMenuEntry> => {
+      if (!actionRunner.isAvailable(action, undefined)) {
+        return [];
+      }
 
-    const label = action.label(undefined).full;
+      const label = action.label(undefined).full;
 
-    return [
-      {
-        kind: "run",
-        id: `${groupId}:${action.runKey(undefined)}`,
-        label,
-        searchText: `${label} ${groupLabel}`,
-        icon: <action.icon />,
-        hotkey: action.hotkey,
-        run: () => {
-          actionRunner.run(action, undefined);
+      return [
+        {
+          kind: "run",
+          id: `${groupId}:${key}`,
+          label,
+          searchText: `${label} ${groupLabel}`,
+          icon: <action.icon />,
+          hotkey: action.hotkey,
+          run: () => {
+            actionRunner.run(action, undefined);
+          },
         },
-      },
-    ];
-  });
+      ];
+    }
+  );
 }
 
 export function toActionGroup(

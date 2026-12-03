@@ -4,6 +4,7 @@ import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 
 import { useActionRunner } from "./action-runner.tsx";
+import { toActionListItems } from "./action.ts";
 import type { Action } from "./action.ts";
 import { isAnyActionPendingAtom } from "./pending-action-runs.ts";
 
@@ -42,12 +43,8 @@ function ActionMenuItems<Subject>({
   actions,
   subject,
 }: ActionMenuItemsProps<Subject>) {
-  return actions.map((action) => (
-    <ActionMenuItem
-      key={action.runKey(subject)}
-      action={action}
-      subject={subject}
-    />
+  return toActionListItems(actions).map(({ key, action }) => (
+    <ActionMenuItem key={key} action={action} subject={subject} />
   ));
 }
 

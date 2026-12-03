@@ -80,20 +80,19 @@ function ActiveMemberMenu({
   const workspace = useWorkspace();
   const isSelf = workspaceMember.id === selfWorkspaceMember.id;
 
-  const isPending = useAtomValue(
-    isAnyActionPendingAtom([
-      changeWorkspaceMemberRoleAction.runKey({
-        workspaceMember,
-        role: workspaceMember.role,
-      }),
-      suspendWorkspaceMemberAction.runKey(workspaceMember),
-      ...(isSelf ? [leaveWorkspaceAction.runKey(workspace)] : []),
-    ])
-  );
-
   const assignableRoles = assignableWorkspaceRoles(
     selfWorkspaceMember,
     workspaceMember
+  );
+
+  const isPending = useAtomValue(
+    isAnyActionPendingAtom([
+      ...assignableRoles.map((role) =>
+        changeWorkspaceMemberRoleAction.runKey({ workspaceMember, role })
+      ),
+      suspendWorkspaceMemberAction.runKey(workspaceMember),
+      ...(isSelf ? [leaveWorkspaceAction.runKey(workspace)] : []),
+    ])
   );
 
   const canChangeRole = assignableRoles.some((role) =>
