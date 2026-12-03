@@ -1,4 +1,3 @@
-import type { WorkspaceId } from "@recount/kernel";
 import { useRouter } from "@tanstack/react-router";
 import { Effect } from "effect";
 import type { Exit } from "effect";
@@ -9,25 +8,8 @@ import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { CurrentWorkspace } from "./current-workspace.ts";
 import { appRuntime } from "./runtime.ts";
 import { toUserRun } from "./to-user-run.ts";
-import type { RunRouter } from "./to-user-run.ts";
 import type { UserUiServices, WorkspaceUiServices } from "./ui-services.ts";
 import type { ToastedFailure } from "./with-exit-toast.ts";
-
-const runUserEffect = async <A>(
-  effect: Effect.Effect<A, ToastedFailure, UserUiServices>,
-  router: RunRouter
-): Promise<Exit.Exit<A, ToastedFailure>> =>
-  await appRuntime.runPromiseExit(toUserRun(effect, router));
-
-const runWorkspaceEffect = async <A>(
-  effect: Effect.Effect<A, ToastedFailure, WorkspaceUiServices>,
-  router: RunRouter,
-  workspaceId: WorkspaceId
-): Promise<Exit.Exit<A, ToastedFailure>> =>
-  await runUserEffect(
-    effect.pipe(Effect.provideService(CurrentWorkspace, { id: workspaceId })),
-    router
-  );
 
 export type RunEffect<Services> = <A>(
   effect: Effect.Effect<A, ToastedFailure, Services>
@@ -54,7 +36,8 @@ export function usePendingRunner<Services>(
 export function useUserRunner(): RunEffect<UserUiServices> {
   const router = useRouter();
 
-  return async (effect) => await runUserEffect(effect, router);
+  return async (effect) =>
+    await appRuntime.runPromiseExit(toUserRun(effect, router));
 }
 
 export function useWorkspaceRunner(): RunEffect<WorkspaceUiServices> {
@@ -62,5 +45,12 @@ export function useWorkspaceRunner(): RunEffect<WorkspaceUiServices> {
   const workspaceId = useWorkspaceId();
 
   return async (effect) =>
-    await runWorkspaceEffect(effect, router, workspaceId);
+    await appRuntime.runPromiseExit(
+      toUserRun(
+        effect.pipe(
+          Effect.provideService(CurrentWorkspace, { id: workspaceId })
+        ),
+        router
+      )
+    );
 }
