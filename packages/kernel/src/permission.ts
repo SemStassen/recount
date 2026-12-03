@@ -4,18 +4,27 @@ import type { WorkspaceActorShape } from "./actors.ts";
 import { WorkspaceId } from "./ids.ts";
 import type { WorkspaceRole } from "./primitives.ts";
 
-/** What a Workspace Role may do. A check names a permission, never a role. */
+/**
+ * Canonical area:action permissions shared by human Workspace Roles and attenuated
+ * external grants. A check names a permission, never a role.
+ */
 export const WorkspacePermission = Schema.Literals([
-  "manageWorkspace",
-  "manageWorkspaceMembers",
-  "manageProjects",
-  "manageClients",
-  "manageActivities",
-  "manageTimeEntries",
-  "viewRates",
-  "manageBilling",
-  "manageImports",
-  "manageIntegrations",
+  "catalog:read",
+  "clients:write",
+  "projects:write",
+  "activities:write",
+  "timeEntries:readOwn",
+  "timeEntries:writeOwn",
+  "timeEntries:readAll",
+  "timeEntries:writeAll",
+  "economics:read",
+  "spend:write",
+  "budgets:write",
+  "billing:write",
+  "workspace:write",
+  "members:write",
+  "imports:write",
+  "integrations:write",
 ]);
 
 export type WorkspacePermission = typeof WorkspacePermission.Type;
@@ -25,7 +34,7 @@ export class WorkspaceAccessDeniedError extends Schema.TaggedError<WorkspaceAcce
   { workspaceId: WorkspaceId }
 ) {}
 
-/** `permission` names what the role lacks; it is absent when a rule about one record refused. */
+/** `permission` names what the actor lacks; it is absent when a rule about one record refused. */
 export class AuthorizationError extends Schema.TaggedError<AuthorizationError>()(
   "authorization/AuthorizationError",
   { permission: Schema.optionalKey(WorkspacePermission) }
@@ -38,16 +47,22 @@ const roleRank: Record<WorkspaceRole, number> = {
 };
 
 const minimumRole: Record<WorkspacePermission, WorkspaceRole> = {
-  manageWorkspace: "admin",
-  manageWorkspaceMembers: "admin",
-  manageProjects: "admin",
-  manageClients: "admin",
-  manageActivities: "admin",
-  manageTimeEntries: "admin",
-  viewRates: "admin",
-  manageBilling: "admin",
-  manageImports: "admin",
-  manageIntegrations: "admin",
+  "catalog:read": "member",
+  "clients:write": "admin",
+  "projects:write": "admin",
+  "activities:write": "admin",
+  "timeEntries:readOwn": "member",
+  "timeEntries:writeOwn": "member",
+  "timeEntries:readAll": "admin",
+  "timeEntries:writeAll": "admin",
+  "economics:read": "admin",
+  "spend:write": "admin",
+  "budgets:write": "admin",
+  "billing:write": "admin",
+  "workspace:write": "admin",
+  "members:write": "admin",
+  "imports:write": "admin",
+  "integrations:write": "admin",
 };
 
 export const hasRoleAtLeast = (role: WorkspaceRole, other: WorkspaceRole) =>
@@ -58,11 +73,19 @@ export const hasPermission = (
   permission: WorkspacePermission
 ) => hasRoleAtLeast(role, minimumRole[permission]);
 
+export const actorHasPermission = (
+  actor: Pick<WorkspaceActorShape, "role" | "grantedPermissions">,
+  permission: WorkspacePermission
+) =>
+  hasPermission(actor.role, permission) &&
+  (actor.grantedPermissions === undefined ||
+    actor.grantedPermissions.has(permission));
+
 export const requirePermission = (
   actor: WorkspaceActorShape,
   permission: WorkspacePermission
 ) =>
-  hasPermission(actor.role, permission)
+  actorHasPermission(actor, permission)
     ? Effect.void
     : Effect.fail(new AuthorizationError({ permission }));
 

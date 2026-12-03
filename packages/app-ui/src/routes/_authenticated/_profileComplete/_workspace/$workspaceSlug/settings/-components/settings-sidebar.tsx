@@ -12,14 +12,12 @@ import {
 import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 
 export function SettingsSidebar() {
-  const canManageWorkspace = useWorkspacePermission("manageWorkspace");
-  const canManageBilling = useWorkspacePermission("manageBilling");
-  const canManageIntegrations = useWorkspacePermission("manageIntegrations");
-  const canManageImports = useWorkspacePermission("manageImports");
+  const canManageWorkspace = useWorkspacePermission("workspace:write");
+  const canManageBilling = useWorkspacePermission("billing:write");
+  const canManageIntegrations = useWorkspacePermission("integrations:write");
+  const canManageImports = useWorkspacePermission("imports:write");
 
-  const canManageWorkspaceMembers = useWorkspacePermission(
-    "manageWorkspaceMembers"
-  );
+  const canManageWorkspaceMembers = useWorkspacePermission("members:write");
 
   return (
     <Sidebar>

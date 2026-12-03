@@ -292,16 +292,22 @@
           "permission": {
             "type": "string",
             "enum": [
-              "manageWorkspace",
-              "manageWorkspaceMembers",
-              "manageProjects",
-              "manageClients",
-              "manageActivities",
-              "manageTimeEntries",
-              "viewRates",
-              "manageBilling",
-              "manageImports",
-              "manageIntegrations"
+              "catalog:read",
+              "clients:write",
+              "projects:write",
+              "activities:write",
+              "timeEntries:readOwn",
+              "timeEntries:writeOwn",
+              "timeEntries:readAll",
+              "timeEntries:writeAll",
+              "economics:read",
+              "spend:write",
+              "budgets:write",
+              "billing:write",
+              "workspace:write",
+              "members:write",
+              "imports:write",
+              "integrations:write"
             ]
           }
         },
@@ -803,16 +809,22 @@
           "permission": {
             "type": "string",
             "enum": [
-              "manageWorkspace",
-              "manageWorkspaceMembers",
-              "manageProjects",
-              "manageClients",
-              "manageActivities",
-              "manageTimeEntries",
-              "viewRates",
-              "manageBilling",
-              "manageImports",
-              "manageIntegrations"
+              "catalog:read",
+              "clients:write",
+              "projects:write",
+              "activities:write",
+              "timeEntries:readOwn",
+              "timeEntries:writeOwn",
+              "timeEntries:readAll",
+              "timeEntries:writeAll",
+              "economics:read",
+              "spend:write",
+              "budgets:write",
+              "billing:write",
+              "workspace:write",
+              "members:write",
+              "imports:write",
+              "integrations:write"
             ]
           }
         },

@@ -131,7 +131,7 @@ export class BudgetQueries extends Context.Service<
 
       return BudgetQueries.of({
         listProjectBurns: Effect.gen(function* () {
-          yield* requirePermission(workspaceActor, "viewRates");
+          yield* requirePermission(workspaceActor, "economics:read");
 
           const { settings, hourlyRates } = yield* billingQueries.get;
 

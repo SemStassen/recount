@@ -9,7 +9,7 @@ export const UpdateWorkspaceCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("manageWorkspace"),
+    access: workspaceMembersWith("workspace:write"),
     rejects: [],
     success: Workspace,
   }

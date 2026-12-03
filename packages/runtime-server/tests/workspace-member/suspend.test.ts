@@ -260,7 +260,7 @@ describe("suspending a Workspace Member", () => {
       ).pipe(Effect.flip);
 
       expect(refusal).toStrictEqual(
-        new AuthorizationError({ permission: "manageWorkspaceMembers" })
+        new AuthorizationError({ permission: "members:write" })
       );
 
       yield* leave(member);

@@ -1,6 +1,6 @@
 import {
   ActivityId,
-  hasPermission,
+  actorHasPermission,
   ProjectId,
   TimeEntryId,
   TimeRange,
@@ -43,7 +43,7 @@ export const TimeEntryScope = Schema.TaggedUnion({
 export type TimeEntryScope = typeof TimeEntryScope.Type;
 
 export function timeEntryScope(actor: WorkspaceActorShape): TimeEntryScope {
-  return hasPermission(actor.role, "manageTimeEntries")
+  return actorHasPermission(actor, "timeEntries:writeAll")
     ? TimeEntryScope.cases.Workspace.make({})
     : TimeEntryScope.cases.WorkspaceMember.make({
         workspaceMemberId: actor.workspaceMemberId,

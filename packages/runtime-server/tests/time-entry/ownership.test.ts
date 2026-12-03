@@ -91,7 +91,7 @@ describe("Time Entry ownership in one Workspace", () => {
           ).pipe(Effect.flip);
 
           expect(createError).toStrictEqual(
-            new AuthorizationError({ permission: "manageTimeEntries" })
+            new AuthorizationError({ permission: "timeEntries:writeAll" })
           );
         }).pipe(asWorkspaceMember(otherWorkspaceMember));
 

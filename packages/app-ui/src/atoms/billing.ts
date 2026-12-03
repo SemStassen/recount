@@ -18,7 +18,7 @@ export const getViewableBillingQuery = Atom.family((workspaceId: WorkspaceId) =>
         getSelfWorkspaceMemberQuery(workspaceId)
       );
 
-      if (!hasPermission(role, "viewRates")) {
+      if (!hasPermission(role, "economics:read")) {
         return Option.none();
       }
 
@@ -37,7 +37,7 @@ export const getManageableBillingQuery = Atom.family(
           getSelfWorkspaceMemberQuery(workspaceId)
         );
 
-        if (!hasPermission(role, "manageBilling")) {
+        if (!hasPermission(role, "billing:write")) {
           return Option.none();
         }
 
