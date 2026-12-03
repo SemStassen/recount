@@ -47,7 +47,11 @@ function toHotkeys(
       return [
         {
           hotkey: entry.hotkey,
-          callback: () => {
+          callback: (event: KeyboardEvent) => {
+            if (event.repeat) {
+              return;
+            }
+
             if (entry.kind === "submenu") {
               openSubmenu(entry.submenu.id);
             } else {
@@ -170,7 +174,11 @@ export function CommandMenu() {
     setState({ status: "closed" });
   };
 
-  useHotkey(hotkeys.commandMenu, () => {
+  useHotkey(hotkeys.commandMenu, (event) => {
+    if (event.repeat) {
+      return;
+    }
+
     setState({ status: "open", submenuPath: [] });
   });
 
