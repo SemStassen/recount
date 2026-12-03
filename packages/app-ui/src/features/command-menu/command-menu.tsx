@@ -201,24 +201,16 @@ export function CommandMenu() {
           groups={groups}
           submenuPath={state.submenuPath}
           openSubmenu={(submenuId) => {
-            setState((current) =>
-              current.status === "open"
-                ? {
-                    status: "open",
-                    submenuPath: [...current.submenuPath, submenuId],
-                  }
-                : current
-            );
+            setState({
+              status: "open",
+              submenuPath: [...state.submenuPath, submenuId],
+            });
           }}
           closeSubmenu={() => {
-            setState((current) =>
-              current.status === "open"
-                ? {
-                    status: "open",
-                    submenuPath: current.submenuPath.slice(0, -1),
-                  }
-                : current
-            );
+            setState({
+              status: "open",
+              submenuPath: state.submenuPath.slice(0, -1),
+            });
           }}
           close={close}
         />
