@@ -60,7 +60,7 @@ function toHotkeys(
               entry.run();
             }
           },
-          options: { ignoreInputs: true, meta: { name: entry.label } },
+          options: { meta: { name: entry.label } },
         },
       ];
     })
