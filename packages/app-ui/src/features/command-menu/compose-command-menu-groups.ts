@@ -2,7 +2,7 @@ import type { ActionRunner } from "#action/action-runner.tsx";
 import { actionSections } from "#action/action-sections.ts";
 import type { ActionSectionId } from "#action/action-sections.ts";
 import type { Action } from "#action/action.ts";
-import type { OnScreenRegistration } from "#action/on-screen-actions.ts";
+import type { ActionRegistration } from "#action/registered-actions.ts";
 
 import { toActionEntries } from "./command-menu-entry.tsx";
 import type {
@@ -11,7 +11,7 @@ import type {
 } from "./command-menu-entry.tsx";
 
 interface ComposeCommandMenuGroupsOptions {
-  readonly onScreenActions: ReadonlyArray<OnScreenRegistration>;
+  readonly registeredActions: ReadonlyArray<ActionRegistration>;
   readonly catalogue: Record<ActionSectionId, ReadonlyArray<Action<undefined>>>;
   readonly leadingEntries: Partial<
     Record<ActionSectionId, ReadonlyArray<CommandMenuEntry>>
@@ -20,12 +20,12 @@ interface ComposeCommandMenuGroupsOptions {
 }
 
 export function composeCommandMenuGroups({
-  onScreenActions,
+  registeredActions,
   catalogue,
   leadingEntries,
   actionRunner,
 }: ComposeCommandMenuGroupsOptions): ReadonlyArray<CommandMenuEntryGroup> {
-  const recordGroups = onScreenActions
+  const recordGroups = registeredActions
     .flatMap((registration) =>
       registration.kind === "record" ? [registration] : []
     )
@@ -56,7 +56,7 @@ export function composeCommandMenuGroups({
           section.label,
           [
             ...catalogue[section.id],
-            ...onScreenActions.flatMap((registration) =>
+            ...registeredActions.flatMap((registration) =>
               registration.kind === "section" &&
               registration.sectionId === section.id
                 ? [registration.action]

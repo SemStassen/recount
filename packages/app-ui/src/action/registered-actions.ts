@@ -6,7 +6,7 @@ import type { ActionSectionId } from "./action-sections.ts";
 import { bindAction } from "./action.ts";
 import type { Action } from "./action.ts";
 
-export type OnScreenRegistration =
+export type ActionRegistration =
   | {
       readonly kind: "record";
       readonly id: string;
@@ -20,13 +20,13 @@ export type OnScreenRegistration =
       readonly action: Action<undefined>;
     };
 
-export const onScreenActionsAtom = Atom.make<
-  ReadonlyArray<OnScreenRegistration>
+export const registeredActionsAtom = Atom.make<
+  ReadonlyArray<ActionRegistration>
 >([]).pipe(Atom.keepAlive);
 
 const upsertRegistration =
-  (registration: OnScreenRegistration) =>
-  (registrations: ReadonlyArray<OnScreenRegistration>) => {
+  (registration: ActionRegistration) =>
+  (registrations: ReadonlyArray<ActionRegistration>) => {
     const index = registrations.findIndex(
       (other) => other.id === registration.id
     );
@@ -38,37 +38,37 @@ const upsertRegistration =
     return registrations.with(index, registration);
   };
 
-function useOnScreenRegistration(registration: OnScreenRegistration) {
-  const setOnScreenActions = useAtomSet(onScreenActionsAtom);
+function useActionRegistration(registration: ActionRegistration) {
+  const setRegisteredActions = useAtomSet(registeredActionsAtom);
 
   useEffect(() => {
-    setOnScreenActions(upsertRegistration(registration));
-  }, [setOnScreenActions, registration]);
+    setRegisteredActions(upsertRegistration(registration));
+  }, [setRegisteredActions, registration]);
 
   useEffect(
     () => () => {
-      setOnScreenActions((registrations) =>
+      setRegisteredActions((registrations) =>
         registrations.filter((other) => other.id !== registration.id)
       );
     },
-    [setOnScreenActions, registration.id]
+    [setRegisteredActions, registration.id]
   );
 }
 
-export interface UseOnScreenRecordActionsOptions<Subject> {
+export interface UseRegisterRecordActionsOptions<Subject> {
   readonly id: string;
   readonly title: string;
   readonly actions: ReadonlyArray<Action<Subject>>;
   readonly subject: Subject;
 }
 
-export function useOnScreenRecordActions<Subject>({
+export function useRegisterRecordActions<Subject>({
   id,
   title,
   actions,
   subject,
-}: UseOnScreenRecordActionsOptions<Subject>) {
-  const registration = useMemo<OnScreenRegistration>(
+}: UseRegisterRecordActionsOptions<Subject>) {
+  const registration = useMemo<ActionRegistration>(
     () => ({
       kind: "record",
       id,
@@ -78,14 +78,14 @@ export function useOnScreenRecordActions<Subject>({
     [id, title, actions, subject]
   );
 
-  useOnScreenRegistration(registration);
+  useActionRegistration(registration);
 }
 
-export function useOnScreenSectionAction(
+export function useRegisterSectionAction(
   sectionId: ActionSectionId,
   action: Action<undefined>
 ) {
-  const registration = useMemo<OnScreenRegistration>(
+  const registration = useMemo<ActionRegistration>(
     () => ({
       kind: "section",
       id: action.id,
@@ -95,5 +95,5 @@ export function useOnScreenSectionAction(
     [sectionId, action]
   );
 
-  useOnScreenRegistration(registration);
+  useActionRegistration(registration);
 }
