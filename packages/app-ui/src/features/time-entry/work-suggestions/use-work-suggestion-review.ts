@@ -23,6 +23,7 @@ import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
 import type { TimeEntryForm } from "../time-entry-editor/time-entry-form-schema.ts";
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { useTimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.ts";
+import type { TimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.ts";
 import { useWorkSuggestionsHost } from "./use-work-suggestions.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
@@ -36,24 +37,33 @@ function knownId<Id>(knownIds: ReadonlySet<Id>, id: Id | null) {
   return id;
 }
 
-const acceptSuggestions = Effect.fnUntraced(function* (
-  day: WorkSuggestionDay,
-  suggestions: ReadonlyArray<ReviewedWorkSuggestion>,
-  unloggedParts: (
+interface AcceptSuggestionsOptions {
+  readonly day: WorkSuggestionDay;
+  readonly suggestions: ReadonlyArray<ReviewedWorkSuggestion>;
+  readonly unloggedParts: (
     suggestion: ReviewedWorkSuggestion
-  ) => ReadonlyArray<ReviewedWorkSuggestion["interval"]>,
-  knownClassification: (
+  ) => ReadonlyArray<ReviewedWorkSuggestion["interval"]>;
+  readonly knownClassification: (
     suggestion: ReviewedWorkSuggestion
-  ) => Pick<TimeEntryForm, "projectId" | "activityId">,
-  create: ReturnType<typeof useTimeEntryWrites>["create"],
-  record: (
+  ) => Pick<TimeEntryForm, "projectId" | "activityId">;
+  readonly createTimeEntry: TimeEntryWrites["create"];
+  readonly record: (
     day: WorkSuggestionDay,
     decision: WorkSuggestionDecision
-  ) => Promise<void>
-) {
+  ) => Promise<void>;
+}
+
+const acceptSuggestions = Effect.fnUntraced(function* ({
+  day,
+  suggestions,
+  unloggedParts,
+  knownClassification,
+  createTimeEntry,
+  record,
+}: AcceptSuggestionsOptions) {
   for (const suggestion of suggestions) {
     for (const part of unloggedParts(suggestion)) {
-      yield* create({
+      yield* createTimeEntry({
         interval: part,
         notes: "",
         ...knownClassification(suggestion),
@@ -193,14 +203,14 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
       suggestions: ReadonlyArray<ReviewedWorkSuggestion>
     ) => {
       await runEffect(
-        acceptSuggestions(
+        acceptSuggestions({
           day,
           suggestions,
           unloggedParts,
           knownClassification,
-          writes.create,
-          record
-        )
+          createTimeEntry: writes.create,
+          record,
+        })
       );
     },
   };

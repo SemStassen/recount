@@ -41,54 +41,8 @@ import type { TimeEntryPreview } from "../../../src/features/time-entry/time-ent
 import type { ToastContent } from "../../../src/lib/make-exit-toast.ts";
 import type { Analytics } from "../../../src/runtime/analytics.ts";
 import type { CurrentWorkspace } from "../../../src/runtime/current-workspace.ts";
-import type {
-  Toaster,
-  WorkspaceUiServices,
-} from "../../../src/runtime/ui-services.ts";
+import type { Toaster } from "../../../src/runtime/ui-services.ts";
 import type { ToastedFailure } from "../../../src/runtime/with-exit-toast.ts";
-
-// Use TanStack's real form store without the styled field-control extensions.
-// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#components/app-form.tsx", async () => {
-  const { revalidateLogic, useForm } = await import("@tanstack/react-form");
-  const effect = await import("effect");
-  const { useWorkspaceRunner } = await import("#runtime/use-runner.ts");
-
-  return {
-    useWorkspaceForm: <S extends Schema.ConstraintDecoder<unknown>>({
-      formId,
-      schema,
-      defaultValues,
-      onSubmit,
-    }: {
-      readonly formId?: string;
-      readonly schema: S;
-      readonly defaultValues: S["Encoded"];
-      readonly onSubmit: (props: {
-        readonly value: NoInfer<S["Type"]>;
-      }) => Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>;
-    }) => {
-      const runEffect = useWorkspaceRunner();
-
-      const options = {
-        defaultValues,
-        validationLogic: revalidateLogic(),
-        validators: {
-          onDynamic: {
-            "~standard": effect.Schema.toStandardSchemaV1(schema)["~standard"],
-          },
-        },
-        onSubmit: async ({ value }: { readonly value: S["Encoded"] }) => {
-          const decoded = effect.Schema.decodeSync(schema)(value);
-
-          await runEffect(onSubmit({ value: decoded }));
-        },
-      };
-
-      return useForm(formId === undefined ? options : { ...options, formId });
-    },
-  };
-});
 
 type EditableFields = Pick<TimeEntry, "interval" | "projectId" | "activityId">;
 
@@ -224,9 +178,16 @@ vi.mock("#runtime/use-runner.ts", async () => {
 });
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- The real query needs the RPC client, so this mock replaces the module.
-vi.mock("#features/time-entry/calendar-time-entries-query.ts", () => ({
-  calendarTimeEntriesQuery: {},
-}));
+vi.mock("#features/time-entry/calendar-time-entries-query.ts", async () => {
+  const effect = await import("effect");
+
+  return {
+    calendarTimeEntriesQuery: {},
+    waitForCalendarTimeEntries: effect.Effect.promise(async () => {
+      await calendar.settled();
+    }),
+  };
+});
 
 // The signed-in Workspace Member owns new entries; the real query needs the RPC client.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
@@ -239,23 +200,7 @@ vi.mock("#atoms/use-workspace-query.ts", () => ({
   useWorkspaceQuerySuspense: () => ({
     id: "00000000-0000-7000-8000-000000000003",
   }),
-  useWorkspaceQuerySettled: () => calendar.settled,
 }));
-
-// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock stubs side-effect helpers while keeping runtime exports like localStorageAtomRuntime.
-vi.mock("#runtime/runtime.ts", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("../../../src/runtime/runtime.ts")>();
-
-  const effect = await import("effect");
-
-  return {
-    ...actual,
-    trackEventSync: vi.fn<() => void>(),
-    reportFailureSync: vi.fn<() => void>(),
-    reportFailure: () => effect.Effect.void,
-  };
-});
 
 const chosenProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
 

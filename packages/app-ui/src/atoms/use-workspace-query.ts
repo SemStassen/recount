@@ -1,9 +1,6 @@
-import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import type { WorkspaceId } from "@recount/kernel";
-import { Effect } from "effect";
-import { AtomRegistry } from "effect/reactivity";
 import type { AsyncResult, Atom } from "effect/reactivity";
-import { useContext } from "react";
 
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 
@@ -32,19 +29,4 @@ export function useWorkspaceQuerySuspense<A, E>(
   atom: WorkspaceAtom<Atom.Atom<AsyncResult.AsyncResult<A, E>>>
 ): A {
   return useQuerySuspense(useWorkspaceAtom(atom));
-}
-
-export function useWorkspaceQuerySettled<A, E>(
-  atom: WorkspaceAtom<Atom.Atom<AsyncResult.AsyncResult<A, E>>>
-): () => Promise<void> {
-  const registry = useContext(RegistryContext);
-  const query = useWorkspaceAtom(atom);
-
-  return async () => {
-    await Effect.runPromise(
-      AtomRegistry.getResult(registry, query, { suspendOnWaiting: true }).pipe(
-        Effect.ignore
-      )
-    );
-  };
 }

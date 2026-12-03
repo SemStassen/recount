@@ -1,11 +1,12 @@
 import type { WorkspaceId } from "@recount/kernel";
-import { Array, DateTime } from "effect";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { Array, DateTime, Effect } from "effect";
+import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 
 import { calendarDayCountAtom } from "#atoms/device-settings.ts";
 import { listTimeEntriesQuery } from "#atoms/time-entry.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { addCalendarDays, weekdayIndex } from "#lib/date-time.ts";
+import { CurrentWorkspace } from "#runtime/current-workspace.ts";
 
 import { calendarSelectionAtom } from "./calendar-state.ts";
 import { getCalendarDays } from "./calendar/layout/calendar-time-scale.ts";
@@ -106,3 +107,12 @@ export const calendarTimeEntriesQuery = Atom.family(
     );
   }
 );
+
+export const waitForCalendarTimeEntries = Effect.gen(function* () {
+  const atomRegistry = yield* AtomRegistry.AtomRegistry;
+  const { id } = yield* CurrentWorkspace;
+
+  yield* AtomRegistry.getResult(atomRegistry, calendarTimeEntriesQuery(id), {
+    suspendOnWaiting: true,
+  }).pipe(Effect.ignore);
+});
