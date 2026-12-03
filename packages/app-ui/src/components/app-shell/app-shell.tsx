@@ -162,15 +162,21 @@ export function FixedSidebar({ children }: FixedSidebarProps): React.ReactNode {
   return isMobile ? <SidebarSheet>{children}</SidebarSheet> : children;
 }
 
-interface DesktopCollapsibleSidebarProps {
+interface CollapsibleSidebarProps {
   readonly children: React.ReactNode;
   readonly isOpen: boolean;
 }
 
-function DesktopCollapsibleSidebar({
+export function CollapsibleSidebar({
   isOpen,
   children,
-}: DesktopCollapsibleSidebarProps) {
+}: CollapsibleSidebarProps) {
+  const isMobile = useIsMobile();
+
+  if (isMobile) {
+    return <SidebarSheet>{children}</SidebarSheet>;
+  }
+
   return (
     <>
       <NavigationSidebarToggle isOpen={isOpen} />
@@ -190,19 +196,4 @@ function DesktopCollapsibleSidebar({
       </AnimatePresence>
     </>
   );
-}
-
-interface CollapsibleSidebarProps {
-  readonly children: React.ReactNode;
-  readonly isOpen: boolean;
-}
-
-export function CollapsibleSidebar(props: CollapsibleSidebarProps) {
-  const isMobile = useIsMobile();
-
-  if (isMobile) {
-    return <SidebarSheet>{props.children}</SidebarSheet>;
-  }
-
-  return <DesktopCollapsibleSidebar {...props} />;
 }
