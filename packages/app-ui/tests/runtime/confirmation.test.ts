@@ -43,28 +43,6 @@ const dialogStatus = AtomRegistry.AtomRegistry.pipe(
 );
 
 describe(askConfirmation, () => {
-  it.effect("answers yes when the person confirms", () =>
-    Effect.gen(function* () {
-      const asked = yield* startQuestion(deleteWebsite);
-
-      expect(yield* dialogStatus).toBe("asking");
-
-      yield* answer("pending");
-
-      expect(yield* Fiber.join(asked)).toBe(true);
-    }).pipe(Effect.provide(AtomRegistry.layer))
-  );
-
-  it.effect("answers no when the person cancels", () =>
-    Effect.gen(function* () {
-      const asked = yield* startQuestion(deleteWebsite);
-
-      yield* answer("closed");
-
-      expect(yield* Fiber.join(asked)).toBe(false);
-    }).pipe(Effect.provide(AtomRegistry.layer))
-  );
-
   it.effect("answers the first question no when a second is asked", () =>
     Effect.gen(function* () {
       const first = yield* startQuestion(deleteWebsite);

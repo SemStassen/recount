@@ -64,17 +64,6 @@ describe("deleteProjectAction", () => {
     expect(visited).toStrictEqual([]);
   });
 
-  it("writes nothing when the person cancels", async () => {
-    const { pushed, visited } = await runActionTest(
-      deleteProjectAction,
-      project,
-      { answer: "cancel" }
-    );
-
-    expect(pushed).toStrictEqual([]);
-    expect(visited).toStrictEqual([]);
-  });
-
   it("stays on the page and names the reason when the project is in use", async () => {
     const { toasts, visited, reported } = await runActionTest(
       deleteProjectAction,

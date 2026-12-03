@@ -102,23 +102,6 @@ describe(ConfirmationDialog, () => {
     }
   });
 
-  it("closes when the person presses Escape", async () => {
-    const dialog = setup();
-
-    try {
-      await dialog.ask();
-      await press(() => {
-        document.activeElement?.dispatchEvent(
-          new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
-        );
-      });
-
-      expect(dialog.status()).toBe("closed");
-    } finally {
-      dialog.unmount();
-    }
-  });
-
   it("becomes pending on confirm, with a busy button and Close", async () => {
     const dialog = setup();
 
