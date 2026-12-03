@@ -1,6 +1,6 @@
 import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import type { ActionRunner } from "../../src/action/action-runner.tsx";
 import type { ActionSectionId } from "../../src/action/action-sections.ts";
@@ -10,14 +10,6 @@ import type { OnScreenRegistration } from "../../src/action/on-screen-actions.ts
 import type { CommandMenuEntry } from "../../src/features/command-menu/command-menu-entry.tsx";
 import { composeCommandMenuGroups } from "../../src/features/command-menu/compose-command-menu-groups.ts";
 import { ownerWorkspaceMember } from "../harness/action.ts";
-
-vi.mock(import("../../src/env.ts"), () => ({
-  env: {
-    VITE_BACKEND_URL: "http://localhost:3001",
-    VITE_POSTHOG_KEY: "test-key",
-    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
-  },
-}));
 
 const archiveRecordAction = defineAction({
   id: "record.archive",

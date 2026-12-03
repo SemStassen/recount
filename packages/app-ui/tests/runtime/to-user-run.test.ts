@@ -1,6 +1,6 @@
 import { Effect, ErrorReporter, Exit, Layer } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { CommandClient } from "../../src/command/command-client.ts";
 import { CommandOutbox } from "../../src/command/command-outbox.ts";
@@ -16,14 +16,6 @@ import {
   fakeAtomRpcClient,
   fakeCommandRpcClient,
 } from "../harness/rpc-client.ts";
-
-vi.mock(import("../../src/env.ts"), () => ({
-  env: {
-    VITE_BACKEND_URL: "http://localhost:3001",
-    VITE_POSTHOG_KEY: "test-key",
-    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
-  },
-}));
 
 const fakeRouter: RunRouter = {
   navigate: async () => {

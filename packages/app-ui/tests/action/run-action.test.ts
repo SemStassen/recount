@@ -2,7 +2,7 @@ import { it } from "@effect/vitest";
 import { Icons } from "@recount/ui/icons";
 import { Deferred, Effect, Fiber } from "effect";
 import { AtomRegistry } from "effect/reactivity";
-import { describe, expect, vi } from "vite-plus/test";
+import { describe, expect } from "vite-plus/test";
 
 import { defineAction } from "../../src/action/action.ts";
 import { isActionPendingAtom } from "../../src/action/pending-action-runs.ts";
@@ -13,14 +13,6 @@ import {
   makeActionTestLayer,
   ownerWorkspaceMember,
 } from "../harness/action.ts";
-
-vi.mock(import("../../src/env.ts"), () => ({
-  env: {
-    VITE_BACKEND_URL: "http://localhost:3001",
-    VITE_POSTHOG_KEY: "test-key",
-    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
-  },
-}));
 
 interface TestRecord {
   readonly id: string;
