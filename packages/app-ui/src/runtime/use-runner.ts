@@ -7,8 +7,9 @@ import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 
 import { CurrentWorkspace } from "./current-workspace.ts";
 import { appRuntime } from "./runtime.ts";
+import { provideNavigation } from "./ui-services.ts";
 import type { UserUiServices, WorkspaceUiServices } from "./ui-services.ts";
-import { withDefectToastAndNavigation } from "./with-defect-toast-and-navigation.ts";
+import { withDefectToast } from "./with-exit-toast.ts";
 import type { ToastedFailure } from "./with-exit-toast.ts";
 
 export type RunEffect<Services> = <A>(
@@ -38,7 +39,7 @@ export function useUserRunner(): RunEffect<UserUiServices> {
 
   return async (effect) =>
     await appRuntime.runPromiseExit(
-      withDefectToastAndNavigation(effect, router)
+      effect.pipe(withDefectToast, provideNavigation(router))
     );
 }
 
@@ -48,11 +49,10 @@ export function useWorkspaceRunner(): RunEffect<WorkspaceUiServices> {
 
   return async (effect) =>
     await appRuntime.runPromiseExit(
-      withDefectToastAndNavigation(
-        effect.pipe(
-          Effect.provideService(CurrentWorkspace, { id: workspaceId })
-        ),
-        router
+      effect.pipe(
+        Effect.provideService(CurrentWorkspace, { id: workspaceId }),
+        withDefectToast,
+        provideNavigation(router)
       )
     );
 }
