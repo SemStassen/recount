@@ -97,12 +97,9 @@ export function AvatarUpload({
   const inputRef = useRef<HTMLInputElement>(null);
   const [pickedImage, setPickedImage] = useState<PickedImage | null>(null);
 
-  const closeCropDialog = () => {
-    if (pickedImage !== null) {
-      URL.revokeObjectURL(pickedImage.url);
-    }
-
-    setPickedImage(null);
+  const closeCropDialog = (image: PickedImage) => {
+    URL.revokeObjectURL(image.url);
+    setPickedImage((current) => (current === image ? null : current));
   };
 
   const triggerProps = stylex.props(
@@ -184,14 +181,20 @@ export function AvatarUpload({
       <CropImageDialog
         imageUrl={pickedImage?.url ?? null}
         shape={shape}
-        onCancel={closeCropDialog}
+        onCancel={() => {
+          if (pickedImage !== null) {
+            closeCropDialog(pickedImage);
+          }
+        }}
         onSave={(crop) =>
           pickedImage === null
             ? Effect.void
             : uploadAndChangeAvatar({
                 image: pickedImage.file,
                 crop,
-                closeCropDialog,
+                closeCropDialog: () => {
+                  closeCropDialog(pickedImage);
+                },
                 onChange,
               })
         }

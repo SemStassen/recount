@@ -138,7 +138,6 @@ function ImageCropper({
       </DialogBody>
       <DialogFooter>
         <DialogClose
-          disabled={isPending}
           render={
             <Button type="button" variant="ghost">
               Cancel
@@ -186,7 +185,7 @@ export function CropImageDialog({
     <Dialog
       open={imageUrl != null}
       onOpenChange={(open) => {
-        if (!open && !isPending) {
+        if (!open) {
           onCancel();
         }
       }}
