@@ -3,7 +3,7 @@ import type { Hotkey } from "@tanstack/react-hotkeys";
 export const hotkeys = {
   commandMenu: "Mod+K",
   navigationSidebar: "[",
-  detailsSidebar: "]",
+  projectPropertiesPanel: "]",
   switchWorkspace: ["O", "W"],
   goToTimeEntries: ["G", "T"],
   goToReports: ["G", "R"],

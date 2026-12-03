@@ -16,7 +16,7 @@ const Settings = Schema.Struct({
   theme: ThemePreference.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed("system" as const))
   ),
-  isSidebarOpen: Schema.Boolean.pipe(
+  isNavigationSidebarOpen: Schema.Boolean.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed(true))
   ),
   calendarDayCount: CalendarDayCount.pipe(
@@ -48,7 +48,9 @@ function settingAtom<Key extends keyof Settings>(key: Key) {
 
 export const themePreferenceAtom = settingAtom("theme");
 
-export const isSidebarOpenAtom = settingAtom("isSidebarOpen");
+export const isNavigationSidebarOpenAtom = settingAtom(
+  "isNavigationSidebarOpen"
+);
 
 export const calendarDayCountAtom = settingAtom("calendarDayCount");
 
