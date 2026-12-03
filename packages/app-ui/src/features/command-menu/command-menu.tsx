@@ -190,10 +190,10 @@ export function CommandMenu() {
   return (
     <CommandMenuRoot
       open={state.status === "open"}
-      onOpenChange={(nextOpen) => {
-        setState(
-          nextOpen ? { status: "open", submenuPath: [] } : { status: "closed" }
-        );
+      onOpenChange={(isOpen) => {
+        if (!isOpen) {
+          close();
+        }
       }}
     >
       {state.status === "open" && (

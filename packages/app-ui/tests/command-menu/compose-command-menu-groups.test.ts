@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { ActionRunner } from "../../src/action/action-runner.tsx";
 import type { ActionSectionId } from "../../src/action/action-sections.ts";
-import { defineAction } from "../../src/action/action.ts";
+import { bindAction, defineAction } from "../../src/action/action.ts";
 import type { Action } from "../../src/action/action.ts";
 import type { OnScreenActions } from "../../src/action/on-screen-actions.ts";
 import type { CommandMenuEntry } from "../../src/features/command-menu/command-menu-entry.tsx";
@@ -162,6 +162,45 @@ describe(composeCommandMenuGroups, () => {
         label: "Navigation",
         items: ["Go to Reports"],
       },
+    ]);
+  });
+
+  it("gives distinct entry ids to two bound copies of the same action", () => {
+    const sendWorkspaceInvitationAction = defineAction<{
+      readonly email: string;
+    }>({
+      id: "workspace-invitation.send",
+      label: ({ email }) => `Invite ${email}`,
+      icon: Icons.Plus,
+      runKey: ({ email }) => email,
+      isAvailable: () => true,
+      run: () => Effect.void,
+    });
+
+    const groups = composeCommandMenuGroups({
+      onScreenActions: [
+        {
+          kind: "record",
+          id: "member:1",
+          title: "Ada",
+          actions: [
+            bindAction(sendWorkspaceInvitationAction, {
+              email: "a@example.com",
+            }),
+            bindAction(sendWorkspaceInvitationAction, {
+              email: "b@example.com",
+            }),
+          ],
+        },
+      ],
+      leadingEntries: {},
+      catalogue: emptyCatalogue,
+      actionRunner,
+    });
+
+    expect(groups[0]?.items.map((item) => item.id)).toStrictEqual([
+      "record:member:1:workspace-invitation.send:a@example.com",
+      "record:member:1:workspace-invitation.send:b@example.com",
     ]);
   });
 });

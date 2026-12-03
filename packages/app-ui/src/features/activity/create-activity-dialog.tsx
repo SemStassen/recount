@@ -14,6 +14,7 @@ import { Effect, Schema } from "effect";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
+import { useIsMounted } from "#hooks/use-is-mounted.ts";
 import { navigateTo } from "#runtime/ui-services.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
@@ -24,6 +25,8 @@ const CreateActivityForm = Schema.Struct({
 });
 
 function CreateActivityDialogForm() {
+  const isMounted = useIsMounted();
+
   const form = useWorkspaceForm({
     formId: "create-activity",
     schema: CreateActivityForm,
@@ -36,7 +39,7 @@ function CreateActivityDialogForm() {
         { failure: "Couldn't create activity" }
       );
 
-      if (!createActivityDialogHandle.isOpen) {
+      if (!isMounted()) {
         return;
       }
 

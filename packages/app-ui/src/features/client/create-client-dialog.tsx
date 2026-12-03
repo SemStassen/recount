@@ -14,6 +14,7 @@ import { Effect, Schema } from "effect";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
+import { useIsMounted } from "#hooks/use-is-mounted.ts";
 import { navigateTo } from "#runtime/ui-services.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
@@ -24,6 +25,8 @@ const CreateClientForm = Schema.Struct({
 });
 
 function CreateClientDialogForm() {
+  const isMounted = useIsMounted();
+
   const form = useWorkspaceForm({
     formId: "create-client",
     schema: CreateClientForm,
@@ -36,7 +39,7 @@ function CreateClientDialogForm() {
         { failure: "Couldn't create client" }
       );
 
-      if (!createClientDialogHandle.isOpen) {
+      if (!isMounted()) {
         return;
       }
 

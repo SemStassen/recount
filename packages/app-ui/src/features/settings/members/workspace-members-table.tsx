@@ -42,8 +42,8 @@ import { useWorkspace } from "#hooks/use-workspace.ts";
 
 import { workspaceInvitationActions } from "./workspace-invitation-actions.ts";
 import {
-  changeRoleWorkspaceMemberAction,
-  inviteWorkspaceMemberAction,
+  changeWorkspaceMemberRoleAction,
+  sendWorkspaceInvitationAction,
   suspendWorkspaceMemberAction,
 } from "./workspace-member-actions.ts";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
@@ -82,7 +82,7 @@ function ActiveMemberMenu({
 
   const isPending = useAtomValue(
     isAnyActionPendingAtom([
-      changeRoleWorkspaceMemberAction.runKey({
+      changeWorkspaceMemberRoleAction.runKey({
         workspaceMember,
         role: workspaceMember.role,
       }),
@@ -97,7 +97,7 @@ function ActiveMemberMenu({
   );
 
   const canChangeRole = assignableRoles.some((role) =>
-    actionRunner.isAvailable(changeRoleWorkspaceMemberAction, {
+    actionRunner.isAvailable(changeWorkspaceMemberRoleAction, {
       workspaceMember,
       role,
     })
@@ -134,7 +134,7 @@ function ActiveMemberMenu({
               <MenuRadioGroup
                 value={workspaceMember.role}
                 onValueChange={(role: WorkspaceRole) => {
-                  actionRunner.run(changeRoleWorkspaceMemberAction, {
+                  actionRunner.run(changeWorkspaceMemberRoleAction, {
                     workspaceMember,
                     role,
                   });
@@ -280,7 +280,7 @@ export function WorkspaceMembersTable({
           <ActionMenu
             label={`Member actions for ${workspaceMember.username}`}
             actions={workspaceMember.emails.map((email) =>
-              bindAction(inviteWorkspaceMemberAction, {
+              bindAction(sendWorkspaceInvitationAction, {
                 workspaceMember,
                 email,
               })

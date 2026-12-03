@@ -12,7 +12,7 @@ import { useRouter } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 
-import { ActionButton } from "#action/action-button.tsx";
+import { ActionIconButton } from "#action/action-icon-button.tsx";
 import { useOnScreenSectionAction } from "#action/on-screen-actions.ts";
 import { navigationSheetHandle } from "#atoms/navigation-sidebar.ts";
 
@@ -115,12 +115,10 @@ function NavigationSidebarToggle({ isOpen }: NavigationSidebarToggleProps) {
 
   return (
     <div {...stylex.props(styles.toggle)}>
-      <ActionButton
+      <ActionIconButton
         action={action}
         subject={undefined}
         variant="ghost"
-        size="icon-sm"
-        aria-expanded={isOpen}
         tooltip={{ side: "bottom" }}
       />
     </div>

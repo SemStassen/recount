@@ -2,19 +2,10 @@ import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
-import * as stylex from "@stylexjs/stylex";
-
-import { ShortcutKeys } from "#components/shortcut-keys.tsx";
 
 import { useActionRunner } from "./action-runner.tsx";
 import { isAnyActionPendingAtom } from "./action-runs.ts";
 import type { Action } from "./action.ts";
-
-const styles = stylex.create({
-  shortcut: {
-    marginInlineStart: "auto",
-  },
-});
 
 interface ActionMenuItemProps<Subject> {
   action: Action<Subject>;
@@ -38,13 +29,6 @@ export function ActionMenuItem<Subject>({
       }}
     >
       {action.label(subject).short}
-      {action.hotkey !== undefined && (
-        <ShortcutKeys
-          hotkey={action.hotkey}
-          variant="ghost"
-          xstyle={styles.shortcut}
-        />
-      )}
     </MenuItem>
   );
 }
@@ -59,7 +43,11 @@ function ActionMenuItems<Subject>({
   subject,
 }: ActionMenuItemsProps<Subject>) {
   return actions.map((action) => (
-    <ActionMenuItem key={action.id} action={action} subject={subject} />
+    <ActionMenuItem
+      key={action.runKey(subject)}
+      action={action}
+      subject={subject}
+    />
   ));
 }
 

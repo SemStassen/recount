@@ -21,7 +21,6 @@ interface ActionButtonProps<Subject> extends Omit<
 export function ActionButton<Subject>({
   action,
   subject,
-  size,
   tooltip,
   ...props
 }: ActionButtonProps<Subject>) {
@@ -33,21 +32,18 @@ export function ActionButton<Subject>({
   }
 
   const label = action.label(subject);
-  const isIconOnly = size === "icon-sm";
 
   return (
     <ShortcutTooltip label={label.full} hotkey={action.hotkey} {...tooltip}>
       <Button
         {...props}
-        {...(size === undefined ? {} : { size })}
-        aria-label={isIconOnly ? label.full : props["aria-label"]}
         aria-busy={isPending}
         onClick={() => {
           actionRunner.run(action, subject);
         }}
       >
         {isPending ? <Spinner size="sm" /> : <action.icon />}
-        {isIconOnly ? null : label.short}
+        {label.short}
       </Button>
     </ShortcutTooltip>
   );

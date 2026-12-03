@@ -11,8 +11,6 @@ import { Config, ConfigProvider, Effect, Option } from "effect";
 import type { Plugin, PluginOption } from "vite-plus";
 import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
-import { hoistNestedGeneratorsPreset } from "./hoist-nested-generators.ts";
-
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 const makePlugins = (): Array<PluginOption> => {
@@ -74,8 +72,7 @@ const makePlugins = (): Array<PluginOption> => {
     },
     viteReact(),
     babel({
-      // Babel runs presets right-to-left, so hoisting runs before React Compiler.
-      presets: [reactCompilerPreset(), hoistNestedGeneratorsPreset()],
+      presets: [reactCompilerPreset()],
     }),
   ];
 };

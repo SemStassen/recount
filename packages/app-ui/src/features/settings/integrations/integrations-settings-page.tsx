@@ -20,7 +20,7 @@ import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 import {
   disconnectIntegrationAction,
-  importIntegrationAction,
+  applyIntegrationImportAction,
   providerLabels,
 } from "./integration-actions.ts";
 
@@ -110,7 +110,7 @@ export function IntegrationsSettingsPage() {
                           description="Import accessible, unarchived projects. Existing imports and local edits are left untouched."
                         >
                           <ActionButton
-                            action={importIntegrationAction}
+                            action={applyIntegrationImportAction}
                             subject={integration}
                           />
                           <ActionButton

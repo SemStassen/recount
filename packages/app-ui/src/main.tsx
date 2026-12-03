@@ -89,7 +89,7 @@ export function App({ host }: AppProps) {
       <RegistryContext.Provider value={appAtomRegistry}>
         <DocumentTheme />
         <MotionConfig reducedMotion="user">
-          <HotkeysProvider>
+          <HotkeysProvider defaultOptions={{ hotkey: { requireReset: true } }}>
             <TooltipProvider delay={800}>
               <ToastProvider toastManager={appToastManager}>
                 <RouterProvider router={router} />

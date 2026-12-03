@@ -19,6 +19,7 @@ import { Effect, Schema } from "effect";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
+import { useIsMounted } from "#hooks/use-is-mounted.ts";
 import { trackEvent } from "#runtime/analytics.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
@@ -29,6 +30,8 @@ const InviteWorkspaceMemberForm = Schema.Struct({
 const inviteWorkspaceMemberDialogHandle = createDialogHandle();
 
 function InviteWorkspaceMemberDialogForm() {
+  const isMounted = useIsMounted();
+
   const form = useWorkspaceForm({
     formId: "invite-workspace-member",
     schema: InviteWorkspaceMemberForm,
@@ -51,7 +54,10 @@ function InviteWorkspaceMemberDialogForm() {
       );
 
       yield* trackEvent({ name: "member_invited" });
-      inviteWorkspaceMemberDialogHandle.close();
+
+      if (isMounted()) {
+        inviteWorkspaceMemberDialogHandle.close();
+      }
     }),
   });
 
