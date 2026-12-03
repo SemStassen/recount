@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import {
   CommandMenu as CommandMenuRoot,
   CommandMenuCollection,
@@ -19,16 +20,21 @@ import {
 } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
+import { useActionRunner } from "#action/action-runner.tsx";
+import { registeredActionsAtom } from "#action/registered-actions.ts";
 import { ShortcutKeys } from "#components/shortcut-keys.tsx";
 import { hotkeys } from "#lib/hotkeys.ts";
 
+import { commandMenuCatalogue } from "./command-menu-catalogue.ts";
 import { resolveActiveSubmenu } from "./command-menu-entry.tsx";
 import type {
   CommandMenuEntry,
   CommandMenuEntryGroup,
 } from "./command-menu-entry.tsx";
-import { useCommandMenuGroups } from "./use-command-menu-groups.ts";
+import { composeCommandMenuGroups } from "./compose-command-menu-groups.ts";
+import { useNavigationEntries } from "./use-navigation-entries.tsx";
 import { useRecordSearchGroups } from "./use-record-search-groups.tsx";
+import { useSwitchWorkspaceEntry } from "./use-switch-workspace-entry.tsx";
 
 type CommandMenuState =
   | { readonly status: "closed" }
@@ -164,7 +170,15 @@ function CommandMenuSearch({
 export function CommandMenu() {
   const [state, setState] = useState<CommandMenuState>({ status: "closed" });
 
-  const groups = useCommandMenuGroups();
+  const groups = composeCommandMenuGroups({
+    registeredActions: useAtomValue(registeredActionsAtom),
+    catalogue: commandMenuCatalogue,
+    leadingEntries: {
+      navigation: useNavigationEntries(),
+      workspace: [useSwitchWorkspaceEntry()],
+    },
+    actionRunner: useActionRunner(),
+  });
 
   const close = () => {
     setState({ status: "closed" });
