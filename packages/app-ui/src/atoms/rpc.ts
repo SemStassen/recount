@@ -18,11 +18,6 @@ import { appAtomRuntime } from "#runtime/runtime.ts";
 
 import { withRevalidation } from "./with-revalidation.ts";
 
-interface RpcQueryOptions {
-  readonly reactivityKeys?: ReadonlyArray<string> | undefined;
-  readonly headers?: Headers.Input | undefined;
-}
-
 type WorkspaceReactivityKeys = (
   workspaceId: WorkspaceId
 ) => ReadonlyArray<string>;
@@ -78,16 +73,14 @@ const sendRequest = Effect.fnUntraced(function* <Tag extends AtomRpcTag>(
 
 export const userQuery = <Tag extends UserAtomRpcTag>(
   tag: Tag,
-  { reactivityKeys = [] }: Pick<RpcQueryOptions, "reactivityKeys"> = {}
+  {
+    reactivityKeys = [],
+  }: { readonly reactivityKeys?: ReadonlyArray<string> } = {}
 ) => {
   const query = makeQueryFamily(tag);
 
-  return (payload: AtomRpcPayload<Tag>, options: RpcQueryOptions = {}) =>
-    query({
-      payload,
-      reactivityKeys: options.reactivityKeys ?? reactivityKeys,
-      headers: options.headers,
-    });
+  return (payload: AtomRpcPayload<Tag>) =>
+    query({ payload, reactivityKeys, headers: undefined });
 };
 
 export const userRequest = <Tag extends UserAtomRpcTag>(
