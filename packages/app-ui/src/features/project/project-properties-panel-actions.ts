@@ -8,7 +8,7 @@ export const openProjectPropertiesPanelAction = defineAction({
   id: "project-properties-panel.open",
   label: "Open details sidebar",
   icon: Icons.PanelRight,
-  hotkey: hotkeys.detailsSidebar,
+  hotkey: hotkeys.projectPropertiesPanel,
   isAvailable: () => true,
   run: () => setDeviceSetting("isProjectPropertiesPanelOpen", true),
 });
@@ -17,7 +17,7 @@ export const closeProjectPropertiesPanelAction = defineAction({
   id: "project-properties-panel.close",
   label: "Close details sidebar",
   icon: Icons.PanelRight,
-  hotkey: hotkeys.detailsSidebar,
+  hotkey: hotkeys.projectPropertiesPanel,
   isAvailable: () => true,
   run: () => setDeviceSetting("isProjectPropertiesPanelOpen", false),
 });
