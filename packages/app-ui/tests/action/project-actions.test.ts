@@ -8,18 +8,10 @@ import {
 import { generateUuid, ProjectId } from "@recount/kernel";
 import { RejectedPushOutcome } from "@recount/protocol/rpc/sync";
 import { Array, Effect, Option, Schema } from "effect";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import { projectActions } from "../../src/features/project/project-actions.ts";
 import { runActionTest } from "../harness/action.ts";
-
-vi.mock(import("../../src/env.ts"), () => ({
-  env: {
-    VITE_BACKEND_URL: "http://localhost:3001",
-    VITE_POSTHOG_KEY: "test-key",
-    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
-  },
-}));
 
 const project = {
   ...Project.make({

@@ -47,14 +47,6 @@ import type {
 } from "../../../src/runtime/ui-services.ts";
 import type { ToastedFailure } from "../../../src/runtime/with-exit-toast.ts";
 
-vi.mock(import("../../../src/env.ts"), () => ({
-  env: {
-    VITE_BACKEND_URL: "http://localhost:3001",
-    VITE_POSTHOG_KEY: "test-key",
-    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
-  },
-}));
-
 // Use TanStack's real form store without the styled field-control extensions.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#components/app-form.tsx", async () => {
