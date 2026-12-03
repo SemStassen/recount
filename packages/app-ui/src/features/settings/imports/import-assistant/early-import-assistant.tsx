@@ -3,7 +3,7 @@ import { planImport } from "@recount/domain/import";
 import type { ImportPreview } from "@recount/domain/import";
 import type { ExternalProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Redacted } from "effect";
+import { Effect, Redacted } from "effect";
 import { useState } from "react";
 
 import { previewImportRequest } from "#atoms/import.ts";
@@ -52,8 +52,8 @@ function EarlyCredentialsStep({
           ? ""
           : Redacted.value(source.credentials.secrets.apiSecret),
     },
-    onSubmit: ({ value: secrets }) =>
-      withExitToast(
+    onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
+      const preview = yield* withExitToast(
         previewImportRequest({
           credentials: { provider: "early", secrets },
         }),
@@ -64,13 +64,13 @@ function EarlyCredentialsStep({
               "Check the API key and secret and try again.",
           },
         }
-      ),
-    onSuccess: ({ value: secrets, result: preview }) => {
+      );
+
       onSourceRead({
         credentials: { provider: "early", secrets },
         preview,
       });
-    },
+    }),
   });
 
   return (

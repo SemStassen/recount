@@ -62,13 +62,15 @@ export function ImportExternalScopeStep<
           ? (externalScopes[0]?.externalScopeId ?? null)
           : null),
     },
-    onSubmit: ({ value: { externalScopeId } }) => {
+    onSubmit: Effect.fnUntraced(function* ({ value: { externalScopeId } }) {
       if (externalScopeId === null) {
-        return Effect.succeed(null);
+        return;
       }
 
-      return withExitToast(
-        previewImportRequest({ credentials: credentialsFor(externalScopeId) }),
+      const credentials = credentialsFor(externalScopeId);
+
+      const preview = yield* withExitToast(
+        previewImportRequest({ credentials }),
         {
           failure: `Couldn't read ${sourceLabel}`,
           errorMessages: {
@@ -77,17 +79,12 @@ export function ImportExternalScopeStep<
           },
         }
       );
-    },
-    onSuccess: ({ value: { externalScopeId }, result: preview }) => {
-      if (externalScopeId === null || preview === null) {
-        return;
-      }
 
       onContinue({
-        credentials: credentialsFor(externalScopeId),
+        credentials,
         preview,
       });
-    },
+    }),
   });
 
   return (

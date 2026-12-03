@@ -63,30 +63,18 @@ vi.mock("#components/app-form.tsx", async () => {
   const { useWorkspaceRunner } = await import("#runtime/use-runner.ts");
 
   return {
-    useWorkspaceForm: <
-      S extends Schema.ConstraintDecoder<unknown>,
-      A = unknown,
-    >({
+    useWorkspaceForm: <S extends Schema.ConstraintDecoder<unknown>>({
       formId,
       schema,
       defaultValues,
       onSubmit,
-      onSuccess,
     }: {
       readonly formId?: string;
       readonly schema: S;
       readonly defaultValues: S["Encoded"];
       readonly onSubmit: (props: {
-        readonly value: S["Type"];
-      }) => Effect.Effect<A, ToastedFailure, WorkspaceUiServices>;
-      readonly onSuccess?:
-        | ((props: {
-            readonly value: S["Type"];
-            readonly result: A;
-          }) =>
-            | Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>
-            | undefined)
-        | ((props: { readonly value: S["Type"]; readonly result: A }) => void);
+        readonly value: NoInfer<S["Type"]>;
+      }) => Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>;
     }) => {
       const [runEffect] = useWorkspaceRunner();
 
@@ -101,19 +89,7 @@ vi.mock("#components/app-form.tsx", async () => {
         onSubmit: async ({ value }: { readonly value: S["Encoded"] }) => {
           const decoded = effect.Schema.decodeSync(schema)(value);
 
-          await runEffect(
-            onSubmit({ value: decoded }).pipe(
-              effect.Effect.flatMap((result) => {
-                if (onSuccess === undefined) {
-                  return effect.Effect.void;
-                }
-
-                const next = onSuccess({ value: decoded, result });
-
-                return effect.Effect.isEffect(next) ? next : effect.Effect.void;
-              })
-            )
-          );
+          await runEffect(onSubmit({ value: decoded }));
         },
       };
 

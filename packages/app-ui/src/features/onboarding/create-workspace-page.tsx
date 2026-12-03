@@ -1,5 +1,4 @@
 import { Workspace } from "@recount/domain/workspace";
-import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Input } from "@recount/ui/input";
@@ -56,16 +55,6 @@ const styles = stylex.create({
   },
 });
 
-const openCreatedWorkspace = Effect.fnUntraced(function* (
-  workspace: WorkspaceView
-) {
-  yield* trackEvent({ name: "workspace_created" });
-  yield* navigateTo({
-    to: "/$workspaceSlug",
-    params: { workspaceSlug: workspace.slug },
-  });
-});
-
 export function CreateWorkspacePage() {
   const { auth } = createWorkspaceRoute.useRouteContext();
 
@@ -75,8 +64,8 @@ export function CreateWorkspacePage() {
       name: "",
       slug: "",
     },
-    onSubmit: ({ value }) =>
-      withExitToast(
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const workspace = yield* withExitToast(
         createWorkspaceRequest({
           ...value,
           timeZone: DateTime.zoneMakeLocal(),
@@ -88,7 +77,14 @@ export function CreateWorkspacePage() {
               "That slug is already in use. Choose a different one.",
           },
         }
-      ).pipe(Effect.tap(openCreatedWorkspace)),
+      );
+
+      yield* trackEvent({ name: "workspace_created" });
+      yield* navigateTo({
+        to: "/$workspaceSlug",
+        params: { workspaceSlug: workspace.slug },
+      });
+    }),
   });
 
   return (

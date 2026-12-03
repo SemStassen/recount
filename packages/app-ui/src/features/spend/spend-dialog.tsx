@@ -16,7 +16,7 @@ import {
 } from "@recount/ui/dialog";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Array, DateTime, Equal, Option, Schema } from "effect";
+import { Array, DateTime, Effect, Equal, Option, Schema } from "effect";
 import { Suspense } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
@@ -142,7 +142,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
     formId: "spend",
     schema: SpendForm,
     defaultValues,
-    onSubmit: ({ value }) => {
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
       const command =
         payload.kind === "edit"
           ? UpdateSpendCommand.make({
@@ -151,7 +151,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
             })
           : CreateSpendCommand.make(value);
 
-      return withExitToast(mutateWorkspace(command), {
+      yield* withExitToast(mutateWorkspace(command), {
         success: payload.kind === "edit" ? "Spend updated" : "Spend added",
         failure:
           payload.kind === "edit"
@@ -164,10 +164,9 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
             "The person is no longer in this workspace.",
         },
       });
-    },
-    onSuccess: () => {
+
       spendDialogHandle.close();
-    },
+    }),
   });
 
   return (

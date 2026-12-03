@@ -48,20 +48,21 @@ export function UserSetupPage() {
     defaultValues: {
       fullName: "",
     },
-    onSubmit: ({ value }) =>
-      withExitToast(
-        AuthClient.pipe(
-          Effect.flatMap((authClient) =>
-            authClient.use(
-              async (client) =>
-                await client.updateUser({
-                  name: value.fullName,
-                })
-            )
-          )
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const authClient = yield* AuthClient;
+
+      yield* withExitToast(
+        authClient.use(
+          async (client) =>
+            await client.updateUser({
+              name: value.fullName,
+            })
         ),
         { failure: "Couldn't save your name" }
-      ).pipe(Effect.andThen(navigateTo(resumeNavigation))),
+      );
+
+      yield* navigateTo(resumeNavigation);
+    }),
   });
 
   return (

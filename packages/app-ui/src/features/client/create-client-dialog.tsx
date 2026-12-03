@@ -19,20 +19,6 @@ import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const createClientDialogHandle = createDialogHandle();
 
-const openCreatedClient = Effect.fnUntraced(function* (client: Client) {
-  if (!createClientDialogHandle.isOpen) {
-    return;
-  }
-
-  createClientDialogHandle.close();
-
-  yield* navigateTo({
-    from: "/$workspaceSlug",
-    to: "/$workspaceSlug/clients/$clientId",
-    params: { clientId: client.id },
-  });
-});
-
 const CreateClientForm = Schema.Struct({
   name: Client.fields.name,
 });
@@ -44,10 +30,24 @@ export function CreateClientDialog() {
     defaultValues: {
       name: "",
     },
-    onSubmit: ({ value }) =>
-      withExitToast(mutateWorkspace(CreateClientCommand.make(value)), {
-        failure: "Couldn't create client",
-      }).pipe(Effect.tap(openCreatedClient)),
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const client = yield* withExitToast(
+        mutateWorkspace(CreateClientCommand.make(value)),
+        { failure: "Couldn't create client" }
+      );
+
+      if (!createClientDialogHandle.isOpen) {
+        return;
+      }
+
+      createClientDialogHandle.close();
+
+      yield* navigateTo({
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/clients/$clientId",
+        params: { clientId: client.id },
+      });
+    }),
   });
 
   return (

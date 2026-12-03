@@ -78,34 +78,24 @@ export function useTimeEntryEditor() {
     schema: TimeEntryForm,
     // Must match the values `open` resets to: an untouched form adopts any new defaults on render.
     defaultValues: selection?.initialValues ?? emptyTimeEntryFormValues,
-    onSubmit: ({ value }) => {
-      if (!selection) {
-        return Effect.void;
-      }
-
-      if (selection.kind === "new") {
-        return writes.create(value);
-      }
-
-      const patch = changedValues(selection.entry, value);
-
-      if (Object.keys(patch).length === 0) {
-        return Effect.void;
-      }
-
-      return writes.update(selection.id, patch);
-    },
-    onSuccess: () => {
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
       if (!selection) {
         return;
       }
 
       if (selection.kind === "new") {
+        yield* writes.create(value);
         selection.suggestion?.onAccepted();
+      } else {
+        const patch = changedValues(selection.entry, value);
+
+        if (Object.keys(patch).length > 0) {
+          yield* writes.update(selection.id, patch);
+        }
       }
 
       closeIfStillOpen(selection);
-    },
+    }),
   });
 
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
