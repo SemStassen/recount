@@ -100,9 +100,8 @@ export function useTimeEntryWrites() {
   return {
     create: (input: TimeEntryForm) =>
       createTimeEntry(selfWorkspaceMember.id, input),
-    update: (id: TimeEntryId, patch: Partial<TimeEntryForm>) =>
-      updateTimeEntry(id, patch),
-    delete: (id: TimeEntryId) => deleteTimeEntry(id),
+    update: updateTimeEntry,
+    delete: deleteTimeEntry,
   };
 }
 
