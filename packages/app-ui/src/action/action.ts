@@ -101,16 +101,11 @@ export function bindAction<Subject>(
   };
 }
 
-export interface ActionListItem<Subject> {
-  readonly key: string;
-  readonly action: Action<Subject>;
-}
-
 // Position is the identity in a fixed list: one action can appear twice with one runKey, such as
 // a role change bound once for each role.
 export const toActionListItems = <Subject>(
   actions: ReadonlyArray<Action<Subject>>
-): ReadonlyArray<ActionListItem<Subject>> =>
+) =>
   actions.map((action, position) => ({
     key: `${action.id}:${position}`,
     action,
