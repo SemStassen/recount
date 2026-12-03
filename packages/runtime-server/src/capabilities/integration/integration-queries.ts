@@ -36,7 +36,7 @@ export class IntegrationQueries extends Context.Service<
 
       return IntegrationQueries.of({
         list: Effect.gen(function* () {
-          yield* requirePermission(workspaceActor, "integrations:write");
+          yield* requirePermission(workspaceActor, "integration:read");
 
           return yield* listIntegrations().pipe(Effect.orDie);
         }).pipe(Effect.withSpan("IntegrationQueries.list")),

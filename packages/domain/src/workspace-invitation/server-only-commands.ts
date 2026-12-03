@@ -26,7 +26,7 @@ export const SendWorkspaceInvitationCommand = WorkspaceCommand(
   },
   {
     lane: "server-only",
-    access: workspaceMembersWith("members:write"),
+    access: workspaceMembersWith("workspace-member:write"),
     rejects: [WorkspaceInvitationAlreadyMemberError],
     success: WorkspaceInvitation,
   }
@@ -40,7 +40,7 @@ export const ResendWorkspaceInvitationCommand = WorkspaceCommand(
   { workspaceInvitationId: WorkspaceInvitationId },
   {
     lane: "server-only",
-    access: workspaceMembersWith("members:write"),
+    access: workspaceMembersWith("workspace-member:write"),
     rejects: [
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,
@@ -57,7 +57,7 @@ export const RevokeWorkspaceInvitationCommand = WorkspaceCommand(
   { workspaceInvitationId: WorkspaceInvitationId },
   {
     lane: "server-only",
-    access: workspaceMembersWith("members:write"),
+    access: workspaceMembersWith("workspace-member:write"),
     rejects: [
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,

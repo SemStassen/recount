@@ -56,7 +56,7 @@ export class BillingQueries extends Context.Service<
 
       return BillingQueries.of({
         get: Effect.gen(function* () {
-          yield* requirePermission(workspaceActor, "economics:read");
+          yield* requirePermission(workspaceActor, "billing:read");
 
           // A Workspace that never changed its Billing Settings has no stored row yet.
           const settings = yield* findSettings().pipe(

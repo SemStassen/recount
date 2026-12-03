@@ -21,7 +21,7 @@ export const CreateClientCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("clients:write"),
+    access: workspaceMembersWith("client:write"),
     rejects: [],
     success: Client,
   }
@@ -37,7 +37,7 @@ export const UpdateClientCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("clients:write"),
+    access: workspaceMembersWith("client:write"),
     rejects: [ClientNotFoundError],
     success: Client,
   }
@@ -52,7 +52,7 @@ export const DeleteClientCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("clients:write"),
+    access: workspaceMembersWith("client:write"),
     rejects: [ClientInUseError, ClientNotFoundError],
     success: Schema.Void,
   }
@@ -70,7 +70,7 @@ export const ArchiveClientCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("clients:write"),
+    access: workspaceMembersWith("client:write"),
     rejects: [ClientNotFoundError],
     success: Client,
   }
@@ -85,7 +85,7 @@ export const UnarchiveClientCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("clients:write"),
+    access: workspaceMembersWith("client:write"),
     rejects: [ClientNotFoundError],
     success: Client,
   }
