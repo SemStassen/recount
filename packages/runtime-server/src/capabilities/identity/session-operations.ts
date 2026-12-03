@@ -1,13 +1,14 @@
-import { UserActor } from "@recount/kernel";
+import { SelfWorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
+import { UserActor, WorkspaceAccessDeniedError } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
 import { SessionRepository } from "./session-repository.ts";
 
 interface SessionOperationsShape {
   readonly setLastActiveWorkspace: (
     workspaceId: WorkspaceId
-  ) => Effect.Effect<void>;
+  ) => Effect.Effect<void, WorkspaceAccessDeniedError>;
 }
 
 export class SessionOperations extends Context.Service<
@@ -19,13 +20,30 @@ export class SessionOperations extends Context.Service<
     Effect.gen(function* () {
       const userActor = yield* UserActor;
 
+      const selfWorkspaceMemberLookupRepository =
+        yield* SelfWorkspaceMemberLookupRepository;
+
       const sessionRepository = yield* SessionRepository;
 
       return SessionOperations.of({
         setLastActiveWorkspace: Effect.fn(
           "SessionOperations.setLastActiveWorkspace"
         )(function* (workspaceId) {
-          yield* sessionRepository.updateLastActiveWorkspace({
+          const workspaceMember =
+            yield* selfWorkspaceMemberLookupRepository.findByWorkspace(
+              workspaceId
+            );
+
+          if (
+            !Option.exists(
+              workspaceMember,
+              (member) => member.status === "active"
+            )
+          ) {
+            return yield* new WorkspaceAccessDeniedError({ workspaceId });
+          }
+
+          return yield* sessionRepository.updateLastActiveWorkspace({
             id: userActor.sessionId,
             userId: userActor.userId,
             workspaceId,

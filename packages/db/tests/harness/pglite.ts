@@ -6,9 +6,19 @@ import { inject } from "@effect/vitest";
 import { MemoryFS } from "@electric-sql/pglite";
 import { Transaction } from "@recount/kernel";
 import * as PgliteDrizzle from "drizzle-orm/effect-pglite";
-import { Context, Effect, FileSystem, Layer, Path } from "effect";
+import {
+  Context,
+  Effect,
+  FileSystem,
+  Function,
+  Layer,
+  Path,
+  Schema,
+} from "effect";
+import { Pool } from "pg";
 
 import { Database } from "../../src/database.ts";
+import { PgPool } from "../../src/pg-pool.ts";
 import {
   afterCommitPgLayer,
   transactionPgLayer,
@@ -113,17 +123,64 @@ const pgliteTransactionLayer = Layer.effect(
   })
 ).pipe(Layer.provide(transactionPgLayer));
 
+const pglitePgPoolLayer = Layer.effect(
+  PgPool,
+  Effect.gen(function* () {
+    const { pglite } = yield* PgliteClient.PgliteClient;
+
+    const runQuery = async (
+      text: string | { text: string; values?: ReadonlyArray<unknown> },
+      values?: ReadonlyArray<unknown>
+    ) => {
+      const queryText = Schema.is(Schema.String)(text) ? text : text.text;
+      const queryValues = Schema.is(Schema.String)(text) ? values : text.values;
+
+      const result = await pglite.query(
+        queryText,
+        queryValues ? [...queryValues] : undefined
+      );
+
+      return {
+        rows: result.rows,
+        rowCount: result.affectedRows ?? result.rows.length,
+      };
+    };
+
+    const pool = new Pool();
+
+    Object.defineProperties(pool, {
+      connect: {
+        value: async () => {
+          await pglite.waitReady;
+
+          return { query: runQuery, release: Function.constVoid };
+        },
+      },
+      query: { value: runQuery },
+      end: {
+        value: async () => {
+          await pglite.waitReady;
+        },
+      },
+    });
+
+    return PgPool.of(pool);
+  })
+);
+
 /**
- * Provides a fresh, migrated `Database` on its own PGlite, and the real SQL
+ * Provides a fresh, migrated `Database` and `PgPool` on its own PGlite, and the real SQL
  * `Transaction` and `AfterCommit`. Each acquisition owns its database and closes it with the
  * surrounding scope. Tests share no state. A test that runs two transactions
- * at the same time fails.
+ * at the same time fails; `PgPool` also shares this single PGlite connection, so
+ * tests with concurrent Better Auth transactions must run on `postgresDatabaseLayer`.
  *
  * The package's Vitest config lists `pglite-setup.ts` as global setup.
  */
-export const pgliteDatabaseLayer = Layer.merge(
+export const pgliteDatabaseLayer = Layer.mergeAll(
   pgliteTransactionLayer,
-  afterCommitPgLayer
+  afterCommitPgLayer,
+  pglitePgPoolLayer
 ).pipe(
   Layer.provideMerge(
     Database.layerFromDrizzle(PgliteDrizzle.makeWithDefaults())

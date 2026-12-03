@@ -53,6 +53,9 @@
     "test": "vp test run"
   },
   "dependencies": {
+    "@better-auth/cimd": "catalog:",
+    "@better-auth/mcp": "catalog:",
+    "@better-auth/oauth-provider": "catalog:",
     "@linear/sdk": "^101.0.0",
     "@recount/db": "workspace:*",
     "@recount/domain": "workspace:*",
