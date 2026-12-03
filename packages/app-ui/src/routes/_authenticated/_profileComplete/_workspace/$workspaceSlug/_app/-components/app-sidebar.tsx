@@ -58,9 +58,11 @@ export function AppSidebar() {
               from="/$workspaceSlug"
               to={page.to}
               activeOptions={{ exact: page.to === "/$workspaceSlug" }}
-              hotkey={page.hotkey}
-              tooltipLabel={goToWorkspacePageLabel(page)}
-              tooltip={{ side: "right" }}
+              tooltip={{
+                label: goToWorkspacePageLabel(page),
+                hotkey: page.hotkey,
+                side: "right",
+              }}
             >
               <page.icon />
               {page.label}

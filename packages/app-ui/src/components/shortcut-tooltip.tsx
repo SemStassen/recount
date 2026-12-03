@@ -6,9 +6,12 @@ import { ShortcutKeys } from "./shortcut-keys.tsx";
 
 export type TooltipPositionProps = Omit<TooltipContentProps, "children">;
 
-interface ShortcutTooltipProps extends TooltipPositionProps {
+export interface ShortcutTooltipOptions extends TooltipPositionProps {
   readonly label: React.ReactNode;
   readonly hotkey?: Hotkey | undefined;
+}
+
+interface ShortcutTooltipProps extends ShortcutTooltipOptions {
   readonly children: React.ReactElement;
 }
 
