@@ -165,7 +165,7 @@ These wait for the event that names them. Do them then, not before.
 
 - Narrow invalidation: when push-to-settled p95 passes 500 ms, or a page mounts more than 12 queries, `Applied` carries the data kinds it changed, and later the rows. This is the first step of the row feed.
 - Page query lists: when a second page reads data its loader missed, or at about 40 routes, a page exports the queries it reads on first render, such as `projectDetailQueries(workspaceId, params)`, and its route preloads that list.
-- Region boundaries: when a page has two regions that load apart, each panel, dialog body or card gets an error boundary whose Retry refreshes the atom. `AppPanel` and `DialogContent` include it, so features get it by composition.
+- Region boundaries: when a page has two regions that load apart, each panel, dialog body or card gets an error boundary whose Retry refreshes the atom. `AppPanel` and `AppDialogContent` include it, so features get it by composition.
 - Optimism: at the local-first cut, optimistic rows live in the outbox overlay and nowhere else. Until then a draft or preview that the editor owns covers the gap.
 - Selector atoms keyed by id, such as `projectByIdQuery`: when a list passes about 500 rows, or a row reads a whole list to find one item.
 - `atoms/` splits by capability into the feature that owns the data kind at about 40 files, with `appUiAreaImports` as the gate.
@@ -173,7 +173,7 @@ These wait for the event that names them. Do them then, not before.
 - `ActionViewer`: when `isAvailable` needs a second ambient value beside `selfWorkspaceMember`, such as the plan, both move into one `ActionViewer` argument.
 - A hotkey on a record action: after a selection model names the record a key press acts on.
 - A question in the middle of a run: when a run must ask after a step, `askConfirmation` becomes a service the run yields, and the `confirmation` field stays for the question asked first.
-- Search of submenu entries from the root: when a second submenu exists, root search also lists their entries.
+- Search of submenu entries from the root: when root search needs to reach into submenus, flatten their entries into root search results.
 - `useOnScreenSectionActions`: when one component registers more than one action into a section.
 - Component tests render under `RegistryContext.Provider` with `AtomRegistry.make({ initialValues })` when the first wiring bug escapes (see [testing](../../docs/guides/testing.md)).
 

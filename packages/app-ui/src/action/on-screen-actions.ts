@@ -1,6 +1,6 @@
 import { useAtomSet } from "@effect/atom-react";
 import { Atom } from "effect/reactivity";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
 import type { ActionSectionId } from "./action-sections.ts";
 import { bindAction } from "./action.ts";
@@ -38,16 +38,20 @@ const upsertRegistration =
     return registrations.with(index, registration);
   };
 
-function useRemoveRegistrationOnUnmount(id: string) {
+function useOnScreenRegistration(registration: OnScreenActions) {
   const setOnScreenActions = useAtomSet(onScreenActionsAtom);
+
+  useEffect(() => {
+    setOnScreenActions(upsertRegistration(registration));
+  }, [setOnScreenActions, registration]);
 
   useEffect(
     () => () => {
       setOnScreenActions((registrations) =>
-        registrations.filter((other) => other.id !== id)
+        registrations.filter((other) => other.id !== registration.id)
       );
     },
-    [setOnScreenActions, id]
+    [setOnScreenActions, registration.id]
   );
 }
 
@@ -64,33 +68,32 @@ export function useOnScreenRecordActions<Subject>({
   actions,
   subject,
 }: UseOnScreenRecordActionsOptions<Subject>) {
-  const setOnScreenActions = useAtomSet(onScreenActionsAtom);
+  const registration = useMemo<OnScreenActions>(
+    () => ({
+      kind: "record",
+      id,
+      title,
+      actions: actions.map((action) => bindAction(action, subject)),
+    }),
+    [id, title, actions, subject]
+  );
 
-  useEffect(() => {
-    setOnScreenActions(
-      upsertRegistration({
-        kind: "record",
-        id,
-        title,
-        actions: actions.map((action) => bindAction(action, subject)),
-      })
-    );
-  }, [setOnScreenActions, id, title, actions, subject]);
-
-  useRemoveRegistrationOnUnmount(id);
+  useOnScreenRegistration(registration);
 }
 
 export function useOnScreenSectionAction(
   sectionId: ActionSectionId,
   action: Action<undefined>
 ) {
-  const setOnScreenActions = useAtomSet(onScreenActionsAtom);
+  const registration = useMemo<OnScreenActions>(
+    () => ({
+      kind: "section",
+      id: action.id,
+      sectionId,
+      action,
+    }),
+    [sectionId, action]
+  );
 
-  useEffect(() => {
-    setOnScreenActions(
-      upsertRegistration({ kind: "section", id: action.id, sectionId, action })
-    );
-  }, [setOnScreenActions, sectionId, action]);
-
-  useRemoveRegistrationOnUnmount(action.id);
+  useOnScreenRegistration(registration);
 }

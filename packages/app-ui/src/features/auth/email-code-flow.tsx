@@ -158,9 +158,13 @@ function EnterEmailStep({
           <form.SubmitButton size="xl">Continue with email</form.SubmitButton>
         </form.Form>
       </form.AppForm>
-      <Button variant="ghost" onClick={onBack}>
-        {backLabel}
-      </Button>
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(isSubmitting) => (
+          <Button variant="ghost" disabled={isSubmitting} onClick={onBack}>
+            {backLabel}
+          </Button>
+        )}
+      </form.Subscribe>
     </>
   );
 }
@@ -254,9 +258,13 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
           </form.SubmitButton>
         </form.Form>
       </form.AppForm>
-      <Button variant="ghost" onClick={onBack}>
-        {backLabel}
-      </Button>
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(isSubmitting) => (
+          <Button variant="ghost" disabled={isSubmitting} onClick={onBack}>
+            {backLabel}
+          </Button>
+        )}
+      </form.Subscribe>
     </>
   );
 }

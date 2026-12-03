@@ -23,7 +23,7 @@ const CreateClientForm = Schema.Struct({
   name: Client.fields.name,
 });
 
-export function CreateClientDialog() {
+function CreateClientDialogForm() {
   const form = useWorkspaceForm({
     formId: "create-client",
     schema: CreateClientForm,
@@ -51,32 +51,36 @@ export function CreateClientDialog() {
   });
 
   return (
+    <form.AppForm>
+      <form.Form>
+        <DialogHeader>
+          <DialogTitle>New client</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <form.AppField
+            name="name"
+            children={(field) => (
+              <field.Input
+                label={{ children: "Name" }}
+                input={{ type: "text" }}
+              />
+            )}
+          />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button variant="ghost">Cancel</Button>} />
+          <form.SubmitButton variant="primary">Create client</form.SubmitButton>
+        </DialogFooter>
+      </form.Form>
+    </form.AppForm>
+  );
+}
+
+export function CreateClientDialog() {
+  return (
     <Dialog handle={createClientDialogHandle}>
       <AppDialogContent>
-        <form.AppForm>
-          <form.Form>
-            <DialogHeader>
-              <DialogTitle>New client</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <form.AppField
-                name="name"
-                children={(field) => (
-                  <field.Input
-                    label={{ children: "Name" }}
-                    input={{ type: "text" }}
-                  />
-                )}
-              />
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-              <form.SubmitButton variant="primary">
-                Create client
-              </form.SubmitButton>
-            </DialogFooter>
-          </form.Form>
-        </form.AppForm>
+        <CreateClientDialogForm />
       </AppDialogContent>
     </Dialog>
   );
