@@ -1,12 +1,8 @@
-import { $breakpoint } from "@recount/ui/tokens.stylex";
 import { useSyncExternalStore } from "react";
 
-const mobileMediaQuery = $breakpoint.mobile.slice("@media ".length);
+import { isMobileViewport, mobileMediaQuery } from "#lib/is-mobile-viewport.ts";
 
-export const isMobileViewport = (): boolean =>
-  window.matchMedia(mobileMediaQuery).matches;
-
-export function useIsMobileViewport(): boolean {
+export function useIsMobile(): boolean {
   return useSyncExternalStore((onChange) => {
     const mediaQueryList = window.matchMedia(mobileMediaQuery);
     mediaQueryList.addEventListener("change", onChange);

@@ -17,12 +17,12 @@ import { useOnScreenSectionAction } from "#action/on-screen-actions.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
-import { useIsMobileViewport } from "./mobile-viewport.ts";
 import {
   closeNavigationSidebarAction,
   navigationSidebarSheetHandle,
   openNavigationSidebarAction,
 } from "./navigation-sidebar-actions.ts";
+import { useIsMobile } from "./use-is-mobile.ts";
 
 const styles = stylex.create({
   root: {
@@ -79,7 +79,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ isSidebarOpen, children }: AppShellProps) {
-  const isMobile = useIsMobileViewport();
+  const isMobile = useIsMobile();
 
   return (
     <div
@@ -157,7 +157,7 @@ interface FixedSidebarProps {
 
 /** On mobile the sidebar opens as a sheet over the page instead. */
 export function FixedSidebar({ children }: FixedSidebarProps): React.ReactNode {
-  const isMobile = useIsMobileViewport();
+  const isMobile = useIsMobile();
 
   return isMobile ? <SidebarSheet>{children}</SidebarSheet> : children;
 }
@@ -198,7 +198,7 @@ interface CollapsibleSidebarProps {
 }
 
 export function CollapsibleSidebar(props: CollapsibleSidebarProps) {
-  const isMobile = useIsMobileViewport();
+  const isMobile = useIsMobile();
 
   if (isMobile) {
     return <SidebarSheet>{props.children}</SidebarSheet>;
