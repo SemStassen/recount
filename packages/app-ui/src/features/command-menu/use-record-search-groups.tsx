@@ -11,7 +11,7 @@ import { listProjectsQuery } from "#atoms/project.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { ColorDot } from "#components/color-dot.tsx";
-import { workspacePagePermissions } from "#lib/workspace-page-permissions.ts";
+import { workspaceRoutePermissions } from "#lib/require-workspace-permission.ts";
 
 import type {
   CommandMenuEntry,
@@ -75,7 +75,7 @@ export function useRecordSearchGroups(): ReadonlyArray<CommandMenuEntryGroup> {
     ...toRecordSearchGroups(role, {
       id: "projects",
       label: "Projects",
-      permission: workspacePagePermissions.projects,
+      permission: workspaceRoutePermissions["/$workspaceSlug/projects"],
       records: projects,
       icon: (project) => <ColorDot color={project.color} />,
       open: (project) => {
@@ -88,7 +88,7 @@ export function useRecordSearchGroups(): ReadonlyArray<CommandMenuEntryGroup> {
     ...toRecordSearchGroups(role, {
       id: "clients",
       label: "Clients",
-      permission: workspacePagePermissions.clients,
+      permission: workspaceRoutePermissions["/$workspaceSlug/clients"],
       records: clients,
       icon: () => <Icons.UserGroup />,
       open: (client) => {
@@ -101,7 +101,7 @@ export function useRecordSearchGroups(): ReadonlyArray<CommandMenuEntryGroup> {
     ...toRecordSearchGroups(role, {
       id: "activities",
       label: "Activities",
-      permission: workspacePagePermissions.activities,
+      permission: workspaceRoutePermissions["/$workspaceSlug/activities"],
       records: activities,
       icon: () => <Icons.Tag />,
       open: (activity) => {

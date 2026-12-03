@@ -19,7 +19,7 @@ export const SetHourlyRateCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("manageBilling"),
+    access: workspaceMembersWith("billing:write"),
     rejects: [ClientNotFoundError, ProjectNotFoundError],
     success: Schema.NullOr(HourlyRate),
   }
@@ -34,7 +34,7 @@ export const UpdateBillingSettingsCommand = WorkspaceCommand(
   },
   {
     lane: "sync",
-    access: workspaceMembersWith("manageBilling"),
+    access: workspaceMembersWith("billing:write"),
     rejects: [],
     success: BillingSettings,
   }
