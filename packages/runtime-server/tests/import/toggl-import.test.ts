@@ -1,4 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
+import { ClientImport, ApplyImportCommand } from "@recount/domain/import";
 import {
   ExternalClientId,
   ExternalProjectId,
@@ -7,19 +9,18 @@ import {
 import { Effect, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
+import { Encryption } from "#encryption";
+
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
-import { ProviderCredentialsRejectedError } from "../../src/capabilities/connector/connector.ts";
-import {
-  ApplyImportCommand,
-  ClientImport,
-} from "../../src/capabilities/import/commands.ts";
-import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { Encryption } from "../../src/encryption/encryption.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+  dispatchAsWorkspaceMember,
+} from "../harness/runtime.ts";
 
 const togglHttpClientLayer = (bodies: {
   readonly clients: unknown;
@@ -39,14 +40,18 @@ const togglHttpClientLayer = (bodies: {
           bodies.projects?.slice((page - 1) * perPage, page * perPage) ?? null,
       }[url.pathname];
 
+      if (
+        request.headers.authorization ===
+          `Basic ${btoa("toggl-token:api_token")}` &&
+        body !== undefined
+      ) {
+        return Effect.succeed(
+          HttpClientResponse.fromWeb(request, Response.json(body))
+        );
+      }
+
       return Effect.succeed(
-        HttpClientResponse.fromWeb(
-          request,
-          request.headers.authorization ===
-            `Basic ${btoa("toggl-token:api_token")}` && body !== undefined
-            ? Response.json(body)
-            : new Response(null, { status: 403 })
-        )
+        HttpClientResponse.fromWeb(request, new Response(null, { status: 403 }))
       );
     })
   );
@@ -64,17 +69,17 @@ const setup = Effect.gen(function* () {
 describe("Toggl project import", () => {
   it.effect("imports the chosen Toggl projects with their clients", () =>
     Effect.gen(function* () {
-      const ownerMember = yield* setup;
+      const ownerWorkspaceMember = yield* setup;
 
-      const importOperations = yield* ImportOperations.pipe(
-        asMember(ownerMember)
+      const projectQueries = yield* ProjectQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
+      const clientQueries = yield* ClientQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
-      const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
-
-      const result = yield* importOperations.applyImport(
+      const result = yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(
         ApplyImportCommand.make({
           credentials: {
             provider: "toggl",
@@ -142,11 +147,13 @@ describe("Toggl project import", () => {
 
   it.effect("previews an account without clients or projects", () =>
     Effect.gen(function* () {
-      const ownerMember = yield* setup;
+      const ownerWorkspaceMember = yield* setup;
 
-      const importQueries = yield* ImportQueries.pipe(asMember(ownerMember));
+      const importQueries = yield* ImportQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
-      const preview = yield* importQueries.previewImport({
+      const preview = yield* importQueries.preview({
         provider: "toggl",
         secrets: { apiKey: Redacted.make("toggl-token") },
         externalScopeId: ExternalScopeId.make("42"),
@@ -167,12 +174,14 @@ describe("Toggl project import", () => {
 
   it.effect("reports a rejected API token", () =>
     Effect.gen(function* () {
-      const ownerMember = yield* setup;
+      const ownerWorkspaceMember = yield* setup;
 
-      const importQueries = yield* ImportQueries.pipe(asMember(ownerMember));
+      const importQueries = yield* ImportQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
       const failure = yield* importQueries
-        .previewImport({
+        .preview({
           provider: "toggl",
           secrets: { apiKey: Redacted.make("wrong-token") },
           externalScopeId: ExternalScopeId.make("42"),
@@ -194,11 +203,13 @@ describe("Toggl project import", () => {
 
   it.effect("reads every page of projects", () =>
     Effect.gen(function* () {
-      const ownerMember = yield* setup;
+      const ownerWorkspaceMember = yield* setup;
 
-      const importQueries = yield* ImportQueries.pipe(asMember(ownerMember));
+      const importQueries = yield* ImportQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
-      const preview = yield* importQueries.previewImport({
+      const preview = yield* importQueries.preview({
         provider: "toggl",
         secrets: { apiKey: Redacted.make("toggl-token") },
         externalScopeId: ExternalScopeId.make("42"),
@@ -222,9 +233,11 @@ describe("Toggl project import", () => {
 
   it.effect("lists the Toggl workspaces that the API token reaches", () =>
     Effect.gen(function* () {
-      const ownerMember = yield* setup;
+      const ownerWorkspaceMember = yield* setup;
 
-      const importQueries = yield* ImportQueries.pipe(asMember(ownerMember));
+      const importQueries = yield* ImportQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
       const externalScopes = yield* importQueries.listExternalScopes({
         provider: "toggl",
@@ -245,12 +258,14 @@ describe("Toggl project import", () => {
 
   it.effect("rejects a Toggl workspace that the API token doesn't reach", () =>
     Effect.gen(function* () {
-      const ownerMember = yield* setup;
+      const ownerWorkspaceMember = yield* setup;
 
-      const importQueries = yield* ImportQueries.pipe(asMember(ownerMember));
+      const importQueries = yield* ImportQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
       const failure = yield* importQueries
-        .previewImport({
+        .preview({
           provider: "toggl",
           secrets: { apiKey: Redacted.make("toggl-token") },
           externalScopeId: ExternalScopeId.make("7"),

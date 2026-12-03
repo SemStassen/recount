@@ -14,7 +14,7 @@ export const Activity = Schema.Struct({
   archivedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
-});
+}).annotate({ identifier: "Activity" });
 
 export type Activity = typeof Activity.Type;
 

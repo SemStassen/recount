@@ -2,11 +2,16 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   Database,
   workspaceInvitationsTable,
+  workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
+import type { User } from "@recount/domain/identity";
 import {
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
+  SendWorkspaceInvitationCommand,
+  ResendWorkspaceInvitationCommand,
+  RevokeWorkspaceInvitationCommand,
 } from "@recount/domain/workspace-invitation";
 import type { UserId } from "@recount/kernel";
 import {
@@ -14,22 +19,26 @@ import {
   generateUuid,
   UserActor,
   WorkspaceInvitationId,
+  Transaction,
 } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Cause, DateTime, Effect, Exit, Layer, Ref, Schema } from "effect";
 
 import { seedUser } from "../../seed/user.ts";
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import {
+  seedInactiveWorkspaceMember,
+  seedUserWithWorkspaceMembership,
+} from "../../seed/workspace-member.ts";
+import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceInvitationRecipientRepository } from "../../src/capabilities/workspace-invitation/adapters.ts";
 import {
-  WorkspaceInvitationManagementOperations,
-  WorkspaceInvitationRecipientOperations,
   WorkspaceInvitationManagementQueries,
+  WorkspaceInvitationRecipientOperations,
   WorkspaceInvitationRecipientQueries,
 } from "../../src/capabilities/workspace-invitation/index.ts";
-import { workspaceMemberLookupRepositoryPgLayer } from "../../src/capabilities/workspace-member/adapters.ts";
+import { selfWorkspaceMemberLookupRepositoryPgLayer } from "../../src/capabilities/workspace-member/adapters.ts";
 import {
   WorkspaceMemberCreationOperations,
   WorkspaceMemberQueries,
@@ -38,9 +47,10 @@ import { WorkspaceMemberCreationRepository } from "../../src/capabilities/worksp
 import { workspaceLookupRepositoryPgLayer } from "../../src/capabilities/workspace/adapters.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 import {
-  asMember,
   asUser,
+  asWorkspaceMember,
   pgliteRuntimeTestLayer,
+  dispatchAsWorkspaceMember,
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
@@ -64,7 +74,7 @@ const setup = Effect.fn("setup")(function* ({
       workspace,
       role: inviterRole,
     }),
-    existingMember: yield* seedUserWithWorkspaceMembership({
+    existingWorkspaceMember: yield* seedUserWithWorkspaceMembership({
       workspace,
       role: "member",
     }),
@@ -78,25 +88,33 @@ const setup = Effect.fn("setup")(function* ({
 
 const newId = () => WorkspaceInvitationId.make(generateUuid());
 
-const invite = (email: EmailAddress) =>
-  WorkspaceInvitationManagementOperations.pipe(
-    Effect.flatMap((workspaceInvitationManagementOperations) =>
-      workspaceInvitationManagementOperations.invite({ id: newId(), email })
+// Each run of the returned Effect mints a new invitation id.
+const invite = (by: SeededWorkspaceMember, email: EmailAddress) =>
+  Effect.suspend(() =>
+    dispatchAsWorkspaceMember(by)(
+      SendWorkspaceInvitationCommand.make({
+        workspaceInvitationId: newId(),
+        email,
+      })
     )
   );
 
-const revoke = (id: WorkspaceInvitationId) =>
-  WorkspaceInvitationManagementOperations.pipe(
-    Effect.flatMap((workspaceInvitationManagementOperations) =>
-      workspaceInvitationManagementOperations.revoke({ id })
-    )
+const revoke = (by: SeededWorkspaceMember, id: WorkspaceInvitationId) =>
+  dispatchAsWorkspaceMember(by)(
+    RevokeWorkspaceInvitationCommand.make({ workspaceInvitationId: id })
   );
 
-const accept = (id: WorkspaceInvitationId) =>
+const resend = (by: SeededWorkspaceMember, id: WorkspaceInvitationId) =>
+  dispatchAsWorkspaceMember(by)(
+    ResendWorkspaceInvitationCommand.make({ workspaceInvitationId: id })
+  );
+
+const accept = (user: User, id: WorkspaceInvitationId) =>
   WorkspaceInvitationRecipientOperations.pipe(
     Effect.flatMap((workspaceInvitationRecipientOperations) =>
-      workspaceInvitationRecipientOperations.accept({ id })
-    )
+      workspaceInvitationRecipientOperations.acceptWorkspaceInvitation(id)
+    ),
+    asUser(user)
   );
 
 const inspect = (id: WorkspaceInvitationId) =>
@@ -125,13 +143,15 @@ describe("workspace invitation lifecycle", () => {
       Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "owner" });
 
-        const existingInvitation = yield* invite(seeded.invitedUser.email).pipe(
-          asMember(seeded.inviter)
+        const existingInvitation = yield* invite(
+          seeded.inviter,
+          seeded.invitedUser.email
         );
 
         const newInvitation = yield* invite(
+          seeded.inviter,
           EmailAddress.make("new-recipient@example.com")
-        ).pipe(asMember(seeded.inviter));
+        );
 
         const existingPreview = yield* inspect(existingInvitation.id);
         const newPreview = yield* inspect(newInvitation.id);
@@ -164,8 +184,9 @@ describe("workspace invitation lifecycle", () => {
 
         const database = yield* Database;
 
-        const invitationRequest = invite(seeded.invitedUser.email).pipe(
-          asMember(seeded.inviter)
+        const invitationRequest = invite(
+          seeded.inviter,
+          seeded.invitedUser.email
         );
 
         yield* invitationRequest;
@@ -181,9 +202,7 @@ describe("workspace invitation lifecycle", () => {
         expect(pending).toHaveLength(1);
         expect(pending[0]?.id).toBe(invitation.id);
 
-        const acceptanceRequest = accept(invitation.id).pipe(
-          asUser(seeded.invitedUser)
-        );
+        const acceptanceRequest = accept(seeded.invitedUser, invitation.id);
 
         yield* acceptanceRequest;
         yield* acceptanceRequest;
@@ -191,6 +210,164 @@ describe("workspace invitation lifecycle", () => {
         const memberships = yield* membershipsFor(seeded.invitedUser.id);
 
         expect(memberships).toHaveLength(1);
+      }).pipe(
+        Effect.provideService(Mailer, invitationMailer),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
+  );
+
+  it.effect(
+    "accepting an invitation to an Inactive Workspace Member's email claims that Member",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "admin" });
+
+        const database = yield* Database;
+
+        const inactiveWorkspaceMember = yield* seedInactiveWorkspaceMember({
+          workspace: seeded.workspace,
+          email: seeded.invitedUser.email,
+          username: "Inactive Person",
+        });
+
+        const invitation = yield* invite(
+          seeded.inviter,
+          seeded.invitedUser.email
+        );
+
+        expect(invitation.inactiveWorkspaceMemberId).toBe(
+          inactiveWorkspaceMember.id
+        );
+
+        yield* accept(seeded.invitedUser, invitation.id);
+
+        const memberships = yield* membershipsFor(seeded.invitedUser.id);
+
+        expect(memberships).toHaveLength(1);
+        expect(memberships[0]).toMatchObject({
+          id: inactiveWorkspaceMember.id,
+          status: "active",
+          role: "member",
+          username: inactiveWorkspaceMember.username,
+        });
+
+        const workspaceMembers = yield* database.drizzle
+          .select()
+          .from(workspaceMembersTable)
+          .where(eq(workspaceMembersTable.workspaceId, seeded.workspace.id))
+          .execute();
+
+        expect(workspaceMembers).toHaveLength(3);
+        expect(
+          (yield* invite(seeded.inviter, seeded.invitedUser.email).pipe(
+            Effect.flip
+          ))._tag
+        ).toBe("workspace-invitation/WorkspaceInvitationAlreadyMemberError");
+      }).pipe(
+        Effect.provideService(Mailer, invitationMailer),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
+  );
+
+  it.effect(
+    "an invitation sent before the Inactive Workspace Member existed admits a new Member",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "admin" });
+
+        const invitation = yield* invite(
+          seeded.inviter,
+          seeded.invitedUser.email
+        );
+
+        const inactiveWorkspaceMember = yield* seedInactiveWorkspaceMember({
+          workspace: seeded.workspace,
+          email: seeded.invitedUser.email,
+          username: "Inactive Person",
+        });
+
+        yield* accept(seeded.invitedUser, invitation.id);
+
+        const memberships = yield* membershipsFor(seeded.invitedUser.id);
+
+        expect(memberships).toHaveLength(1);
+        expect(memberships[0]?.id).not.toBe(inactiveWorkspaceMember.id);
+      }).pipe(
+        Effect.provideService(Mailer, invitationMailer),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
+  );
+
+  it.effect("lists every link email of an Inactive Workspace Member once", () =>
+    Effect.gen(function* () {
+      const seeded = yield* setup({ inviterRole: "admin" });
+
+      const database = yield* Database;
+      const transaction = yield* Transaction;
+
+      const inactiveWorkspaceMember = yield* seedInactiveWorkspaceMember({
+        workspace: seeded.workspace,
+        email: "b@example.com",
+        username: "Inactive Person",
+      });
+
+      yield* transaction.withTransaction(seeded.workspace.id)(
+        database.drizzle
+          .insert(workspaceMemberLinksTable)
+          .values({
+            workspaceId: seeded.workspace.id,
+            workspaceMemberId: inactiveWorkspaceMember.id,
+            provider: "harvest",
+            externalScopeId: "harvest",
+            externalPersonId: generateUuid(),
+            email: EmailAddress.make("a@example.com"),
+          })
+          .execute()
+      );
+
+      yield* transaction.withTransaction(seeded.workspace.id)(
+        database.drizzle
+          .insert(workspaceMemberLinksTable)
+          .values({
+            workspaceId: seeded.workspace.id,
+            workspaceMemberId: inactiveWorkspaceMember.id,
+            provider: "toggl",
+            externalScopeId: "toggl-workspace",
+            externalPersonId: generateUuid(),
+            email: EmailAddress.make("a@example.com"),
+          })
+          .execute()
+      );
+
+      const members = yield* WorkspaceMemberQueries.pipe(
+        Effect.flatMap((workspaceMemberQueries) => workspaceMemberQueries.list),
+        asWorkspaceMember(seeded.inviter)
+      );
+
+      expect(
+        members.find((member) => member.id === inactiveWorkspaceMember.id)
+      ).toMatchObject({ emails: ["a@example.com", "b@example.com"] });
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "an Active Workspace Member is found first when an Inactive Workspace Member's link holds the same email",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "admin" });
+
+        yield* seedInactiveWorkspaceMember({
+          workspace: seeded.workspace,
+          email: seeded.existingWorkspaceMember.user.email,
+          username: "Inactive Person",
+        });
+
+        expect(
+          (yield* invite(
+            seeded.inviter,
+            seeded.existingWorkspaceMember.user.email
+          ).pipe(Effect.flip))._tag
+        ).toBe("workspace-invitation/WorkspaceInvitationAlreadyMemberError");
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
         Effect.provide(pgliteRuntimeTestLayer)
@@ -206,8 +383,10 @@ describe("workspace invitation lifecycle", () => {
         const database = yield* Database;
         const deliveryAttempts = yield* Ref.make(0);
 
-        const invitation = yield* invite(seeded.invitedUser.email).pipe(
-          asMember(seeded.inviter),
+        const invitation = yield* invite(
+          seeded.inviter,
+          seeded.invitedUser.email
+        ).pipe(
           Effect.provideService(
             Mailer,
             Mailer.of({
@@ -245,18 +424,15 @@ describe("workspace invitation lifecycle", () => {
         const seeded = yield* setup({ inviterRole: "owner" });
 
         const database = yield* Database;
+        const transaction = yield* Transaction;
 
         const invitationRequest = Effect.gen(function* () {
-          const workspaceInvitationManagementOperations =
-            yield* WorkspaceInvitationManagementOperations;
+          const email = yield* Schema.decodeEffect(EmailAddress)(
+            `  ${seeded.invitedUser.email}  `
+          );
 
-          return yield* workspaceInvitationManagementOperations.invite({
-            id: newId(),
-            email: yield* Schema.decodeEffect(EmailAddress)(
-              `  ${seeded.invitedUser.email}  `
-            ),
-          });
-        }).pipe(asMember(seeded.inviter));
+          return yield* invite(seeded.inviter, email);
+        });
 
         const oldInvitation = yield* invitationRequest;
         const replacement = yield* invitationRequest;
@@ -279,21 +455,20 @@ describe("workspace invitation lifecycle", () => {
         ).toBeCloseTo(7 * 24 * 60 * 60 * 1000, -3);
 
         const acceptInvitation = (id: WorkspaceInvitationId) =>
-          accept(id).pipe(asUser(seeded.invitedUser));
+          accept(seeded.invitedUser, id);
 
         expect(
           (yield* acceptInvitation(oldInvitation.id).pipe(Effect.flip))._tag
         ).toBe("workspace-invitation/WorkspaceInvitationNotPendingError");
         const accepted = yield* acceptInvitation(replacement.id);
-        expect(accepted).toStrictEqual({
-          workspaceId: seeded.workspace.id,
-          workspaceSlug: seeded.workspace.slug,
-        });
-        yield* database.drizzle
-          .update(workspaceInvitationsTable)
-          .set({ expiresAt: new Date(0) })
-          .where(eq(workspaceInvitationsTable.id, replacement.id))
-          .execute();
+        expect(accepted).toStrictEqual(seeded.workspace);
+        yield* transaction.withTransaction(seeded.workspace.id)(
+          database.drizzle
+            .update(workspaceInvitationsTable)
+            .set({ expiresAt: new Date(0) })
+            .where(eq(workspaceInvitationsTable.id, replacement.id))
+            .execute()
+        );
         const replacementAccepted = yield* acceptInvitation(replacement.id);
         expect(replacementAccepted).toStrictEqual(accepted);
 
@@ -318,12 +493,14 @@ describe("workspace invitation lifecycle", () => {
           "accepted"
         );
         expect((yield* invitationRequest.pipe(Effect.flip))._tag).toBe(
-          "workspace-invitation/AlreadyMember"
+          "workspace-invitation/WorkspaceInvitationAlreadyMemberError"
         );
-        yield* database.drizzle
-          .delete(workspaceMembersTable)
-          .where(eq(workspaceMembersTable.userId, seeded.invitedUser.id))
-          .execute();
+        yield* transaction.withTransaction(seeded.workspace.id)(
+          database.drizzle
+            .delete(workspaceMembersTable)
+            .where(eq(workspaceMembersTable.userId, seeded.invitedUser.id))
+            .execute()
+        );
 
         const acceptError = yield* acceptInvitation(replacement.id).pipe(
           Effect.flip
@@ -331,7 +508,7 @@ describe("workspace invitation lifecycle", () => {
 
         expect(acceptError).toMatchObject(
           new WorkspaceInvitationNotPendingError({
-            invitationId: replacement.id,
+            workspaceInvitationId: replacement.id,
             status: "accepted",
           })
         );
@@ -341,76 +518,95 @@ describe("workspace invitation lifecycle", () => {
       )
   );
 
-  it.effect("Members can manage invitations and list memberships", () =>
-    Effect.gen(function* () {
-      const seeded = yield* setup({ inviterRole: "owner" });
+  it.effect(
+    "Members cannot manage or list invitations but can list members",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "owner" });
 
-      const invitation = yield* invite(seeded.invitedUser.email).pipe(
-        asMember(seeded.inviter)
-      );
+        const invitation = yield* invite(
+          seeded.inviter,
+          seeded.invitedUser.email
+        );
 
-      yield* Effect.gen(function* () {
-        const workspaceInvitationManagementOperations =
-          yield* WorkspaceInvitationManagementOperations;
+        const revokeError = yield* revoke(
+          seeded.existingWorkspaceMember,
+          invitation.id
+        ).pipe(Effect.flip);
 
-        yield* workspaceInvitationManagementOperations.revoke({
-          id: invitation.id,
-        });
-        yield* workspaceInvitationManagementOperations.invite({
-          id: newId(),
-          email: seeded.invitedUser.email,
-        });
-      }).pipe(asMember(seeded.existingMember));
+        const resendError = yield* resend(
+          seeded.existingWorkspaceMember,
+          invitation.id
+        ).pipe(Effect.flip);
 
-      const listPendingInvitations = WorkspaceInvitationManagementQueries.pipe(
-        Effect.flatMap(
-          (workspaceInvitationManagementQueries) =>
-            workspaceInvitationManagementQueries.listPending
-        )
-      );
+        const inviteError = yield* invite(
+          seeded.existingWorkspaceMember,
+          seeded.invitedUser.email
+        ).pipe(Effect.flip);
 
-      const pendingInvitations = yield* listPendingInvitations.pipe(
-        asMember(seeded.existingMember)
-      );
+        expect(revokeError._tag).toBe("authorization/AuthorizationError");
+        expect(resendError._tag).toBe("authorization/AuthorizationError");
+        expect(inviteError._tag).toBe("authorization/AuthorizationError");
 
-      expect(pendingInvitations).toHaveLength(1);
+        const listPendingInvitations =
+          WorkspaceInvitationManagementQueries.pipe(
+            Effect.flatMap(
+              (workspaceInvitationManagementQueries) =>
+                workspaceInvitationManagementQueries.listPending
+            )
+          );
 
-      const otherWorkspacePending = yield* listPendingInvitations.pipe(
-        asMember(seeded.otherWorkspaceOwner)
-      );
+        const listError = yield* listPendingInvitations.pipe(
+          asWorkspaceMember(seeded.existingWorkspaceMember),
+          Effect.flip
+        );
 
-      expect(otherWorkspacePending).toStrictEqual([]);
+        expect(listError._tag).toBe("authorization/AuthorizationError");
 
-      const members = yield* WorkspaceMemberQueries.pipe(
-        Effect.flatMap((workspaceMemberQueries) => workspaceMemberQueries.list),
-        asMember(seeded.existingMember)
-      );
+        const otherWorkspacePending = yield* listPendingInvitations.pipe(
+          asWorkspaceMember(seeded.otherWorkspaceOwner)
+        );
 
-      expect(members.map((member) => member.id).toSorted()).toStrictEqual(
-        [seeded.inviter.member.id, seeded.existingMember.member.id].toSorted()
-      );
-    }).pipe(
-      Effect.provideService(Mailer, invitationMailer),
-      Effect.provide(pgliteRuntimeTestLayer)
-    )
+        expect(otherWorkspacePending).toStrictEqual([]);
+
+        const members = yield* WorkspaceMemberQueries.pipe(
+          Effect.flatMap(
+            (workspaceMemberQueries) => workspaceMemberQueries.list
+          ),
+          asWorkspaceMember(seeded.existingWorkspaceMember)
+        );
+
+        expect(members.map((member) => member.id).toSorted()).toStrictEqual(
+          [
+            seeded.inviter.activeWorkspaceMember.id,
+            seeded.existingWorkspaceMember.activeWorkspaceMember.id,
+          ].toSorted()
+        );
+      }).pipe(
+        Effect.provideService(Mailer, invitationMailer),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
   );
 
-  it.effect("another Workspace cannot revoke an invitation", () =>
+  it.effect("another Workspace cannot resend or revoke an invitation", () =>
     Effect.gen(function* () {
       const seeded = yield* setup({ inviterRole: "owner" });
 
-      const invitation = yield* invite(seeded.invitedUser.email).pipe(
-        asMember(seeded.inviter)
+      const invitation = yield* invite(
+        seeded.inviter,
+        seeded.invitedUser.email
       );
 
-      const error = yield* revoke(invitation.id).pipe(
-        asMember(seeded.otherWorkspaceOwner),
-        Effect.flip
-      );
+      for (const request of [resend, revoke]) {
+        const error = yield* request(
+          seeded.otherWorkspaceOwner,
+          invitation.id
+        ).pipe(Effect.flip);
 
-      expect(error._tag).toBe(
-        "workspace-invitation/WorkspaceInvitationNotFoundError"
-      );
+        expect(error._tag).toBe(
+          "workspace-invitation/WorkspaceInvitationNotFoundError"
+        );
+      }
     }).pipe(
       Effect.provideService(Mailer, invitationMailer),
       Effect.provide(pgliteRuntimeTestLayer)
@@ -424,18 +620,16 @@ describe("workspace invitation lifecycle", () => {
         const seeded = yield* setup({ inviterRole: "owner" });
         const unverifiedInvitedUser = yield* seedUser({ emailVerified: false });
 
-        const invitation = yield* invite(unverifiedInvitedUser.email).pipe(
-          asMember(seeded.inviter)
+        const invitation = yield* invite(
+          seeded.inviter,
+          unverifiedInvitedUser.email
         );
 
         // The invited email without verification, then a verified other email.
         for (const user of [unverifiedInvitedUser, seeded.inviter.user]) {
           expect((yield* inspect(invitation.id)).id).toBe(invitation.id);
 
-          const error = yield* accept(invitation.id).pipe(
-            asUser(user),
-            Effect.flip
-          );
+          const error = yield* accept(user, invitation.id).pipe(Effect.flip);
 
           expect(error._tag).toBe("authorization/AuthorizationError");
         }
@@ -450,46 +644,114 @@ describe("workspace invitation lifecycle", () => {
   );
 
   it.effect(
+    "resending an expired invitation keeps its link, restarts its seven days and emails it again",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "admin" });
+
+        const database = yield* Database;
+        const transaction = yield* Transaction;
+
+        const deliveries = yield* Ref.make<
+          ReadonlyArray<WorkspaceInvitationId>
+        >([]);
+
+        const recordingMailer = Mailer.of({
+          ...invitationMailer,
+          sendWorkspaceInvitation: ({ invitationId }) =>
+            Ref.update(deliveries, (sent) => [...sent, invitationId]),
+        });
+
+        const invitation = yield* invite(
+          seeded.inviter,
+          seeded.invitedUser.email
+        ).pipe(Effect.provideService(Mailer, recordingMailer));
+
+        yield* transaction.withTransaction(seeded.workspace.id)(
+          database.drizzle
+            .update(workspaceInvitationsTable)
+            .set({ expiresAt: new Date(0) })
+            .where(eq(workspaceInvitationsTable.id, invitation.id))
+            .execute()
+        );
+
+        yield* resend(seeded.inviter, invitation.id).pipe(
+          Effect.provideService(Mailer, recordingMailer)
+        );
+
+        const delivered = yield* Ref.get(deliveries);
+
+        expect(delivered).toStrictEqual([invitation.id, invitation.id]);
+
+        const inspection = yield* inspect(invitation.id);
+
+        expect(inspection.status).toBe("pending");
+        expect(
+          inspection.expiresAt.epochMilliseconds -
+            (yield* DateTime.now).epochMilliseconds
+        ).toBeCloseTo(7 * 24 * 60 * 60 * 1000, -3);
+
+        yield* accept(seeded.invitedUser, invitation.id);
+
+        const resendError = yield* resend(seeded.inviter, invitation.id).pipe(
+          Effect.flip
+        );
+
+        expect(resendError).toMatchObject(
+          new WorkspaceInvitationNotPendingError({
+            workspaceInvitationId: invitation.id,
+            status: "accepted",
+          })
+        );
+      }).pipe(
+        Effect.provideService(Mailer, invitationMailer),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
+  );
+
+  it.effect(
     "expired invitations stay visible but expired and revoked links cannot create membership",
     () =>
       Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "owner" });
 
         const database = yield* Database;
+        const transaction = yield* Transaction;
 
-        const invitation = yield* invite(seeded.invitedUser.email).pipe(
-          asMember(seeded.inviter)
+        const invitation = yield* invite(
+          seeded.inviter,
+          seeded.invitedUser.email
         );
 
-        yield* database.drizzle
-          .update(workspaceInvitationsTable)
-          .set({ expiresAt: new Date(0) })
-          .where(eq(workspaceInvitationsTable.id, invitation.id))
-          .execute();
+        yield* transaction.withTransaction(seeded.workspace.id)(
+          database.drizzle
+            .update(workspaceInvitationsTable)
+            .set({ expiresAt: new Date(0) })
+            .where(eq(workspaceInvitationsTable.id, invitation.id))
+            .execute()
+        );
 
         const visible = yield* WorkspaceInvitationManagementQueries.pipe(
           Effect.flatMap(
             (workspaceInvitationManagementQueries) =>
               workspaceInvitationManagementQueries.listPending
           ),
-          asMember(seeded.inviter)
+          asWorkspaceMember(seeded.inviter)
         );
 
         expect(visible).toHaveLength(1);
         expect(visible[0]?.expiresAt.epochMilliseconds).toBe(0);
 
-        const acceptanceRequest = accept(invitation.id).pipe(
-          asUser(seeded.invitedUser)
-        );
+        const acceptanceRequest = accept(seeded.invitedUser, invitation.id);
 
         expect((yield* acceptanceRequest.pipe(Effect.flip))._tag).toBe(
           "workspace-invitation/WorkspaceInvitationExpiredError"
         );
-        yield* revoke(invitation.id).pipe(asMember(seeded.inviter));
+        yield* revoke(seeded.inviter, invitation.id);
         const acceptanceError = yield* acceptanceRequest.pipe(Effect.flip);
         expect(acceptanceError).toMatchObject(
           new WorkspaceInvitationNotPendingError({
-            invitationId: invitation.id,
+            workspaceInvitationId: invitation.id,
             status: "revoked",
           })
         );
@@ -504,27 +766,23 @@ describe("workspace invitation lifecycle", () => {
   );
 
   it.effect(
-    "missing invitations report NotFound for inspection, acceptance, and revocation",
+    "missing invitations report NotFound for inspection, acceptance, resending, and revocation",
     () => {
       const id = newId();
 
       return Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "owner" });
 
-        const inspectionRequest = inspect(id);
+        const requestErrors = yield* Effect.all([
+          inspect(id).pipe(Effect.flip),
+          accept(seeded.invitedUser, id).pipe(Effect.flip),
+          resend(seeded.inviter, id).pipe(Effect.flip),
+          revoke(seeded.inviter, id).pipe(Effect.flip),
+        ]);
 
-        const acceptanceRequest = accept(id).pipe(asUser(seeded.invitedUser));
-
-        const revocationRequest = revoke(id).pipe(asMember(seeded.inviter));
-
-        for (const request of [
-          inspectionRequest,
-          acceptanceRequest,
-          revocationRequest,
-        ]) {
-          const requestError = yield* request.pipe(Effect.flip);
+        for (const requestError of requestErrors) {
           expect(requestError).toMatchObject(
-            new WorkspaceInvitationNotFoundError({ invitationId: id })
+            new WorkspaceInvitationNotFoundError({ workspaceInvitationId: id })
           );
         }
       }).pipe(
@@ -542,8 +800,9 @@ describe("workspace invitation lifecycle", () => {
 
         const database = yield* Database;
 
-        const invitation = yield* invite(seeded.invitedUser.email).pipe(
-          asMember(seeded.inviter)
+        const invitation = yield* invite(
+          seeded.inviter,
+          seeded.invitedUser.email
         );
 
         const defect = new Error("acceptance write failed");
@@ -552,14 +811,14 @@ describe("workspace invitation lifecycle", () => {
           WorkspaceInvitationRecipientRepository,
           Effect.gen(function* () {
             const workspaceInvitationRecipientRepository =
-              yield* WorkspaceInvitationRecipientRepository.make;
+              yield* WorkspaceInvitationRecipientRepository;
 
             return WorkspaceInvitationRecipientRepository.of({
               ...workspaceInvitationRecipientRepository,
               update: () => Effect.die(defect),
             });
           })
-        );
+        ).pipe(Layer.provide(WorkspaceInvitationRecipientRepository.layer));
 
         // Substitutes one repository, so the operations are assembled here.
         const failingOperations =
@@ -570,11 +829,16 @@ describe("workspace invitation lifecycle", () => {
                 Layer.provide(WorkspaceMemberCreationRepository.layer)
               )
             ),
-            Layer.provide(workspaceMemberLookupRepositoryPgLayer),
+            Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer),
             Layer.provide(workspaceLookupRepositoryPgLayer)
           );
 
-        const exit = yield* accept(invitation.id).pipe(
+        const exit = yield* WorkspaceInvitationRecipientOperations.pipe(
+          Effect.flatMap((workspaceInvitationRecipientOperations) =>
+            workspaceInvitationRecipientOperations.acceptWorkspaceInvitation(
+              invitation.id
+            )
+          ),
           Effect.provide(failingOperations),
           Effect.provideService(UserActor, makeUserActor(seeded.invitedUser)),
           Effect.exit
@@ -602,5 +866,28 @@ describe("workspace invitation lifecycle", () => {
         Effect.provideService(Mailer, invitationMailer),
         Effect.provide(pgliteRuntimeTestLayer)
       )
+  );
+
+  it.effect("names the inviting member's User in the invitation mail", () =>
+    Effect.gen(function* () {
+      const seeded = yield* setup({ inviterRole: "admin" });
+
+      const inviterNames = yield* Ref.make<ReadonlyArray<string>>([]);
+
+      yield* invite(seeded.inviter, seeded.invitedUser.email).pipe(
+        Effect.provideService(
+          Mailer,
+          Mailer.of({
+            ...invitationMailer,
+            sendWorkspaceInvitation: ({ inviterName }) =>
+              Ref.update(inviterNames, (names) => [...names, inviterName]),
+          })
+        )
+      );
+
+      expect(yield* Ref.get(inviterNames)).toStrictEqual([
+        seeded.inviter.user.fullName,
+      ]);
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

@@ -1,5 +1,3 @@
-export { CreateFileCommand } from "./commands.ts";
-
-export { FileOperations } from "./file-operations.ts";
+export { FileServerOnlyOperations } from "./file-server-only-operations.ts";
 
 export { FileUrls } from "./file-urls.ts";

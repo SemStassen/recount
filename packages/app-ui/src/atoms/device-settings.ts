@@ -1,0 +1,57 @@
+import { Effect, Schema } from "effect";
+import { Atom } from "effect/reactivity";
+
+import { localStorageAtomRuntime } from "#runtime/runtime.ts";
+
+export const ThemePreference = Schema.Literals(["light", "dark", "system"]);
+
+export type ThemePreference = typeof ThemePreference.Type;
+
+export const CalendarDayCount = Schema.Literals([1, 2, 3, 4, 5, 6, 7]);
+
+export type CalendarDayCount = typeof CalendarDayCount.Type;
+
+// Each key has its own default, so a setting added later doesn't reset what is already stored.
+const Settings = Schema.Struct({
+  theme: ThemePreference.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed("system" as const))
+  ),
+  isSidebarOpen: Schema.Boolean.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(true))
+  ),
+  calendarDayCount: CalendarDayCount.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(1 as const))
+  ),
+  isProjectPropertiesPanelOpen: Schema.Boolean.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(true))
+  ),
+});
+
+type Settings = typeof Settings.Type;
+
+const settingsAtom = Atom.kvs({
+  runtime: localStorageAtomRuntime,
+  key: "recount.settings",
+  schema: Settings,
+  defaultValue: () => Schema.decodeSync(Settings)({}),
+  mode: "sync",
+}).pipe(Atom.keepAlive);
+
+function settingAtom<Key extends keyof Settings>(key: Key) {
+  return Atom.writable(
+    (get) => get(settingsAtom)[key],
+    (ctx, value: Settings[Key]) => {
+      ctx.set(settingsAtom, { ...ctx.get(settingsAtom), [key]: value });
+    }
+  );
+}
+
+export const themePreferenceAtom = settingAtom("theme");
+
+export const isSidebarOpenAtom = settingAtom("isSidebarOpen");
+
+export const calendarDayCountAtom = settingAtom("calendarDayCount");
+
+export const isProjectPropertiesPanelOpenAtom = settingAtom(
+  "isProjectPropertiesPanelOpen"
+);

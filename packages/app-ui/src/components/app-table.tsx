@@ -10,17 +10,20 @@ import {
   ListRow,
 } from "@recount/ui/list";
 import { Menu, MenuContent, MenuTrigger } from "@recount/ui/menu";
-import { $controlHeight, $spacing } from "@recount/ui/tokens.stylex";
+import { $color, $controlHeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
   columnFilteringFeature,
+  columnGroupingFeature,
   createExpandedRowModel,
   createFilteredRowModel,
+  createGroupedRowModel,
   createSortedRowModel,
   createTableHook,
   createTableHookContexts,
   filterFn_includesString,
   globalFilteringFeature,
+  rowAggregationFeature,
   rowExpandingFeature,
   rowSortingFeature,
   sortFn_text,
@@ -30,7 +33,6 @@ import {
 import type { Row, RowData } from "@tanstack/react-table";
 import { useId } from "react";
 
-// Keep the feature graph stable and limited to the app's current table needs.
 const appTableFeatures = tableFeatures({
   columnFilteringFeature,
   globalFilteringFeature,
@@ -38,6 +40,9 @@ const appTableFeatures = tableFeatures({
   rowExpandingFeature,
   expandedRowModel: createExpandedRowModel(),
   filterFns: { includesString: filterFn_includesString },
+  columnGroupingFeature,
+  groupedRowModel: createGroupedRowModel(),
+  rowAggregationFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
   sortFns: { text: sortFn_text, boolean: sortFn_basic, number: sortFn_basic },
@@ -51,7 +56,6 @@ type TableContentProps = React.ComponentProps<typeof List> & {
   columns: string;
 };
 
-/** Layout container for explicitly composed table parts. */
 function TableContent({ label, ...props }: TableContentProps) {
   return <List aria-label={label} {...props} />;
 }
@@ -188,22 +192,6 @@ type TableRowProps<TData extends RowData> = Omit<
   row: Row<typeof appTableFeatures, TData>;
 };
 
-// Headers assemble from column definitions; rows render their cells.
-// Table state stays in TanStack Store; remote data remains owned by query atoms.
-const appTableHook = createTableHook({
-  features: appTableFeatures,
-  tableContext,
-  cellContext,
-  enableMultiSort: false,
-  tableComponents: {
-    Content: TableContent,
-    Header: TableHeader,
-    Body: TableBody,
-    Row: TableRow,
-  },
-  cellComponents: { MenuCell, ExpandableCell },
-});
-
 function TableRow<TData extends RowData>({
   row,
   ...props
@@ -222,65 +210,6 @@ function TableRow<TData extends RowData>({
         </table.AppCell>
       ))}
     </ListRow>
-  );
-}
-
-interface ExpandableCellProps {
-  children: React.ReactNode;
-}
-
-const styles = stylex.create({
-  expandable: (depth: number) => ({
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-    paddingInlineStart: `calc(${depth} * ${$spacing[6]})`,
-  }),
-  expandableContent: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-  },
-  expanderSpace: {
-    flexShrink: 0,
-    width: $controlHeight.sm,
-  },
-});
-
-/** Indents a cell by its row's depth and toggles the row's sub-rows; the content names the toggle. */
-function ExpandableCell({ children }: ExpandableCellProps) {
-  const table = useTableContext();
-  const { row } = useCellContext();
-  const contentId = useId();
-
-  return (
-    <span {...stylex.props(styles.expandable(row.depth))}>
-      {row.getCanExpand() ? (
-        // Rows keep their identity across expansion, so memoized cells don't re-render; subscribe here.
-        <table.Subscribe source={table.atoms.expanded}>
-          {() => (
-            <Button
-              aria-labelledby={contentId}
-              aria-expanded={row.getIsExpanded()}
-              size="icon-sm"
-              variant="ghost"
-              onClick={row.getToggleExpandedHandler()}
-            >
-              {row.getIsExpanded() ? (
-                <Icons.ChevronDown />
-              ) : (
-                <Icons.ChevronRight />
-              )}
-            </Button>
-          )}
-        </table.Subscribe>
-      ) : (
-        <span {...stylex.props(styles.expanderSpace)} />
-      )}
-      <span id={contentId} {...stylex.props(styles.expandableContent)}>
-        {children}
-      </span>
-    </span>
   );
 }
 
@@ -316,5 +245,85 @@ function MenuCell({ label, children }: MenuCellProps) {
     </Menu>
   );
 }
+
+const styles = stylex.create({
+  expandable: (depth: number) => ({
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+    paddingInlineStart: `calc(${depth} * ${$spacing[6]})`,
+  }),
+  expandableContent: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
+  groupCount: {
+    color: $color.mutedForeground,
+  },
+  expanderSpace: {
+    flexShrink: 0,
+    width: $controlHeight.sm,
+  },
+});
+
+interface ExpandableCellProps {
+  children: React.ReactNode;
+}
+
+function ExpandableCell({ children }: ExpandableCellProps) {
+  const table = useTableContext();
+  const { row } = useCellContext();
+  const contentId = useId();
+
+  return (
+    <span {...stylex.props(styles.expandable(row.depth))}>
+      {row.getCanExpand() ? (
+        // Rows keep their identity across expansion, so memoized cells don't re-render; subscribe here.
+        <table.Subscribe source={table.atoms.expanded}>
+          {() => (
+            <Button
+              aria-labelledby={contentId}
+              aria-expanded={row.getIsExpanded()}
+              size="icon-sm"
+              variant="ghost"
+              onClick={row.getToggleExpandedHandler()}
+            >
+              {row.getIsExpanded() ? (
+                <Icons.ChevronDown />
+              ) : (
+                <Icons.ChevronRight />
+              )}
+            </Button>
+          )}
+        </table.Subscribe>
+      ) : (
+        <span {...stylex.props(styles.expanderSpace)} />
+      )}
+      <span id={contentId} {...stylex.props(styles.expandableContent)}>
+        {children}
+      </span>
+      {row.getIsGrouped() && (
+        <span aria-hidden="true" {...stylex.props(styles.groupCount)}>
+          {row.getLeafRows().length}
+        </span>
+      )}
+    </span>
+  );
+}
+
+const appTableHook = createTableHook({
+  features: appTableFeatures,
+  tableContext,
+  cellContext,
+  enableMultiSort: false,
+  tableComponents: {
+    Content: TableContent,
+    Header: TableHeader,
+    Body: TableBody,
+    Row: TableRow,
+  },
+  cellComponents: { MenuCell, ExpandableCell },
+});
 
 export const { useAppTable, createAppColumnHelper } = appTableHook;

@@ -1,28 +1,26 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Database } from "@recount/db";
+import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
+import { ApplyImportCommand, ClientImport } from "@recount/domain/import";
 import {
   ExternalClientId,
   ExternalProjectId,
-  ExternalScopeId,
   Transaction,
-  WorkspaceActor,
 } from "@recount/kernel";
-import { sql } from "drizzle-orm";
-import { Effect, Fiber, Latch, Layer, Redacted, Schedule } from "effect";
+import { Effect, Fiber, Latch, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
+import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
+import { storedResponses } from "../harness/idempotent-responses.ts";
 import {
-  ApplyImportCommand,
-  ClientImport,
-} from "../../src/capabilities/import/commands.ts";
-import { ImportLock } from "../../src/capabilities/import/import-lock.ts";
-import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
-import { asMember, postgresRuntimeTestLayer } from "../harness/runtime.ts";
+  asWorkspaceMember,
+  postgresRuntimeTestLayer,
+  dispatchAsWorkspaceMember,
+} from "../harness/runtime.ts";
 
-// Both Float projects belong to one Float client, so both Imports try to create its Client.
+// All three Float projects belong to one Float client, and project 102 is selected by both Imports.
 const floatHttpClientLayer = Layer.succeed(
   HttpClient.HttpClient,
   HttpClient.make((request, url) =>
@@ -34,6 +32,7 @@ const floatHttpClientLayer = Layer.succeed(
             ? [
                 { project_id: 101, name: "Acme website", client_id: 1 },
                 { project_id: 102, name: "Acme app", client_id: 1 },
+                { project_id: 103, name: "Acme docs", client_id: 1 },
               ]
             : [{ client_id: 1, name: "Acme" }],
           { headers: { "X-Pagination-Page-Count": "1" } }
@@ -46,108 +45,90 @@ const floatHttpClientLayer = Layer.succeed(
 describe("Concurrent Float imports", () => {
   // Live clock: the lock check below polls Postgres on a real schedule.
   it.live(
-    "wait for each other and create one Client for an external client they share",
+    "wait for each other and import shared Clients and overlapping Projects once",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const ownerMember = yield* seedUserWithWorkspaceMembership({
+        const ownerWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "owner",
         });
 
-        const importProject = (externalProjectId: string) =>
-          ImportOperations.pipe(
-            asMember(ownerMember),
-            Effect.flatMap((importOperations) =>
-              importOperations.applyImport(
-                ApplyImportCommand.make({
-                  credentials: {
-                    provider: "float",
-                    secrets: { apiKey: Redacted.make("float-token") },
-                  },
-                  externalProjectIds: [
-                    ExternalProjectId.make(externalProjectId),
-                  ],
-                  clients: {
-                    [ExternalClientId.make("1")]:
-                      ClientImport.cases.Create.make({}),
-                  },
-                })
-              )
-            )
+        const importProjects = (externalProjectIds: ReadonlyArray<string>) =>
+          dispatchAsWorkspaceMember(ownerWorkspaceMember)(
+            ApplyImportCommand.make({
+              credentials: {
+                provider: "float",
+                secrets: { apiKey: Redacted.make("float-token") },
+              },
+              externalProjectIds: externalProjectIds.map((id) =>
+                ExternalProjectId.make(id)
+              ),
+              clients: {
+                [ExternalClientId.make("1")]: ClientImport.cases.Create.make(
+                  {}
+                ),
+              },
+            })
           );
-
-        const database = yield* Database;
-        const transaction = yield* Transaction;
-
-        const importLock = yield* ImportLock.pipe(
-          Effect.provide(ImportLock.layer),
-          Effect.provideService(WorkspaceActor, ownerMember.actor)
-        );
 
         const lockHeld = yield* Latch.make();
         const releaseLock = yield* Latch.make();
 
-        // Hold the lock, so that both Imports must be waiting before either one reads its links.
+        // Hold the Workspace's write order, so that both Imports must be waiting before either one reads its links.
+        const transaction = yield* Transaction;
+
         const lockHolder = yield* Effect.forkScoped(
-          transaction.run(
-            Effect.gen(function* () {
-              yield* importLock.acquire({
-                provider: "float",
-                externalScopeId: ExternalScopeId.make("float"),
-              });
-              yield* lockHeld.open;
-              yield* releaseLock.await;
-            })
+          transaction.withTransaction(workspace.id)(
+            lockHeld.open.pipe(Effect.andThen(releaseLock.await))
           )
         );
 
         yield* lockHeld.await;
 
         const imports = yield* Effect.forkScoped(
-          Effect.all([importProject("101"), importProject("102")], {
-            concurrency: "unbounded",
-          })
+          Effect.all(
+            [importProjects(["101", "102"]), importProjects(["102", "103"])],
+            { concurrency: "unbounded" }
+          )
         );
 
-        yield* database.drizzle
-          .execute<{ waiting: number }>(
-            sql`
-              select count(*)::int as waiting from pg_locks
-              join pg_database on pg_database.oid = pg_locks.database
-              where datname = current_database() and locktype = 'advisory' and not granted
-            `,
-            "objects"
-          )
-          .pipe(
-            Effect.orDie,
-            Effect.repeat({
-              schedule: Schedule.spaced("20 millis"),
-              until: ([row]) => row?.waiting === 2,
-            }),
-            Effect.timeoutOrElse({
-              duration: "5 seconds",
-              orElse: () =>
-                Effect.die(
-                  new Error("The Imports did not wait for the import lock.")
-                ),
-            })
-          );
+        yield* untilAdvisoryLockWaiters(2);
 
         yield* releaseLock.open;
         yield* Fiber.join(lockHolder);
-        yield* Fiber.join(imports);
 
-        const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
+        const [firstResult, secondResult] = yield* Fiber.join(imports);
+        expect(firstResult.imported + secondResult.imported).toBe(3);
+
+        const clientQueries = yield* ClientQueries.pipe(
+          asWorkspaceMember(ownerWorkspaceMember)
+        );
+
+        const projectQueries = yield* ProjectQueries.pipe(
+          asWorkspaceMember(ownerWorkspaceMember)
+        );
 
         expect(
           (yield* clientQueries.list).map((client) => client.name)
         ).toStrictEqual(["Acme"]);
+
+        expect(
+          (yield* projectQueries.list).map((project) => project.name).toSorted()
+        ).toStrictEqual(["Acme app", "Acme docs", "Acme website"]);
+
+        const storedOperations = (yield* storedResponses())
+          .map((row) => row.operation)
+          .toSorted();
+
+        expect(storedOperations).toStrictEqual([
+          "import/ApplyImport",
+          "import/ApplyImport",
+        ]);
       }).pipe(
         Effect.scoped,
         Effect.provide([postgresRuntimeTestLayer, floatHttpClientLayer])
-      ),
-    { timeout: 15_000 }
+      )
   );
 });

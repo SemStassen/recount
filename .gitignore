@@ -25,6 +25,7 @@ dist-ssr
 *.sw?
 
 # Agents
+.agent_sources
 .agents
 .pi
 .claude/worktrees/

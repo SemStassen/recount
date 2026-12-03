@@ -1,5 +1,18 @@
 export { ImportSource, IntegrationProvider } from "./integration-provider.ts";
 
-export { ClientLink } from "./client/client-link.ts";
+export * from "./connector-errors.ts";
 
-export { ProjectLink } from "./project/project-link.ts";
+export {
+  EarlyCredentials,
+  FloatCredentials,
+  HarvestCredentials,
+  ImportSourceCredentials,
+  LinearCredentials,
+  ProviderCredentials,
+  TogglCredentials,
+  UnscopedImportCredentials,
+} from "./provider-credentials.ts";
+
+export { ExternalScope } from "./external-scope.ts";
+
+export { ProviderExternalScope } from "./provider-external-scope.ts";

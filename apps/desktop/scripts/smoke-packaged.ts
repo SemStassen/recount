@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeSocket from "@effect/platform-node/NodeSocket";
+import { CaptureStatus } from "@recount/app-ui/host";
 import {
   Console,
   Deferred,
@@ -357,7 +358,7 @@ const program = Effect.gen(function* () {
   );
 
   assert.equal(status.isCaptureEnabled, false);
-  assert.equal(status.capture.phase, "stopped");
+  assert.ok(CaptureStatus.isAnyOf(["Stopped"])(status.capture));
 
   // Closing the dashboard leaves the process, tray, and recording engine running.
   yield* send("Target.closeTarget", { targetId: dashboard.targetId });

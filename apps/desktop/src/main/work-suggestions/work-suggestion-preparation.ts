@@ -1,8 +1,9 @@
-import { Array as EffectArray, Order } from "effect";
+import type { TimeRange } from "@recount/kernel";
+import { Array as EffectArray, DateTime, Order } from "effect";
 
 import type {
-  WorkEvidence,
   RecordedActivityEvidence,
+  WorkEvidence,
 } from "../recorder/recording-engine.ts";
 
 /** Provisional conservative thresholds, not measured product guarantees. */
@@ -16,8 +17,7 @@ export const preparationLimits = {
 
 export interface Candidate {
   readonly id: string;
-  readonly start: number;
-  readonly end: number;
+  readonly interval: TimeRange;
   readonly evidence: ReadonlyArray<WorkEvidence>;
 }
 
@@ -84,8 +84,10 @@ export function prepareCandidates(snapshot: RecordedActivityEvidence) {
     ) {
       candidates.push({
         id: first.id,
-        start: first.timestamp,
-        end: last.timestamp,
+        interval: {
+          start: DateTime.makeUnsafe(first.timestamp),
+          end: DateTime.makeUnsafe(last.timestamp),
+        },
         evidence: block,
       });
     }
@@ -149,7 +151,6 @@ export function prepareCandidates(snapshot: RecordedActivityEvidence) {
   return { candidates };
 }
 
-/** Explicit representative compaction, shared by future classifiers; originals stay inspectable. */
 export function compactEvidence(candidate: Candidate) {
   const seen = new Set<string>();
 
@@ -190,7 +191,7 @@ export function compactEvidence(candidate: Candidate) {
       "excerpted",
     ],
     samples: samples.map((e) => [
-      (e.timestamp - candidate.start) / 1000,
+      (e.timestamp - candidate.interval.start.epochMilliseconds) / 1000,
       e.app,
       e.window,
       e.url,

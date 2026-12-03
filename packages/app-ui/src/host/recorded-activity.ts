@@ -1,3 +1,4 @@
+import type { TimeRange } from "@recount/kernel";
 import type { Effect } from "effect";
 import { Schema } from "effect";
 
@@ -7,13 +8,14 @@ import { Schema } from "effect";
  * recording, which the user grants in system settings before retrying; `unavailable`
  * covers every other cause.
  */
-export const CaptureStatus = Schema.Union([
-  Schema.Struct({ phase: Schema.Literals(["stopped", "starting", "ready"]) }),
-  Schema.Struct({
-    phase: Schema.Literal("failed"),
+export const CaptureStatus = Schema.TaggedUnion({
+  Stopped: {},
+  Starting: {},
+  Ready: {},
+  Failed: {
     reason: Schema.Literals(["permissionRequired", "unavailable"]),
-  }),
-]);
+  },
+});
 
 export type CaptureStatus = typeof CaptureStatus.Type;
 
@@ -28,15 +30,13 @@ export const RecordedActivityStatus = Schema.Struct({
 
 export type RecordedActivityStatus = typeof RecordedActivityStatus.Type;
 
-export const RecordedActivitySummaryQuery = Schema.Struct({
-  start: Schema.DateTimeUtcFromString,
-  end: Schema.DateTimeUtcFromString,
-});
+export function canRetryCapture(status: RecordedActivityStatus): boolean {
+  return (
+    CaptureStatus.isAnyOf(["Failed"])(status.capture) ||
+    status.historyAvailability !== "available"
+  );
+}
 
-export type RecordedActivitySummaryQuery =
-  typeof RecordedActivitySummaryQuery.Type;
-
-/** Recorded screen activity needed for review, independent of the recording engine. */
 export const RecordedActivitySummary = Schema.Struct({
   apps: Schema.Array(
     Schema.Struct({
@@ -70,7 +70,7 @@ export interface RecordedActivity {
   ) => Effect.Effect<RecordedActivityStatus>;
   /** Retries eligible capture without changing the saved capture-enabled setting. */
   readonly retryCapture: Effect.Effect<RecordedActivityStatus>;
-  readonly getRecordedActivitySummary: (
-    query: RecordedActivitySummaryQuery
+  readonly getSummary: (
+    range: TimeRange
   ) => Effect.Effect<RecordedActivitySummary>;
 }

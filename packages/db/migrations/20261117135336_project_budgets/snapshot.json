@@ -1,0 +1,227 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4ef477cc-feda-4e16-bb48-1fe6d893e768",
+  "prevIds": ["9d6b50a0-8f41-489a-b0d4-ae2a226cbe32"],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": ["table", "public", "project_budgets"],
+      "writes": [
+        "s|tbl|public.project_budgets",
+        "n|tbl|public.project_budgets",
+        "e|tbl|public.project_budgets",
+        "n|rel|public.project_budgets",
+        "n|type|public.project_budgets",
+        "n|rel|public.project_budgets_pkey"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "hourly_rates", "amount"],
+      "writes": [
+        "s|colprop|public.hourly_rates.amount.type",
+        "s|colprop|public.hourly_rates.amount.default"
+      ],
+      "reads": [
+        "n|tbl|public.hourly_rates",
+        "n|sch|public",
+        "n|col|public.hourly_rates.amount"
+      ],
+      "sqlHash": "7871a67d471ee3cc"
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "project_budgets"],
+      "writes": [
+        "s|fk|public.project_budgets.project_budgets_workspace_id_fkey",
+        "n|fk|public.project_budgets.project_budgets_workspace_id_fkey",
+        "e|fk|public.project_budgets.project_budgets_workspace_id_fkey",
+        "n|con|public.project_budgets.project_budgets_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.project_budgets",
+        "n|sch|public",
+        "n|tbl|public.workspaces",
+        "n|sch|public",
+        "n|col|public.project_budgets.workspace_id",
+        "n|col|public.workspaces.id",
+        "e|uniqueness|public.workspaces.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": ["table", "public", "project_budgets"],
+      "writes": [
+        "s|fk|public.project_budgets.project_budgets_project_id_workspace_id_fkey",
+        "n|fk|public.project_budgets.project_budgets_project_id_workspace_id_fkey",
+        "e|fk|public.project_budgets.project_budgets_project_id_workspace_id_fkey",
+        "n|con|public.project_budgets.project_budgets_project_id_workspace_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.project_budgets",
+        "n|sch|public",
+        "n|tbl|public.projects",
+        "n|sch|public",
+        "n|col|public.project_budgets.project_id",
+        "n|col|public.project_budgets.workspace_id",
+        "n|col|public.projects.id",
+        "n|col|public.projects.workspace_id",
+        "e|uniqueness|public.projects.id.workspace_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "project_budgets",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_budgets",
+        "name": "project_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_budgets",
+        "name": "workspace_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_budgets",
+        "name": "amount",
+        "type": "numeric",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_budgets",
+        "name": "created_at",
+        "type": "timestamp(0) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_budgets",
+        "name": "updated_at",
+        "type": "timestamp(0) with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_budgets",
+        "name": "project_budgets_workspace_id_fkey",
+        "nameExplicit": true,
+        "columns": ["workspace_id"],
+        "schemaTo": "public",
+        "tableTo": "workspaces",
+        "columnsTo": ["id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_budgets",
+        "name": "project_budgets_project_id_workspace_id_fkey",
+        "nameExplicit": true,
+        "columns": ["project_id", "workspace_id"],
+        "schemaTo": "public",
+        "tableTo": "projects",
+        "columnsTo": ["id", "workspace_id"],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_budgets",
+        "name": "project_budgets_pkey",
+        "columns": ["project_id"],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_budgets",
+        "name": "project_budgets_positive_amount_check",
+        "value": "\"amount\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"hourly_rates\",\"amount\"]",
+      "set": {
+        "type": "numeric"
+      }
+    }
+  ]
+}

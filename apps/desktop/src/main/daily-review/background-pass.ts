@@ -11,6 +11,7 @@ import { MainWindow } from "../main-window.ts";
 import { Recorder } from "../recorder/recorder.ts";
 import { WorkSuggestionHost } from "../work-suggestions/work-suggestion-host.ts";
 import { WorkSuggestionStore } from "../work-suggestions/work-suggestion-store.ts";
+import { coveredBefore } from "../work-suggestions/work-suggestion-timeline.ts";
 import { BackgroundWorkConditions } from "./background-work-conditions.ts";
 import { DailyReviewStore } from "./daily-review-store.ts";
 
@@ -25,7 +26,7 @@ export const continueDay = Effect.fn("continueDay")(
       ...dayRange,
       ...catalog,
     });
-    mainWindow.signal(desktopSignals.dayChanged);
+    mainWindow.signal(desktopSignals.suggestionsChanged);
   },
   Effect.catchIf(
     (error) => error.reason !== "busy",
@@ -52,11 +53,10 @@ export const generateInBackground = Effect.fn("generateInBackground")(
   function* (now: DateTime.DateTime) {
     const workSuggestionStore = yield* WorkSuggestionStore;
     const dailyReviewStore = yield* DailyReviewStore;
-    const workSuggestionHost = yield* WorkSuggestionHost;
     const recorder = yield* Recorder;
     const backgroundWorkConditions = yield* BackgroundWorkConditions;
 
-    yield* workSuggestionStore.deleteExpired(now.epochMilliseconds);
+    yield* workSuggestionStore.deleteExpired(DateTime.toUtc(now));
 
     const { settings, activeWorkspace } = yield* dailyReviewStore.get;
     const { historyAvailability } = yield* recorder.getCaptureStatus;
@@ -73,20 +73,16 @@ export const generateInBackground = Effect.fn("generateInBackground")(
     const nowZoned = DateTime.setZone(now, activeWorkspace.calendarZone);
     const today = workSuggestionDayRange(activeWorkspace.workspaceId, nowZoned);
 
-    const { through } = yield* workSuggestionHost.listForDay({
-      workspaceId: activeWorkspace.workspaceId,
-      start: 0,
-      end: today.start,
-    });
+    const through = coveredBefore(
+      yield* workSuggestionStore.get(activeWorkspace.workspaceId),
+      today.range.start
+    );
 
-    if (through !== null && through < today.start) {
+    if (through !== null && DateTime.isLessThan(through, today.range.start)) {
       yield* continueDay(
         workSuggestionDayRange(
           activeWorkspace.workspaceId,
-          DateTime.setZone(
-            DateTime.makeUnsafe(through),
-            activeWorkspace.calendarZone
-          )
+          DateTime.setZone(through, activeWorkspace.calendarZone)
         ),
         activeWorkspace
       );

@@ -5,11 +5,12 @@
   "scripts": {
     "clean": "bun clean.ts",
     "check-docs": "bun check-docs.ts",
-    "generate-icons": "bun generate-icons.ts"
+    "generate-icons": "bun generate-icons.ts",
+    "vendor-agent-sources": "bun vendor-agent-sources.ts"
   },
   "devDependencies": {
     "@effect/platform-bun": "catalog:effect",
-    "@recount/config": "workspace:*",
+    "@tools/tsconfig": "workspace:*",
     "effect": "catalog:effect",
     "sharp": "^0.35.5"
   }

@@ -1,26 +1,30 @@
 import { describe, expect, it } from "@effect/vitest";
-import { commandLogTable, Database } from "@recount/db";
 import { ArchiveClientCommand } from "@recount/domain/client";
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
+import {
+  ApplyImportCommand,
+  ClientImport,
+  ImportClientChoiceMissingError,
+} from "@recount/domain/import";
+import { ClientNotAssignableError } from "@recount/domain/project";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Cause, DateTime, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
-import { CommandDispatcher } from "#sync";
+import { Encryption } from "#encryption";
 
 import { seedClient } from "../../seed/client.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
-import { ProviderCredentialsRejectedError } from "../../src/capabilities/connector/connector.ts";
-import {
-  ApplyImportCommand,
-  ClientImport,
-} from "../../src/capabilities/import/commands.ts";
-import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { Encryption } from "../../src/encryption/encryption.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import { storedResponses } from "../harness/idempotent-responses.ts";
+import {
+  asWorkspaceMember,
+  dispatchAsWorkspaceMember,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 const floatProjectPages = [
   [
@@ -94,7 +98,7 @@ const setup = Effect.gen(function* () {
 
   return {
     workspace,
-    ownerMember: yield* seedUserWithWorkspaceMembership({
+    ownerWorkspaceMember: yield* seedUserWithWorkspaceMembership({
       workspace,
       role: "owner",
     }),
@@ -104,13 +108,11 @@ const setup = Effect.gen(function* () {
 describe("Float project import", () => {
   it.effect("imports active Float projects once", () =>
     Effect.gen(function* () {
-      const { ownerMember } = yield* setup;
+      const { ownerWorkspaceMember } = yield* setup;
 
-      const importOperations = yield* ImportOperations.pipe(
-        asMember(ownerMember)
+      const projectQueries = yield* ProjectQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
       );
-
-      const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
       const command = yield* ApplyImportCommand.makeEffect({
         credentials: {
@@ -126,10 +128,21 @@ describe("Float project import", () => {
         },
       });
 
-      const result = yield* importOperations.applyImport(command);
+      const result =
+        yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(command);
+
       expect(result).toStrictEqual({
         imported: 3,
       });
+
+      const responses = yield* storedResponses();
+
+      expect(responses).toHaveLength(1);
+      expect(responses[0]).toMatchObject({
+        operation: "import/ApplyImport",
+        response: { imported: 3 },
+      });
+      expect(JSON.stringify(responses[0])).not.toContain("float-token");
 
       const projectsByName = new Map(
         (yield* projectQueries.list).map((project) => [project.name, project])
@@ -175,36 +188,38 @@ describe("Float project import", () => {
 
   it.effect("writes nothing when a client choice is missing", () =>
     Effect.gen(function* () {
-      const { ownerMember } = yield* setup;
+      const { ownerWorkspaceMember } = yield* setup;
 
-      const importOperations = yield* ImportOperations.pipe(
-        asMember(ownerMember)
+      const projectQueries = yield* ProjectQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
-
-      const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
+      const clientQueries = yield* ClientQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
       // The Acme client is created before the missing Globex choice fails the import.
-      const exit = yield* importOperations
-        .applyImport(
-          ApplyImportCommand.make({
-            credentials: {
-              provider: "float",
-              secrets: { apiKey: Redacted.make("float-token") },
-            },
-            externalProjectIds: [
-              ExternalProjectId.make("101"),
-              ExternalProjectId.make("102"),
-            ],
-            clients: {
-              [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
-            },
-          })
-        )
-        .pipe(Effect.exit);
+      const error = yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(
+        ApplyImportCommand.make({
+          credentials: {
+            provider: "float",
+            secrets: { apiKey: Redacted.make("float-token") },
+          },
+          externalProjectIds: [
+            ExternalProjectId.make("101"),
+            ExternalProjectId.make("102"),
+          ],
+          clients: {
+            [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
+          },
+        })
+      ).pipe(Effect.flip);
 
-      expect(Exit.isFailure(exit)).toBe(true);
+      expect(error).toStrictEqual(
+        new ImportClientChoiceMissingError({
+          externalClientId: ExternalClientId.make("2"),
+        })
+      );
       const clients = yield* clientQueries.list;
       expect(clients).toStrictEqual([]);
       const projects = yield* projectQueries.list;
@@ -222,17 +237,13 @@ describe("Float project import", () => {
     "imports a project without a client when Float does not list its client",
     () =>
       Effect.gen(function* () {
-        const { ownerMember } = yield* setup;
-
-        const importOperations = yield* ImportOperations.pipe(
-          asMember(ownerMember)
-        );
+        const { ownerWorkspaceMember } = yield* setup;
 
         const projectQueries = yield* ProjectQueries.pipe(
-          asMember(ownerMember)
+          asWorkspaceMember(ownerWorkspaceMember)
         );
 
-        const result = yield* importOperations.applyImport(
+        const result = yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(
           ApplyImportCommand.make({
             credentials: {
               provider: "float",
@@ -271,13 +282,13 @@ describe("Float project import", () => {
 
   it.effect("reports a rejected API key and fails on other errors", () =>
     Effect.gen(function* () {
-      const { ownerMember } = yield* setup;
+      const { ownerWorkspaceMember } = yield* setup;
 
       const preview = (status: number) =>
         ImportQueries.pipe(
-          asMember(ownerMember),
+          asWorkspaceMember(ownerWorkspaceMember),
           Effect.flatMap((importQueries) =>
-            importQueries.previewImport({
+            importQueries.preview({
               provider: "float",
               secrets: { apiKey: Redacted.make("float-token") },
             })
@@ -287,6 +298,21 @@ describe("Float project import", () => {
 
       const previewFailure = yield* preview(401).pipe(Effect.flip);
       expect(previewFailure).toBeInstanceOf(ProviderCredentialsRejectedError);
+
+      const applyFailure = yield* Effect.gen(function* () {
+        const command = yield* ApplyImportCommand.makeEffect({
+          credentials: {
+            provider: "float",
+            secrets: { apiKey: Redacted.make("float-token") },
+          },
+          externalProjectIds: [],
+          clients: {},
+        });
+
+        return yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(command);
+      }).pipe(Effect.provide(floatStatusHttpClientLayer(401)), Effect.flip);
+
+      expect(applyFailure).toBeInstanceOf(ProviderCredentialsRejectedError);
 
       const notFound = yield* preview(404).pipe(Effect.exit);
 
@@ -298,19 +324,21 @@ describe("Float project import", () => {
 
   it.effect("imports the chosen Float projects with their clients once", () =>
     Effect.gen(function* () {
-      const { workspace, ownerMember } = yield* setup;
+      const { workspace, ownerWorkspaceMember } = yield* setup;
 
       const globex = yield* seedClient({ workspace, name: "Globex" });
 
-      const importOperations = yield* ImportOperations.pipe(
-        asMember(ownerMember)
+      const importQueries = yield* ImportQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const importQueries = yield* ImportQueries.pipe(asMember(ownerMember));
+      const projectQueries = yield* ProjectQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
-      const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
-
-      const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
+      const clientQueries = yield* ClientQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
       const command = yield* ApplyImportCommand.makeEffect({
         credentials: {
@@ -329,22 +357,16 @@ describe("Float project import", () => {
         },
       });
 
-      const result = yield* importOperations.applyImport(command);
+      const result =
+        yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(command);
+
       expect(result).toStrictEqual({
         imported: 2,
       });
 
-      const database = yield* Database;
-
       expect(
-        (yield* database.drizzle.select().from(commandLogTable).execute())
-          .map((row) => row.tag)
-          .toSorted()
-      ).toStrictEqual([
-        "client/CreateClient",
-        "project/CreateProject",
-        "project/CreateProject",
-      ]);
+        (yield* storedResponses()).map((row) => row.operation)
+      ).toStrictEqual(["import/ApplyImport"]);
 
       const clients = yield* clientQueries.list;
 
@@ -364,7 +386,7 @@ describe("Float project import", () => {
         { name: "Globex app", clientId: globex.id },
       ]);
 
-      const preview = yield* importQueries.previewImport(command.credentials);
+      const preview = yield* importQueries.preview(command.credentials);
 
       expect(
         preview.clients.map(({ externalId, clientId }) => ({
@@ -387,8 +409,18 @@ describe("Float project import", () => {
         { externalId: "103", imported: false },
       ]);
 
-      const laterImportOperations = yield* ImportOperations.pipe(
-        asMember(ownerMember),
+      const laterResult = yield* dispatchAsWorkspaceMember(
+        ownerWorkspaceMember
+      )(
+        ApplyImportCommand.make({
+          credentials: command.credentials,
+          externalProjectIds: [
+            ...preview.projects.map((project) => project.externalId),
+            ExternalProjectId.make("105"),
+          ],
+          clients: {},
+        })
+      ).pipe(
         Effect.provide(
           floatHttpClientLayer([
             ...floatProjectPages,
@@ -396,15 +428,6 @@ describe("Float project import", () => {
           ])
         )
       );
-
-      const laterResult = yield* laterImportOperations.applyImport({
-        ...command,
-        externalProjectIds: [
-          ...preview.projects.map((project) => project.externalId),
-          ExternalProjectId.make("105"),
-        ],
-        clients: {},
-      });
 
       expect(laterResult).toStrictEqual({ imported: 2 });
 
@@ -424,27 +447,67 @@ describe("Float project import", () => {
       ])
     )
   );
+  it.effect("refuses to link a client to an archived Client", () =>
+    Effect.gen(function* () {
+      const { workspace, ownerWorkspaceMember } = yield* setup;
+
+      const archivedClient = yield* seedClient({ workspace, name: "Acme" });
+
+      yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(
+        ArchiveClientCommand.make({
+          clientId: archivedClient.id,
+          archivedAt: yield* DateTime.now,
+        })
+      );
+
+      const projectQueries = yield* ProjectQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
+
+      const error = yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(
+        ApplyImportCommand.make({
+          credentials: {
+            provider: "float",
+            secrets: { apiKey: Redacted.make("float-token") },
+          },
+          externalProjectIds: [ExternalProjectId.make("101")],
+          clients: {
+            [ExternalClientId.make("1")]: ClientImport.cases.Link.make({
+              clientId: archivedClient.id,
+            }),
+          },
+        })
+      ).pipe(Effect.flip);
+
+      expect(error).toStrictEqual(
+        new ClientNotAssignableError({ clientId: archivedClient.id })
+      );
+      expect(yield* projectQueries.list).toStrictEqual([]);
+    }).pipe(
+      Effect.provide([
+        pgliteRuntimeTestLayer,
+        floatHttpClientLayer(floatProjectPages),
+        testEncryptionLayer,
+      ])
+    )
+  );
   it.effect(
     "links several Float clients to one Client and maps them again when it is archived",
     () =>
       Effect.gen(function* () {
-        const { workspace, ownerMember } = yield* setup;
+        const { workspace, ownerWorkspaceMember } = yield* setup;
 
         const acmeGroup = yield* seedClient({ workspace, name: "Acme Group" });
 
-        const importOperations = yield* ImportOperations.pipe(
-          asMember(ownerMember)
-        );
-
-        const commandDispatcher = yield* CommandDispatcher.pipe(
-          asMember(ownerMember)
-        );
+        const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
 
         const projectQueries = yield* ProjectQueries.pipe(
-          asMember(ownerMember)
+          asWorkspaceMember(ownerWorkspaceMember)
         );
 
-        const importQueries = yield* ImportQueries.pipe(asMember(ownerMember));
+        const importQueries = yield* ImportQueries.pipe(
+          asWorkspaceMember(ownerWorkspaceMember)
+        );
 
         const command = yield* ApplyImportCommand.makeEffect({
           credentials: {
@@ -465,30 +528,39 @@ describe("Float project import", () => {
           },
         });
 
-        const result = yield* importOperations.applyImport(command);
+        const result =
+          yield* dispatchAsWorkspaceMember(ownerWorkspaceMember)(command);
+
         expect(result).toStrictEqual({ imported: 2 });
 
         expect(
           (yield* projectQueries.list).map((project) => project.clientId)
         ).toStrictEqual([acmeGroup.id, acmeGroup.id]);
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           ArchiveClientCommand.make({
-            input: {
-              id: acmeGroup.id,
-              archivedAt: yield* DateTime.now,
-            },
+            clientId: acmeGroup.id,
+            archivedAt: yield* DateTime.now,
           })
         );
 
         expect(
-          (yield* importQueries.previewImport(command.credentials)).clients.map(
+          (yield* importQueries.preview(command.credentials)).clients.map(
             (client) => client.clientId
           )
         ).toStrictEqual([null, null]);
 
-        const laterImportOperations = yield* ImportOperations.pipe(
-          asMember(ownerMember),
+        const laterResult = yield* dispatchAsWorkspaceMember(
+          ownerWorkspaceMember
+        )(
+          ApplyImportCommand.make({
+            credentials: command.credentials,
+            externalProjectIds: [ExternalProjectId.make("105")],
+            clients: {
+              [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
+            },
+          })
+        ).pipe(
           Effect.provide(
             floatHttpClientLayer([
               ...floatProjectPages,
@@ -496,14 +568,6 @@ describe("Float project import", () => {
             ])
           )
         );
-
-        const laterResult = yield* laterImportOperations.applyImport({
-          ...command,
-          externalProjectIds: [ExternalProjectId.make("105")],
-          clients: {
-            [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
-          },
-        });
 
         expect(laterResult).toStrictEqual({ imported: 1 });
 

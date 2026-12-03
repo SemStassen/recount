@@ -1,8 +1,9 @@
 import { Database, clientLinksTable } from "@recount/db";
-import { ClientLink } from "@recount/domain/connector";
 import { WorkspaceActor } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { ClientLink } from "./client-link.ts";
 
 interface ClientLinkRepositoryShape {
   readonly upsert: (clientLink: ClientLink) => Effect.Effect<ClientLink>;
@@ -35,7 +36,7 @@ export class ClientLinkRepository extends Context.Service<
                 clientLinksTable.externalScopeId,
                 clientLinksTable.externalClientId,
               ],
-              set: { clientId: clientLink.clientId },
+              set: clientLink,
             })
             .returning()
             .execute(),

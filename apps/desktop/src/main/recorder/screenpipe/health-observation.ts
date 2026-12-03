@@ -11,10 +11,6 @@ type HealthState =
   | "captureUnhealthy"
   | "databaseWriteIdle";
 
-export type ScreenpipeHealthObservation = Effect.Success<
-  ReturnType<typeof acquireScreenpipeHealthObservation>
->;
-
 /** One sampler that the recording engine owns. Capture observation exists only after fresh readiness. */
 export const acquireScreenpipeHealthObservation = Effect.fn(
   "acquireScreenpipeHealthObservation"
@@ -39,19 +35,22 @@ export const acquireScreenpipeHealthObservation = Effect.fn(
     state: HealthState,
     failures: number,
     previous: HealthState
-  ) =>
-    state !== "healthy" || state !== previous
-      ? record(
-          state === "healthy"
-            ? { event: "healthRecovered", subject }
-            : {
-                event: "healthWarning",
-                subject,
-                reason: state,
-                consecutiveFailures: failures,
-              }
-        )
-      : Effect.void;
+  ) => {
+    if (state === "healthy" && previous === "healthy") {
+      return Effect.void;
+    }
+
+    if (state === "healthy") {
+      return record({ event: "healthRecovered", subject });
+    }
+
+    return record({
+      event: "healthWarning",
+      subject,
+      reason: state,
+      consecutiveFailures: failures,
+    });
+  };
 
   const sample = Effect.gen(function* () {
     yield* Effect.sleep("10 seconds");
@@ -149,3 +148,7 @@ export const acquireScreenpipeHealthObservation = Effect.fn(
     }),
   };
 });
+
+export type ScreenpipeHealthObservation = Effect.Success<
+  ReturnType<typeof acquireScreenpipeHealthObservation>
+>;

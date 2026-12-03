@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
-import { Workspace } from "@recount/domain/workspace";
-import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
+import { WorkspaceName } from "@recount/domain/workspace";
+import { Slug } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { DateTime, Effect } from "effect";
 
 import { WorkspaceCreationOperations } from "#capabilities/workspace";
 
@@ -33,13 +33,11 @@ describe("creating a Workspace", () => {
 
         const error = yield* WorkspaceCreationOperations.pipe(
           Effect.flatMap((workspaceCreationOperations) =>
-            workspaceCreationOperations.create(
-              Workspace.make({
-                id: WorkspaceId.make(generateUuid()),
-                name: "New workspace",
-                slug,
-              })
-            )
+            workspaceCreationOperations.createWorkspace({
+              name: WorkspaceName.make("New workspace"),
+              slug,
+              timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
+            })
           ),
           asUser(creator),
           Effect.flip

@@ -2,17 +2,41 @@ export type { WorkspaceActorShape } from "./actors.ts";
 
 export { UserActor, WorkspaceActor } from "./actors.ts";
 
-export { Transaction } from "./transaction.ts";
+export { AfterCommit, Transaction, WorkspaceBusyError } from "./transaction.ts";
 
-export { TaggedCommand } from "./command.ts";
+export { TooManyRequestsError } from "./rate-limits.ts";
 
-export type { CommandRejection } from "./command.ts";
+export {
+  IdempotencyConflictError,
+  IdempotencyExpiredError,
+  isWorkspaceCommand,
+  makeWorkspaceSyncOperation,
+  WorkspaceCommand,
+} from "./command.ts";
 
-export { AuthorizationError } from "./policy.ts";
+export type {
+  CommandsByTag,
+  WorkspaceSyncOperation,
+  WorkspaceSyncOperationsOf,
+  CommandRejection,
+  WorkspaceCommandSchema,
+} from "./command.ts";
+
+export {
+  anyWorkspaceMember,
+  AuthorizationError,
+  hasPermission,
+  hasRoleAtLeast,
+  WorkspaceAccessDeniedError,
+  workspaceMembersWith,
+  requirePermission,
+  WorkspacePermission,
+} from "./permission.ts";
 
 export * from "./ids.ts";
 
 export {
+  CalendarDate,
   EmailAddress,
   Slug,
   HexColor,
@@ -22,5 +46,20 @@ export {
   HttpUrlString,
   HttpUrlFromString,
 } from "./primitives.ts";
+
+export {
+  subtractTimeRanges,
+  timeRangeContains,
+  TimeRange,
+  TimeRangeFromDate,
+  timeRangesOverlap,
+} from "./time-range.ts";
+
+export {
+  formatSemVersion,
+  SemVersion,
+  SemVersionFromString,
+  semVersionOrder,
+} from "./sem-version.ts";
 
 export { generateUuid, plural } from "./utils.ts";

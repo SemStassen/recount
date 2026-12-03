@@ -1,78 +1,62 @@
 import { eslintCompatPlugin } from "vite-plus/lint/plugins";
 
 import { booleanNamingRule } from "./rules/boolean-naming.ts";
+import { capabilityNameRule } from "./rules/capability-name.ts";
 import { capabilityRolesRule } from "./rules/capability-roles.ts";
-import { commandTagMatchesBindingRule } from "./rules/command-tag-matches-binding.ts";
+import { commandConventionsRule } from "./rules/command-conventions.ts";
 import { componentPropsInterfaceRule } from "./rules/component-props-interface.ts";
 import { directiveReasonRule } from "./rules/directive-reason.ts";
 import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts";
-import { effectFnWrapperPipeableRule } from "./rules/effect-fn-wrapper-pipeable.ts";
+import { effectFnStyleRule } from "./rules/effect-fn-style.ts";
 import { effectRequiresConcurrencyRule } from "./rules/effect-requires-concurrency.ts";
+import { fileNameMatchesExportRule } from "./rules/file-name-matches-export.ts";
 import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
-import { noAwaitInArgumentsRule } from "./rules/no-await-in-arguments.ts";
-import { noBoundSchemaCodecRule } from "./rules/no-bound-schema-codec.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
-import { noDoWhileRule } from "./rules/no-do-while.ts";
-import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
 import { noErrorAsSuccessRule } from "./rules/no-error-as-success.ts";
-import { noHandPluralRule } from "./rules/no-hand-plural.ts";
 import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
 import { noManualEffectRuntimeInTestsRule } from "./rules/no-manual-effect-runtime-in-tests.ts";
 import { noMapErrorPassthroughRule } from "./rules/no-map-error-passthrough.ts";
 import { noModuleLevelMutableStateRule } from "./rules/no-module-level-mutable-state.ts";
+import { noProtocolErrorsRule } from "./rules/no-protocol-errors.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
-import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
-import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
-import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
-import { preferNullishJsxGuardRule } from "./rules/prefer-nullish-jsx-guard.ts";
+import { noTaggedUnionGuardsRule } from "./rules/no-tagged-union-guards.ts";
+import { oneAwaitPerCallRule } from "./rules/one-await-per-call.ts";
 import { preferRunMainRule } from "./rules/prefer-run-main.ts";
 import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
-import { rpcTagCaseRule } from "./rules/rpc-tag-case.ts";
-import { serviceBindingNameRule } from "./rules/service-binding-name.ts";
-import { serviceKeyRule } from "./rules/service-key.ts";
-import { serviceLayerOfRule } from "./rules/service-layer-of.ts";
-import { serviceShapeInterfaceRule } from "./rules/service-shape-interface.ts";
-import { serviceStaticLayerRule } from "./rules/service-static-layer.ts";
+import { serviceConventionsRule } from "./rules/service-conventions.ts";
+import { srcTestPlacementRule } from "./rules/src-test-placement.ts";
 
 export default eslintCompatPlugin({
   meta: { name: "recount" },
   rules: {
     "boolean-naming": booleanNamingRule,
+    "capability-name": capabilityNameRule,
     "capability-roles": capabilityRolesRule,
-    "command-tag-matches-binding": commandTagMatchesBindingRule,
+    "command-conventions": commandConventionsRule,
     "component-props-interface": componentPropsInterfaceRule,
-    "effect-requires-concurrency": effectRequiresConcurrencyRule,
+    "directive-reason": directiveReasonRule,
     "effect-die-requires-error": effectDieRequiresErrorRule,
+    "effect-fn-style": effectFnStyleRule,
+    "effect-requires-concurrency": effectRequiresConcurrencyRule,
+    "file-name-matches-export": fileNameMatchesExportRule,
     "identifier-case": identifierCaseRule,
     "import-ownership": importOwnershipRule,
     "layer-naming": layerNamingRule,
-    "no-bound-schema-codec": noBoundSchemaCodecRule,
     "no-direct-env": noDirectEnvRule,
-    "effect-fn-wrapper-pipeable": effectFnWrapperPipeableRule,
-    "directive-reason": directiveReasonRule,
-    "no-await-in-arguments": noAwaitInArgumentsRule,
-    "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTestsRule,
-    "no-module-level-mutable-state": noModuleLevelMutableStateRule,
-    "no-do-while": noDoWhileRule,
-    "prefer-run-main": preferRunMainRule,
-    "no-dynamic-import": noDynamicImportRule,
     "no-error-as-success": noErrorAsSuccessRule,
-    "no-hand-plural": noHandPluralRule,
     "no-inline-service-yield": noInlineServiceYieldRule,
+    "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTestsRule,
     "no-map-error-passthrough": noMapErrorPassthroughRule,
+    "no-module-level-mutable-state": noModuleLevelMutableStateRule,
+    "no-protocol-errors": noProtocolErrorsRule,
     "no-service-params": noServiceParamsRule,
-    "operation-takes-command": operationTakesCommandRule,
-    "prefer-effect-fn": preferEffectFnRule,
-    "prefer-effect-gen": preferEffectGenRule,
-    "prefer-nullish-jsx-guard": preferNullishJsxGuardRule,
+    "no-tagged-union-guards": noTaggedUnionGuardsRule,
+    "one-await-per-call": oneAwaitPerCallRule,
+    "prefer-run-main": preferRunMainRule,
     "repository-verbs": repositoryVerbsRule,
-    "rpc-tag-case": rpcTagCaseRule,
-    "service-binding-name": serviceBindingNameRule,
-    "service-key": serviceKeyRule,
-    "service-layer-of": serviceLayerOfRule,
-    "service-shape-interface": serviceShapeInterfaceRule,
-    "service-static-layer": serviceStaticLayerRule,
+    "service-conventions": serviceConventionsRule,
+    "src-test-placement": srcTestPlacementRule,
   },
 });

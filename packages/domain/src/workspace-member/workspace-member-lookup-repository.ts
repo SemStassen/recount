@@ -1,21 +1,26 @@
-import type { EmailAddress, UserId, WorkspaceId } from "@recount/kernel";
+import type { EmailAddress, WorkspaceMemberId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
+import type { User } from "#identity";
+
+import type { WorkspaceMemberNotFoundError } from "./workspace-member-errors.ts";
 import type { WorkspaceMember } from "./workspace-member.ts";
 
 interface WorkspaceMemberLookupRepositoryShape {
-  readonly findByEmail: (params: {
-    workspaceId: WorkspaceId;
-    email: EmailAddress;
-  }) => Effect.Effect<Option.Option<WorkspaceMember>>;
-  readonly findByUser: (params: {
-    workspaceId: WorkspaceId;
-    userId: UserId;
-  }) => Effect.Effect<Option.Option<WorkspaceMember>>;
+  readonly getById: (
+    id: WorkspaceMemberId
+  ) => Effect.Effect<WorkspaceMember, WorkspaceMemberNotFoundError>;
+  /** Members whose User's email matches, and Inactive Workspace Members without a User whose link email matches. Oldest first. */
+  readonly listByEmail: (
+    email: EmailAddress
+  ) => Effect.Effect<ReadonlyArray<WorkspaceMember>>;
+  /** None for a Workspace Member without a User. */
+  readonly findUser: (
+    id: WorkspaceMemberId
+  ) => Effect.Effect<Option.Option<Pick<User, "id" | "fullName" | "email">>>;
 }
 
-/** Command-side lookups. Callers authorize the explicit Workspace scope. */
 export class WorkspaceMemberLookupRepository extends Context.Service<
   WorkspaceMemberLookupRepository,
   WorkspaceMemberLookupRepositoryShape

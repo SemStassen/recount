@@ -1,0 +1,217 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0cc782fc-5f5e-4d6c-8f2f-5abd84616a52",
+  "prevIds": ["b2688bff-723d-492e-adf8-038883330449"],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "spends",
+        "spends_workspace_id_period_start_idx"
+      ],
+      "writes": [
+        "s|idx|public.spends_workspace_id_period_start_idx",
+        "n|idx|public.spends_workspace_id_period_start_idx",
+        "e|idx|public.spends_workspace_id_period_start_idx",
+        "n|rel|public.spends_workspace_id_period_start_idx"
+      ],
+      "reads": [
+        "e|tbl|public.spends",
+        "n|sch|public",
+        "e|col|public.spends.workspace_id",
+        "e|col|public.spends.period_start"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "spends", "period_first_day"],
+      "writes": [
+        "s|col|public.spends.period_first_day",
+        "n|col|public.spends.period_first_day",
+        "e|col|public.spends.period_first_day"
+      ],
+      "reads": ["n|tbl|public.spends", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "spends", "period_last_day"],
+      "writes": [
+        "s|col|public.spends.period_last_day",
+        "n|col|public.spends.period_last_day",
+        "e|col|public.spends.period_last_day"
+      ],
+      "reads": ["n|tbl|public.spends", "n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "workspaces", "time_zone"],
+      "writes": [
+        "s|col|public.workspaces.time_zone",
+        "n|col|public.workspaces.time_zone",
+        "e|col|public.workspaces.time_zone"
+      ],
+      "reads": ["n|tbl|public.workspaces", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "spends", "period_start"],
+      "writes": [
+        "s|col|public.spends.period_start",
+        "n|col|public.spends.period_start",
+        "e|col|public.spends.period_start"
+      ],
+      "reads": ["n|tbl|public.spends", "n|sch|public"]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": ["column", "public", "spends", "period_end"],
+      "writes": [
+        "s|col|public.spends.period_end",
+        "n|col|public.spends.period_end",
+        "e|col|public.spends.period_end"
+      ],
+      "reads": ["n|tbl|public.spends", "n|sch|public"]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "spends",
+        "spends_workspace_id_period_first_day_idx"
+      ],
+      "writes": [
+        "s|idx|public.spends_workspace_id_period_first_day_idx",
+        "n|idx|public.spends_workspace_id_period_first_day_idx",
+        "e|idx|public.spends_workspace_id_period_first_day_idx",
+        "n|rel|public.spends_workspace_id_period_first_day_idx"
+      ],
+      "reads": [
+        "n|tbl|public.spends",
+        "n|sch|public",
+        "n|col|public.spends.workspace_id",
+        "n|col|public.spends.period_first_day"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "spends"],
+      "writes": [
+        "s|ck|public.spends.spends_valid_period_check",
+        "n|ck|public.spends.spends_valid_period_check",
+        "e|ck|public.spends.spends_valid_period_check",
+        "n|con|public.spends.spends_valid_period_check"
+      ],
+      "reads": [
+        "n|tbl|public.spends",
+        "n|sch|public",
+        "n|col|public.spends.period_last_day",
+        "n|col|public.spends.period_first_day"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "spends",
+        "name": "period_first_day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "spends",
+        "name": "period_last_day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "workspaces",
+        "name": "time_zone",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "spends",
+        "name": "spends_workspace_id_period_first_day_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "workspace_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "period_first_day",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"spends\",\"period_start\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"spends\",\"period_end\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"spends_workspace_id_period_start_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"spends\",\"spends_valid_period_check\"]",
+      "set": {
+        "value": "\"period_last_day\" >= \"period_first_day\""
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import { WorkspaceId } from "@recount/kernel";
 import type { Cause } from "effect";
 import {
   ConfigProvider,
+  DateTime,
   Deferred,
   Effect,
   Exit,
@@ -21,13 +22,16 @@ const request = {
   runId: "run",
   scope: "day" as const,
   workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
-  start: 0,
-  end: 60_000,
+  range: { start: DateTime.makeUnsafe(0), end: DateTime.makeUnsafe(60_000) },
   projects: [],
   activities: [],
 };
 
-const candidate = { id: "candidate", start: 0, end: 60_000, evidence: [] };
+const candidate = {
+  id: "candidate",
+  interval: { start: DateTime.makeUnsafe(0), end: DateTime.makeUnsafe(60_000) },
+  evidence: [],
+};
 
 const NativeRequest = Schema.Struct({
   requestId: Schema.String,
@@ -46,24 +50,6 @@ const makeClassifier = Effect.fnUntraced(function* (
   const entered = yield* Latch.make();
   let hasStopped = false;
 
-  const handle = ChildProcessSpawner.makeHandle({
-    pid: ChildProcessSpawner.ProcessId(1),
-    exitCode: Deferred.await(exited),
-    isRunning: Effect.sync(() => !hasStopped),
-    stdin: Sink.drain,
-    stdout: Stream.fromQueue(output),
-    stderr: Stream.empty,
-    all: Stream.fromQueue(output),
-    getInputFd: () => Sink.drain,
-    getOutputFd: () => Stream.empty,
-    unref: Effect.succeed(Effect.void),
-    kill: Effect.fnUntraced(function* () {
-      hasStopped = true;
-      yield* Queue.end(output);
-      yield* Deferred.succeed(exited, ChildProcessSpawner.ExitCode(0));
-    }),
-  });
-
   const spawner = ChildProcessSpawner.make((command) =>
     Effect.gen(function* () {
       if (!ChildProcess.isStandardCommand(command)) {
@@ -75,6 +61,29 @@ const makeClassifier = Effect.fnUntraced(function* (
       if (!Stream.isStream(input)) {
         return yield* Effect.die(new Error("Expected streaming stdin"));
       }
+
+      const handle = yield* Effect.acquireRelease(
+        Effect.sync(() =>
+          ChildProcessSpawner.makeHandle({
+            pid: ChildProcessSpawner.ProcessId(1),
+            exitCode: Deferred.await(exited),
+            isRunning: Effect.sync(() => !hasStopped),
+            stdin: Sink.drain,
+            stdout: Stream.fromQueue(output),
+            stderr: Stream.empty,
+            all: Stream.fromQueue(output),
+            getInputFd: () => Sink.drain,
+            getOutputFd: () => Stream.empty,
+            unref: Effect.succeed(Effect.void),
+            kill: Effect.fnUntraced(function* () {
+              hasStopped = true;
+              yield* Queue.end(output);
+              yield* Deferred.succeed(exited, ChildProcessSpawner.ExitCode(0));
+            }),
+          })
+        ),
+        (acquiredHandle) => acquiredHandle.kill().pipe(Effect.orDie)
+      );
 
       yield* input.pipe(
         Stream.runForEach((chunk) =>
@@ -101,9 +110,7 @@ const makeClassifier = Effect.fnUntraced(function* (
         Effect.forkScoped
       );
 
-      return yield* Effect.acquireRelease(Effect.succeed(handle), () =>
-        handle.kill().pipe(Effect.orDie)
-      );
+      return handle;
     })
   );
 

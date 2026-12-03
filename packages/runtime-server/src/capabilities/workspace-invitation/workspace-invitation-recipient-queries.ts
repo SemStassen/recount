@@ -3,9 +3,10 @@ import {
   workspaceInvitationsTable,
   workspacesTable,
 } from "@recount/db";
+import { Workspace } from "@recount/domain/workspace";
 import { WorkspaceInvitationNotFoundError } from "@recount/domain/workspace-invitation";
 import { WorkspaceInvitationId } from "@recount/kernel";
-import { eq } from "drizzle-orm";
+import { eq, getTableColumns } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -13,7 +14,7 @@ import { WorkspaceInvitationRow } from "./workspace-invitation-row.ts";
 
 const WorkspaceInvitationRecipientView = Schema.Struct({
   ...WorkspaceInvitationRow.fields,
-  workspaceName: Schema.String,
+  workspaceName: Workspace.fields.name,
 });
 
 type WorkspaceInvitationRecipientView =
@@ -39,17 +40,13 @@ export class WorkspaceInvitationRecipientQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
 
-      const getById = SqlSchema.findOneOption({
+      const getWorkspaceInvitationById = SqlSchema.findOneOption({
         Request: WorkspaceInvitationId,
         Result: WorkspaceInvitationRecipientView,
         execute: (id) =>
           database.drizzle
             .select({
-              id: workspaceInvitationsTable.id,
-              workspaceId: workspaceInvitationsTable.workspaceId,
-              email: workspaceInvitationsTable.email,
-              status: workspaceInvitationsTable.status,
-              expiresAt: workspaceInvitationsTable.expiresAt,
+              ...getTableColumns(workspaceInvitationsTable),
               workspaceName: workspacesTable.name,
             })
             .from(workspaceInvitationsTable)
@@ -65,12 +62,14 @@ export class WorkspaceInvitationRecipientQueries extends Context.Service<
       return WorkspaceInvitationRecipientQueries.of({
         getById: Effect.fn("WorkspaceInvitationRecipientQueries.getById")(
           function* (id: WorkspaceInvitationId) {
-            return yield* getById(id).pipe(
+            return yield* getWorkspaceInvitationById(id).pipe(
               Effect.orDie,
               Effect.flatMap(
                 Effect.fromOption(
                   () =>
-                    new WorkspaceInvitationNotFoundError({ invitationId: id })
+                    new WorkspaceInvitationNotFoundError({
+                      workspaceInvitationId: id,
+                    })
                 )
               )
             );

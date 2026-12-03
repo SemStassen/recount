@@ -1,0 +1,37 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e212fe57-6ab8-4e33-bff0-14fed462d8ba",
+  "prevIds": ["0cd41753-9a48-4244-a431-29d6520dc43f"],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "time_entries", "notes"],
+      "writes": [
+        "s|col|public.time_entries.notes",
+        "n|col|public.time_entries.notes",
+        "e|col|public.time_entries.notes"
+      ],
+      "reads": ["n|tbl|public.time_entries", "n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "time_entries",
+        "name": "notes",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

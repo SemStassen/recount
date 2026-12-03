@@ -7,47 +7,45 @@ import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { Suspense, lazy, useEffect } from "react";
 
-import { appAtomRegistry } from "#atoms/registry.ts";
+import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { sessionAtom } from "#atoms/session.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { RouteFallback } from "#components/route-fallback/route-fallback.tsx";
 import { useAppHost } from "#host/app-host.tsx";
 import { Analytics } from "#runtime/analytics.ts";
-import { isDesktopOutdatedAtom } from "#runtime/desktop-version.ts";
+import { isDesktopOutdatedAtom } from "#runtime/is-desktop-outdated-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
+// Local development and pull request previews get the developer tools. Vite replaces both flags at
+// build time, so production builds eliminate them.
+const hasDeveloperTools =
+  // oxlint-disable-next-line recount/no-direct-env -- Vite replaces VITE_DEVELOPER_TOOLS at build time, so production builds eliminate the tools.
+  import.meta.env.DEV || import.meta.env.VITE_DEVELOPER_TOOLS === "true";
+
 // React Scan hooks into React on import, so it loads before the app renders.
-// oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flag so production builds eliminate React Scan.
-if (import.meta.env.DEV) {
-  // oxlint-disable-next-line recount/no-dynamic-import -- Keep React Scan out of production bundles.
+if (hasDeveloperTools) {
   await import("react-scan");
 }
 
-// oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flag so production builds eliminate development tools.
-const DeveloperTools = import.meta.env.DEV
+const styles = stylex.create({
+  content: {
+    display: "flex",
+    flexDirection: "column",
+    scrollbarColor: `${$color.borderStrong} transparent`,
+    scrollbarWidth: "thin",
+    height: "100%",
+    width: "100%",
+  },
+});
+
+const DeveloperTools = hasDeveloperTools
   ? lazy(async () => {
       const module =
-        // oxlint-disable-next-line recount/no-dynamic-import -- Lazy-load development-only tools.
         await import("#features/developer-tools/developer-tools.tsx");
 
       return { default: module.DeveloperTools };
     })
   : null;
-
-export const Route = createRootRoute({
-  // TanStack Router keeps each raw search key that this result omits. Return a rejected redirect as undefined to remove it.
-  validateSearch: (search: { redirect?: unknown } & SearchSchemaInput) => ({
-    redirect: Schema.decodeUnknownOption(
-      Schema.String.check(Schema.isPattern(/^\/(?!\/)[^\\\s]*$/u))
-    )(search.redirect).pipe(Option.getOrUndefined),
-  }),
-  beforeLoad: async () => ({
-    auth: await appRuntime.runPromise(
-      AtomRegistry.getResult(appAtomRegistry, sessionAtom)
-    ),
-  }),
-  component: RootLayout,
-});
 
 function RootLayout() {
   const userId = Route.useRouteContext({ select: ({ auth }) => auth?.user.id });
@@ -90,13 +88,17 @@ function RootLayout() {
   );
 }
 
-const styles = stylex.create({
-  content: {
-    display: "flex",
-    flexDirection: "column",
-    scrollbarColor: `${$color.borderStrong} transparent`,
-    scrollbarWidth: "thin",
-    height: "100%",
-    width: "100%",
-  },
+export const Route = createRootRoute({
+ // TanStack Router keeps each raw search key that this result omits. Return a rejected redirect as undefined to remove it.
+ validateSearch: (search: { redirect?: unknown } & SearchSchemaInput) => ({
+    redirect: Schema.decodeUnknownOption(
+      Schema.String.check(Schema.isPattern(/^\/(?!\/)[^\\\s]*$/u))
+    )(search.redirect).pipe(Option.getOrUndefined),
+  }),
+  beforeLoad: async () => ({
+    auth: await appRuntime.runPromise(
+      AtomRegistry.getResult(appAtomRegistry, sessionAtom)
+    ),
+  }),
+  component: RootLayout,
 });

@@ -59,7 +59,7 @@ describe(Encryption, () => {
         .decrypt(EncryptedValue.make(value))
         .pipe(Effect.flip);
 
-      expect(error._tag).toBe("DecryptionError");
+      expect(error._tag).toBe("encryption/DecryptionError");
     }).pipe(Effect.provide(encryptionLayer))
   );
 
@@ -77,7 +77,7 @@ describe(Encryption, () => {
         .decrypt(EncryptedValue.make({ ...encrypted, ciphertext }))
         .pipe(Effect.flip);
 
-      expect(error._tag).toBe("DecryptionError");
+      expect(error._tag).toBe("encryption/DecryptionError");
     }).pipe(Effect.provide(encryptionLayer))
   );
 });

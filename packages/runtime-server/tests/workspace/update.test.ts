@@ -1,14 +1,22 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspacesTable } from "@recount/db";
-import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
-import { Effect } from "effect";
+import {
+  UpdateWorkspaceCommand,
+  WorkspaceName,
+} from "@recount/domain/workspace";
+import { Effect, Schema } from "effect";
+
+import { WorkspaceRow } from "#capabilities/workspace/adapters";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { dispatchAs, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  dispatchAsWorkspaceMember,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 describe("renaming a Workspace", () => {
-  it.effect.each(["owner", "admin", "member"] as const)(
+  it.effect.each(["owner", "admin"] as const)(
     "as %s preserves Workspace scope",
     (role) =>
       Effect.gen(function* () {
@@ -16,14 +24,14 @@ describe("renaming a Workspace", () => {
         const workspace = yield* seedWorkspace();
         const otherWorkspace = yield* seedWorkspace();
 
-        const actingMember = yield* seedUserWithWorkspaceMembership({
+        const selfWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role,
         });
 
-        for (const patch of [{ name: "Renamed" }, {}]) {
-          yield* dispatchAs(actingMember)(
-            UpdateWorkspaceCommand.make({ input: { patch } })
+        for (const patch of [{ name: WorkspaceName.make("Renamed") }, {}]) {
+          yield* dispatchAsWorkspaceMember(selfWorkspaceMember)(
+            UpdateWorkspaceCommand.make({ patch })
           );
         }
 
@@ -32,13 +40,47 @@ describe("renaming a Workspace", () => {
           .from(workspacesTable)
           .execute();
 
+        const workspaceRow =
+          yield* Schema.encodeEffect(WorkspaceRow)(workspace);
+
+        const otherWorkspaceRow =
+          yield* Schema.encodeEffect(WorkspaceRow)(otherWorkspace);
+
         expect(stored.find((row) => row.id === workspace.id)).toMatchObject({
-          ...workspace,
+          ...workspaceRow,
           name: "Renamed",
         });
         expect(
           stored.find((row) => row.id === otherWorkspace.id)
-        ).toMatchObject(otherWorkspace);
+        ).toMatchObject(otherWorkspaceRow);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("as member is refused", () =>
+    Effect.gen(function* () {
+      const database = yield* Database;
+      const workspace = yield* seedWorkspace();
+
+      const member = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
+
+      const error = yield* dispatchAsWorkspaceMember(member)(
+        UpdateWorkspaceCommand.make({
+          patch: { name: WorkspaceName.make("Renamed") },
+        })
+      ).pipe(Effect.flip);
+
+      const stored = yield* database.drizzle
+        .select()
+        .from(workspacesTable)
+        .execute();
+
+      expect(error._tag).toBe("authorization/AuthorizationError");
+      expect(stored).toMatchObject([
+        yield* Schema.encodeEffect(WorkspaceRow)(workspace),
+      ]);
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

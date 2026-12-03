@@ -1,4 +1,4 @@
-import { assert, describe, expect, it } from "@effect/vitest";
+import { assert, describe, expect, expectTypeOf, it } from "@effect/vitest";
 import {
   Database,
   clientsTable,
@@ -6,12 +6,33 @@ import {
   workspaceMembersTable,
 } from "@recount/db";
 import { Transaction, WorkspaceActor } from "@recount/kernel";
-import { Cause, Effect, Exit } from "effect";
+import { Cause, Context, DateTime, Effect, Exit } from "effect";
 
+import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUser } from "../../seed/user.ts";
-import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
+import {
+  seedUserWithWorkspaceMembership,
+  seedWorkspaceMember,
+} from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
+
+class RequestLabel extends Context.Service<RequestLabel, string>()(
+  "@recount/runtime-server/RequestLabel"
+) {}
+
+const startedAt = DateTime.makeUnsafe("2026-10-09T09:00:00Z");
+
+const stoppedAt = DateTime.makeUnsafe("2026-10-09T10:00:00Z");
+
+const day = {
+  start: DateTime.makeUnsafe("2026-10-09T00:00:00Z"),
+  end: DateTime.makeUnsafe("2026-10-10T00:00:00Z"),
+};
 
 describe("runtime test harness", () => {
   it.effect(
@@ -19,6 +40,7 @@ describe("runtime test harness", () => {
     () => {
       const probe = Effect.gen(function* () {
         const database = yield* Database;
+        const transaction = yield* Transaction;
 
         const rows = yield* database.drizzle
           .select()
@@ -44,7 +66,7 @@ describe("runtime test harness", () => {
         });
 
         const actor = yield* WorkspaceActor.pipe(
-          asMember(secondWorkspaceMembership)
+          asWorkspaceMember(secondWorkspaceMembership)
         );
 
         expect(actor).toStrictEqual(secondWorkspaceMembership.actor);
@@ -75,15 +97,23 @@ describe("runtime test harness", () => {
           .from(workspaceMembersTable)
           .execute();
 
-        assert.sameDeepMembers(members, [
-          firstWorkspaceMembership.actor,
-          secondWorkspaceMembership.actor,
-        ]);
+        assert.sameDeepMembers(
+          members,
+          [firstWorkspaceMembership, secondWorkspaceMembership].map(
+            ({ actor: { workspaceId, workspaceMemberId, role } }) => ({
+              workspaceId,
+              workspaceMemberId,
+              role,
+            })
+          )
+        );
 
-        yield* database.drizzle
-          .insert(clientsTable)
-          .values({ workspaceId: firstWorkspace.id, name: "Should not leak" })
-          .execute();
+        yield* transaction.withTransaction(firstWorkspace.id)(
+          database.drizzle
+            .insert(clientsTable)
+            .values({ workspaceId: firstWorkspace.id, name: "Should not leak" })
+            .execute()
+        );
       }).pipe(Effect.provide(pgliteRuntimeTestLayer));
 
       return Effect.gen(function* () {
@@ -93,30 +123,148 @@ describe("runtime test harness", () => {
     }
   );
 
+  it.effect("fails nested transactions, and concurrent ones on PGlite", () =>
+    Effect.gen(function* () {
+      const transaction = yield* Transaction;
+      const workspace = yield* seedWorkspace();
+      const withTransaction = transaction.withTransaction(workspace.id);
+
+      const nested = yield* Effect.exit(
+        withTransaction(withTransaction(Effect.void))
+      );
+
+      const concurrent = yield* Effect.exit(
+        Effect.all(
+          [withTransaction(Effect.yieldNow), withTransaction(Effect.yieldNow)],
+          { concurrency: "unbounded" }
+        )
+      );
+
+      expect(Exit.isFailure(nested) && Cause.hasDies(nested.cause)).toBe(true);
+      expect(
+        Exit.isFailure(concurrent) && Cause.hasDies(concurrent.cause)
+      ).toBe(true);
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
   it.effect(
-    "joins nested transactions and fails concurrent ones on PGlite",
+    "fails a write to Workspace data that does not hold that Workspace's write order",
     () =>
       Effect.gen(function* () {
+        const database = yield* Database;
         const transaction = yield* Transaction;
+        const workspace = yield* seedWorkspace();
+        const otherWorkspace = yield* seedWorkspace();
 
-        const nested = yield* Effect.exit(
-          transaction.run(transaction.run(Effect.void))
+        const insertClient = database.drizzle
+          .insert(clientsTable)
+          .values({ workspaceId: workspace.id, name: "Unordered" })
+          .execute();
+
+        const outside = yield* Effect.exit(insertClient);
+
+        const otherOrder = yield* Effect.exit(
+          transaction.withTransaction(otherWorkspace.id)(insertClient)
         );
 
-        const concurrent = yield* Effect.exit(
-          Effect.all(
-            [
-              transaction.run(Effect.yieldNow),
-              transaction.run(Effect.yieldNow),
-            ],
-            { concurrency: "unbounded" }
-          )
+        const ownOrder = yield* Effect.exit(
+          transaction.withTransaction(workspace.id)(insertClient)
         );
 
-        expect(Exit.isSuccess(nested)).toBe(true);
-        expect(
-          Exit.isFailure(concurrent) && Cause.hasDies(concurrent.cause)
-        ).toBe(true);
+        expect(Exit.isFailure(outside)).toBe(true);
+        expect(Exit.isFailure(otherOrder)).toBe(true);
+        expect(Exit.isSuccess(ownOrder)).toBe(true);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "rebinds the same read to each actor without losing shared storage or extra requirements",
+    () => {
+      const read = Effect.gen(function* () {
+        const timeEntryQueries = yield* TimeEntryQueries;
+
+        return {
+          actor: yield* WorkspaceActor,
+          label: yield* RequestLabel,
+          entries: yield* timeEntryQueries.list(day),
+        };
+      });
+
+      return Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const memberWithEntry = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const memberWithoutEntry = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const asMemberWithEntry = asWorkspaceMember(memberWithEntry);
+
+        const memberWithoutEntryRead = read.pipe(
+          asWorkspaceMember(memberWithoutEntry)
+        );
+
+        expectTypeOf<
+          Extract<Effect.Services<typeof memberWithoutEntryRead>, RequestLabel>
+        >().toEqualTypeOf<RequestLabel>();
+        expectTypeOf<
+          Extract<
+            Effect.Services<typeof memberWithoutEntryRead>,
+            WorkspaceActor | TimeEntryQueries
+          >
+        >().toEqualTypeOf<never>();
+        expectTypeOf<
+          Extract<Effect.Services<typeof memberWithoutEntryRead>, Database>
+        >().toEqualTypeOf<Database>();
+
+        const entry = yield* seedTimeEntry({
+          member: memberWithEntry,
+          interval: { start: startedAt, end: stoppedAt },
+        });
+
+        const memberWithEntryRead = read.pipe(asMemberWithEntry);
+
+        const expectedMemberWithEntryRead = {
+          actor: memberWithEntry.actor,
+          label: "request",
+          entries: [entry],
+        };
+
+        const firstRead = yield* memberWithEntryRead;
+        expect(firstRead).toStrictEqual(expectedMemberWithEntryRead);
+
+        const results = yield* Effect.all(
+          [memberWithEntryRead, memberWithoutEntryRead],
+          {
+            concurrency: "unbounded",
+          }
+        );
+
+        expect(results).toStrictEqual([
+          expectedMemberWithEntryRead,
+          {
+            actor: memberWithoutEntry.actor,
+            label: "request",
+            entries: [],
+          },
+        ]);
+        const withoutEntryRead = yield* memberWithoutEntryRead;
+        expect(withoutEntryRead).toStrictEqual({
+          actor: memberWithoutEntry.actor,
+          label: "request",
+          entries: [],
+        });
+        const laterRead = yield* memberWithEntryRead;
+        expect(laterRead).toStrictEqual(expectedMemberWithEntryRead);
+      }).pipe(
+        Effect.provideService(RequestLabel, "request"),
+        Effect.provide(pgliteRuntimeTestLayer)
+      );
+    }
   );
 });

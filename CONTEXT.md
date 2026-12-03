@@ -4,6 +4,8 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Workspace**: The tenant and ownership scope for shared work data in Recount. _Avoid_: Account, Organization
 
+**Workspace Time Zone**: The zone in which billing, reports and Spend count days and months, so every Workspace Member sees the same totals. It starts as the zone of the person who created the Workspace. Tracking and the calendar use each person's own zone.
+
 **User**: A person with a Recount identity, independent of any Workspace.
 
 **Authentication Account**: A login credential or external identity linked to a User, independent of any Workspace. _Avoid_: Account
@@ -16,50 +18,88 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Capture Enabled**: The on/off setting for Screen Capture belonging to the local OS user on this device, remembered across application launches and independent of the selected Workspace. It expresses whether capture is wanted rather than whether capture is currently running.
 
-**Workspace Member**: A User's participation in one Workspace and the ownership scope for that User's tracked work. A User may have a separate Workspace Member in another Workspace. In the minimum product, Time Entry lists, the running Timer, and every change are limited to the owning Workspace Member, while any Workspace Member may read a Completed Time Entry in the same Workspace by its ID. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
+**Workspace Member**: A person's participation in one Workspace and the ownership scope for that person's tracked work. A User may have a separate Workspace Member in another Workspace. A Workspace Member manages their own Time Entries. A role with the Manage Time Entries permission also reads, creates, changes and deletes those of every Workspace Member in the Workspace. Time Entry lists stay the Workspace Member's own. An Active Workspace Member belongs to exactly one User. An Inactive Workspace Member keeps the User it had, if any, but that User has no access through it. _Avoid_: Workspace User, Member
 
-**Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Owner, Admin, or Member. Team-specific roles are separate.
+**Inactive Workspace Member**: A Workspace Member that nobody can sign in as. It keeps its history and has no Workspace Role. It is a person whose work was imported before they joined, or a person who was suspended or left. Its Workspace Member Links keep the emails the sources had, and a person who was suspended or left keeps their User. An invitation to one of those emails, or to that User's email, records the Inactive Workspace Member. The User who accepts it claims that member, which becomes an Active Workspace Member with the same history and the invitation's role. _Avoid_: Imported Member, Removed Member, Guest, Placeholder User
 
-**Workspace Invitation**: A Workspace Member's offer to the person who owns an email address to join a Workspace as a Member. It gives no access until a User with that verified email address accepts it. An invitation can be accepted or revoked. It expires after seven days. A new invitation to the same email replaces its link.
+**Suspend**: An Admin or Owner makes another Active Workspace Member Inactive. The Workspace Member keeps its history and its User. An invitation to that User's email brings them back. A Workspace Member who goes on their own leaves the Workspace instead. _Avoid_: Remove, Deactivate
+
+**Username**: The name a Workspace Member shows in one Workspace. It starts as the first word of the User's full name and can differ in each Workspace. _Avoid_: Display name, Nickname
+
+**Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Active Workspace Member has exactly one built-in Workspace Role: Member, Admin or Owner, each with more authority than the one before. On its own, Member means this role, never a Workspace Member. Team-specific roles are separate.
+
+**Workspace Permission**: Something a Workspace Role allows, such as managing Projects or seeing rates. Each permission has a lowest Workspace Role that grants it. A Member tracks time but does not manage Clients, Projects, Activities, members, billing, Imports or Integrations, and does not see rates, amounts, Project Budgets or Spend. _Avoid_: Capability, Scope
+
+**Workspace Invitation**: An offer that a Workspace Member sends to the person who owns an email address, to join a Workspace as a Member. It gives no access until a User with that verified email address accepts it. An invitation can be accepted or revoked. It expires seven days after it was last sent, and a pending one can be resent. A new invitation to the same email replaces its link.
 
 **File**: Something a Workspace Member uploaded, such as a Workspace logo or a Workspace Member avatar. It belongs to one Workspace. _Avoid_: Upload, Attachment
 
-**Project**: A permanent classification for related work that belongs to exactly one Workspace. Once created, a Project remains available and its metadata may be corrected. A Time Entry may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
+**Project**: A classification for related work that belongs to exactly one Workspace. A Project may belong to one Client. A Time Entry may be assigned to one Project in the same Workspace. A Project can be archived, and deleted while nothing uses it. It sets whether its time is Billable.
+
+**Client**: A customer that a Workspace does work for. It belongs to one Workspace. Its Hourly Rate applies to its Projects that set none. Many Projects can belong to one Client. _Avoid_: Customer, Company
+
+**Archive**: Keep a Client, Project or Activity and its history, but give it no new work. An archived Client gets no new Projects. An archived Project or Activity gets no new Time Entries. Unarchive reverses it. Delete removes a record only while nothing uses it.
+
+**Billable**: Whether time on a Project is billed to the Client. The Project sets it. Time without a Project is not billable. _Avoid_: Chargeable
 
 **Project Assignment**: The relationship assigning a Time Entry to one Project in the same Workspace.
 
 **Activity**: A reusable classification of the kind of work, such as Design, Development, or Project Management. It belongs to one Workspace and is available across its Projects. A Time Entry can have one Activity. This classification is different from Recorded Activity and from a specific issue or deliverable. _Avoid_: Work Type, Task
 
-**Integration Provider**: An external system that Recount can connect to, such as Linear or Float. A Provider defines API behavior but is not Workspace data.
+**Integration Provider**: An external system that Recount can read from, such as Linear or Float. A Provider defines API behavior but is not Workspace data.
 
-**Connected Integration**: One Workspace's saved, authenticated access to an account in an Integration Provider that the Workspace uses next to Recount, such as Linear. It owns the secret credentials needed to access that provider account. An Import Source is never a Connected Integration.
+**Integration**: One Workspace's saved, authenticated access to an account in an Integration Provider that the Workspace uses next to Recount, such as Linear. It owns the secret credentials needed to access that provider account. An Admin or Owner connects it and disconnects it. Disconnecting deletes the credentials and keeps the links. An Import Source is never an Integration. _Avoid_: Connected Integration, Connection
 
-**Project Link**: The link from a Project to the external project it came from, identified by its Provider, External Scope, and external project ID. Within a Workspace, an external project links to at most one Project, and a Project has at most one Project Link. The link stays after a Connected Integration is removed. It does not enable synchronization or allocate recorded time. Future billing or time exports are separate downstream relationships. _Avoid_: Integration Project
+**Project Link**: The link from a Project to the external project it came from, identified by its Provider, External Scope, and external project ID. Within a Workspace, an external project links to at most one Project, and a Project has at most one Project Link. The link stays after its Integration is disconnected. It does not enable synchronization or allocate recorded time. Future billing or time exports are separate downstream relationships. _Avoid_: Integration Project
 
-**Client Link**: The link from an external client, identified by its Provider, External Scope, and external client ID, to one Client in a Workspace. Many Client Links can point to the same Client. Like a Project Link, it stays after a Connected Integration is removed and does not enable synchronization. _Avoid_: Integration Client
+**Workspace Member Link**: The link from a person in an external source, identified by its Provider, External Scope, and external person ID, to one Workspace Member. Many Workspace Member Links can point to the same Workspace Member. It keeps the email the source had for that person. An invitation to that email claims the Inactive Workspace Member. Like a Project Link, it stays after its Integration is disconnected and does not enable synchronization. _Avoid_: Imported Person
+
+**Client Link**: The link from an external client, identified by its Provider, External Scope, and external client ID, to one Client in a Workspace. Many Client Links can point to the same Client. Like a Project Link, it stays after its Integration is disconnected and does not enable synchronization. _Avoid_: Integration Client
 
 **External Scope**: The part of an Integration Provider that its external IDs are unique in, such as a Linear organization or a Toggl workspace. The Provider decides it. Float and Early each use one fixed External Scope, because their IDs are unique across accounts. When credentials reach several, such as a Toggl API token, the user chooses one for an Import. _Avoid_: Workspace, Scope, Account
 
-**Import**: A one-time copy of Projects and Clients from an Integration Provider into a Workspace. From an Import Source, the user picks the records, and its credentials are used only for that Import. A Connected Integration imports all its Projects with its saved credentials. An Import links each record by its external ID, so a second Import skips records that are already linked. Many external clients can link to one Client. It does not synchronize later changes. _Avoid_: Sync
+**Import**: A one-time copy of Projects and Clients from an Integration Provider into a Workspace. From an Import Source, the user picks the records, and its credentials are used only for that Import. An Integration imports all its Projects with its saved credentials. An Import links each record by its external ID, so a second Import skips records that are already linked. Many external clients can link to one Client. It does not synchronize later changes. _Avoid_: Sync
 
 **Import Source**: An Integration Provider that a Workspace moves away from, such as Float. The user starts an Import from it once and does not connect it. Every Import Source is an Integration Provider, but not every Integration Provider is an Import Source.
 
-**Hourly Rate**: The amount of the Workspace currency for one hour of billable work, set on the Workspace, a Client or a Project. The most specific one applies: the Project's own rate, then its Client's, then the Workspace's. The Workspace's rate is the default rate. _Avoid_: Price, Fee
+**Hourly Rate**: The amount of the Workspace currency that one hour of work is worth, set on the Workspace, a Client or a Project. The most specific one applies: the Project's own rate, then its Client's, then the Workspace's. The Workspace's rate is the default rate. Billable time is billed at it, and all of a Project's time, billable or not, burns its Project Budget at it. _Avoid_: Price, Fee, Cost rate
+
+**Project Budget**: One total amount of the Workspace currency that a Project may spend. It burns with the Project's tracked time at its Hourly Rate, billable or not, plus the Project's Spend. Rates are live: a change also changes what past time burned. It is overspent past 100%. _Avoid_: Estimate, Cap
+
+**Spend**: Money paid for tools, such as AI subscriptions or API usage, entered by hand for a period of whole days in the Workspace Time Zone. It is paid for one Project or one Workspace Member. A Workspace Member's Spend is split across Projects by their time that starts in the period, and that split is an estimate. Spend is never billed to a Client. It may name an archived Project or an inactive Workspace Member, because invoices arrive late. _Avoid_: Expense, Cost
+
+**Spend Share**: The part of a Spend that one Project carries. A Project's Spend is one Spend Share of the whole amount. A Workspace Member's Spend splits into estimated Spend Shares by their time, rounded so they add up to the Spend.
+
+**Unassigned Spend**: The part of a Workspace Member's Spend that no Project carries, because they tracked no Project time in its period. It burns no Project Budget.
+
+**Project Burn**: What a Project has spent so far: its tracked time at its Hourly Rate, plus its Spend. A Project has a Project Burn with or without a Project Budget; with one, the Project Burn carries that Project Budget, which is overspent once the Project Burn passes it. _Avoid_: Usage, Cost
 
 **Billing Settings**: The billing configuration of one Workspace, such as its currency.
 
-**Time Entry**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Completed Time Entry. It retains its identity when it changes from Timer to Completed Time Entry. _Avoid_: Tracked Time
+**Time Entry**: A stable record of one interval during which a Workspace Member worked. It has a start and an end, and its end is not before its start. It can have zero duration when both are the same instant. It may be assigned to one Project in the same Workspace. It can have Notes, free text about the work. Time Entries can overlap each other, and multiple Time Entries can represent work on the same thing. _Avoid_: Tracked Time
 
-**Timer**: The live form of a Time Entry. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Completed Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Entry.
+**Work Suggestion**: A proposed, bounded interval of work, read from Recorded Activity. It suggests a Project and an Activity from the existing ones, or leaves them unknown when the evidence is not sufficient. It covers only work that is finished. After it is proposed, only the user's review or a regenerated day changes it. It is not a Time Entry. It becomes a Time Entry only after the user accepts it. The user can also dismiss it.
 
-**Completed Time Entry**: A bounded Time Entry. It has a start and a stop. Its stop is not before its start. It can have zero duration when both are the same instant. A stop bounds the recorded interval, but it does not say that the work is complete. A user can create a Completed Time Entry manually or by stopping a Timer. The two origins have no lasting difference. Completed Time Entries can overlap each other or a Timer. Multiple Time Entries can represent work on the same thing. _Avoid_: Stopped Time Entry
+**Daily Review**: The step where a User accepts or dismisses the Work Suggestions of one day. An optional reminder on workdays asks for it when suggestions are waiting.
 
-**Work Suggestion**: A proposed, bounded interval of work, read from recorded activity. It suggests a Project and an Activity from the existing ones, or leaves them unknown when the evidence is not sufficient. It covers only work that is finished. After it is proposed, only the user's review or a regenerated day changes it. It is not a Time Entry. It becomes recorded time only after the user approves it.
+**Correction**: A change to a Time Entry made by an authorized Workspace Member other than its owner. It runs the same Command as the owner's change. _Avoid_: Manager Update
 
-**Correction**: A traceable change to a Time Entry made by an authorized Workspace Member other than its owner. It records a reason and is distinct from an owner’s Update. _Avoid_: Manager Update
+**Workspace Command**: A named write made on behalf of a Workspace Member to change data in their Workspace. A client can make a Command directly, or a Command Operation can make one as part of a larger write. A Command is its tag and fields. Whoever makes it supplies the IDs and times the Command carries. Its definition declares its Lane, permissions, refusals and result. **Command** is the short form. Reads, requests that change no Workspace data, and requests made as a User without acting through a membership are plain RPCs, not Commands. _Avoid_: Mutation
 
-**Sync Command**: A Command that a client pushes to change the data of a Workspace. The server applies it once and records it in the Command Log. Server-only Commands, such as invitations and Workspace creation, are not Sync Commands. _Avoid_: Workspace Command, Mutation
+**Lane**: A Command's execution category. `sync` means a Sync Command, which a client delivers through `sync/push` today and a Server-only Operation may also dispatch as nested work. `server-only` means a Server-only Command, which a client delivers through its dedicated RPC and only the server can apply.
 
-**Command Log**: The ordered record of every Sync Command that the server applied in a Workspace, with the Workspace Member who sent it. Each Command appears once, as its tag, its Command ID and its input. It records intent, not the state before a change, so it is neither the source of truth for current data nor enough for undo. _Avoid_: Event log, Sync feed
+**Sync Command**: A Workspace Command designed to be applied to a client's local rows without the server. Today a client delivers it through `sync/push`; a Server-only Operation may also dispatch it as nested work. Local apply is not implemented yet.
+
+**Server-only Command**: A Workspace Command that only the server can apply because it needs server resources or authority. Examples include importing Projects from an external provider, creating a File with a signed upload URL, and suspending a Workspace Member. A client delivers it through its dedicated RPC in an Envelope.
+
+**Command Operation**: The implementation that runs a Command. The dispatcher selects it by the Command's tag. A Sync Command Operation is runtime-agnostic so a client can also run it when local apply exists. A Server-only Command Operation runs only on the server. Code also uses `*Operations` for named writes that do not run Commands.
+
+**Idempotency Key**: A client-generated identifier carried on one write request (a Server-only Command Envelope or a `sync/push` request). A retry uses the same key.
+
+**Envelope**: What carries a Server-only Command to the server: the Command and its Idempotency Key. Whoever delivers the Server-only Command makes its Envelope once, and every retry sends the same Envelope.
+
+**Push**: One `sync/push` request: one Idempotency Key and an ordered group of up to 100 Sync Commands. The group applies all or none.
+
+**Idempotent Response**: The time-limited stored outcome of an applied write request (a Server-only Command RPC or a `sync/push` group). When the same Workspace Member retries the same operation with the same Idempotency Key in that Workspace, the server returns the stored outcome without applying the write again.
 
 **Sync**: How a client and the server keep the data of a Workspace the same. It has two directions. A push sends Sync Commands to the server. A pull, which comes with the row feed, gets the changed rows from the server. Only this meaning uses the word. _Avoid_: Sync for an Integration or an Import

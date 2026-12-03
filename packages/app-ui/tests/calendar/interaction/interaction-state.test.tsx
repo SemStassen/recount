@@ -1,12 +1,26 @@
 // @vitest-environment happy-dom
-/* oxlint-disable vitest/prefer-import-in-mock -- These mocks deliberately replace UI and runtime adapters with smaller test implementations. */
 import { RegistryContext } from "@effect/atom-react";
-import { SyncCommand } from "@recount/domain/sync";
-import { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
-import { DateTime, Deferred, Effect, Exit } from "effect";
+import type { SyncCommand } from "@recount/domain/command";
+import { makeTimeEntryFixture } from "@recount/domain/fixtures/time-entry";
+import {
+  CreateTimeEntryCommand,
+  DeleteTimeEntryCommand,
+  TimeEntry,
+  UpdateTimeEntryCommand,
+} from "@recount/domain/time-entry";
+import type { TimeEntryId } from "@recount/kernel";
+import { ProjectId } from "@recount/kernel";
+import {
+  DateTime,
+  Deferred,
+  Effect,
+  Exit,
+  Layer,
+  Schema,
+  Struct,
+} from "effect";
 import type { Array } from "effect";
-import { AtomRegistry } from "effect/reactivity";
+import { Atom, AtomRegistry } from "effect/reactivity";
 import { act, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -18,42 +32,38 @@ import {
   vi,
 } from "vite-plus/test";
 
-import { calendarSelectionAtom } from "../../../src/features/time-tracking/calendar/calendar-state.ts";
+import { calendarSelectionAtom } from "../../../src/features/time-entry/calendar-state.ts";
 import {
   calendarDayProps,
   calendarEntryProps,
   calendarScrollProps,
-} from "../../../src/features/time-tracking/calendar/interaction/calendar-dom.ts";
-import { useCalendarInteraction } from "../../../src/features/time-tracking/calendar/interaction/use-calendar-interaction.ts";
-import { useTimeEntryEditor } from "../../../src/features/time-tracking/time-entry-editor/use-time-entry-editor.ts";
-import type { TimeEntryEditor } from "../../../src/features/time-tracking/time-entry-editor/use-time-entry-editor.ts";
-import type { TimeEntryPreview } from "../../../src/features/time-tracking/time-entry-interval.ts";
+} from "../../../src/features/time-entry/calendar/interaction/calendar-dom.ts";
+import { useCalendarInteraction } from "../../../src/features/time-entry/calendar/interaction/use-calendar-interaction.ts";
+import { useTimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
+import type { TimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
+import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-preview.ts";
+import { appAtomRuntime } from "../../../src/runtime/runtime.ts";
+import { testAppLayer } from "../../harness/test-app-layer.ts";
 
 // Use TanStack's real form store without the styled field-control extensions.
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#components/app-form.tsx", async () => {
   const { useForm } = await import("@tanstack/react-form");
 
   return { useAppForm: useForm };
 });
 
-type EditableFields = Pick<
-  CompletedTimeEntry,
-  "startedAt" | "stoppedAt" | "projectId" | "activityId"
->;
+type EditableFields = Pick<TimeEntry, "interval" | "projectId" | "activityId">;
 
 const mutations = vi.hoisted(() => ({
   create:
-    vi.fn<
-      (
-        payload: EditableFields
-      ) => Promise<Exit.Exit<CompletedTimeEntry, string>>
-    >(),
+    vi.fn<(payload: EditableFields) => Promise<Exit.Exit<TimeEntry, string>>>(),
   update:
     vi.fn<
       (payload: {
         id: TimeEntryId;
         patch: Partial<EditableFields>;
-      }) => Promise<Exit.Exit<CompletedTimeEntry, string>>
+      }) => Promise<Exit.Exit<TimeEntry, string>>
     >(),
   delete:
     vi.fn<(payload: { id: TimeEntryId }) => Promise<Exit.Exit<null, string>>>(),
@@ -63,64 +73,65 @@ const mutations = vi.hoisted(() => ({
     >(),
 }));
 
-// Sends a Command to the fake mutation that matches it.
-async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
-  if (SyncCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)) {
-    const { startedAt, stoppedAt, projectId, activityId } = command.input;
+async function send(command: SyncCommand) {
+  if (Schema.is(CreateTimeEntryCommand)(command)) {
+    return await mutations.create(
+      Struct.pick(command, ["interval", "projectId", "activityId"])
+    );
+  }
 
-    return await mutations.create({
-      startedAt,
-      stoppedAt,
-      projectId,
-      activityId,
+  if (Schema.is(UpdateTimeEntryCommand)(command)) {
+    return await mutations.update({
+      id: command.timeEntryId,
+      patch: command.patch,
     });
   }
 
-  if (SyncCommand.guards["time-tracking/UpdateCompletedTimeEntry"](command)) {
-    return await mutations.update(command.input);
-  }
-
-  if (SyncCommand.guards["time-tracking/DeleteTimeEntry"](command)) {
-    return await mutations.delete(command.input);
+  if (Schema.is(DeleteTimeEntryCommand)(command)) {
+    return await mutations.delete({ id: command.timeEntryId });
   }
 
   throw new Error(`The editor does not push ${command._tag}`);
 }
 
-// Follows the contract of `usePushCommands`: `isPending` is on while a push of this caller has no
+// Follows the contract of `useMutate`: `isPending` is on while a write of this caller has no
 // outcome.
-vi.mock("#sync/use-push-commands.ts", () => ({
-  usePushCommands: () => {
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
+vi.mock("#command/use-mutate.ts", () => ({
+  useMutate: () => {
     const [pendingCount, setPendingCount] = useState(0);
 
-    async function pushCommands(
-      commands: Array.NonEmptyReadonlyArray<SyncCommand>
-    ) {
+    async function mutate(command: SyncCommand) {
       setPendingCount((count) => count + 1);
 
-      const exit = await send(commands);
+      const exit = await send(command);
 
       setPendingCount((count) => count - 1);
 
       return exit;
     }
 
-    return { pushCommands, isPending: pendingCount > 0 };
+    return { mutate, isPending: pendingCount > 0 };
   },
 }));
 
+// The signed-in Workspace Member owns new entries; the real query needs the RPC client.
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
+vi.mock("#atoms/workspace-member.ts", () => ({
+  getSelfWorkspaceMemberQuery: {},
+}));
+
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
+vi.mock("#hooks/use-workspace-atom.ts", () => ({
+  useWorkspaceAtomSuspense: () => ({
+    id: "00000000-0000-7000-8000-000000000003",
+  }),
+}));
+
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("@recount/ui/toast", () => ({
   useToastManager: () => ({ add: mutations.toast }),
 }));
-
-vi.mock("#runtime/runtime.ts", async () => {
-  const effect = await import("effect");
-
-  return {
-    appRuntime: { runPromise: effect.Effect.runPromise },
-    track: vi.fn<() => void>(),
-  };
-});
 
 const chosenProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
 
@@ -130,29 +141,19 @@ const suggestedProjectId = ProjectId.make(
 
 const utc = DateTime.makeUnsafe;
 
+const interval = (start: string, stop: string) => ({
+  start: utc(start),
+  end: utc(stop),
+});
+
+const disposals: Array<() => void> = [];
+
 const zone = DateTime.zoneMakeNamedUnsafe("UTC");
 
 const day = DateTime.setZone(utc("2026-10-16T00:00:00Z"), zone);
 
-const entry = CompletedTimeEntry.make({
-  id: TimeEntryId.make("00000000-0000-7000-8000-000000000002"),
-  workspaceMemberId: WorkspaceMemberId.make(
-    "00000000-0000-7000-8000-000000000003"
-  ),
-  startedAt: utc("2026-10-16T08:00:00Z"),
-  stoppedAt: utc("2026-10-16T09:00:00Z"),
-  projectId: null,
-  activityId: null,
-});
-
-const interval = (start: string, stop: string) => ({
-  startedAt: utc(start),
-  stoppedAt: utc(stop),
-});
-
-const encoded = (start: string, stop: string) => ({
-  startedAt: utc(start).epochMilliseconds,
-  stoppedAt: utc(stop).epochMilliseconds,
+const entry = makeTimeEntryFixture({
+  interval: interval("2026-10-16T08:00:00Z", "2026-10-16T09:00:00Z"),
 });
 
 interface Rendered {
@@ -161,7 +162,7 @@ interface Rendered {
 }
 
 interface HarnessProps {
-  readonly entries: ReadonlyArray<CompletedTimeEntry>;
+  readonly entries: ReadonlyArray<TimeEntry>;
   readonly onRender: (rendered: Rendered) => void;
 }
 
@@ -194,10 +195,13 @@ function Harness({ entries, onRender }: HarnessProps) {
   );
 }
 
-const disposals: Array<() => void> = [];
-
 function setup() {
-  const registry = AtomRegistry.make();
+  const registry = AtomRegistry.make({
+    initialValues: [
+      Atom.initialValue(appAtomRuntime.layer, testAppLayer(Layer.empty)),
+    ],
+  });
+
   registry.set(calendarSelectionAtom, { focusedDay: day });
   const container = document.createElement("div");
   document.body.append(container);
@@ -208,7 +212,7 @@ function setup() {
     rendered = next;
   };
 
-  function render(entries: ReadonlyArray<CompletedTimeEntry> = [entry]) {
+  function render(entries: ReadonlyArray<TimeEntry> = [entry]) {
     act(() => {
       root.render(
         <RegistryContext value={registry}>
@@ -335,17 +339,19 @@ describe("form-owned calendar editing", () => {
     c.pointer("pointermove", 630);
     expect(c.editor.selection).toBeNull();
     c.pointer("pointerup", 630);
-    expect(c.editor.form.state.values).toMatchObject(
-      encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z")
-    );
-    expect(c.editor.selection?.entry).toBe(entry);
+    expect(c.editor.form.state.values).toMatchObject({
+      interval: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
+    });
+    expect(c.editor.selection).toMatchObject({ kind: "edit", entry });
     expect(mutations.update).not.toHaveBeenCalled();
     await act(async () => {
       await c.editor.form.handleSubmit();
     });
     expect(mutations.update).toHaveBeenCalledExactlyOnceWith({
       id: entry.id,
-      patch: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
+      patch: {
+        interval: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
+      },
     });
     expect(c.editor.selection).toBeNull();
   });
@@ -365,10 +371,12 @@ describe("form-owned calendar editing", () => {
       });
       c.pointer("pointerdown", 630);
       c.pointer("pointermove", 750);
-      expect(c.editor.form.state.values).toMatchObject(
-        encoded("2026-10-16T12:00:00Z", "2026-10-16T13:00:00Z")
+      expect(c.editor.form.state.values).toMatchObject({
+        interval: interval("2026-10-16T12:00:00Z", "2026-10-16T13:00:00Z"),
+      });
+      expect(c.draft?.interval.start).toStrictEqual(
+        utc("2026-10-16T12:00:00Z")
       );
-      expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T12:00:00Z"));
 
       if (reason === "escape") {
         act(() => {
@@ -385,9 +393,10 @@ describe("form-owned calendar editing", () => {
       }
 
       expect(c.editor.form.state.values).toStrictEqual({
-        ...encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
+        interval: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
         projectId: chosenProjectId,
         activityId: null,
+        notes: "",
       });
       expect(c.editor.selection?.id).toBe(entry.id);
       expect(mutations.update).not.toHaveBeenCalled();
@@ -398,7 +407,7 @@ describe("form-owned calendar editing", () => {
     const c = setup();
     act(() => {
       c.editor.handleCreateFrom(zone, {
-        ...interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
+        interval: interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
         projectId: null,
         activityId: null,
       });
@@ -406,16 +415,16 @@ describe("form-owned calendar editing", () => {
     const id = c.editor.selection?.id;
     c.pointer("pointerdown", 210);
     c.pointer("pointermove", 330);
-    expect(c.editor.form.state.values).toMatchObject(
-      encoded("2026-10-16T05:00:00Z", "2026-10-16T06:00:00Z")
-    );
+    expect(c.editor.form.state.values).toMatchObject({
+      interval: interval("2026-10-16T05:00:00Z", "2026-10-16T06:00:00Z"),
+    });
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
     expect(c.editor.selection?.id).toBe(id);
-    expect(c.editor.form.state.values).toMatchObject(
-      encoded("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z")
-    );
+    expect(c.editor.form.state.values).toMatchObject({
+      interval: interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
+    });
     expect(mutations.create).not.toHaveBeenCalled();
   });
 
@@ -432,17 +441,18 @@ describe("form-owned calendar editing", () => {
     });
     c.pointer("pointerdown", 61, 50, true);
     c.pointer("pointermove", 120);
-    expect(c.editor.form.state.values).toMatchObject(
-      encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z")
-    );
+    expect(c.editor.form.state.values).toMatchObject({
+      interval: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
+    });
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
     expect(c.editor.selection?.id).toBe(entry.id);
     expect(c.editor.form.state.values).toStrictEqual({
-      ...encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
+      interval: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
       projectId: chosenProjectId,
       activityId: null,
+      notes: "",
     });
   });
 
@@ -457,21 +467,21 @@ describe("form-owned calendar editing", () => {
       );
     });
     c.render([
-      CompletedTimeEntry.make({
+      TimeEntry.make({
         ...entry,
-        stoppedAt: utc("2026-10-16T15:00:00Z"),
+        interval: { ...entry.interval, end: utc("2026-10-16T15:00:00Z") },
       }),
     ]);
-    expect(c.editor.selection?.entry).toBe(entry);
-    expect(c.editor.form.state.values).toMatchObject(
-      encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z")
-    );
+    expect(c.editor.selection).toMatchObject({ kind: "edit", entry });
+    expect(c.editor.form.state.values).toMatchObject({
+      interval: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
+    });
     mutations.update.mockResolvedValue(Exit.fail("offline"));
     await act(async () => {
       await c.editor.form.handleSubmit();
     });
     expect(c.editor.selection?.id).toBe(entry.id);
-    expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T10:00:00Z"));
+    expect(c.draft?.interval.start).toStrictEqual(utc("2026-10-16T10:00:00Z"));
     expect(mutations.toast).toHaveBeenCalledExactlyOnceWith({
       type: "error",
       title: "Couldn't save time entry",
@@ -484,17 +494,17 @@ describe("form-owned calendar editing", () => {
     c.pointer("pointerdown", 61, 50, true);
     c.pointer("pointermove", 120);
     c.pointer("pointerup", 120);
-    expect(c.editor.selection?.entry).toBeNull();
-    expect(c.editor.form.state.values).toMatchObject(
-      encoded("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z")
-    );
-    expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T01:00:00Z"));
+    expect(c.editor.selection?.kind).toBe("new");
+    expect(c.editor.form.state.values).toMatchObject({
+      interval: interval("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z"),
+    });
+    expect(c.draft?.interval.start).toStrictEqual(utc("2026-10-16T01:00:00Z"));
     expect(mutations.create).not.toHaveBeenCalled();
     await act(async () => {
       await c.editor.form.handleSubmit();
     });
     expect(mutations.create).toHaveBeenCalledExactlyOnceWith({
-      ...interval("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z"),
+      interval: interval("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z"),
       projectId: null,
       activityId: null,
     });
@@ -505,22 +515,23 @@ describe("form-owned calendar editing", () => {
     const c = setup();
     act(() => {
       c.editor.handleCreateFrom(zone, {
-        ...interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
+        interval: interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
         projectId: suggestedProjectId,
         activityId: null,
       });
     });
     expect(c.draft).toMatchObject({
-      ...interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
+      interval: interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
       projectId: suggestedProjectId,
     });
     act(() => {
       c.editor.handleEdit(entry, zone);
     });
     expect(c.editor.form.state.values).toStrictEqual({
-      ...encoded("2026-10-16T08:00:00Z", "2026-10-16T09:00:00Z"),
+      interval: interval("2026-10-16T08:00:00Z", "2026-10-16T09:00:00Z"),
       projectId: null,
       activityId: null,
+      notes: "",
     });
     act(() => {
       c.editor.handleClose();

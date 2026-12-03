@@ -1,14 +1,14 @@
 import { ActiveWorkspace, DailyReviewSettings } from "@recount/app-ui/host";
 import type { WorkSuggestionDayRange } from "@recount/app-ui/host";
 import { Context, Effect, Layer, Path, Schema } from "effect";
+import type { DateTime } from "effect";
 
 import { makeJsonDocument } from "../json-document.ts";
 
 const DailyReviewState = Schema.Struct({
   settings: DailyReviewSettings,
   activeWorkspace: Schema.NullOr(ActiveWorkspace),
-  /** The start of the day that the reminder last fired for. Thus it fires one time each day. */
-  lastRemindedDayStart: Schema.NullOr(Schema.Finite),
+  lastRemindedDayStart: Schema.NullOr(Schema.DateTimeUtc),
 });
 
 type DailyReviewState = typeof DailyReviewState.Type;
@@ -16,7 +16,6 @@ type DailyReviewState = typeof DailyReviewState.Type;
 const initialState: DailyReviewState = {
   settings: {
     backgroundGeneration: true,
-    // The end of a usual workday.
     reminder: { enabled: false, minutesAfterMidnight: 17 * 60 + 30 },
   },
   activeWorkspace: null,
@@ -25,13 +24,16 @@ const initialState: DailyReviewState = {
 
 interface DailyReviewStoreShape {
   readonly get: Effect.Effect<DailyReviewState>;
-  readonly update: (
-    update: (current: DailyReviewState) => DailyReviewState
-  ) => Effect.Effect<DailyReviewState>;
-  readonly requestDayToOpen: (
+  readonly getSettings: Effect.Effect<DailyReviewSettings>;
+  readonly setSettings: (settings: DailyReviewSettings) => Effect.Effect<void>;
+  readonly setActiveWorkspace: (
+    activeWorkspace: ActiveWorkspace
+  ) => Effect.Effect<void>;
+  readonly markReminded: (dayStart: DateTime.Utc) => Effect.Effect<void>;
+  readonly requestReviewDay: (
     dayRange: WorkSuggestionDayRange
   ) => Effect.Effect<void>;
-  readonly takeDayToOpen: Effect.Effect<WorkSuggestionDayRange | null>;
+  readonly takeRequestedReviewDay: Effect.Effect<WorkSuggestionDayRange | null>;
 }
 
 export class DailyReviewStore extends Context.Service<
@@ -43,24 +45,35 @@ export class DailyReviewStore extends Context.Service<
       DailyReviewStore,
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        let dayToOpen: WorkSuggestionDayRange | null = null;
+        let requestedReviewDay: WorkSuggestionDayRange | null = null;
 
-        const document = yield* makeJsonDocument(
-          DailyReviewState,
-          path.join(directory, "daily-review.json"),
-          initialState
-        );
+        const document = yield* makeJsonDocument({
+          schema: DailyReviewState,
+          filePath: path.join(directory, "daily-review.json"),
+          initial: initialState,
+        });
 
         return DailyReviewStore.of({
           get: document.get,
-          update: document.update,
-          requestDayToOpen: (dayRange) =>
+          getSettings: document.get.pipe(
+            Effect.map(({ settings }) => settings)
+          ),
+          setSettings: (settings) =>
+            document.update((current) => ({ ...current, settings })),
+          setActiveWorkspace: (activeWorkspace) =>
+            document.update((current) => ({ ...current, activeWorkspace })),
+          markReminded: (dayStart) =>
+            document.update((current) => ({
+              ...current,
+              lastRemindedDayStart: dayStart,
+            })),
+          requestReviewDay: (dayRange) =>
             Effect.sync(() => {
-              dayToOpen = dayRange;
+              requestedReviewDay = dayRange;
             }),
-          takeDayToOpen: Effect.sync(() => {
-            const day = dayToOpen;
-            dayToOpen = null;
+          takeRequestedReviewDay: Effect.sync(() => {
+            const day = requestedReviewDay;
+            requestedReviewDay = null;
 
             return day;
           }),

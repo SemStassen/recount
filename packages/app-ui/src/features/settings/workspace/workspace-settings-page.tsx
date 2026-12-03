@@ -2,8 +2,9 @@ import { Workspace, UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
 import type { FileId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Schema } from "effect";
+import { DateTime, Schema } from "effect";
 
+import { useMutate } from "#command/use-mutate.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
@@ -14,33 +15,39 @@ import {
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspace } from "#hooks/workspace-atoms.ts";
-import { changedValues } from "#lib/utils/changed-values.ts";
+import { useWorkspace } from "#hooks/use-workspace.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { changedValues } from "#utils/changed-values.ts";
 
-const UpdateWorkspaceSchema = Schema.Struct({
+const UpdateWorkspaceForm = Schema.Struct({
   name: Workspace.fields.name,
   slug: Slug,
+  timeZone: Schema.TimeZoneNamedFromString,
 });
+
+const timeZoneItems = Intl.supportedValuesOf("timeZone").map((timeZone) => ({
+  value: timeZone,
+  label: timeZone.replaceAll("_", " "),
+}));
 
 export function WorkspaceSettingsPage() {
   const workspace = useWorkspace();
   const exitToast = useExitToast();
 
-  const { pushCommands } = usePushCommands();
+  const { mutate } = useMutate();
 
   const handleLogoChange = async (logoFileId: FileId | null) => {
-    const exit = await pushCommands([
-      UpdateWorkspaceCommand.make({ input: { patch: { logoFileId } } }),
-    ]);
+    const exit = await mutate(
+      UpdateWorkspaceCommand.make({ patch: { logoFileId } })
+    );
 
     exitToast(exit, { failure: "Couldn't update logo" });
   };
 
-  const defaultValues: typeof UpdateWorkspaceSchema.Encoded = {
+  const defaultValues: typeof UpdateWorkspaceForm.Encoded = {
     name: workspace.name,
     slug: workspace.slug,
+    timeZone: DateTime.zoneToString(workspace.timeZone),
   };
 
   const form = useAppForm({
@@ -48,12 +55,12 @@ export function WorkspaceSettingsPage() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceSchema),
+      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceForm),
     },
     onSubmit: async ({ value }) => {
       // The slug cannot change yet.
       const { slug: _slug, ...input } = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateWorkspaceSchema)(value)
+        Schema.decodeEffect(UpdateWorkspaceForm)(value)
       );
 
       const patch = changedValues(workspace, input);
@@ -62,9 +69,7 @@ export function WorkspaceSettingsPage() {
         return;
       }
 
-      const exit = await pushCommands([
-        UpdateWorkspaceCommand.make({ input: { patch } }),
-      ]);
+      const exit = await mutate(UpdateWorkspaceCommand.make({ patch }));
 
       exitToast(exit, {
         success: "Workspace updated",
@@ -114,6 +119,22 @@ export function WorkspaceSettingsPage() {
                           label={{ children: "Slug" }}
                           prefix="recount.dev/"
                           input={{ disabled: true }}
+                        />
+                      )}
+                    />
+                  </SettingsGroupRow>
+                  <SettingsGroupRow>
+                    <form.AppField
+                      name="timeZone"
+                      children={(field) => (
+                        <field.Combobox
+                          layout="horizontal"
+                          label={{ children: "Time zone" }}
+                          combobox={{ items: timeZoneItems }}
+                          description={{
+                            children:
+                              "Spend and reports count days and months in this zone, the same for everyone.",
+                          }}
                         />
                       )}
                     />

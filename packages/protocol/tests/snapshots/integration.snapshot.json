@@ -1,0 +1,1022 @@
+{
+  "wire": {
+    "dialect": "draft-2020-12",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "integration/ConnectIntegration": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "idempotencyKey": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "integration/ConnectIntegration"
+                      ]
+                    },
+                    "integrationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "credentials": {
+                      "$ref": "#/$defs/LinearCredentials"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "integrationId",
+                    "credentials"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "idempotencyKey",
+                "command"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "$ref": "#/$defs/IntegrationSummary"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/connector~1ProviderUnavailableErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/idempotency~1IdempotencyConflictErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
+        "integration/DisconnectIntegration": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "idempotencyKey": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "integration/DisconnectIntegration"
+                      ]
+                    },
+                    "integrationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "integrationId"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "idempotencyKey",
+                "command"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "type": "null"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/idempotency~1IdempotencyConflictErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
+        "integration/list": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "null"
+            },
+            "success": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/IntegrationSummary"
+              }
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "integration/ConnectIntegration",
+        "integration/DisconnectIntegration",
+        "integration/list"
+      ],
+      "additionalProperties": true
+    },
+    "definitions": {
+      "LinearCredentials": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "linear"
+            ]
+          },
+          "secrets": {
+            "type": "object",
+            "properties": {
+              "apiKey": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "apiKey"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "provider",
+          "secrets"
+        ],
+        "additionalProperties": true
+      },
+      "IntegrationSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "provider"
+        ],
+        "additionalProperties": true
+      },
+      "authorization/AuthorizationErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "authorization/AuthorizationError"
+            ]
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "manageWorkspace",
+              "manageWorkspaceMembers",
+              "manageProjects",
+              "manageClients",
+              "manageActivities",
+              "manageTimeEntries",
+              "viewRates",
+              "manageBilling",
+              "manageImports",
+              "manageIntegrations"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "connector/ProviderCredentialsRejectedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "connector/ProviderCredentialsRejectedError"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "float",
+              "early",
+              "toggl",
+              "harvest"
+            ]
+          }
+        },
+        "required": [
+          "_tag",
+          "provider"
+        ],
+        "additionalProperties": true
+      },
+      "connector/ProviderUnavailableErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "connector/ProviderUnavailableError"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "float",
+              "early",
+              "toggl",
+              "harvest"
+            ]
+          }
+        },
+        "required": [
+          "_tag",
+          "provider"
+        ],
+        "additionalProperties": true
+      },
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "auth/WorkspaceAccessDeniedError"
+            ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "workspaceId"
+        ],
+        "additionalProperties": true
+      },
+      "workspace/WorkspaceBusyErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "workspace/WorkspaceBusyError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "idempotency/IdempotencyConflictErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "idempotency/IdempotencyConflictError"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "idempotencyKey"
+        ],
+        "additionalProperties": true
+      },
+      "idempotency/IdempotencyExpiredErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "idempotency/IdempotencyExpiredError"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "idempotencyKey"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/BadRequestEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "BadRequest"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/UnauthorizedEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Unauthorized"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/InternalServerErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "InternalServerError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "integration/IntegrationNotFoundErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "integration/IntegrationNotFoundError"
+            ]
+          },
+          "integrationId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "integrationId"
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "rules": {
+    "dialect": "draft-2020-12",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "integration/ConnectIntegration": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "idempotencyKey": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "integration/ConnectIntegration"
+                      ]
+                    },
+                    "integrationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "credentials": {
+                      "$ref": "#/$defs/LinearCredentials"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "integrationId",
+                    "credentials"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "idempotencyKey",
+                "command"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "$ref": "#/$defs/IntegrationSummary"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/connector~1ProviderUnavailableErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/idempotency~1IdempotencyConflictErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
+        "integration/DisconnectIntegration": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "idempotencyKey": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "command": {
+                  "type": "object",
+                  "properties": {
+                    "_tag": {
+                      "type": "string",
+                      "enum": [
+                        "integration/DisconnectIntegration"
+                      ]
+                    },
+                    "integrationId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "_tag",
+                    "integrationId"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "idempotencyKey",
+                "command"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "type": "null"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/idempotency~1IdempotencyConflictErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
+        "integration/list": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "null"
+            },
+            "success": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/IntegrationSummary"
+              }
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "integration/ConnectIntegration",
+        "integration/DisconnectIntegration",
+        "integration/list"
+      ],
+      "additionalProperties": true
+    },
+    "definitions": {
+      "LinearCredentials": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "linear"
+            ]
+          },
+          "secrets": {
+            "type": "object",
+            "properties": {
+              "apiKey": {
+                "type": "string",
+                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "apiKey"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "provider",
+          "secrets"
+        ],
+        "additionalProperties": true
+      },
+      "IntegrationSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "linear"
+                ]
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "provider"
+        ],
+        "additionalProperties": true
+      },
+      "authorization/AuthorizationErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "authorization/AuthorizationError"
+            ]
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "manageWorkspace",
+              "manageWorkspaceMembers",
+              "manageProjects",
+              "manageClients",
+              "manageActivities",
+              "manageTimeEntries",
+              "viewRates",
+              "manageBilling",
+              "manageImports",
+              "manageIntegrations"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "connector/ProviderCredentialsRejectedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "connector/ProviderCredentialsRejectedError"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "float",
+              "early",
+              "toggl",
+              "harvest"
+            ]
+          }
+        },
+        "required": [
+          "_tag",
+          "provider"
+        ],
+        "additionalProperties": true
+      },
+      "connector/ProviderUnavailableErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "connector/ProviderUnavailableError"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "float",
+              "early",
+              "toggl",
+              "harvest"
+            ]
+          }
+        },
+        "required": [
+          "_tag",
+          "provider"
+        ],
+        "additionalProperties": true
+      },
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "auth/WorkspaceAccessDeniedError"
+            ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "workspaceId"
+        ],
+        "additionalProperties": true
+      },
+      "workspace/WorkspaceBusyErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "workspace/WorkspaceBusyError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "idempotency/IdempotencyConflictErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "idempotency/IdempotencyConflictError"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "idempotencyKey"
+        ],
+        "additionalProperties": true
+      },
+      "idempotency/IdempotencyExpiredErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "idempotency/IdempotencyExpiredError"
+            ]
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "idempotencyKey"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/BadRequestEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "BadRequest"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/UnauthorizedEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Unauthorized"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/InternalServerErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "InternalServerError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "integration/IntegrationNotFoundErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "integration/IntegrationNotFoundError"
+            ]
+          },
+          "integrationId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "integrationId"
+        ],
+        "additionalProperties": true
+      }
+    }
+  }
+}

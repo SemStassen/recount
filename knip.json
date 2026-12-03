@@ -2,32 +2,32 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "tags": ["-lintignore"],
   "ignore": ["apps/desktop/native/screenpipe/**"],
-  "ignoreBinaries": ["vpx"],
   "ignoreDependencies": [
     "@ast-grep/cli",
     "@effect/language-service",
     "@fontsource-variable/geist",
-    "@fontsource-variable/geist-mono"
+    "@fontsource-variable/geist-mono",
+    "oxlint-tsgolint"
   ],
   "ignoreIssues": {
-    "alchemy.run.ts": ["exports"],
-    "stacks/github.ts": ["exports"],
-    "packages/app-ui/src/features/time-tracking/timer-controls.tsx": [
-      "exports"
-    ],
+    "stacks/recount/alchemy.run.ts": ["exports"],
+    "stacks/github/alchemy.run.ts": ["exports"],
     "packages/db/drizzle-dev.config.ts": ["exports"],
     "packages/db/src/schema/**": ["exports"],
-    "tools/oxlint/anti-slop/**": ["exports", "types"],
+    "tools/oxlint/anti-slop-effect/**": ["exports", "types"],
+    "tools/oxlint/ratstack/**": ["exports", "types"],
     "tools/oxlint/recount/index.ts": ["exports"]
   },
   "workspaces": {
     ".": {
-      "entry": ["alchemy.run.ts!", "stacks/github.ts!"],
-      "project": ["*.ts!", "stacks/**/*.ts!"]
+      "project": ["*.ts!"]
+    },
+    "stacks": {
+      "entry": ["*/alchemy.run.ts!"],
+      "project": ["**/*.ts!"]
     },
     "apps/api": {
-      "entry": ["src/worker.ts!"],
-      "project": ["src/**/*.ts!", "*.ts", "tests/**/*.ts"]
+      "project": ["src/**/*.ts!"]
     },
     "apps/desktop": {
       "entry": ["src/main/index.ts!", "src/preload/main.ts!"],
@@ -39,30 +39,40 @@
       ]
     },
     "apps/landing": {
-      "entry": ["worker.ts!", "src/routes/**/*.tsx!"],
+      "entry": ["src/routes/**/*.tsx!"],
       "project": ["src/**/*.{ts,tsx}!", "*.ts"]
     },
     "apps/notifications": {
-      "entry": ["src/worker.ts!"],
-      "project": ["src/**/*.{ts,tsx}!", "*.ts", "tests/**/*.{ts,tsx}"]
+      "project": ["src/**/*.{ts,tsx}!", "tests/**/*.{ts,tsx}"]
     },
     "apps/web": {
-      "entry": ["worker.ts!"],
       "project": ["src/**/*.{ts,tsx}!", "*.ts"]
     },
     "packages/app-ui": {
-      "entry": ["src/features/time-tracking/timer-controls.tsx!"],
       "project": ["src/**/*.{ts,tsx}!", "*.ts", "tests/**/*.{ts,tsx}"]
     },
     "packages/db": {
       "entry": ["drizzle-dev.config.ts"],
       "project": ["src/**/*.ts!", "*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
     },
+    "packages/domain": {
+      "project": ["src/**/*.ts!", "fixtures/**/*.ts", "tests/**/*.ts"]
+    },
+    "packages/protocol": {
+      "project": ["src/**/*.ts!", "tests/**/*.ts"]
+    },
+    "packages/runtime-server": {
+      "project": ["src/**/*.ts!", "seed/**/*.ts!", "*.ts", "tests/**/*.ts"]
+    },
     "packages/ui": {
       "includeEntryExports": false
     },
     "tools/oxlint": {
-      "entry": ["anti-slop/effect/index.ts", "recount/index.ts"],
+      "entry": [
+        "anti-slop-effect/index.ts",
+        "ratstack/index.ts",
+        "recount/index.ts"
+      ],
       "project": ["**/*.ts"]
     },
     "tools/scripts": {

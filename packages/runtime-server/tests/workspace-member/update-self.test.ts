@@ -1,21 +1,22 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
 import {
-  WorkspaceMemberNotFoundError,
   WorkspaceMemberUsername,
   UpdateSelfWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
 import { Cause, Effect, Exit, Schema } from "effect";
 
-import { CommandDispatcher } from "#sync";
-
 import { seedUser } from "../../seed/user.ts";
 import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/workspace-member-queries.ts";
 import { workspaceMemberRepositoryPgLayer } from "../../src/capabilities/workspace-member/workspace-member-repository.pg.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+  dispatchAsWorkspaceMember,
+} from "../harness/runtime.ts";
 
 describe("updating one's own Workspace membership", () => {
   it.effect("updates self while preserving Workspace isolation", () =>
@@ -24,7 +25,7 @@ describe("updating one's own Workspace membership", () => {
       const otherWorkspace = yield* seedWorkspace();
       const actingUser = yield* seedUser();
 
-      const actingMember = yield* seedWorkspaceMember({
+      const selfWorkspaceMember = yield* seedWorkspaceMember({
         workspace,
         user: actingUser,
         username: "Original",
@@ -45,79 +46,73 @@ describe("updating one's own Workspace membership", () => {
         role: "member",
       });
 
-      const commandDispatcher = yield* CommandDispatcher.pipe(
-        asMember(actingMember)
-      );
+      const dispatch = dispatchAsWorkspaceMember(selfWorkspaceMember);
 
       const workspaceMemberQueries = yield* WorkspaceMemberQueries.pipe(
-        asMember(actingMember)
+        asWorkspaceMember(selfWorkspaceMember)
       );
 
       // The repository is checked directly as well as through the operations.
       const workspaceMemberRepository = yield* WorkspaceMemberRepository.pipe(
         Effect.provide(workspaceMemberRepositoryPgLayer),
-        asMember(actingMember)
+        asWorkspaceMember(selfWorkspaceMember)
       );
 
       const database = yield* Database;
 
-      yield* commandDispatcher.dispatch(
+      yield* dispatch(
         UpdateSelfWorkspaceMemberCommand.make({
-          input: {
-            patch: {
-              username: yield* Schema.decodeEffect(WorkspaceMemberUsername)(
-                "  Renamed  "
-              ),
-            },
+          patch: {
+            username: yield* Schema.decodeEffect(WorkspaceMemberUsername)(
+              "  Renamed  "
+            ),
           },
         })
       );
 
-      const updated = yield* workspaceMemberRepository.getActingMember;
+      const updated = yield* workspaceMemberRepository.getSelf;
 
       expect(updated).toMatchObject({
-        id: actingMember.member.id,
+        id: selfWorkspaceMember.activeWorkspaceMember.id,
         username: "Renamed",
         role: "member",
         userId: actingUser.id,
       });
 
-      const member = yield* workspaceMemberQueries.getById(
-        actingMember.member.id
+      const members = yield* workspaceMemberQueries.list;
+
+      expect(
+        members.find(
+          (member) => member.id === selfWorkspaceMember.activeWorkspaceMember.id
+        )
+      ).toMatchObject(updated);
+
+      expect(
+        members.find(
+          (member) => member.id === sameWorkspaceMember.activeWorkspaceMember.id
+        )
+      ).toMatchObject({ username: "Same workspace member" });
+
+      expect(members.map((member) => member.id)).not.toContain(
+        otherWorkspaceMembership.activeWorkspaceMember.id
       );
-
-      expect(member).toMatchObject(updated);
-
-      const sameWorkspaceRead = yield* workspaceMemberQueries.getById(
-        sameWorkspaceMember.member.id
-      );
-
-      expect(sameWorkspaceRead).toMatchObject({
-        username: "Same workspace member",
-      });
-      yield* commandDispatcher.dispatch(
+      yield* dispatch(
         UpdateSelfWorkspaceMemberCommand.make({
-          input: {
-            patch: {},
-          },
+          patch: {},
         })
       );
-      const storedMember = yield* workspaceMemberRepository.getActingMember;
-      expect(storedMember).toStrictEqual(updated);
 
-      const queryError = yield* workspaceMemberQueries
-        .getById(otherWorkspaceMembership.member.id)
-        .pipe(Effect.flip);
+      const storedWorkspaceMember = yield* workspaceMemberRepository.getSelf;
+
+      expect(storedWorkspaceMember).toStrictEqual(updated);
 
       const updateExit = yield* workspaceMemberRepository
         .update({
           ...updated,
-          id: otherWorkspaceMembership.member.id,
+          id: otherWorkspaceMembership.activeWorkspaceMember.id,
           username: WorkspaceMemberUsername.make("Blocked"),
         })
         .pipe(Effect.exit);
-
-      expect(queryError).toBeInstanceOf(WorkspaceMemberNotFoundError);
 
       expect(
         Exit.isFailure(updateExit) && Cause.hasDies(updateExit.cause)
@@ -129,8 +124,9 @@ describe("updating one's own Workspace membership", () => {
         .execute();
 
       expect(
-        stored.find((row) => row.id === otherWorkspaceMembership.member.id)
-          ?.username
+        stored.find(
+          (row) => row.id === otherWorkspaceMembership.activeWorkspaceMember.id
+        )?.username
       ).toBe("Other workspace membership");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );

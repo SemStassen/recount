@@ -42,7 +42,7 @@ export function Header() {
         <Button
           variant="ghost"
           nativeButton={false}
-          render={<a href={env.VITE_WEB_APP_URL}>Sign in</a>}
+          render={<a href={env.VITE_WEB_APP_URL.href}>Sign in</a>}
         />
         <Button
           nativeButton={false}

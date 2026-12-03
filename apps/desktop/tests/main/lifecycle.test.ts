@@ -1,5 +1,6 @@
 import * as NodePath from "@effect/platform-node/NodePath";
 import { describe, expect, it } from "@effect/vitest";
+import { CaptureStatus } from "@recount/app-ui/host";
 import { Effect, Layer } from "effect";
 
 import { desktopLifecycle } from "../../src/main/lifecycle.ts";
@@ -18,7 +19,7 @@ const startDesktop = Effect.gen(function* () {
     ),
     Effect.forkScoped
   );
-  yield* harness.awaitStatus({ capture: { phase: "ready" } });
+  yield* harness.awaitStatus({ capture: CaptureStatus.cases.Ready.make({}) });
 
   return harness;
 });
@@ -50,6 +51,23 @@ describe("desktop lifecycle", () => {
 
         yield* fakeElectron.waitFor(() => fakeElectron.window !== undefined);
       })
+  );
+
+  it.effect("second-instance restores and focuses the open dashboard", () =>
+    Effect.gen(function* () {
+      yield* startDesktop;
+      yield* fakeElectron.waitFor(
+        () => fakeElectron.window?.isVisibleFlag === true
+      );
+      const dashboard = fakeElectron.window;
+      dashboard?.minimize();
+
+      fakeElectron.app.emit("second-instance");
+
+      yield* fakeElectron.waitFor(() => dashboard?.isFocusedFlag === true);
+      expect(dashboard?.isMinimizedFlag).toBe(false);
+      expect(fakeElectron.window).toBe(dashboard);
+    })
   );
 
   it.effect("a login launch stays in the menu bar", () =>

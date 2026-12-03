@@ -1,194 +1,260 @@
-import { Activity } from "@recount/domain/activity";
-import { Workspace } from "@recount/domain/workspace";
-import { ActivityId, generateUuid, Slug, WorkspaceId } from "@recount/kernel";
-import { Cause, Effect, Layer, Option, Schema } from "effect";
-import type { Headers } from "effect/http";
-import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
+import { Activity, ActivityName } from "@recount/domain/activity";
+import type { ServerOnlyCommand } from "@recount/domain/command";
+import { WorkspaceName } from "@recount/domain/workspace";
 import {
-  afterEach,
-  describe,
-  expect,
-  expectTypeOf,
-  it,
-  vi,
-} from "vite-plus/test";
+  ActivityId,
+  generateUuid,
+  Slug,
+  WorkspaceBusyError,
+  WorkspaceId,
+} from "@recount/kernel";
+import { DateTime, Effect } from "effect";
+import { HttpApiError } from "effect/http-api";
+import { Atom, AtomRegistry } from "effect/reactivity";
+import type { AsyncResult } from "effect/reactivity";
+import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
-import { rpcQuery, rpcMutation } from "../../src/atoms/rpc.ts";
-import type { RpcPayload } from "../../src/atoms/rpc.ts";
-import { AppRpcClient } from "../../src/runtime/rpc-client.ts";
+import { rpcMutation, rpcQuery } from "../../src/atoms/rpc.ts";
+import type { AtomRpcTag } from "../../src/runtime/atom-rpc-client.ts";
+import { appAtomRuntime } from "../../src/runtime/runtime.ts";
+import { fakeAtomRpcClient } from "../harness/rpc-client.ts";
+import { testAppLayer } from "../harness/test-app-layer.ts";
 
-type FlatCall = (
-  tag: "v1/workspace/create",
-  payload: RpcPayload<"v1/workspace/create">,
-  options: { readonly headers: Headers.Input | undefined }
-) => Effect.Effect<unknown>;
-
-vi.mock(import("../../src/env.ts"), () => ({
-  env: {
-    VITE_BACKEND_URL: "http://localhost:3001",
-    VITE_POSTHOG_KEY: "test-key",
-    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
-  },
-}));
-
-const response = {
+const activity = Activity.make({
   id: ActivityId.make(generateUuid()),
-  name: "Design",
-  archivedAt: null,
-};
+  name: ActivityName.make("Design"),
+});
 
 const workspace = {
   id: WorkspaceId.make(generateUuid()),
-  name: "Design",
+  name: WorkspaceName.make("Design"),
   slug: Slug.make("design"),
-  logoFileId: null,
+  logoUrl: null,
+  timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
 };
 
-const decode = <A, E>(result: AsyncResult.AsyncResult<A, E>) => {
-  const registry = AtomRegistry.make();
-  // Deliberately include malformed wire values to exercise domain decoding.
-  vi.spyOn(AppRpcClient, "query").mockImplementation(
-    vi.fn().mockReturnValue(Atom.make(result))
-  );
-
-  const query = rpcQuery("v1/activity/get", { schema: Activity })({
-    id: response.id,
+const testAtomRegistry = (
+  atomRpcClient: ReturnType<typeof fakeAtomRpcClient>
+) =>
+  AtomRegistry.make({
+    initialValues: [
+      Atom.initialValue(
+        appAtomRuntime.layer,
+        testAppLayer(atomRpcClient.layer)
+      ),
+    ],
   });
-
-  try {
-    return registry.get(query);
-  } finally {
-    registry.dispose();
-  }
-};
-
-describe("RPC domain mapping", () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  it("decodes responses, preserves refresh metadata, and rejects invalid values", () => {
-    const result = decode(
-      AsyncResult.success(response, { waiting: true, timestamp: 123 })
-    );
-
-    expect(result).toStrictEqual(
-      AsyncResult.success(Schema.decodeSync(Activity)(response), {
-        waiting: true,
-        timestamp: 123,
-      })
-    );
-
-    const invalid = decode(AsyncResult.success({ ...response, name: "" }));
-
-    expect(Option.getOrThrow(AsyncResult.error(invalid))).toBeInstanceOf(
-      Schema.SchemaError
-    );
-  });
-
-  it("preserves initial state and transport failures with validated stale data", () => {
-    const initial = AsyncResult.initial(true);
-    expect(decode(initial)).toBe(initial);
-    const cause = Cause.fail("offline");
-
-    const result = decode(
-      AsyncResult.failure(cause, {
-        waiting: true,
-        previousSuccess: Option.some(
-          AsyncResult.success(response, { timestamp: 123 })
-        ),
-      })
-    );
-
-    expect(result).toStrictEqual(
-      AsyncResult.failure(cause, {
-        waiting: true,
-        previousSuccess: Option.some(
-          AsyncResult.success(Schema.decodeSync(Activity)(response), {
-            timestamp: 123,
-          })
-        ),
-      })
-    );
-  });
-});
 
 describe("unscoped RPC wrappers", () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  it("uses configured query keys and forwards per-call options", () => {
-    const registry = AtomRegistry.make();
-    const source = Atom.make(AsyncResult.success([response]));
-
-    const request = vi.spyOn(AppRpcClient, "query").mockReturnValue(source);
-
-    const mapped = rpcQuery("v1/activity/list", {
-      schema: Schema.Array(Activity),
-      reactivityKeys: ["activities"],
+  it("reads a query with its payload and headers", async () => {
+    const atomRpcClient = fakeAtomRpcClient({
+      "activity/list": () => Effect.succeed([activity]),
     });
 
-    const payload = undefined;
-    const options = { headers: { "x-test": "value" } };
-    const query = mapped(payload, options);
-    expect(request).toHaveBeenCalledExactlyOnceWith(
-      "v1/activity/list",
-      payload,
-      { ...options, reactivityKeys: ["activities"] }
-    );
-    expect(mapped(payload, options)).toBe(query);
-    expectTypeOf<
-      AsyncResult.AsyncResult.Success<Atom.Type<typeof query>>
-    >().toEqualTypeOf<ReadonlyArray<Activity>>();
+    const registry = testAtomRegistry(atomRpcClient);
+
+    const query = rpcQuery("activity/list", {
+      reactivityKeys: ["activities"],
+    })(undefined, { headers: { "x-test": "value" } });
 
     try {
-      expect(AsyncResult.value(registry.get(query))).toStrictEqual(
-        Option.some([Schema.decodeSync(Activity)(response)])
-      );
+      await expect(
+        Effect.runPromise(AtomRegistry.getResult(registry, query))
+      ).resolves.toStrictEqual([activity]);
+      expect(atomRpcClient.calls).toStrictEqual([
+        {
+          tag: "activity/list",
+          payload: undefined,
+          options: { headers: { "x-test": "value" } },
+        },
+      ]);
+      expectTypeOf<
+        AsyncResult.AsyncResult.Success<Atom.Type<typeof query>>
+      >().toEqualTypeOf<ReadonlyArray<Activity>>();
     } finally {
       registry.dispose();
     }
   });
 
-  it("decodes mutation responses", async () => {
-    const call = vi.fn<FlatCall>(() => Effect.succeed(workspace));
-
-    const registry = AtomRegistry.make({
-      initialValues: [
-        Atom.initialValue(
-          AppRpcClient.runtime.layer,
-          Layer.mergeAll(
-            Layer.succeed(
-              AppRpcClient,
-              // SAFETY: the tests call only the RPC tags they assert on, with the matching payload.
-              // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- The flat client's overloads cannot be implemented by one fake.
-              call as unknown as AppRpcClient["Service"]
-            ),
-            Reactivity.layer
-          )
-        ),
-      ],
+  it("gives one atom to equal payloads and options, and another to different ones", () => {
+    const getActivity = rpcQuery("activity/get", {
+      reactivityKeys: ["activities"],
     });
 
-    const mutation = rpcMutation(AppRpcClient.mutation("v1/workspace/create"), {
-      schema: Workspace,
+    const query = getActivity({ id: activity.id });
+
+    expect(getActivity({ id: ActivityId.make(activity.id) })).toBe(query);
+    expect(getActivity({ id: ActivityId.make(generateUuid()) })).not.toBe(
+      query
+    );
+    expect(
+      getActivity({ id: activity.id }, { headers: { "x-test": "value" } })
+    ).not.toBe(query);
+    expect(
+      getActivity({ id: activity.id }, { reactivityKeys: ["other"] })
+    ).not.toBe(query);
+  });
+
+  it("reads a mounted query again after a mutation with one of its keys", async () => {
+    const atomRpcClient = fakeAtomRpcClient({
+      "workspace/list": () => Effect.succeed([]),
+      "workspace/create": () => Effect.succeed(workspace),
+    });
+
+    const registry = testAtomRegistry(atomRpcClient);
+
+    const query = rpcQuery("workspace/list", {
+      reactivityKeys: ["workspaces"],
+    })();
+
+    const mutation = rpcMutation("workspace/create", {
+      reactivityKeys: ["workspaces"],
+    });
+
+    try {
+      registry.mount(query);
+      registry.mount(mutation);
+      await Effect.runPromise(AtomRegistry.getResult(registry, query));
+
+      registry.set(mutation, {
+        name: WorkspaceName.make("Design"),
+        slug: workspace.slug,
+        timeZone: workspace.timeZone,
+      });
+      await Effect.runPromise(AtomRegistry.getResult(registry, mutation));
+      await Effect.runPromise(
+        AtomRegistry.getResult(registry, query, { suspendOnWaiting: true })
+      );
+
+      expect(atomRpcClient.calls.map((call) => call.tag)).toStrictEqual([
+        "workspace/list",
+        "workspace/create",
+        "workspace/list",
+      ]);
+    } finally {
+      registry.dispose();
+    }
+  });
+
+  it("returns mutation results and forwards headers", async () => {
+    const atomRpcClient = fakeAtomRpcClient({
+      "workspace/create": () => Effect.succeed(workspace),
+    });
+
+    const registry = testAtomRegistry(atomRpcClient);
+
+    const mutation = rpcMutation("workspace/create", {
       reactivityKeys: ["workspaces"],
       headers: { "x-test": "value" },
     });
 
     try {
       registry.mount(mutation);
-      registry.set(mutation, { name: "Design", slug: workspace.slug });
-
-      const decoded = Schema.decodeSync(Workspace)(workspace);
+      registry.set(mutation, {
+        name: WorkspaceName.make("Design"),
+        slug: workspace.slug,
+        timeZone: workspace.timeZone,
+      });
 
       await expect(
         Effect.runPromise(AtomRegistry.getResult(registry, mutation))
-      ).resolves.toStrictEqual(decoded);
-      expect(call).toHaveBeenCalledExactlyOnceWith(
-        "v1/workspace/create",
-        { name: "Design", slug: workspace.slug },
-        { headers: { "x-test": "value" } }
-      );
+      ).resolves.toStrictEqual(workspace);
+      expect(atomRpcClient.calls).toStrictEqual([
+        {
+          tag: "workspace/create",
+          payload: {
+            name: "Design",
+            slug: workspace.slug,
+            timeZone: workspace.timeZone,
+          },
+          options: { headers: { "x-test": "value" } },
+        },
+      ]);
     } finally {
       registry.dispose();
     }
+  });
+});
+
+describe("a write sent by rpcMutation", () => {
+  const createWorkspace = {
+    name: WorkspaceName.make("Design"),
+    slug: workspace.slug,
+    timeZone: workspace.timeZone,
+  };
+
+  it("is sent again after WorkspaceBusyError, which the server answers before it applies anything", async () => {
+    const answers = [
+      Effect.fail(new WorkspaceBusyError()),
+      Effect.succeed(workspace),
+    ];
+
+    const atomRpcClient = fakeAtomRpcClient({
+      "workspace/create": () =>
+        answers.shift() ?? Effect.die(new Error("Sent too often")),
+    });
+
+    const registry = testAtomRegistry(atomRpcClient);
+
+    const mutation = rpcMutation("workspace/create", {
+      reactivityKeys: ["workspaces"],
+    });
+
+    try {
+      registry.mount(mutation);
+      registry.set(mutation, createWorkspace);
+
+      await expect(
+        Effect.runPromise(
+          AtomRegistry.getResult(registry, mutation, {
+            suspendOnWaiting: true,
+          })
+        )
+      ).resolves.toStrictEqual(workspace);
+      expect(atomRpcClient.calls).toHaveLength(2);
+    } finally {
+      registry.dispose();
+    }
+  });
+
+  it("is sent once when its outcome is unknown, because it carries no Idempotency Key", async () => {
+    const failure = new HttpApiError.InternalServerError();
+
+    const atomRpcClient = fakeAtomRpcClient({
+      "workspace/create": () => Effect.fail(failure),
+    });
+
+    const registry = testAtomRegistry(atomRpcClient);
+
+    const mutation = rpcMutation("workspace/create", {
+      reactivityKeys: ["workspaces"],
+    });
+
+    try {
+      registry.mount(mutation);
+      registry.set(mutation, createWorkspace);
+
+      await expect(
+        Effect.runPromise(
+          Effect.flip(
+            AtomRegistry.getResult(registry, mutation, {
+              suspendOnWaiting: true,
+            })
+          )
+        )
+      ).resolves.toBe(failure);
+      expect(atomRpcClient.calls).toHaveLength(1);
+    } finally {
+      registry.dispose();
+    }
+  });
+});
+
+describe("the RPCs that atoms call", () => {
+  it("leave out every RPC that carries a Workspace Command, which only command/ sends", () => {
+    expectTypeOf<
+      Extract<AtomRpcTag, ServerOnlyCommand["_tag"] | "sync/push">
+    >().toBeNever();
+    expectTypeOf<"client/list">().toExtend<AtomRpcTag>();
   });
 });

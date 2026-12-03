@@ -1,0 +1,75 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "95e568ae-87f2-4d9e-9230-c5502eaa1165",
+  "prevIds": ["ba385fc5-2db1-4abb-b87c-ce275f63d5ee"],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "time_entries",
+        "time_entries_one_running_per_member_idx"
+      ],
+      "writes": [
+        "s|idx|public.time_entries_one_running_per_member_idx",
+        "n|idx|public.time_entries_one_running_per_member_idx",
+        "e|idx|public.time_entries_one_running_per_member_idx",
+        "n|rel|public.time_entries_one_running_per_member_idx"
+      ],
+      "reads": [
+        "e|tbl|public.time_entries",
+        "n|sch|public",
+        "e|col|public.time_entries.workspace_member_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "time_entries", "stopped_at"],
+      "writes": ["s|colprop|public.time_entries.stopped_at.notNull"],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public",
+        "n|col|public.time_entries.stopped_at"
+      ],
+      "sqlHash": "1227459c788a0a12"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": ["table", "public", "time_entries"],
+      "writes": ["s|ck|public.time_entries.time_entries_valid_range_check"],
+      "reads": [
+        "n|tbl|public.time_entries",
+        "n|sch|public",
+        "n|col|public.time_entries.stopped_at",
+        "n|col|public.time_entries.started_at",
+        "e|col|public.time_entries.stopped_at",
+        "e|col|public.time_entries.started_at"
+      ],
+      "sqlHash": "6ad42016c883936f"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"time_entries_one_running_per_member_idx\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"time_entries\",\"stopped_at\"]",
+      "set": {
+        "notNull": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"time_entries\",\"time_entries_valid_range_check\"]",
+      "set": {
+        "value": "\"stopped_at\" >= \"started_at\""
+      }
+    }
+  ]
+}

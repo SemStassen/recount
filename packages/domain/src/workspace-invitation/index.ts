@@ -1,11 +1,17 @@
 export {
+  markWorkspaceInvitationAccepted,
+  markWorkspaceInvitationRevoked,
+  PendingWorkspaceInvitation,
+  requirePendingWorkspaceInvitation,
   WorkspaceInvitation,
+  workspaceInvitationExpiresAt,
   workspaceInvitationStatusAt,
 } from "./workspace-invitation.ts";
 
+export * from "./workspace-invitation-errors.ts";
+
 export {
-  WorkspaceInvitationNotFoundError,
-  WorkspaceInvitationNotPendingError,
-  WorkspaceInvitationExpiredError,
-  WorkspaceInvitationAlreadyMemberError,
-} from "./workspace-invitation-errors.ts";
+  ResendWorkspaceInvitationCommand,
+  RevokeWorkspaceInvitationCommand,
+  SendWorkspaceInvitationCommand,
+} from "./server-only-commands.ts";

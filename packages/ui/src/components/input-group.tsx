@@ -1,4 +1,3 @@
-/* oxlint-disable jsx-a11y/prefer-tag-over-role -- A group of an input and its addons has no native element; fieldset is for form sections. */
 import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
@@ -21,10 +20,12 @@ const styles = stylex.create({
     borderWidth: 0,
     backgroundColor: "transparent",
     color: "inherit",
+    flexGrow: 1,
     fontFamily: "inherit",
     fontSize: "inherit",
     fontWeight: "inherit",
     outlineStyle: "none",
+    minWidth: 0,
   },
   addon: {
     alignItems: "center",
@@ -60,6 +61,7 @@ export function InputGroup({
 }: InputGroupProps) {
   return (
     <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A group of an input and its addons has no native element; fieldset is for form sections.
       role="group"
       {...props}
       {...stylex.props(
@@ -84,6 +86,7 @@ export function InputGroupAddon({
   return (
     /* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions jsx-a11y/click-events-have-key-events -- A click on the addon only focuses the input, which keyboard users reach directly. */
     <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- A group of an input and its addons has no native element; fieldset is for form sections.
       role="group"
       onClick={(e) => {
         if (e.target instanceof Element && e.target.closest("button")) {

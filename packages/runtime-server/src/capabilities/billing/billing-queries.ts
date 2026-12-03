@@ -1,17 +1,22 @@
 import { billingSettingsTable, Database, hourlyRatesTable } from "@recount/db";
 import { BillingSettings } from "@recount/domain/billing";
 import type { HourlyRate } from "@recount/domain/billing";
-import { HourlyRateRow } from "@recount/domain/billing/ports";
-import { WorkspaceActor } from "@recount/kernel";
+import { requirePermission, WorkspaceActor } from "@recount/kernel";
+import type { AuthorizationError } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
+import { HourlyRateRow } from "./hourly-rate-row.ts";
+
 interface BillingQueriesShape {
-  readonly get: Effect.Effect<{
-    readonly settings: BillingSettings;
-    readonly hourlyRates: ReadonlyArray<HourlyRate>;
-  }>;
+  readonly get: Effect.Effect<
+    {
+      readonly settings: BillingSettings;
+      readonly hourlyRates: ReadonlyArray<HourlyRate>;
+    },
+    AuthorizationError
+  >;
 }
 
 export class BillingQueries extends Context.Service<
@@ -29,7 +34,7 @@ export class BillingQueries extends Context.Service<
         Result: BillingSettings,
         execute: () =>
           database.drizzle
-            .select({ currency: billingSettingsTable.currency })
+            .select()
             .from(billingSettingsTable)
             .where(
               eq(billingSettingsTable.workspaceId, workspaceActor.workspaceId)
@@ -51,13 +56,18 @@ export class BillingQueries extends Context.Service<
 
       return BillingQueries.of({
         get: Effect.gen(function* () {
+          yield* requirePermission(workspaceActor, "viewRates");
+
           // A Workspace that never changed its Billing Settings has no stored row yet.
           const settings = yield* findSettings().pipe(
-            Effect.map(Option.getOrElse(() => BillingSettings.make({})))
+            Effect.map(Option.getOrElse(() => BillingSettings.make({}))),
+            Effect.orDie
           );
 
-          return { settings, hourlyRates: yield* listHourlyRates() };
-        }).pipe(Effect.orDie, Effect.withSpan("BillingQueries.get")),
+          const hourlyRates = yield* listHourlyRates().pipe(Effect.orDie);
+
+          return { settings, hourlyRates };
+        }).pipe(Effect.withSpan("BillingQueries.get")),
       });
     })
   );

@@ -1,35 +1,30 @@
 import { Database, hourlyRatesTable } from "@recount/db";
-import {
-  HourlyRate,
-  HourlyRateAmountFromString,
-} from "@recount/domain/billing";
-import type { HourlyRateTarget } from "@recount/domain/billing";
-import { HourlyRateRow } from "@recount/domain/billing/ports";
+import { makeHourlyRateFixture } from "@recount/domain/fixtures/hourly-rate";
+import type { HourlyRateFixtureInput } from "@recount/domain/fixtures/hourly-rate";
 import type { Workspace } from "@recount/domain/workspace";
+import { Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
+import { HourlyRateRow } from "#capabilities/billing/adapters";
+
+/** Store an Hourly Rate in a Workspace through the row schema of its repository. Unset fields take the defaults of `makeHourlyRateFixture`. */
 export const seedHourlyRate = Effect.fnUntraced(function* ({
   workspace,
-  target,
-  amount,
-}: {
-  readonly workspace: Workspace;
-  readonly target: HourlyRateTarget;
-  readonly amount: string;
-}) {
+  ...input
+}: { readonly workspace: Workspace } & HourlyRateFixtureInput) {
   const database = yield* Database;
+  const transaction = yield* Transaction;
 
-  const hourlyRate = HourlyRate.make({
-    target,
-    amount: yield* Schema.decodeEffect(HourlyRateAmountFromString)(amount),
-  });
+  const hourlyRate = makeHourlyRateFixture(input);
 
   const row = yield* Schema.encodeEffect(HourlyRateRow)(hourlyRate);
 
-  yield* database.drizzle
-    .insert(hourlyRatesTable)
-    .values({ ...row, workspaceId: workspace.id })
-    .execute();
+  yield* transaction.withTransaction(workspace.id)(
+    database.drizzle
+      .insert(hourlyRatesTable)
+      .values({ ...row, workspaceId: workspace.id })
+      .execute()
+  );
 
   return hourlyRate;
 });

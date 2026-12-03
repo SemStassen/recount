@@ -12,15 +12,12 @@ const workspaceData = [
   "invitations",
   "members",
   "projects",
-  "timeTracking",
+  "spends",
+  "timeEntries",
 ] as const;
 
 type WorkspaceData = (typeof workspaceData)[number];
 
-/**
- * Keys for one kind of Workspace data. A query registers the key for what it reads. A mutation
- * invalidates the keys for everything it changes.
- */
 export const workspaceReactivityKeys =
   (...data: ReadonlyArray<WorkspaceData>) =>
   (workspaceId: WorkspaceId) =>

@@ -1,11 +1,13 @@
-import { ActivityOperations } from "@recount/domain/activity";
-import { BillingOperations } from "@recount/domain/billing";
-import { ClientOperations } from "@recount/domain/client";
-import { ProjectOperations } from "@recount/domain/project";
-import { SyncCommandOperations } from "@recount/domain/sync";
-import { TimeTrackingOperations } from "@recount/domain/time-tracking";
-import { WorkspaceOperations } from "@recount/domain/workspace";
-import { WorkspaceMemberOperations } from "@recount/domain/workspace-member";
+import { ActivitySyncOperations } from "@recount/domain/activity/operations";
+import { BillingSyncOperations } from "@recount/domain/billing/operations";
+import { BudgetSyncOperations } from "@recount/domain/budget/operations";
+import { ClientSyncOperations } from "@recount/domain/client/operations";
+import { SyncCommandOperations } from "@recount/domain/command/operations";
+import { ProjectSyncOperations } from "@recount/domain/project/operations";
+import { SpendSyncOperations } from "@recount/domain/spend/operations";
+import { TimeEntrySyncOperations } from "@recount/domain/time-entry/operations";
+import { WorkspaceMemberSyncOperations } from "@recount/domain/workspace-member/operations";
+import { WorkspaceSyncOperations } from "@recount/domain/workspace/operations";
 import { Layer } from "effect";
 
 import { ActivityQueries } from "#capabilities/activity";
@@ -18,6 +20,8 @@ import {
   billingSettingsRepositoryPgLayer,
   hourlyRateRepositoryPgLayer,
 } from "#capabilities/billing/adapters";
+import { BudgetQueries } from "#capabilities/budget";
+import { projectBudgetRepositoryPgLayer } from "#capabilities/budget/adapters";
 import { ClientQueries } from "#capabilities/client";
 import {
   clientLookupRepositoryPgLayer,
@@ -36,24 +40,22 @@ import {
   FloatConnector,
   HarvestApiClient,
   HarvestConnector,
-  LinearApiClient,
   LinearConnector,
   ProjectLinkRepository,
   TogglApiClient,
   TogglConnector,
 } from "#capabilities/connector/adapters";
-import { FileOperations } from "#capabilities/file";
+import { FileServerOnlyOperations } from "#capabilities/file";
 import { FileRepository } from "#capabilities/file/adapters";
 import {
-  ImportOperations,
   ImportQueries,
   ImportReader,
+  ImportServerOnlyOperations,
 } from "#capabilities/import";
-import { ImportLock } from "#capabilities/import/adapters";
 import {
   IntegrationLookupRepository,
-  IntegrationOperations,
   IntegrationQueries,
+  IntegrationServerOnlyOperations,
 } from "#capabilities/integration";
 import { IntegrationRepository } from "#capabilities/integration/adapters";
 import { ProjectQueries } from "#capabilities/project";
@@ -61,15 +63,20 @@ import {
   projectLookupRepositoryPgLayer,
   projectRepositoryPgLayer,
 } from "#capabilities/project/adapters";
+import { SpendQueries } from "#capabilities/spend";
+import { spendRepositoryPgLayer } from "#capabilities/spend/adapters";
 import { SupportOperations } from "#capabilities/support";
-import { TimeTrackingQueries } from "#capabilities/time-tracking";
-import { timeEntryRepositoryPgLayer } from "#capabilities/time-tracking/adapters";
+import { TimeEntryQueries } from "#capabilities/time-entry";
+import { timeEntryRepositoryPgLayer } from "#capabilities/time-entry/adapters";
 import {
-  WorkspaceInvitationManagementOperations,
   WorkspaceInvitationManagementQueries,
+  WorkspaceInvitationServerOnlyOperations,
 } from "#capabilities/workspace-invitation";
 import { WorkspaceInvitationRepository } from "#capabilities/workspace-invitation/adapters";
-import { WorkspaceMemberQueries } from "#capabilities/workspace-member";
+import {
+  WorkspaceMemberQueries,
+  WorkspaceMemberServerOnlyOperations,
+} from "#capabilities/workspace-member";
 import {
   workspaceMemberLookupRepositoryPgLayer,
   workspaceMemberRepositoryPgLayer,
@@ -78,20 +85,21 @@ import {
   workspaceLookupRepositoryPgLayer,
   workspaceRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
-import { CommandDispatcher } from "#sync";
-
-import { userExecutionLayer } from "./user-execution-layer.ts";
+import { IdempotentResponses, WorkspaceCommandDispatcher } from "#command";
+import { WorkspaceTransaction } from "#workspace-transaction";
 
 const repositoriesLayer = Layer.mergeAll(
   activityRepositoryPgLayer,
   activityLookupRepositoryPgLayer,
   billingSettingsRepositoryPgLayer,
   hourlyRateRepositoryPgLayer,
+  projectBudgetRepositoryPgLayer,
   clientRepositoryPgLayer,
   clientLookupRepositoryPgLayer,
   FileRepository.layer,
   projectRepositoryPgLayer,
   projectLookupRepositoryPgLayer,
+  spendRepositoryPgLayer,
   timeEntryRepositoryPgLayer,
   workspaceRepositoryPgLayer,
   workspaceMemberRepositoryPgLayer,
@@ -100,37 +108,24 @@ const repositoriesLayer = Layer.mergeAll(
   workspaceMemberLookupRepositoryPgLayer
 );
 
-// Only the dispatcher reaches the Operations of synced data, so every change to it is in the
-// Command Log.
-const syncLayer = CommandDispatcher.layer.pipe(
+const syncCommandOperationsLayer = SyncCommandOperations.layer.pipe(
   Layer.provide(
-    SyncCommandOperations.layer.pipe(
-      Layer.provide(
-        Layer.mergeAll(
-          ActivityOperations.layer,
-          BillingOperations.layer,
-          ClientOperations.layer,
-          ProjectOperations.layer,
-          TimeTrackingOperations.layer,
-          WorkspaceOperations.layer,
-          WorkspaceMemberOperations.layer
-        )
-      )
+    Layer.mergeAll(
+      ActivitySyncOperations.layer,
+      BillingSyncOperations.layer,
+      BudgetSyncOperations.layer,
+      ClientSyncOperations.layer,
+      ProjectSyncOperations.layer,
+      SpendSyncOperations.layer,
+      TimeEntrySyncOperations.layer,
+      WorkspaceSyncOperations.layer,
+      WorkspaceMemberSyncOperations.layer
     )
-  ),
-  Layer.provide(repositoriesLayer)
+  )
 );
 
-const serverOnlyOperationsLayer = Layer.mergeAll(
-  WorkspaceInvitationManagementOperations.layer,
-  SupportOperations.layer,
-  FileOperations.layer
-).pipe(Layer.provide(repositoriesLayer));
-
 const connectorLayer = Connectors.layer.pipe(
-  Layer.provide(
-    LinearConnector.layer.pipe(Layer.provide(LinearApiClient.layer))
-  ),
+  Layer.provide(LinearConnector.layer),
   Layer.provide(FloatConnector.layer.pipe(Layer.provide(FloatApiClient.layer))),
   Layer.provide(EarlyConnector.layer.pipe(Layer.provide(EarlyApiClient.layer))),
   Layer.provide(TogglConnector.layer.pipe(Layer.provide(TogglApiClient.layer))),
@@ -139,17 +134,23 @@ const connectorLayer = Connectors.layer.pipe(
   )
 );
 
-const integrationsLayer = Layer.mergeAll(
-  IntegrationOperations.layer.pipe(Layer.provide(IntegrationRepository.layer)),
-  IntegrationQueries.layer
-).pipe(Layer.provide(connectorLayer));
+// Built once per server instance, outside per-request workspace execution.
+export const statelessCapabilitiesLayer = Layer.mergeAll(
+  connectorLayer,
+  ImportReader.layer.pipe(Layer.provide(connectorLayer))
+);
 
-const importsLayer = Layer.mergeAll(
-  ImportOperations.layer.pipe(
+const serverOnlyOperationsLayer = Layer.mergeAll(
+  WorkspaceMemberServerOnlyOperations.layer,
+  WorkspaceInvitationServerOnlyOperations.layer,
+  FileServerOnlyOperations.layer,
+  IntegrationServerOnlyOperations.layer.pipe(
+    Layer.provide(IntegrationRepository.layer)
+  ),
+  ImportServerOnlyOperations.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
         IntegrationLookupRepository.layer,
-        ImportLock.layer,
         LinkLookupRepository.layer,
         LinkOperations.layer.pipe(
           Layer.provide(
@@ -161,31 +162,35 @@ const importsLayer = Layer.mergeAll(
         )
       )
     )
-  ),
-  ImportQueries.layer
-).pipe(
-  Layer.provide(ImportReader.layer),
-  Layer.provide(syncLayer),
-  Layer.provide(clientLookupRepositoryPgLayer),
-  Layer.provide(connectorLayer)
+  )
 );
 
-/**
- * Request-scoped capability graph. Repositories capture the trusted
- * WorkspaceActor from the environment. Global infrastructure stays outside it.
- */
+// Only WorkspaceCommandDispatcher reaches the Sync and Server-only Operations, so every Workspace Command runs through it and stores its idempotent response.
+const commandLayer = WorkspaceCommandDispatcher.layer.pipe(
+  Layer.provide(
+    Layer.mergeAll(
+      IdempotentResponses.layer,
+      WorkspaceTransaction.layer,
+      syncCommandOperationsLayer,
+      serverOnlyOperationsLayer
+    )
+  ),
+  Layer.provide(repositoriesLayer)
+);
+
 export const workspaceExecutionLayer = Layer.mergeAll(
-  importsLayer,
-  integrationsLayer,
-  syncLayer,
+  commandLayer,
+  SupportOperations.layer.pipe(
+    Layer.provide(workspaceMemberLookupRepositoryPgLayer)
+  ),
+  ImportQueries.layer,
+  IntegrationQueries.layer,
   ActivityQueries.layer,
-  BillingQueries.layer,
+  BudgetQueries.layer,
   ClientQueries.layer,
   ProjectQueries.layer,
-  TimeTrackingQueries.layer,
+  SpendQueries.layer,
+  TimeEntryQueries.layer,
   WorkspaceMemberQueries.layer,
   WorkspaceInvitationManagementQueries.layer
-).pipe(
-  Layer.provideMerge(serverOnlyOperationsLayer),
-  Layer.provideMerge(userExecutionLayer)
-);
+).pipe(Layer.provideMerge(BillingQueries.layer));

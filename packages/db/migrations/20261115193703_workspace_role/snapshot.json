@@ -1,0 +1,31 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9d6b50a0-8f41-489a-b0d4-ae2a226cbe32",
+  "prevIds": ["49afc0c1-b81d-4353-a109-17f32a3e4afe"],
+  "footprints": [
+    {
+      "statementType": "rename_enum",
+      "statementTarget": ["enum", "public", "workspace_member_role"],
+      "writes": [
+        "s|enum|public.workspace_member_role",
+        "n|enum|public.workspace_member_role",
+        "n|type|public.workspace_member_role",
+        "s|enum|public.workspace_role",
+        "n|enum|public.workspace_role",
+        "n|type|public.workspace_role"
+      ],
+      "reads": ["n|sch|public"]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "enums\u0000[\"public\",\"workspace_member_role\"]",
+      "set": {
+        "name": "workspace_role"
+      }
+    }
+  ]
+}

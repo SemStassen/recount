@@ -1,13 +1,15 @@
 import type { Client } from "@recount/domain/client";
-import type { ProjectLink } from "@recount/domain/connector";
 import { canAssignClient } from "@recount/domain/project";
 import type { ClientId, ExternalClientId, ProjectId } from "@recount/kernel";
 
-import type { ExternalClient, ExternalProject } from "#capabilities/connector";
+import type {
+  ExternalClient,
+  ExternalProject,
+  ProjectLink,
+} from "#capabilities/connector";
 
 import type { ExternalRecords } from "./import-reader.ts";
 
-/** The local records that an Import Source's records are linked to. */
 interface ImportLinks {
   readonly clients: ReadonlyArray<{
     readonly externalClientId: ExternalClientId;
@@ -16,7 +18,7 @@ interface ImportLinks {
   readonly projects: ReadonlyArray<ProjectLink>;
 }
 
-export type LinkedExternalClient = ExternalClient & {
+type LinkedExternalClient = ExternalClient & {
   readonly clientId: ClientId | null;
 };
 
@@ -24,7 +26,6 @@ export type LinkedExternalProject = ExternalProject & {
   readonly projectId: ProjectId | null;
 };
 
-/** External records with the local record an Import links each one to. */
 interface LinkedExternalRecords {
   readonly clients: ReadonlyArray<LinkedExternalClient>;
   readonly projects: ReadonlyArray<LinkedExternalProject>;

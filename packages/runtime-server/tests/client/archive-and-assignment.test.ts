@@ -2,10 +2,8 @@ import { describe, expect, it } from "@effect/vitest";
 import { Database, clientsTable, projectsTable } from "@recount/db";
 import {
   ClientInUseError,
-  ClientName,
   ClientNotFoundError,
   ArchiveClientCommand,
-  CreateClientCommand,
   DeleteClientCommand,
   UnarchiveClientCommand,
 } from "@recount/domain/client";
@@ -15,11 +13,15 @@ import {
   ProjectName,
   UpdateProjectCommand,
 } from "@recount/domain/project";
-import { ClientId, HexColor, ProjectId, generateUuid } from "@recount/kernel";
+import {
+  ClientId,
+  HexColor,
+  ProjectId,
+  generateUuid,
+  Transaction,
+} from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { DateTime, Effect } from "effect";
-
-import { CommandDispatcher } from "#sync";
+import { Cause, DateTime, Effect, Exit } from "effect";
 
 import { seedClient } from "../../seed/client.ts";
 import { seedProject } from "../../seed/project.ts";
@@ -27,7 +29,11 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+  dispatchAsWorkspaceMember,
+} from "../harness/runtime.ts";
 
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
@@ -37,14 +43,14 @@ const setup = Effect.gen(function* () {
   return {
     workspace,
     otherWorkspace,
-    ownerMember: yield* seedUserWithWorkspaceMembership({
+    ownerWorkspaceMember: yield* seedUserWithWorkspaceMembership({
       workspace,
       role: "owner",
     }),
     workspaceClient,
     projectWithClient: yield* seedProject({
       workspace,
-      client: workspaceClient,
+      clientId: workspaceClient.id,
     }),
     projectWithoutClient: yield* seedProject({
       workspace,
@@ -58,86 +64,40 @@ const setup = Effect.gen(function* () {
 });
 
 describe("client archival and project assignment", () => {
-  it.effect("rolls back nested client and project workflows together", () =>
-    Effect.gen(function* () {
-      const {
-        ownerMember,
-        workspaceClient,
-        projectWithClient,
-        projectWithoutClient,
-      } = yield* setup;
-
-      const commandDispatcher = yield* CommandDispatcher.pipe(
-        asMember(ownerMember)
-      );
-
-      const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
-      const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
-
-      const error = yield* commandDispatcher
-        .runInCommandOrder(
-          Effect.gen(function* () {
-            const createClient = CreateClientCommand.make({
-              input: {
-                id: ClientId.make(generateUuid()),
-                name: ClientName.make("Rolled back"),
-              },
-            });
-
-            yield* commandDispatcher.dispatch(createClient);
-
-            const input = yield* CreateProjectCommand.makeEffect({
-              input: {
-                name: ProjectName.make("Rolled back"),
-                clientId: createClient.input.id,
-              },
-            });
-
-            yield* commandDispatcher.dispatch(input);
-
-            return yield* Effect.fail("abort outer workflow");
-          })
-        )
-        .pipe(Effect.flip);
-
-      expect(error).toBe("abort outer workflow");
-      expect(
-        (yield* clientQueries.list).map((client) => client.id)
-      ).toStrictEqual([workspaceClient.id]);
-      expect(
-        (yield* projectQueries.list).map((project) => project.id).toSorted()
-      ).toStrictEqual(
-        [projectWithClient.id, projectWithoutClient.id].toSorted()
-      );
-    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-
   it.effect("enforces the project's client workspace in the database", () =>
     Effect.gen(function* () {
       const database = yield* Database;
+      const transaction = yield* Transaction;
       const { workspace, otherWorkspace, workspaceClient } = yield* setup;
 
-      const rejected = yield* database.drizzle
-        .insert(projectsTable)
-        .values({
-          workspaceId: otherWorkspace.id,
-          clientId: workspaceClient.id,
-          name: "Cross-workspace link",
-        })
-        .execute()
+      const rejected = yield* transaction
+        .withTransaction(otherWorkspace.id)(
+          database.drizzle
+            .insert(projectsTable)
+            .values({
+              workspaceId: otherWorkspace.id,
+              clientId: workspaceClient.id,
+              name: "Cross-workspace link",
+            })
+            .execute()
+        )
         .pipe(Effect.exit);
 
-      expect(rejected._tag).toBe("Failure");
+      expect(
+        Exit.isFailure(rejected) && Cause.pretty(rejected.cause)
+      ).toContain("ConstraintError");
 
-      const [project] = yield* database.drizzle
-        .insert(projectsTable)
-        .values({
-          workspaceId: workspace.id,
-          clientId: workspaceClient.id,
-          name: "Same-workspace link",
-        })
-        .returning()
-        .execute();
+      const [project] = yield* transaction.withTransaction(workspace.id)(
+        database.drizzle
+          .insert(projectsTable)
+          .values({
+            workspaceId: workspace.id,
+            clientId: workspaceClient.id,
+            name: "Same-workspace link",
+          })
+          .returning()
+          .execute()
+      );
 
       expect(project?.clientId).toBe(workspaceClient.id);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -147,22 +107,20 @@ describe("client archival and project assignment", () => {
     "persists archive/unarchive, preserves the first archive time, and exposes archived clients in reads",
     () =>
       Effect.gen(function* () {
-        const { ownerMember, workspaceClient } = yield* setup;
+        const { ownerWorkspaceMember, workspaceClient } = yield* setup;
 
-        const commandDispatcher = yield* CommandDispatcher.pipe(
-          asMember(ownerMember)
+        const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
+
+        const clientQueries = yield* ClientQueries.pipe(
+          asWorkspaceMember(ownerWorkspaceMember)
         );
-
-        const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
 
         const firstArchivedAt = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           ArchiveClientCommand.make({
-            input: {
-              id: workspaceClient.id,
-              archivedAt: firstArchivedAt,
-            },
+            clientId: workspaceClient.id,
+            archivedAt: firstArchivedAt,
           })
         );
 
@@ -170,12 +128,10 @@ describe("client archival and project assignment", () => {
           (yield* clientQueries.getById(workspaceClient.id)).archivedAt
         ).toStrictEqual(firstArchivedAt);
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           ArchiveClientCommand.make({
-            input: {
-              id: workspaceClient.id,
-              archivedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
-            },
+            clientId: workspaceClient.id,
+            archivedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
           })
         );
 
@@ -186,11 +142,9 @@ describe("client archival and project assignment", () => {
           (yield* clientQueries.list).map((entry) => entry.id)
         ).toStrictEqual([workspaceClient.id]);
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           UnarchiveClientCommand.make({
-            input: {
-              id: workspaceClient.id,
-            },
+            clientId: workspaceClient.id,
           })
         );
 
@@ -198,8 +152,8 @@ describe("client archival and project assignment", () => {
           (yield* clientQueries.getById(workspaceClient.id)).archivedAt
         ).toBeNull();
 
-        yield* commandDispatcher.dispatch(
-          UnarchiveClientCommand.make({ input: { id: workspaceClient.id } })
+        yield* dispatch(
+          UnarchiveClientCommand.make({ clientId: workspaceClient.id })
         );
 
         expect(
@@ -213,76 +167,62 @@ describe("client archival and project assignment", () => {
     () =>
       Effect.gen(function* () {
         const {
-          ownerMember,
+          ownerWorkspaceMember,
           workspaceClient,
           projectWithClient,
           projectWithoutClient,
         } = yield* setup;
 
-        const commandDispatcher = yield* CommandDispatcher.pipe(
-          asMember(ownerMember)
-        );
+        const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
 
         const projectQueries = yield* ProjectQueries.pipe(
-          asMember(ownerMember)
+          asWorkspaceMember(ownerWorkspaceMember)
         );
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           ArchiveClientCommand.make({
-            input: {
-              id: workspaceClient.id,
-              archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
-            },
+            clientId: workspaceClient.id,
+            archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
           })
         );
 
         const input = yield* CreateProjectCommand.makeEffect({
-          input: {
-            name: ProjectName.make("Rejected"),
-            clientId: workspaceClient.id,
-          },
+          name: ProjectName.make("Rejected"),
+          clientId: workspaceClient.id,
         });
 
-        const rejectedCreate = yield* commandDispatcher
-          .dispatch(CreateProjectCommand.make(input))
-          .pipe(Effect.flip);
+        const rejectedCreate = yield* dispatch(
+          CreateProjectCommand.make(input)
+        ).pipe(Effect.flip);
 
         expect(rejectedCreate).toStrictEqual(
           new ClientNotAssignableError({ clientId: workspaceClient.id })
         );
 
-        const rejectedDerived = yield* commandDispatcher
-          .dispatch(
-            CreateProjectCommand.make({
-              input: {
-                isBillable: false,
-                color: HexColor.make("#ffffff"),
-                id: ProjectId.make(generateUuid()),
-                name: ProjectName.make("Derived"),
-                clientId: workspaceClient.id,
-                summary: "",
-              },
-            })
-          )
-          .pipe(Effect.flip);
+        const rejectedDerived = yield* dispatch(
+          CreateProjectCommand.make({
+            isBillable: false,
+            color: HexColor.make("#ffffff"),
+            projectId: ProjectId.make(generateUuid()),
+            name: ProjectName.make("Derived"),
+            clientId: workspaceClient.id,
+            summary: "",
+          })
+        ).pipe(Effect.flip);
 
         expect(rejectedDerived).toStrictEqual(
           new ClientNotAssignableError({ clientId: workspaceClient.id })
         );
 
-        const rejectedUpdate = yield* commandDispatcher
-          .dispatch(
-            UpdateProjectCommand.make({
-              input: {
-                id: projectWithoutClient.id,
-                patch: {
-                  clientId: workspaceClient.id,
-                  name: ProjectName.make("Should not persist"),
-                },
-              },
-            })
-          )
-          .pipe(Effect.flip);
+        const rejectedUpdate = yield* dispatch(
+          UpdateProjectCommand.make({
+            projectId: projectWithoutClient.id,
+            patch: {
+              clientId: workspaceClient.id,
+              name: ProjectName.make("Should not persist"),
+            },
+          })
+        ).pipe(Effect.flip);
 
         expect(rejectedUpdate).toStrictEqual(
           new ClientNotAssignableError({ clientId: workspaceClient.id })
@@ -296,13 +236,11 @@ describe("client archival and project assignment", () => {
           (yield* projectQueries.getById(projectWithoutClient.id)).name
         ).toBe("Project without client");
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           UpdateProjectCommand.make({
-            input: {
-              id: projectWithClient.id,
-              patch: {
-                name: ProjectName.make("Renamed"),
-              },
+            projectId: projectWithClient.id,
+            patch: {
+              name: ProjectName.make("Renamed"),
             },
           })
         );
@@ -313,13 +251,11 @@ describe("client archival and project assignment", () => {
           clientId: workspaceClient.id,
         });
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           UpdateProjectCommand.make({
-            input: {
-              id: projectWithClient.id,
-              patch: {
-                clientId: workspaceClient.id,
-              },
+            projectId: projectWithClient.id,
+            patch: {
+              clientId: workspaceClient.id,
             },
           })
         );
@@ -327,29 +263,25 @@ describe("client archival and project assignment", () => {
         expect(
           (yield* projectQueries.getById(projectWithClient.id)).clientId
         ).toBe(workspaceClient.id);
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           UpdateProjectCommand.make({
-            input: {
-              id: projectWithClient.id,
-              patch: {
-                clientId: null,
-              },
+            projectId: projectWithClient.id,
+            patch: {
+              clientId: null,
             },
           })
         );
         expect(
           (yield* projectQueries.getById(projectWithClient.id)).clientId
         ).toBeNull();
-        yield* commandDispatcher.dispatch(
-          UnarchiveClientCommand.make({ input: { id: workspaceClient.id } })
+        yield* dispatch(
+          UnarchiveClientCommand.make({ clientId: workspaceClient.id })
         );
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           UpdateProjectCommand.make({
-            input: {
-              id: projectWithoutClient.id,
-              patch: {
-                clientId: workspaceClient.id,
-              },
+            projectId: projectWithoutClient.id,
+            patch: {
+              clientId: workspaceClient.id,
             },
           })
         );
@@ -363,50 +295,43 @@ describe("client archival and project assignment", () => {
     "treats other-Workspace and missing clients as unavailable for assignment, archive, and unarchive",
     () =>
       Effect.gen(function* () {
-        const { ownerMember, otherWorkspaceArchivedClient } = yield* setup;
+        const { ownerWorkspaceMember, otherWorkspaceArchivedClient } =
+          yield* setup;
 
         const database = yield* Database;
 
-        const commandDispatcher = yield* CommandDispatcher.pipe(
-          asMember(ownerMember)
-        );
+        const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
 
         const missingId = ClientId.make(generateUuid());
 
         for (const id of [otherWorkspaceArchivedClient.id, missingId]) {
-          const archiveError = yield* commandDispatcher
-            .dispatch(
-              ArchiveClientCommand.make({
-                input: {
-                  id,
-                  archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
-                },
-              })
-            )
-            .pipe(Effect.flip);
+          const archiveError = yield* dispatch(
+            ArchiveClientCommand.make({
+              clientId: id,
+              archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
+            })
+          ).pipe(Effect.flip);
 
           expect(archiveError).toStrictEqual(
             new ClientNotFoundError({ clientId: id })
           );
 
-          const unarchiveError = yield* commandDispatcher
-            .dispatch(UnarchiveClientCommand.make({ input: { id } }))
-            .pipe(Effect.flip);
+          const unarchiveError = yield* dispatch(
+            UnarchiveClientCommand.make({ clientId: id })
+          ).pipe(Effect.flip);
 
           expect(unarchiveError).toStrictEqual(
             new ClientNotFoundError({ clientId: id })
           );
 
           const input = yield* CreateProjectCommand.makeEffect({
-            input: {
-              name: ProjectName.make("Invalid"),
-              clientId: id,
-            },
+            name: ProjectName.make("Invalid"),
+            clientId: id,
           });
 
-          const createError = yield* commandDispatcher
-            .dispatch(CreateProjectCommand.make(input))
-            .pipe(Effect.flip);
+          const createError = yield* dispatch(
+            CreateProjectCommand.make(input)
+          ).pipe(Effect.flip);
 
           expect(createError).toStrictEqual(
             new ClientNotFoundError({ clientId: id })
@@ -425,28 +350,25 @@ describe("client archival and project assignment", () => {
 
   it.effect("deletes only clients without projects", () =>
     Effect.gen(function* () {
-      const { workspace, ownerMember, workspaceClient } = yield* setup;
+      const { workspace, ownerWorkspaceMember, workspaceClient } = yield* setup;
 
-      const commandDispatcher = yield* CommandDispatcher.pipe(
-        asMember(ownerMember)
+      const dispatch = dispatchAsWorkspaceMember(ownerWorkspaceMember);
+
+      const clientQueries = yield* ClientQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
       const unusedClient = yield* seedClient({ workspace, name: "Unused" });
 
-      const deleteError = yield* commandDispatcher
-        .dispatch(
-          DeleteClientCommand.make({ input: { id: workspaceClient.id } })
-        )
-        .pipe(Effect.flip);
+      const deleteError = yield* dispatch(
+        DeleteClientCommand.make({ clientId: workspaceClient.id })
+      ).pipe(Effect.flip);
 
       expect(deleteError).toStrictEqual(
         new ClientInUseError({ clientId: workspaceClient.id })
       );
 
-      yield* commandDispatcher.dispatch(
-        DeleteClientCommand.make({ input: { id: unusedClient.id } })
-      );
+      yield* dispatch(DeleteClientCommand.make({ clientId: unusedClient.id }));
 
       expect(
         (yield* clientQueries.list).map((client) => client.id)

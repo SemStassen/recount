@@ -2,4 +2,6 @@ export { WorkspaceMemberCreationRepository } from "./workspace-member-creation-r
 
 export { workspaceMemberLookupRepositoryPgLayer } from "./workspace-member-lookup-repository.pg.ts";
 
+export { selfWorkspaceMemberLookupRepositoryPgLayer } from "./self-workspace-member-lookup-repository.pg.ts";
+
 export { workspaceMemberRepositoryPgLayer } from "./workspace-member-repository.pg.ts";

@@ -1,25 +1,27 @@
-import { Database, workspaceMembersTable } from "@recount/db";
+import {
+  Database,
+  workspaceMemberLinksTable,
+  workspaceMembersTable,
+} from "@recount/db";
 import type { User } from "@recount/domain/identity";
 import type { Workspace } from "@recount/domain/workspace";
 import {
-  WorkspaceMember,
+  ActiveWorkspaceMember,
+  InactiveWorkspaceMember,
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
 import {
+  EmailAddress,
   generateUuid,
   WorkspaceActor,
   WorkspaceMemberId,
+  Transaction,
 } from "@recount/kernel";
-import type { WorkspaceId, WorkspaceRole } from "@recount/kernel";
+import type { WorkspaceRole } from "@recount/kernel";
 import { Effect } from "effect";
 
 import { seedUser } from "./user.ts";
 
-export type WorkspaceMemberSeed = Effect.Success<
-  ReturnType<typeof seedWorkspaceMember>
->;
-
-/** Store an existing User's membership of a Workspace, with the authority it acts with. */
 export const seedWorkspaceMember = Effect.fnUntraced(function* ({
   user,
   workspace,
@@ -32,38 +34,39 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
   readonly username?: string;
 }) {
   const database = yield* Database;
+  const transaction = yield* Transaction;
 
-  const member = WorkspaceMember.make({
+  const activeWorkspaceMember = ActiveWorkspaceMember.make({
+    avatarFileId: null,
+    status: "active",
     id: WorkspaceMemberId.make(generateUuid()),
     userId: user.id,
     role,
     username: WorkspaceMemberUsername.make(username),
   });
 
-  yield* database.drizzle
-    .insert(workspaceMembersTable)
-    .values({
-      id: member.id,
-      workspaceId: workspace.id,
-      userId: member.userId,
-      role: member.role,
-      username: member.username,
-      avatarFileId: member.avatarFileId,
-    } satisfies WorkspaceMember & { readonly workspaceId: WorkspaceId })
-    .execute();
+  yield* transaction.withTransaction(workspace.id)(
+    database.drizzle
+      .insert(workspaceMembersTable)
+      .values({ ...activeWorkspaceMember, workspaceId: workspace.id })
+      .execute()
+  );
 
   return {
     user,
-    member,
+    activeWorkspaceMember,
     actor: WorkspaceActor.of({
       workspaceId: workspace.id,
-      workspaceMemberId: member.id,
+      workspaceMemberId: activeWorkspaceMember.id,
       role,
     }),
   };
 });
 
-/** Store a new User together with their membership of a Workspace. */
+export type SeededWorkspaceMember = Effect.Success<
+  ReturnType<typeof seedWorkspaceMember>
+>;
+
 export const seedUserWithWorkspaceMembership = Effect.fnUntraced(function* ({
   workspace,
   role,
@@ -76,4 +79,48 @@ export const seedUserWithWorkspaceMembership = Effect.fnUntraced(function* ({
     workspace,
     role,
   });
+});
+
+/** Store a Member that holds work imported from Float for a person who has not joined, with its Workspace Member Link. */
+export const seedInactiveWorkspaceMember = Effect.fnUntraced(function* ({
+  workspace,
+  email,
+  username,
+}: {
+  readonly workspace: Workspace;
+  readonly email: string;
+  readonly username: string;
+}) {
+  const database = yield* Database;
+  const transaction = yield* Transaction;
+
+  const inactiveWorkspaceMember = InactiveWorkspaceMember.make({
+    avatarFileId: null,
+    status: "inactive",
+    id: WorkspaceMemberId.make(generateUuid()),
+    username: WorkspaceMemberUsername.make(username),
+  });
+
+  yield* transaction.withTransaction(workspace.id)(
+    Effect.gen(function* () {
+      yield* database.drizzle
+        .insert(workspaceMembersTable)
+        .values({ ...inactiveWorkspaceMember, workspaceId: workspace.id })
+        .execute();
+
+      yield* database.drizzle
+        .insert(workspaceMemberLinksTable)
+        .values({
+          workspaceId: workspace.id,
+          workspaceMemberId: inactiveWorkspaceMember.id,
+          provider: "float",
+          externalScopeId: "float",
+          externalPersonId: generateUuid(),
+          email: EmailAddress.make(email),
+        })
+        .execute();
+    })
+  );
+
+  return inactiveWorkspaceMember;
 });

@@ -1,3 +1,5 @@
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
+import type { TogglCredentials } from "@recount/domain/connector";
 import {
   Context,
   Effect,
@@ -10,9 +12,6 @@ import {
 } from "effect";
 import type { HttpClientError } from "effect/http";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
-
-import { ProviderCredentialsRejectedError } from "../connector.ts";
-import type { TogglCredentials } from "../provider-credentials.ts";
 
 /** Toggl caps a page of projects at 200. */
 const pageSize = 200;
@@ -81,13 +80,18 @@ export class TogglApiClient extends Context.Service<TogglApiClient>()(
           }),
           // Toggl answers 403 to a rejected token, and 401 without one. Every
           // other failure is a defect.
-          HttpClient.catch((error: HttpClientError.HttpClientError) =>
-            error.response?.status === 401 || error.response?.status === 403
-              ? Effect.fail(
-                  new ProviderCredentialsRejectedError({ provider: "toggl" })
-                )
-              : Effect.die(error)
-          )
+          HttpClient.catch((error: HttpClientError.HttpClientError) => {
+            if (
+              error.response?.status === 401 ||
+              error.response?.status === 403
+            ) {
+              return Effect.fail(
+                new ProviderCredentialsRejectedError({ provider: "toggl" })
+              );
+            }
+
+            return Effect.die(error);
+          })
         );
 
         return {

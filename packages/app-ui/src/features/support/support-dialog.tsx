@@ -1,3 +1,4 @@
+import { SupportMessage } from "@recount/domain/support";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -16,11 +17,12 @@ import { Exit, Schema } from "effect";
 import { sendSupportMessageMutation } from "#atoms/support.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
-
-const SupportMessageForm = Schema.Struct({ message: Schema.NonEmptyString });
+import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
+import { appRuntime } from "#runtime/runtime.ts";
 
 export const supportDialogHandle = createDialogHandle();
+
+const SupportMessageForm = Schema.Struct({ message: SupportMessage });
 
 export function SupportDialog() {
   const exitToast = useExitToast();
@@ -39,7 +41,11 @@ export function SupportDialog() {
       onDynamic: Schema.toStandardSchemaV1(SupportMessageForm),
     },
     onSubmit: async ({ value }) => {
-      const exit = await sendSupportMessage(value);
+      const input = await appRuntime.runPromise(
+        Schema.decodeEffect(SupportMessageForm)(value)
+      );
+
+      const exit = await sendSupportMessage(input);
 
       exitToast(exit, {
         success: "Message sent",

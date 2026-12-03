@@ -13,7 +13,6 @@ interface RecorderPreferenceStoreShape {
   readonly save: (preferences: RecorderPreferences) => Effect.Effect<void>;
 }
 
-/** Persists capture intent for the local OS user on this device. */
 export class RecorderPreferenceStore extends Context.Service<
   RecorderPreferenceStore,
   RecorderPreferenceStoreShape
@@ -24,11 +23,11 @@ export class RecorderPreferenceStore extends Context.Service<
       Effect.gen(function* () {
         const path = yield* Path.Path;
 
-        const document = yield* makeJsonDocument(
-          RecorderPreferences,
-          path.join(dataDirectory, "recorder-preferences.json"),
-          { isCaptureEnabled: false }
-        );
+        const document = yield* makeJsonDocument({
+          schema: RecorderPreferences,
+          filePath: path.join(dataDirectory, "recorder-preferences.json"),
+          initial: { isCaptureEnabled: false },
+        });
 
         return RecorderPreferenceStore.of({
           load: document.get,

@@ -4,11 +4,13 @@ import {
   ComboboxContent,
   ComboboxEmpty,
   ComboboxInput,
+  ComboboxInputGroup,
   ComboboxItem,
   ComboboxList,
   ComboboxTrigger,
   ComboboxValue,
 } from "@recount/ui/combobox";
+import { Icons } from "@recount/ui/icons";
 import { DateTime } from "effect";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -21,11 +23,9 @@ export interface TimeComboboxProps extends Pick<
 > {
   value: DateTime.Zoned;
   onValueChange: (time: DateTime.Zoned) => void;
-  /** The options before anything is typed. */
   items: ReadonlyArray<DateTime.Zoned>;
   /** The options for typed text. They show in time order. */
   itemsForQuery: (query: string) => ReadonlyArray<DateTime.Zoned>;
-  /** Defaults to the formatted time. */
   itemLabel?: (time: DateTime.Zoned) => ReactNode;
   trigger?: ComboboxTriggerProps;
 }
@@ -76,7 +76,10 @@ export function TimeCombobox({
         <ComboboxValue />
       </ComboboxTrigger>
       <ComboboxContent>
-        <ComboboxInput />
+        <ComboboxInputGroup>
+          <Icons.Clock />
+          <ComboboxInput placeholder="Type a time..." />
+        </ComboboxInputGroup>
         <ComboboxEmpty>No results found</ComboboxEmpty>
         <ComboboxList>
           {(time: DateTime.Zoned) => (

@@ -60,35 +60,39 @@ export const fakeScreenpipeSpawner = (options: {
       const path = yield* Path.Path;
       const script = yield* path.fromFileUrl(fakeScreenpipeScript);
 
-      return ChildProcessSpawner.make((command) =>
-        ChildProcess.isStandardCommand(command)
-          ? childProcessSpawner
-              .spawn(
-                ChildProcess.make("bun", [script, ...command.args], {
-                  ...command.options,
-                  // Unset entries fall back to the runner's environment, so
-                  // Bun is found even when Recount passes no PATH of its own.
-                  env: {
-                    ...Object.fromEntries(
-                      Object.entries(command.options.env ?? {}).filter(
-                        ([, value]) => value !== undefined
-                      )
-                    ),
-                    FAKE_SCREENPIPE_MODE: options.mode,
-                    FAKE_SCREENPIPE_LOG: options.logPath,
-                  },
-                  extendEnv: true,
-                })
-              )
-              .pipe(
-                Effect.tap((handle) =>
-                  options.spawned
-                    ? Deferred.succeed(options.spawned, handle)
-                    : Effect.void
-                )
-              )
-          : Effect.die(new Error("Screenpipe is launched as a single command."))
-      );
+      return ChildProcessSpawner.make((command) => {
+        if (!ChildProcess.isStandardCommand(command)) {
+          return Effect.die(
+            new Error("Screenpipe is launched as a single command.")
+          );
+        }
+
+        return childProcessSpawner
+          .spawn(
+            ChildProcess.make("bun", [script, ...command.args], {
+              ...command.options,
+              // Unset entries fall back to the runner's environment, so
+              // Bun is found even when Recount passes no PATH of its own.
+              env: {
+                ...Object.fromEntries(
+                  Object.entries(command.options.env ?? {}).filter(
+                    ([, value]) => value !== undefined
+                  )
+                ),
+                FAKE_SCREENPIPE_MODE: options.mode,
+                FAKE_SCREENPIPE_LOG: options.logPath,
+              },
+              extendEnv: true,
+            })
+          )
+          .pipe(
+            Effect.tap((handle) =>
+              options.spawned
+                ? Deferred.succeed(options.spawned, handle)
+                : Effect.void
+            )
+          );
+      });
     })
   );
 
@@ -116,7 +120,7 @@ export const makeFakeScreenpipe = Effect.fnUntraced(function* ({
   if (isCaptureEnabled) {
     yield* fileSystem.writeFileString(
       path.join(directory, "recorder-preferences.json"),
-      JSON.stringify({ isCaptureEnabled })
+      JSON.stringify({ version: 1, value: { isCaptureEnabled } })
     );
   }
 
@@ -161,11 +165,13 @@ export const makeFakeScreenpipe = Effect.fnUntraced(function* ({
     /** Capture requests Recount sent, in order. */
     captureRequests: log.pipe(
       Effect.map((entries) =>
-        entries.flatMap((entry) =>
-          entry.event === "request" && entry.body !== undefined
-            ? [entry.body]
-            : []
-        )
+        entries.flatMap((entry) => {
+          if (entry.event === "request" && entry.body !== undefined) {
+            return [entry.body];
+          }
+
+          return [];
+        })
       )
     ),
   };
