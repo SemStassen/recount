@@ -22,6 +22,7 @@ export function workspaceMemberOption(workspaceMember: WorkspaceMemberView) {
     label: workspaceMember.username,
     icon: (
       <AppAvatar
+        size="sm"
         imageUrl={workspaceMember.avatarUrl}
         name={workspaceMember.username}
       />
