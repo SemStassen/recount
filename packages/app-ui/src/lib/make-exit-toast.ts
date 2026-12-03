@@ -13,8 +13,8 @@ export interface ToastContent {
 }
 
 export interface ExitToastOptions<A, E, M> {
-  /** Shown when the operation succeeds, as a title or made from the result. Leave it out when the result is visible, such as a closed dialog. */
-  readonly success?: string | ((value: A) => ToastContent);
+  /** Shown when the operation succeeds, as a title or made from the result. Leave it out, or return `undefined`, when the result is visible, such as a closed dialog. */
+  readonly success?: string | ((value: A) => ToastContent | undefined);
   readonly failure: string;
   /** Text for the operation's own errors. Other errors get the shared text. */
   readonly errorMessages?: FailureMessages<E, M>;

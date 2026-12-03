@@ -20,14 +20,19 @@ import type { ImageCrop } from "#utils/crop-image.ts";
 
 import { CropImageDialog } from "./crop-image-dialog.tsx";
 
-const uploadAndChangeAvatar = Effect.fnUntraced(function* (
-  image: File,
-  crop: ImageCrop,
-  closeCropDialog: () => void,
-  onChange: (
-    fileId: FileId | null
-  ) => Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>
-) {
+interface UploadAndChangeAvatarOptions {
+  readonly image: File;
+  readonly crop: ImageCrop;
+  readonly closeCropDialog: () => void;
+  readonly onChange: AvatarUploadProps["onChange"];
+}
+
+const uploadAndChangeAvatar = Effect.fnUntraced(function* ({
+  image,
+  crop,
+  closeCropDialog,
+  onChange,
+}: UploadAndChangeAvatarOptions) {
   const fileId = yield* withExitToast(uploadAvatarRequest({ image, ...crop }), {
     failure: "Couldn't upload this image",
     errorMessages: {
@@ -183,12 +188,12 @@ export function AvatarUpload({
         onSave={(crop) =>
           pickedImage === null
             ? Effect.void
-            : uploadAndChangeAvatar(
-                pickedImage.file,
+            : uploadAndChangeAvatar({
+                image: pickedImage.file,
                 crop,
                 closeCropDialog,
-                onChange
-              )
+                onChange,
+              })
         }
       />
     </>

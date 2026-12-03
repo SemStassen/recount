@@ -36,7 +36,13 @@ function CreateActivityDialogForm() {
     onSubmit: Effect.fnUntraced(function* ({ value }) {
       const activity = yield* withExitToast(
         mutateWorkspace(CreateActivityCommand.make(value)),
-        { failure: "Couldn't create activity" }
+        {
+          success: () =>
+            isMounted()
+              ? undefined
+              : { type: "success", title: "Activity created" },
+          failure: "Couldn't create activity",
+        }
       );
 
       if (!isMounted()) {
