@@ -1,6 +1,7 @@
 import type { Button } from "@recount/ui/button";
 
 import { ActionButton } from "./action-button.tsx";
+import { toActionListItems } from "./action.ts";
 import type { Action } from "./action.ts";
 import { useOnScreenRecordActions } from "./on-screen-actions.ts";
 
@@ -21,9 +22,9 @@ export function OnScreenRecordActions<Subject>({
 }: OnScreenRecordActionsProps<Subject>) {
   useOnScreenRecordActions({ id, title, actions, subject });
 
-  return actions.map((action) => (
+  return toActionListItems(actions).map(({ key, action }) => (
     <ActionButton
-      key={action.runKey(subject)}
+      key={key}
       action={action}
       subject={subject}
       variant={variant}

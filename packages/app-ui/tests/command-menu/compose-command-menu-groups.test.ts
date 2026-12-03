@@ -160,32 +160,31 @@ describe(composeCommandMenuGroups, () => {
     ]);
   });
 
-  it("gives distinct entry ids to two bound copies of the same action", () => {
-    const inviteWorkspaceMemberAction = defineAction<{
-      readonly email: string;
+  it("gives distinct entry ids to one action bound twice with the same run key", () => {
+    const changeRecordStatusAction = defineAction<{
+      readonly recordId: string;
+      readonly status: "open" | "done";
     }>({
-      id: "workspace-member.invite",
-      label: ({ email }) => `Invite ${email}`,
-      icon: Icons.Plus,
-      runKey: ({ email }) => email,
+      id: "record-status.change",
+      label: ({ status }) => `Mark as ${status}`,
+      icon: Icons.Check,
+      runKey: ({ recordId }) => recordId,
       isAvailable: () => true,
       run: () => Effect.void,
     });
+
+    const boundActions = [
+      bindAction(changeRecordStatusAction, { recordId: "1", status: "open" }),
+      bindAction(changeRecordStatusAction, { recordId: "1", status: "done" }),
+    ];
 
     const groups = composeCommandMenuGroups({
       onScreenActions: [
         {
           kind: "record",
-          id: "member:1",
-          title: "Ada",
-          actions: [
-            bindAction(inviteWorkspaceMemberAction, {
-              email: "a@example.com",
-            }),
-            bindAction(inviteWorkspaceMemberAction, {
-              email: "b@example.com",
-            }),
-          ],
+          id: "record:1",
+          title: "Record",
+          actions: boundActions,
         },
       ],
       leadingEntries: {},
@@ -193,9 +192,12 @@ describe(composeCommandMenuGroups, () => {
       actionRunner,
     });
 
+    expect(
+      boundActions.map((action) => action.runKey(undefined))
+    ).toStrictEqual(["record-status.change:1", "record-status.change:1"]);
     expect(groups[0]?.items.map((item) => item.id)).toStrictEqual([
-      "record:member:1:workspace-member.invite:a@example.com",
-      "record:member:1:workspace-member.invite:b@example.com",
+      "record:record:1:record-status.change:0",
+      "record:record:1:record-status.change:1",
     ]);
   });
 });
