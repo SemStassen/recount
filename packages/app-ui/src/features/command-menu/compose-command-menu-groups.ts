@@ -4,7 +4,7 @@ import type { ActionSectionId } from "#action/action-sections.ts";
 import type { Action } from "#action/action.ts";
 import type { OnScreenRegistration } from "#action/on-screen-actions.ts";
 
-import { toActionEntries, toActionGroup } from "./command-menu-entry.tsx";
+import { toActionEntries } from "./command-menu-entry.tsx";
 import type {
   CommandMenuEntry,
   CommandMenuEntryGroup,
@@ -30,14 +30,20 @@ export function composeCommandMenuGroups({
       registration.kind === "record" ? [registration] : []
     )
     .toReversed()
-    .map((registration) =>
-      toActionGroup(
-        `record:${registration.id}`,
-        registration.title,
-        registration.actions,
-        actionRunner
-      )
-    );
+    .map((registration): CommandMenuEntryGroup => {
+      const id = `record:${registration.id}`;
+
+      return {
+        id,
+        label: registration.title,
+        items: toActionEntries(
+          id,
+          registration.title,
+          registration.actions,
+          actionRunner
+        ),
+      };
+    });
 
   const sectionGroups = actionSections.map(
     (section): CommandMenuEntryGroup => ({
