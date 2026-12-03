@@ -21,8 +21,8 @@ import { withExitToast } from "#runtime/with-exit-toast.ts";
 import {
   disconnectIntegrationAction,
   applyIntegrationImportAction,
-  providerLabels,
 } from "./integration-actions.ts";
+import { integrationProviderLabels } from "./integration-provider-labels.ts";
 
 const ConnectIntegrationSecretsForm = LinearCredentials.fields.secrets;
 
@@ -45,8 +45,8 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
           })
         ),
         {
-          success: `${providerLabels[provider]} connected`,
-          failure: `Couldn't connect ${providerLabels[provider]}`,
+          success: `${integrationProviderLabels[provider]} connected`,
+          failure: `Couldn't connect ${integrationProviderLabels[provider]}`,
           errorMessages: {
             "connector/ProviderCredentialsRejectedError":
               "Check the API key and try again.",
@@ -106,7 +106,9 @@ export function IntegrationsSettingsPage() {
                     {loaded.map((integration) => (
                       <SettingsGroup key={integration.id}>
                         <SettingsGroupRow
-                          label={providerLabels[integration.provider]}
+                          label={
+                            integrationProviderLabels[integration.provider]
+                          }
                           description="Import accessible, unarchived projects. Existing imports and local edits are left untouched."
                         >
                           <ActionButton

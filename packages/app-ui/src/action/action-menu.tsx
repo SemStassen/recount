@@ -4,8 +4,8 @@ import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 
 import { useActionRunner } from "./action-runner.tsx";
-import { isAnyActionPendingAtom } from "./action-runs.ts";
 import type { Action } from "./action.ts";
+import { isAnyActionPendingAtom } from "./pending-action-runs.ts";
 
 interface ActionMenuItemProps<Subject> {
   action: Action<Subject>;

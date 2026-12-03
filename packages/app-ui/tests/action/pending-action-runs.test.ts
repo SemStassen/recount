@@ -7,7 +7,7 @@ import {
   isActionPendingAtom,
   isAnyActionPendingAtom,
   withActionRun,
-} from "../../src/action/action-runs.ts";
+} from "../../src/action/pending-action-runs.ts";
 
 const isPending = Effect.fnUntraced(function* (runKey: string) {
   const atomRegistry = yield* AtomRegistry.AtomRegistry;

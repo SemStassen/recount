@@ -15,7 +15,7 @@ ruleTester.run("atom-lifetime", atomLifetimeRule, {
     },
     {
       code: `const runsAtom = Atom.make(HashMap.empty()).pipe(Atom.withLabel("runs")).pipe(Atom.keepAlive);`,
-      filename: `${app}/action/action-runs.ts`,
+      filename: `${app}/action/pending-action-runs.ts`,
     },
     {
       code: `const selectedAtom = pipe(Atom.make(Option.none()), Atom.keepAlive);`,
@@ -48,7 +48,7 @@ ruleTester.run("atom-lifetime", atomLifetimeRule, {
     {
       code: `const runsAtom = Atom.make(HashMap.empty());`,
       errors: 1,
-      filename: `${app}/action/action-runs.ts`,
+      filename: `${app}/action/pending-action-runs.ts`,
     },
     {
       code: `const selectedAtom = Atom.make(Option.none()).pipe(Atom.withLabel("selected")).pipe(Atom.withLabel("again"));`,

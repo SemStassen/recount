@@ -42,7 +42,7 @@ import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 type SpendDialogPayload =
   | { readonly kind: "create"; readonly target: SpendTarget | null }
-  | { readonly kind: "edit"; readonly spend: Spend };
+  | { readonly kind: "update"; readonly spend: Spend };
 
 export const spendDialogHandle = createDialogHandle<SpendDialogPayload>();
 
@@ -97,7 +97,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
   );
 
   const initialTarget =
-    payload.kind === "edit" ? payload.spend.target : payload.target;
+    payload.kind === "update" ? payload.spend.target : payload.target;
 
   const projectItems = projects.flatMap((project) => {
     const value = SpendTarget.cases.Project.make({ projectId: project.id });
@@ -123,7 +123,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
   ].filter(({ items }) => items.length > 0);
 
   const defaultValues: typeof SpendForm.Encoded =
-    payload.kind === "edit"
+    payload.kind === "update"
       ? {
           target: initialTarget,
           period: payload.spend.period,
@@ -147,7 +147,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
     defaultValues,
     onSubmit: Effect.fnUntraced(function* ({ value }) {
       const command =
-        payload.kind === "edit"
+        payload.kind === "update"
           ? UpdateSpendCommand.make({
               spendId: payload.spend.id,
               patch: value,
@@ -155,9 +155,9 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
           : CreateSpendCommand.make(value);
 
       yield* withExitToast(mutateWorkspace(command), {
-        success: payload.kind === "edit" ? "Spend updated" : "Spend added",
+        success: payload.kind === "update" ? "Spend updated" : "Spend added",
         failure:
-          payload.kind === "edit"
+          payload.kind === "update"
             ? "Couldn't update spend"
             : "Couldn't add spend",
         errorMessages: {
@@ -179,7 +179,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
       <form.Form>
         <DialogHeader>
           <DialogTitle>
-            {payload.kind === "edit" ? "Edit spend" : "Add spend"}
+            {payload.kind === "update" ? "Edit spend" : "Add spend"}
           </DialogTitle>
         </DialogHeader>
         <DialogBody>
@@ -254,7 +254,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
         <DialogFooter>
           <DialogClose render={<Button variant="ghost">Cancel</Button>} />
           <form.SubmitButton variant="primary">
-            {payload.kind === "edit" ? "Save" : "Add spend"}
+            {payload.kind === "update" ? "Save" : "Add spend"}
           </form.SubmitButton>
         </DialogFooter>
       </form.Form>

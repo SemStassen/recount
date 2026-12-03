@@ -4,8 +4,8 @@ import { Deferred, Effect, Fiber } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { describe, expect, vi } from "vite-plus/test";
 
-import { isActionPendingAtom } from "../../src/action/action-runs.ts";
 import { defineAction } from "../../src/action/action.ts";
+import { isActionPendingAtom } from "../../src/action/pending-action-runs.ts";
 import { runAction } from "../../src/action/run-action.ts";
 import { confirmationDialogAtom } from "../../src/runtime/confirmation.ts";
 import type { ConfirmationQuestion } from "../../src/runtime/confirmation.ts";
