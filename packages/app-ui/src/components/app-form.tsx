@@ -48,7 +48,6 @@ import {
   revalidateLogic,
 } from "@tanstack/react-form";
 import { DateTime, Effect, Option, Schema } from "effect";
-import type { Exit } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
 import { HourlyRateInput } from "#lib/amount-input.ts";
@@ -59,6 +58,7 @@ import type {
   WorkspaceUiServices,
 } from "#runtime/ui-services.ts";
 import { useUserRunner, useWorkspaceRunner } from "#runtime/use-runner.ts";
+import type { RunEffect } from "#runtime/use-runner.ts";
 import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
 
 import { AppCombobox } from "./app-combobox.tsx";
@@ -534,9 +534,7 @@ function useAppFormWithRunner<S extends Schema.ConstraintDecoder<unknown>, R>(
     defaultValues,
     onSubmit,
   }: UseAppFormWithRunnerOptions<S, R>,
-  runEffect: (
-    effect: Effect.Effect<unknown, ToastedFailure, R>
-  ) => Promise<Exit.Exit<unknown, ToastedFailure>>
+  runEffect: RunEffect<R>
 ) {
   const options = {
     defaultValues,
@@ -566,15 +564,11 @@ function useAppFormWithRunner<S extends Schema.ConstraintDecoder<unknown>, R>(
 export function useWorkspaceForm<S extends Schema.ConstraintDecoder<unknown>>(
   options: UseAppFormWithRunnerOptions<S, WorkspaceUiServices>
 ) {
-  const runEffect = useWorkspaceRunner();
-
-  return useAppFormWithRunner(options, runEffect);
+  return useAppFormWithRunner(options, useWorkspaceRunner());
 }
 
 export function useUserForm<S extends Schema.ConstraintDecoder<unknown>>(
   options: UseAppFormWithRunnerOptions<S, UserUiServices>
 ) {
-  const runEffect = useUserRunner();
-
-  return useAppFormWithRunner(options, runEffect);
+  return useAppFormWithRunner(options, useUserRunner());
 }
