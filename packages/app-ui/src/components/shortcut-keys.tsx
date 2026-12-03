@@ -38,17 +38,20 @@ interface ShortcutKeysProps extends StyleXProps {
 
 export function ShortcutKeys({ hotkey, variant, xstyle }: ShortcutKeysProps) {
   const formatForDisplay = useFormatForDisplay();
-  const steps = formatForDisplay([hotkey].flat(), { parts: true });
+
+  // A shortcut's steps can repeat, such as G then G, so position is part of their identity.
+  const steps = formatForDisplay([hotkey].flat(), { parts: true }).map(
+    (keys, position) => ({ key: `${keys.join("+")}:${position}`, keys })
+  );
 
   return (
     <span {...stylex.props(styles.root, xstyle)}>
       <span {...stylex.props(a11yStyles.visuallyHidden)}>
         {formatForDisplay(hotkey, { sequenceSeparator: " then " })}
       </span>
-      {steps.map((keys, step) => (
-        // oxlint-disable-next-line react/no-array-index-key -- A shortcut's steps are fixed and can repeat, such as G then G; position is their identity.
-        <Fragment key={step}>
-          {step > 0 && (
+      {steps.map((step, position) => (
+        <Fragment key={step.key}>
+          {position > 0 && (
             <span
               aria-hidden={true}
               {...stylex.props(
@@ -62,7 +65,7 @@ export function ShortcutKeys({ hotkey, variant, xstyle }: ShortcutKeysProps) {
             </span>
           )}
           <KbdGroup aria-hidden={true}>
-            {keys.map((key) => (
+            {step.keys.map((key) => (
               <Kbd
                 key={key}
                 variant={variant === "ghost" ? "ghost" : "outline"}
