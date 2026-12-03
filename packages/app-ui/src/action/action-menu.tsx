@@ -34,20 +34,6 @@ export function ActionMenuItem<Subject>({
   );
 }
 
-interface ActionMenuItemsProps<Subject> {
-  actions: ReadonlyArray<Action<Subject>>;
-  subject: Subject;
-}
-
-function ActionMenuItems<Subject>({
-  actions,
-  subject,
-}: ActionMenuItemsProps<Subject>) {
-  return toActionListItems(actions).map(({ key, action }) => (
-    <ActionMenuItem key={key} action={action} subject={subject} />
-  ));
-}
-
 interface ActionMenuProps<Subject> {
   label: string;
   actions: ReadonlyArray<Action<Subject>>;
@@ -90,7 +76,9 @@ export function ActionMenu<Subject>({
         }
       />
       <MenuContent align="end" onClick={stopRowClick}>
-        <ActionMenuItems actions={actions} subject={subject} />
+        {toActionListItems(actions).map(({ key, action }) => (
+          <ActionMenuItem key={key} action={action} subject={subject} />
+        ))}
       </MenuContent>
     </Menu>
   );
