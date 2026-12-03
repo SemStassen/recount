@@ -115,24 +115,22 @@ function EnterEmailStep({
     defaultValues: {
       email: email ?? "",
     },
-    onSubmit: ({ value }) =>
-      withExitToast(
-        AuthClient.pipe(
-          Effect.flatMap((authClient) =>
-            authClient.use(
-              async (client) =>
-                await client.emailOtp.sendVerificationOtp({
-                  email: value.email,
-                  type: "sign-in",
-                })
-            )
-          )
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const authClient = yield* AuthClient;
+
+      yield* withExitToast(
+        authClient.use(
+          async (client) =>
+            await client.emailOtp.sendVerificationOtp({
+              email: value.email,
+              type: "sign-in",
+            })
         ),
         { failure: "Couldn't send a login code" }
-      ),
-    onSuccess: ({ value }) => {
+      );
+
       onEnterEmail(value.email);
-    },
+    }),
   });
 
   return (
@@ -179,45 +177,6 @@ const codeFailureMessages: Record<typeof EmailOtpErrorCode.Type, string> = {
   TOO_MANY_ATTEMPTS: "Too many wrong codes. Go back to request a new one.",
 };
 
-const submitCheckVerificationOtp = Effect.fnUntraced(function* (
-  email: EmailAddress,
-  otp: string,
-  resumeNavigation: ReturnType<typeof useResumeNavigationOptions>
-) {
-  const exit = yield* Effect.exit(
-    Effect.gen(function* () {
-      const authClient = yield* AuthClient;
-
-      yield* authClient.use(
-        async (client) =>
-          await client.signIn.emailOtp({
-            otp,
-            email,
-          })
-      );
-    })
-  );
-
-  if (Exit.isSuccess(exit)) {
-    yield* navigateTo(resumeNavigation);
-
-    return;
-  }
-
-  const error = Option.getOrUndefined(Cause.findErrorOption(exit.cause));
-
-  const code = Schema.is(AuthClientError)(error) ? error.code : undefined;
-
-  yield* showExitToast(exit, {
-    failure: "Couldn't verify the code",
-    errorMessages: {
-      AuthClientError: Schema.is(EmailOtpErrorCode)(code)
-        ? codeFailureMessages[code]
-        : sharedFailureMessage(exit.cause),
-    },
-  });
-});
-
 interface ConfirmEmailStepProps {
   email: EmailAddress;
   backLabel: string;
@@ -232,8 +191,38 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
     defaultValues: {
       otp: "",
     },
-    onSubmit: ({ value }) =>
-      submitCheckVerificationOtp(email, value.otp, resumeNavigation),
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const authClient = yield* AuthClient;
+
+      const exit = yield* Effect.exit(
+        authClient.use(
+          async (client) =>
+            await client.signIn.emailOtp({
+              otp: value.otp,
+              email,
+            })
+        )
+      );
+
+      if (Exit.isSuccess(exit)) {
+        yield* navigateTo(resumeNavigation);
+
+        return;
+      }
+
+      const error = Option.getOrUndefined(Cause.findErrorOption(exit.cause));
+
+      const code = Schema.is(AuthClientError)(error) ? error.code : undefined;
+
+      yield* showExitToast(exit, {
+        failure: "Couldn't verify the code",
+        errorMessages: {
+          AuthClientError: Schema.is(EmailOtpErrorCode)(code)
+            ? codeFailureMessages[code]
+            : sharedFailureMessage(exit.cause),
+        },
+      });
+    }),
   });
 
   return (

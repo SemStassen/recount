@@ -3,7 +3,7 @@ import type { ImportPreview } from "@recount/domain/import";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Redacted } from "effect";
+import { Effect, Redacted } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
@@ -52,8 +52,8 @@ function FloatCredentialsStep({
           ? ""
           : Redacted.value(source.credentials.secrets.apiKey),
     },
-    onSubmit: ({ value: secrets }) =>
-      withExitToast(
+    onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
+      const preview = yield* withExitToast(
         previewImportRequest({
           credentials: { provider: "float", secrets },
         }),
@@ -64,13 +64,13 @@ function FloatCredentialsStep({
               "Check the API key and try again.",
           },
         }
-      ),
-    onSuccess: ({ value: secrets, result: preview }) => {
+      );
+
       onSourceRead({
         credentials: { provider: "float", secrets },
         preview,
       });
-    },
+    }),
   });
 
   return (

@@ -18,7 +18,6 @@ import { layerNamingRule } from "./rules/layer-naming.ts";
 import { noAtomInComponentRule } from "./rules/no-atom-in-component.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
 import { noErrorAsSuccessRule } from "./rules/no-error-as-success.ts";
-import { noGeneratorInComponentRule } from "./rules/no-generator-in-component.ts";
 import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
 import { noManualEffectRuntimeInTestsRule } from "./rules/no-manual-effect-runtime-in-tests.ts";
 import { noMapErrorPassthroughRule } from "./rules/no-map-error-passthrough.ts";
@@ -38,7 +37,6 @@ export default eslintCompatPlugin({
     "action-id-matches-binding": actionIdMatchesBindingRule,
     "atom-lifetime": atomLifetimeRule,
     "no-atom-in-component": noAtomInComponentRule,
-    "no-generator-in-component": noGeneratorInComponentRule,
     "boolean-naming": booleanNamingRule,
     "capability-name": capabilityNameRule,
     "capability-roles": capabilityRolesRule,

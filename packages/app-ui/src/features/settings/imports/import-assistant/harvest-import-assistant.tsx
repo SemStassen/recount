@@ -7,7 +7,7 @@ import type { ImportPreview } from "@recount/domain/import";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Redacted } from "effect";
+import { Effect, Redacted } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
@@ -61,8 +61,8 @@ function HarvestCredentialsStep({
           ? ""
           : Redacted.value(source.credentials.secrets.accessToken),
     },
-    onSubmit: ({ value: secrets }) =>
-      withExitToast(
+    onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
+      const externalScopes = yield* withExitToast(
         listExternalScopesRequest({
           credentials: { provider: "harvest", secrets },
         }),
@@ -73,13 +73,13 @@ function HarvestCredentialsStep({
               "Check the token and try again.",
           },
         }
-      ),
-    onSuccess: ({ value: secrets, result: externalScopes }) => {
+      );
+
       onSourceRead({
         credentials: { provider: "harvest", secrets },
         externalScopes,
       });
-    },
+    }),
   });
 
   return (

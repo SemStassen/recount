@@ -7,7 +7,7 @@ import type { ImportPreview } from "@recount/domain/import";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Redacted } from "effect";
+import { Effect, Redacted } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
@@ -61,8 +61,8 @@ function TogglCredentialsStep({
           ? ""
           : Redacted.value(source.credentials.secrets.apiKey),
     },
-    onSubmit: ({ value: secrets }) =>
-      withExitToast(
+    onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
+      const externalScopes = yield* withExitToast(
         listExternalScopesRequest({
           credentials: { provider: "toggl", secrets },
         }),
@@ -73,13 +73,13 @@ function TogglCredentialsStep({
               "Check the API token and try again.",
           },
         }
-      ),
-    onSuccess: ({ value: secrets, result: externalScopes }) => {
+      );
+
       onSourceRead({
         credentials: { provider: "toggl", secrets },
         externalScopes,
       });
-    },
+    }),
   });
 
   return (

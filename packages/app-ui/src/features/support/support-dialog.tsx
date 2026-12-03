@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { sendSupportMessageRequest } from "#atoms/support.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
@@ -26,15 +26,15 @@ export function SupportDialog() {
     formId: "support-message",
     schema: SupportMessageForm,
     defaultValues: { message: "" },
-    onSubmit: ({ value }) =>
-      withExitToast(sendSupportMessageRequest(value), {
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      yield* withExitToast(sendSupportMessageRequest(value), {
         success: "Message sent",
         failure: "Couldn't send message",
-      }),
-    onSuccess: () => {
+      });
+
       supportDialogHandle.close();
       form.reset();
-    },
+    }),
   });
 
   return (

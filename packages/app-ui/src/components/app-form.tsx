@@ -546,33 +546,23 @@ export const { withForm } = appFormHook;
 
 interface UseAppFormWithRunnerOptions<
   S extends Schema.ConstraintDecoder<unknown>,
-  A,
   R,
 > {
   readonly formId?: string;
   readonly schema: S;
   readonly defaultValues: S["Encoded"];
   readonly onSubmit: (props: {
-    readonly value: S["Type"];
-  }) => Effect.Effect<A, ToastedFailure, R>;
-  readonly onSuccess?: (props: {
-    readonly value: S["Type"];
-    readonly result: A;
-  }) => void;
+    readonly value: NoInfer<S["Type"]>;
+  }) => Effect.Effect<unknown, ToastedFailure, R>;
 }
 
-function useAppFormWithRunner<
-  S extends Schema.ConstraintDecoder<unknown>,
-  A,
-  R,
->(
+function useAppFormWithRunner<S extends Schema.ConstraintDecoder<unknown>, R>(
   {
     formId,
     schema,
     defaultValues,
     onSubmit,
-    onSuccess,
-  }: UseAppFormWithRunnerOptions<S, A, R>,
+  }: UseAppFormWithRunnerOptions<S, R>,
   runEffect: (
     effect: Effect.Effect<unknown, ToastedFailure, R>
   ) => Promise<Exit.Exit<unknown, ToastedFailure>>
@@ -590,15 +580,7 @@ function useAppFormWithRunner<
       await runEffect(
         Schema.decodeEffect(schema)(value).pipe(
           Effect.orDie,
-          Effect.flatMap((decoded) =>
-            onSubmit({ value: decoded }).pipe(
-              Effect.tap((result) =>
-                Effect.sync(() => {
-                  onSuccess?.({ value: decoded, result });
-                })
-              )
-            )
-          )
+          Effect.flatMap((decoded) => onSubmit({ value: decoded }))
         )
       );
     },
@@ -610,19 +592,17 @@ function useAppFormWithRunner<
   );
 }
 
-export function useWorkspaceForm<
-  S extends Schema.ConstraintDecoder<unknown>,
-  A = unknown,
->(options: UseAppFormWithRunnerOptions<S, A, WorkspaceUiServices>) {
+export function useWorkspaceForm<S extends Schema.ConstraintDecoder<unknown>>(
+  options: UseAppFormWithRunnerOptions<S, WorkspaceUiServices>
+) {
   const [runEffect] = useWorkspaceRunner();
 
   return useAppFormWithRunner(options, runEffect);
 }
 
-export function useUserForm<
-  S extends Schema.ConstraintDecoder<unknown>,
-  A = unknown,
->(options: UseAppFormWithRunnerOptions<S, A, UserUiServices>) {
+export function useUserForm<S extends Schema.ConstraintDecoder<unknown>>(
+  options: UseAppFormWithRunnerOptions<S, UserUiServices>
+) {
   const [runEffect] = useUserRunner();
 
   return useAppFormWithRunner(options, runEffect);
