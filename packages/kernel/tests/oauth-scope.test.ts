@@ -1,28 +1,32 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Schema } from "effect";
 
-import { OauthScope, parseOauthScopes } from "../src/oauth-scope.ts";
-import { WorkspacePermission } from "../src/permission.ts";
+import {
+  OauthScope,
+  parseOauthScopes,
+  resolveOauthPermissions,
+} from "../src/oauth-scope.ts";
 
 describe(parseOauthScopes, () => {
   it("parses valid OAuth scopes from space-separated strings and ignores unknown or OIDC scopes", () => {
-    const sampleScopes = OauthScope.literals.slice(0, 2);
-
     expect(
       parseOauthScopes(
-        `  openid profile\toffline_access ${sampleScopes.join("   ")} unknown:scope  `
+        `  openid profile\toffline_access ${OauthScope.literals.join("   ")} unknown:scope  `
       )
-    ).toStrictEqual(sampleScopes);
+    ).toStrictEqual(OauthScope.literals);
   });
+});
 
-  it("keeps every canonical OAuth scope and excludes non-OAuth workspace permissions", () => {
-    const nonOauthPermissions = WorkspacePermission.literals.filter(
-      (permission) => !Schema.is(OauthScope)(permission)
-    );
+describe(resolveOauthPermissions, () => {
+  it("maps read and write scopes to their explicit workspace permission allowlists without admin write permissions", () => {
+    const readPermissions = resolveOauthPermissions("openid read");
+    const writePermissions = resolveOauthPermissions("write");
 
-    expect(nonOauthPermissions.length).toBeGreaterThan(0);
-    expect(parseOauthScopes(WorkspacePermission.literals)).toStrictEqual(
-      OauthScope.literals
-    );
+    expect(readPermissions.has("project:read")).toBe(true);
+    expect(readPermissions.has("time-entry:read-own")).toBe(true);
+    expect(readPermissions.has("time-entry:write-own")).toBe(false);
+
+    expect(writePermissions.has("time-entry:write-own")).toBe(true);
+    expect(writePermissions.has("billing:write")).toBe(false);
+    expect(writePermissions.has("workspace-member:write")).toBe(false);
   });
 });
