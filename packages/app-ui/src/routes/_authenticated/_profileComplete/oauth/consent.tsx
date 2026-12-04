@@ -10,7 +10,7 @@ export const Route = createFileRoute(
 )({
   validateSearch: Schema.toStandardSchemaV1(
     Schema.Struct({
-      client_id: Schema.optional(Schema.String),
+      client_id: Schema.NonEmptyString,
       redirect_uri: Schema.optional(Schema.String),
       scope: Schema.optional(Schema.String),
     })

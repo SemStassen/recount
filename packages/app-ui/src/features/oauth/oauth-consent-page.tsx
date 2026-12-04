@@ -122,18 +122,6 @@ const styles = stylex.create({
   },
 });
 
-interface OauthConsentNoticeProps {
-  children: ReactNode;
-}
-
-function OauthConsentNotice({ children }: OauthConsentNoticeProps) {
-  return (
-    <div {...stylex.props(styles.root)}>
-      <div {...stylex.props(styles.card)}>{children}</div>
-    </div>
-  );
-}
-
 interface OauthPermissionProps {
   children: ReactNode;
 }
@@ -183,18 +171,16 @@ function OauthPermissions({
 }
 
 interface OauthConsentFormProps {
-  clientId: string;
-  redirectUri: string | undefined;
-  scope: string;
   workspaces: Array.NonEmptyReadonlyArray<WorkspaceView>;
 }
 
-function OauthConsentForm({
-  clientId,
-  redirectUri,
-  scope,
-  workspaces,
-}: OauthConsentFormProps) {
+function OauthConsentForm({ workspaces }: OauthConsentFormProps) {
+  const {
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    scope = "",
+  } = consentRoute.useSearch();
+
   const { auth } = consentRoute.useRouteContext();
   const [runEffect, isDenyPending] = usePendingRunner(useUserRunner());
 
@@ -294,44 +280,19 @@ function OauthConsentForm({
 }
 
 export function OauthConsentPage() {
-  const {
-    client_id: clientId = "",
-    redirect_uri: redirectUri,
-    scope = "",
-  } = consentRoute.useSearch();
-
   const workspaces = useQuerySuspense(listWorkspacesQuery);
-
-  if (clientId === "") {
-    return (
-      <OauthConsentNotice>
-        <div {...stylex.props(styles.stack)}>
-          <h1 {...stylex.props(styles.title)}>Invalid authorization request</h1>
-          <p {...stylex.props(styles.mutedText)}>
-            This authorization link is missing a client identifier. Restart the
-            connection from your application.
-          </p>
-        </div>
-      </OauthConsentNotice>
-    );
-  }
 
   if (!Array.isReadonlyArrayNonEmpty(workspaces)) {
     return (
-      <OauthConsentNotice>
-        <p {...stylex.props(styles.mutedText)}>
-          Create a workspace before authorizing an application.
-        </p>
-      </OauthConsentNotice>
+      <div {...stylex.props(styles.root)}>
+        <div {...stylex.props(styles.card)}>
+          <p {...stylex.props(styles.mutedText)}>
+            Create a workspace before authorizing an application.
+          </p>
+        </div>
+      </div>
     );
   }
 
-  return (
-    <OauthConsentForm
-      clientId={clientId}
-      redirectUri={redirectUri}
-      scope={scope}
-      workspaces={workspaces}
-    />
-  );
+  return <OauthConsentForm workspaces={workspaces} />;
 }
