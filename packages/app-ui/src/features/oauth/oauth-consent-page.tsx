@@ -203,94 +203,92 @@ function OauthConsentForm({ workspaces }: OauthConsentFormProps) {
   const clientDisplayName = URL.parse(clientId)?.host ?? clientId;
 
   return (
-    <div {...stylex.props(styles.root)}>
-      <form.AppForm>
-        <form.Form {...stylex.props(styles.card)}>
-          <div {...stylex.props(styles.stack)}>
-            <h1 {...stylex.props(styles.title)}>
-              <strong {...stylex.props(styles.clientName)}>
-                {clientDisplayName}
-              </strong>{" "}
-              wants to access your workspace
-            </h1>
-            <p {...stylex.props(styles.mutedText)}>
-              Signed in as {auth.user.email}
-            </p>
-          </div>
-          <form.AppField
-            name="workspaceId"
-            children={(field) => (
-              <field.Combobox
-                label={{ children: "Workspace" }}
-                combobox={{
-                  items: workspaces.map((workspace) => ({
-                    value: workspace.id,
-                    ...workspaceOption(workspace),
-                  })),
+    <form.AppForm>
+      <form.Form {...stylex.props(styles.card)}>
+        <div {...stylex.props(styles.stack)}>
+          <h1 {...stylex.props(styles.title)}>
+            <strong {...stylex.props(styles.clientName)}>
+              {clientDisplayName}
+            </strong>{" "}
+            wants to access your workspace
+          </h1>
+          <p {...stylex.props(styles.mutedText)}>
+            Signed in as {auth.user.email}
+          </p>
+        </div>
+        <form.AppField
+          name="workspaceId"
+          children={(field) => (
+            <field.Combobox
+              label={{ children: "Workspace" }}
+              combobox={{
+                items: workspaces.map((workspace) => ({
+                  value: workspace.id,
+                  ...workspaceOption(workspace),
+                })),
+              }}
+            />
+          )}
+        />
+        <OauthPermissions
+          scopes={parseOauthScopes(scope)}
+          requestsOfflineAccess={scope.split(" ").includes("offline_access")}
+        />
+        <div {...stylex.props(styles.stack)}>
+          <p {...stylex.props(styles.footnote)}>
+            {clientDisplayName} handles what it reads under its own terms, not
+            ours.
+          </p>
+          {Option.match(
+            Schema.decodeUnknownOption(HttpUrlFromString)(redirectUri),
+            {
+              onNone: () => null,
+              onSome: ({ host }) => (
+                <p {...stylex.props(styles.footnote)}>
+                  You&apos;ll be sent back to {host} after you choose.
+                </p>
+              ),
+            }
+          )}
+        </div>
+        <div {...stylex.props(styles.actions)}>
+          <form.Subscribe selector={(state) => state.isSubmitting}>
+            {(isSubmitting) => (
+              <Button
+                variant="secondary"
+                disabled={isSubmitting || isDenyPending}
+                aria-busy={isDenyPending}
+                onClick={() => {
+                  void runEffect(submitOauthConsent(false));
                 }}
-              />
+              >
+                Deny
+              </Button>
             )}
-          />
-          <OauthPermissions
-            scopes={parseOauthScopes(scope)}
-            requestsOfflineAccess={scope.split(" ").includes("offline_access")}
-          />
-          <div {...stylex.props(styles.stack)}>
-            <p {...stylex.props(styles.footnote)}>
-              {clientDisplayName} handles what it reads under its own terms, not
-              ours.
-            </p>
-            {Option.match(
-              Schema.decodeUnknownOption(HttpUrlFromString)(redirectUri),
-              {
-                onNone: () => null,
-                onSome: ({ host }) => (
-                  <p {...stylex.props(styles.footnote)}>
-                    You&apos;ll be sent back to {host} after you choose.
-                  </p>
-                ),
-              }
-            )}
-          </div>
-          <div {...stylex.props(styles.actions)}>
-            <form.Subscribe selector={(state) => state.isSubmitting}>
-              {(isSubmitting) => (
-                <Button
-                  variant="secondary"
-                  disabled={isSubmitting || isDenyPending}
-                  aria-busy={isDenyPending}
-                  onClick={() => {
-                    void runEffect(submitOauthConsent(false));
-                  }}
-                >
-                  Deny
-                </Button>
-              )}
-            </form.Subscribe>
-            <form.SubmitButton disabled={isDenyPending}>
-              Allow access
-            </form.SubmitButton>
-          </div>
-        </form.Form>
-      </form.AppForm>
-    </div>
+          </form.Subscribe>
+          <form.SubmitButton disabled={isDenyPending}>
+            Allow access
+          </form.SubmitButton>
+        </div>
+      </form.Form>
+    </form.AppForm>
   );
 }
 
 export function OauthConsentPage() {
   const workspaces = useQuerySuspense(listWorkspacesQuery);
 
-  if (!Array.isReadonlyArrayNonEmpty(workspaces)) {
-    return (
-      <div {...stylex.props(styles.root)}>
+  return (
+    <div {...stylex.props(styles.root)}>
+      {Array.isReadonlyArrayNonEmpty(workspaces) ? (
+        <OauthConsentForm workspaces={workspaces} />
+      ) : (
         <div {...stylex.props(styles.card)}>
           <p {...stylex.props(styles.mutedText)}>
             Create a workspace before authorizing an application.
           </p>
         </div>
-      </div>
-    );
-  }
-
-  return <OauthConsentForm workspaces={workspaces} />;
+      )}
+    </div>
+  );
 }
