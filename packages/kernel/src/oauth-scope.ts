@@ -20,7 +20,7 @@ const oauthScopePermissions: Record<
     "time-entry:read-own",
     "workspace-member:read",
   ],
-  write: ["time-entry:write-own"],
+  write: ["time-entry:read-own", "time-entry:write-own"],
 };
 
 export const parseOauthScopes = (
