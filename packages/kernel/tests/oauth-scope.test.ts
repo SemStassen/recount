@@ -17,7 +17,7 @@ describe(parseOauthScopes, () => {
 });
 
 describe(resolveOauthPermissions, () => {
-  it("maps read and write scopes to their explicit workspace permission allowlists without admin write permissions", () => {
+  it("maps read and write scopes to their explicit workspace permission allowlists, with write also reading own time entries, without admin write permissions", () => {
     const readPermissions = resolveOauthPermissions("openid read");
     const writePermissions = resolveOauthPermissions("write");
 
@@ -25,6 +25,7 @@ describe(resolveOauthPermissions, () => {
     expect(readPermissions.has("time-entry:read-own")).toBe(true);
     expect(readPermissions.has("time-entry:write-own")).toBe(false);
 
+    expect(writePermissions.has("time-entry:read-own")).toBe(true);
     expect(writePermissions.has("time-entry:write-own")).toBe(true);
     expect(writePermissions.has("billing:write")).toBe(false);
     expect(writePermissions.has("workspace-member:write")).toBe(false);
