@@ -8,3 +8,7 @@ export const listWorkspacesQuery = userQuery("workspace/list", {
 export const createWorkspaceRequest = userRequest("workspace/create", {
   reactivityKeys: workspacesReactivityKeys(),
 });
+
+export const setLastActiveWorkspaceRequest = userRequest(
+  "identity/set-last-active-workspace"
+);

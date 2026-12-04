@@ -34,6 +34,47 @@
           ],
           "additionalProperties": true
         },
+        "identity/set-last-active-workspace": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "workspaceId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "workspaceId"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "type": "null"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
         "identity/update-user-preferences": {
           "type": "object",
           "properties": {
@@ -98,6 +139,7 @@
       },
       "required": [
         "identity/get-user-preferences",
+        "identity/set-last-active-workspace",
         "identity/update-user-preferences"
       ],
       "additionalProperties": true
@@ -159,6 +201,27 @@
         },
         "required": [
           "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "auth/WorkspaceAccessDeniedError"
+            ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "workspaceId"
         ],
         "additionalProperties": true
       }
@@ -199,6 +262,47 @@
           ],
           "additionalProperties": true
         },
+        "identity/set-last-active-workspace": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "workspaceId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "workspaceId"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "type": "null"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
         "identity/update-user-preferences": {
           "type": "object",
           "properties": {
@@ -263,6 +367,7 @@
       },
       "required": [
         "identity/get-user-preferences",
+        "identity/set-last-active-workspace",
         "identity/update-user-preferences"
       ],
       "additionalProperties": true
@@ -324,6 +429,27 @@
         },
         "required": [
           "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "auth/WorkspaceAccessDeniedError"
+            ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "workspaceId"
         ],
         "additionalProperties": true
       }

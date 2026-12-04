@@ -1,9 +1,30 @@
+import { cimd } from "@better-auth/cimd";
+import { mcp } from "@better-auth/mcp";
 import { PgPool } from "@recount/db";
-import { EmailAddress, HttpUrlString } from "@recount/kernel";
+import {
+  EmailAddress,
+  HttpUrlString,
+  OauthScope,
+  UserId,
+  WorkspaceId,
+} from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { betterAuth } from "better-auth";
-import { bearer, emailOTP } from "better-auth/plugins";
-import { Layer, Context, Effect, Redacted, Schema } from "effect";
+import { APIError } from "better-auth/api";
+import { bearer, emailOTP, jwt } from "better-auth/plugins";
+import {
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Result,
+  Schema,
+} from "effect";
+import type { HttpClient } from "effect/http";
+
+import { fetchClientMetadataResource } from "./cimd-transport.ts";
+import { WorkspaceActorResolver } from "./workspace-actor-resolver.ts";
 
 const HttpOrigin = HttpUrlString.check(
   Schema.makeFilter((value) => URL.parse(value)?.origin === value, {
@@ -14,10 +35,13 @@ const HttpOrigin = HttpUrlString.check(
 const BetterAuthOptions = Schema.Struct({
   secret: Schema.Redacted(Schema.NonEmptyString.check(Schema.isMinLength(32))),
   baseUrl: HttpUrlString,
+  webAppOrigin: HttpOrigin,
   trustedOrigins: Schema.Array(HttpOrigin),
 });
 
 export type BetterAuthOptions = typeof BetterAuthOptions.Encoded;
+
+const oauthWorkspaceIdClaim = "urn:recount:workspace_id" as const;
 
 export class BetterAuth extends Context.Service<BetterAuth>()(
   "@recount/runtime-server/BetterAuth",
@@ -29,8 +53,12 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
 
       const pgPool = yield* PgPool;
       const mailer = yield* Mailer;
+      const workspaceActorResolver = yield* WorkspaceActorResolver;
 
-      const services = yield* Effect.context<Mailer>();
+      const services = yield* Effect.context<
+        HttpClient.HttpClient | Mailer | WorkspaceActorResolver
+      >();
+
       const runPromise = Effect.runPromiseWith(services);
 
       const betterAuthClient = betterAuth({
@@ -39,6 +67,8 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         baseURL: config.baseUrl,
         database: pgPool,
         trustedOrigins: [...config.trustedOrigins],
+        // Session JWTs share the signing key with OAuth access tokens, so disable /token.
+        disabledPaths: ["/token"],
         // The HTTP host limits requests. This per-request instance can't keep counts.
         rateLimit: { enabled: false },
         advanced: {
@@ -160,6 +190,199 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
                 })
               );
             },
+          }),
+          jwt({
+            disableSettingJwtHeader: true,
+            schema: {
+              jwks: {
+                fields: {
+                  publicKey: "public_key",
+                  privateKey: "private_key",
+                  createdAt: "created_at",
+                  expiresAt: "expires_at",
+                  alg: "algorithm",
+                  crv: "curve",
+                },
+              },
+            },
+          }),
+          mcp({
+            loginPage: `${config.webAppOrigin}/login`,
+            consentPage: `${config.webAppOrigin}/oauth/consent`,
+            resource: `${config.baseUrl}/mcp`,
+            scopes: [
+              "openid",
+              "profile",
+              "offline_access",
+              ...OauthScope.literals,
+            ],
+            resourceSeedScope: "process",
+            schema: {
+              oauthClient: {
+                modelName: "oauth_clients",
+                fields: {
+                  clientId: "client_id",
+                  clientSecret: "client_secret",
+                  clientDiscoveryId: "client_discovery_id",
+                  disabled: "is_disabled",
+                  skipConsent: "skip_consent",
+                  enableEndSession: "enable_end_session",
+                  subjectType: "subject_type",
+                  clientCredentialsScopes: "client_credentials_scopes",
+                  userId: "user_id",
+                  createdAt: "created_at",
+                  updatedAt: "updated_at",
+                  uri: "client_uri",
+                  icon: "icon_uri",
+                  tos: "tos_uri",
+                  policy: "policy_uri",
+                  softwareId: "software_id",
+                  softwareVersion: "software_version",
+                  softwareStatement: "software_statement",
+                  redirectUris: "redirect_uris",
+                  postLogoutRedirectUris: "post_logout_redirect_uris",
+                  backchannelLogoutUri: "backchannel_logout_uri",
+                  backchannelLogoutSessionRequired:
+                    "backchannel_logout_session_required",
+                  tokenEndpointAuthMethod: "token_endpoint_auth_method",
+                  applicationType: "application_type",
+                  jwksUri: "jwks_uri",
+                  grantTypes: "grant_types",
+                  responseTypes: "response_types",
+                  requirePKCE: "require_pkce",
+                  dpopBoundAccessTokens: "dpop_bound_access_tokens",
+                  referenceId: "reference_id",
+                },
+              },
+              oauthResource: {
+                modelName: "oauth_resources",
+                fields: {
+                  accessTokenTtl: "access_token_ttl_seconds",
+                  refreshTokenTtl: "refresh_token_ttl_seconds",
+                  signingAlgorithm: "signing_algorithm",
+                  signingKeyId: "signing_key_id",
+                  allowedScopes: "allowed_scopes",
+                  customClaims: "custom_claims",
+                  dpopBoundAccessTokensRequired:
+                    "dpop_bound_access_tokens_required",
+                  disabled: "is_disabled",
+                  createdAt: "created_at",
+                  updatedAt: "updated_at",
+                  policyVersion: "policy_version",
+                },
+              },
+              oauthClientResource: {
+                modelName: "oauth_client_resources",
+                fields: {
+                  clientId: "client_id",
+                  resourceId: "resource_id",
+                  createdAt: "created_at",
+                },
+              },
+              oauthRefreshToken: {
+                modelName: "oauth_refresh_tokens",
+                fields: {
+                  clientId: "client_id",
+                  sessionId: "session_id",
+                  userId: "user_id",
+                  referenceId: "reference_id",
+                  authorizationCodeId: "authorization_code_id",
+                  requestedUserInfoClaims: "requested_user_info_claims",
+                  expiresAt: "expires_at",
+                  createdAt: "created_at",
+                  revoked: "revoked_at",
+                  rotatedAt: "rotated_at",
+                  rotationReplayResponse: "rotation_replay_response",
+                  rotationReplayExpiresAt: "rotation_replay_expires_at",
+                  authTime: "authenticated_at",
+                },
+              },
+              oauthAccessToken: {
+                modelName: "oauth_access_tokens",
+                fields: {
+                  clientId: "client_id",
+                  sessionId: "session_id",
+                  userId: "user_id",
+                  referenceId: "reference_id",
+                  authorizationCodeId: "authorization_code_id",
+                  requestedUserInfoClaims: "requested_user_info_claims",
+                  refreshId: "refresh_token_id",
+                  expiresAt: "expires_at",
+                  createdAt: "created_at",
+                  revoked: "revoked_at",
+                },
+              },
+              oauthConsent: {
+                modelName: "oauth_consents",
+                fields: {
+                  clientId: "client_id",
+                  userId: "user_id",
+                  referenceId: "reference_id",
+                  requestedUserInfoClaims: "requested_user_info_claims",
+                  createdAt: "created_at",
+                  updatedAt: "updated_at",
+                },
+              },
+              oauthClientAssertion: {
+                modelName: "oauth_client_assertions",
+                fields: {
+                  expiresAt: "expires_at",
+                },
+              },
+            },
+            postLogin: {
+              page: config.webAppOrigin,
+              shouldRedirect: () => false,
+              consentReferenceId: ({ session }) =>
+                Schema.decodeUnknownOption(WorkspaceId)(
+                  session.lastActiveWorkspaceId
+                ).pipe(Option.getOrUndefined),
+            },
+            customAccessTokenClaims: async ({ user, referenceId }) => {
+              const workspaceIdResult = await runPromise(
+                Effect.gen(function* () {
+                  const { userId, workspaceId } =
+                    yield* Schema.decodeUnknownEffect(
+                      Schema.Struct({
+                        userId: UserId,
+                        workspaceId: WorkspaceId,
+                      })
+                    )({
+                      userId: user?.id,
+                      workspaceId: referenceId,
+                    }).pipe(Effect.orDie);
+
+                  const workspaceActor = yield* workspaceActorResolver.resolve({
+                    userId,
+                    workspaceId,
+                  });
+
+                  return workspaceActor.workspaceId;
+                }).pipe(Effect.result)
+              );
+
+              return Result.match(workspaceIdResult, {
+                onFailure: () => {
+                  throw new APIError("FORBIDDEN", {
+                    message: "You are not an active member of this Workspace.",
+                  });
+                },
+                onSuccess: (workspaceId) => ({
+                  [oauthWorkspaceIdClaim]: workspaceId,
+                }),
+              });
+            },
+          }),
+          cimd({
+            fetchClientMetadataResource: async (input, init) => {
+              const webRequest = new globalThis.Request(input, init);
+
+              return await runPromise(fetchClientMetadataResource(webRequest), {
+                signal: webRequest.signal,
+              });
+            },
+            metadataProfile: "mcp-2026-07-28",
+            metadataStaleIfError: "6h",
           }),
         ],
       });
