@@ -17,10 +17,10 @@ import { Route as AuthenticatedProfileCompleteRouteRouteImport } from './routes/
 import { Route as AuthenticatedUserRouteImport } from './routes/_authenticated/user.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceRouteRouteImport } from './routes/_authenticated/_profileComplete/_workspace/route.tsx'
 import { Route as AuthenticatedProfileCompleteCreateWorkspaceRouteImport } from './routes/_authenticated/_profileComplete/create-workspace.tsx'
+import { Route as AuthenticatedOauthConsentRouteImport } from './routes/_authenticated/oauth/consent.tsx'
 import { Route as InviteInvitationIdAcceptRouteImport } from './routes/invite/$invitationId/accept.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/index.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/route.tsx'
-import { Route as AuthenticatedProfileCompleteOauthConsentRouteImport } from './routes/_authenticated/_profileComplete/oauth/consent.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/route.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/route.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/index.tsx'
@@ -86,6 +86,12 @@ const AuthenticatedProfileCompleteCreateWorkspaceRoute =
     path: '/create-workspace',
     getParentRoute: () => AuthenticatedProfileCompleteRouteRoute,
   } as any)
+const AuthenticatedOauthConsentRoute =
+  AuthenticatedOauthConsentRouteImport.update({
+    id: '/oauth/consent',
+    path: '/oauth/consent',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const InviteInvitationIdAcceptRoute =
   InviteInvitationIdAcceptRouteImport.update({
     id: '/invite/$invitationId/accept',
@@ -103,12 +109,6 @@ const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRoute =
     id: '/$workspaceSlug',
     path: '/$workspaceSlug',
     getParentRoute: () => AuthenticatedProfileCompleteWorkspaceRouteRoute,
-  } as any)
-const AuthenticatedProfileCompleteOauthConsentRoute =
-  AuthenticatedProfileCompleteOauthConsentRouteImport.update({
-    id: '/oauth/consent',
-    path: '/oauth/consent',
-    getParentRoute: () => AuthenticatedProfileCompleteRouteRoute,
   } as any)
 const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute =
   AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRouteImport.update({
@@ -337,9 +337,9 @@ export interface FileRoutesByFullPath {
   '/signup': typeof AuthSignupRoute
   '/user': typeof AuthenticatedUserRoute
   '/create-workspace': typeof AuthenticatedProfileCompleteCreateWorkspaceRoute
+  '/oauth/consent': typeof AuthenticatedOauthConsentRoute
   '/invite/$invitationId/accept': typeof InviteInvitationIdAcceptRoute
   '/$workspaceSlug': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteWithChildren
-  '/oauth/consent': typeof AuthenticatedProfileCompleteOauthConsentRoute
   '/$workspaceSlug/settings': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteWithChildren
   '/$workspaceSlug/activities': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteWithChildren
   '/$workspaceSlug/clients': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteWithChildren
@@ -371,9 +371,9 @@ export interface FileRoutesByTo {
   '/signup': typeof AuthSignupRoute
   '/user': typeof AuthenticatedUserRoute
   '/create-workspace': typeof AuthenticatedProfileCompleteCreateWorkspaceRoute
+  '/oauth/consent': typeof AuthenticatedOauthConsentRoute
   '/invite/$invitationId/accept': typeof InviteInvitationIdAcceptRoute
   '/$workspaceSlug': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRoute
-  '/oauth/consent': typeof AuthenticatedProfileCompleteOauthConsentRoute
   '/$workspaceSlug/settings': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIndexRoute
   '/$workspaceSlug/settings/imports/$source': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsSourceRoute
   '/$workspaceSlug/activities': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRoute
@@ -403,9 +403,9 @@ export interface FileRoutesById {
   '/_authenticated/user': typeof AuthenticatedUserRoute
   '/_authenticated/_profileComplete/_workspace': typeof AuthenticatedProfileCompleteWorkspaceRouteRouteWithChildren
   '/_authenticated/_profileComplete/create-workspace': typeof AuthenticatedProfileCompleteCreateWorkspaceRoute
+  '/_authenticated/oauth/consent': typeof AuthenticatedOauthConsentRoute
   '/invite/$invitationId/accept': typeof InviteInvitationIdAcceptRoute
   '/_authenticated/_profileComplete/_workspace/$workspaceSlug': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteWithChildren
-  '/_authenticated/_profileComplete/oauth/consent': typeof AuthenticatedProfileCompleteOauthConsentRoute
   '/_authenticated/_profileComplete/_workspace/': typeof AuthenticatedProfileCompleteWorkspaceIndexRoute
   '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRouteWithChildren
   '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteWithChildren
@@ -441,9 +441,9 @@ export interface FileRouteTypes {
     | '/signup'
     | '/user'
     | '/create-workspace'
+    | '/oauth/consent'
     | '/invite/$invitationId/accept'
     | '/$workspaceSlug'
-    | '/oauth/consent'
     | '/$workspaceSlug/settings'
     | '/$workspaceSlug/activities'
     | '/$workspaceSlug/clients'
@@ -475,9 +475,9 @@ export interface FileRouteTypes {
     | '/signup'
     | '/user'
     | '/create-workspace'
+    | '/oauth/consent'
     | '/invite/$invitationId/accept'
     | '/$workspaceSlug'
-    | '/oauth/consent'
     | '/$workspaceSlug/settings'
     | '/$workspaceSlug/settings/imports/$source'
     | '/$workspaceSlug/activities'
@@ -506,9 +506,9 @@ export interface FileRouteTypes {
     | '/_authenticated/user'
     | '/_authenticated/_profileComplete/_workspace'
     | '/_authenticated/_profileComplete/create-workspace'
+    | '/_authenticated/oauth/consent'
     | '/invite/$invitationId/accept'
     | '/_authenticated/_profileComplete/_workspace/$workspaceSlug'
-    | '/_authenticated/_profileComplete/oauth/consent'
     | '/_authenticated/_profileComplete/_workspace/'
     | '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app'
     | '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings'
@@ -601,6 +601,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileCompleteCreateWorkspaceRouteImport
       parentRoute: typeof AuthenticatedProfileCompleteRouteRoute
     }
+    '/_authenticated/oauth/consent': {
+      id: '/_authenticated/oauth/consent'
+      path: '/oauth/consent'
+      fullPath: '/oauth/consent'
+      preLoaderRoute: typeof AuthenticatedOauthConsentRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/invite/$invitationId/accept': {
       id: '/invite/$invitationId/accept'
       path: '/invite/$invitationId/accept'
@@ -621,13 +628,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/$workspaceSlug'
       preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteImport
       parentRoute: typeof AuthenticatedProfileCompleteWorkspaceRouteRoute
-    }
-    '/_authenticated/_profileComplete/oauth/consent': {
-      id: '/_authenticated/_profileComplete/oauth/consent'
-      path: '/oauth/consent'
-      fullPath: '/oauth/consent'
-      preLoaderRoute: typeof AuthenticatedProfileCompleteOauthConsentRouteImport
-      parentRoute: typeof AuthenticatedProfileCompleteRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app'
@@ -1001,7 +1001,6 @@ const AuthenticatedProfileCompleteWorkspaceRouteRouteWithChildren =
 interface AuthenticatedProfileCompleteRouteRouteChildren {
   AuthenticatedProfileCompleteWorkspaceRouteRoute: typeof AuthenticatedProfileCompleteWorkspaceRouteRouteWithChildren
   AuthenticatedProfileCompleteCreateWorkspaceRoute: typeof AuthenticatedProfileCompleteCreateWorkspaceRoute
-  AuthenticatedProfileCompleteOauthConsentRoute: typeof AuthenticatedProfileCompleteOauthConsentRoute
 }
 
 const AuthenticatedProfileCompleteRouteRouteChildren: AuthenticatedProfileCompleteRouteRouteChildren =
@@ -1010,8 +1009,6 @@ const AuthenticatedProfileCompleteRouteRouteChildren: AuthenticatedProfileComple
       AuthenticatedProfileCompleteWorkspaceRouteRouteWithChildren,
     AuthenticatedProfileCompleteCreateWorkspaceRoute:
       AuthenticatedProfileCompleteCreateWorkspaceRoute,
-    AuthenticatedProfileCompleteOauthConsentRoute:
-      AuthenticatedProfileCompleteOauthConsentRoute,
   }
 
 const AuthenticatedProfileCompleteRouteRouteWithChildren =
@@ -1022,12 +1019,14 @@ const AuthenticatedProfileCompleteRouteRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedProfileCompleteRouteRoute: typeof AuthenticatedProfileCompleteRouteRouteWithChildren
   AuthenticatedUserRoute: typeof AuthenticatedUserRoute
+  AuthenticatedOauthConsentRoute: typeof AuthenticatedOauthConsentRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProfileCompleteRouteRoute:
     AuthenticatedProfileCompleteRouteRouteWithChildren,
   AuthenticatedUserRoute: AuthenticatedUserRoute,
+  AuthenticatedOauthConsentRoute: AuthenticatedOauthConsentRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
