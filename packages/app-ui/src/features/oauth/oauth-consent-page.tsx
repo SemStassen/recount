@@ -28,9 +28,7 @@ import { AuthClient } from "#runtime/auth-client.ts";
 import { usePendingRunner, useUserRunner } from "#runtime/use-runner.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
-const consentRoute = getRouteApi(
-  "/_authenticated/_profileComplete/oauth/consent"
-);
+const consentRoute = getRouteApi("/_authenticated/oauth/consent");
 
 const AllowOauthConsentForm = Schema.Struct({
   workspaceId: Schema.toType(Workspace.fields.id),
