@@ -20,7 +20,15 @@ const oauthScopePermissions: Record<
     "time-entry:read-own",
     "workspace-member:read",
   ],
-  write: ["time-entry:read-own", "time-entry:write-own"],
+  write: [
+    "activity:write",
+    "billing:write",
+    "budget:write",
+    "client:write",
+    "project:write",
+    "spend:write",
+    "time-entry:write-own",
+  ],
 };
 
 export const parseOauthScopes = (

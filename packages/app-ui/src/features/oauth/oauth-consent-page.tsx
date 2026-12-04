@@ -167,7 +167,7 @@ function OauthPermissions({
       )}
       {scopes.includes("write") && (
         <OauthPermission>
-          Add, edit and delete your own time entries
+          Change what you can change in this workspace
         </OauthPermission>
       )}
       {requestsOfflineAccess && scopes.length > 0 && <Separator />}
