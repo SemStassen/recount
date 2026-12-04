@@ -44,7 +44,7 @@ const submitOauthConsent = Effect.fnUntraced(function* (isAccepted: boolean) {
     { failure: "Could not complete authorization" }
   );
 
-  // Better Auth's redirectPlugin is now leaving the page; staying pending keeps both buttons disabled until it unloads.
+  // Better Auth is redirecting; stay pending until the page unloads.
   return yield* Effect.never;
 });
 
