@@ -1,7 +1,8 @@
 import { useAtom } from "@effect/atom-react";
-import { parseOauthScopes } from "@recount/kernel";
-import type { OauthScope, WorkspaceId } from "@recount/kernel";
+import { OauthScope, parseOauthScopes } from "@recount/kernel";
+import type { WorkspaceId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
+import { Checkbox } from "@recount/ui/checkbox";
 import { Field, FieldLabel } from "@recount/ui/field";
 import { Icons } from "@recount/ui/icons";
 import {
@@ -23,7 +24,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
-import { Array, Effect, Exit, Option, String } from "effect";
+import { Array, Effect, Exit, Option, Schema, String } from "effect";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -46,33 +47,68 @@ const oauthScopeKindLabels = {
 type OauthScopeKind = keyof typeof oauthScopeKindLabels;
 
 const oauthScopeDescriptors = {
-  "activity:read": { kind: "view", label: "Activities" },
-  "billing:read": { kind: "view", label: "Billing settings and hourly rates" },
-  "budget:read": { kind: "view", label: "Project budgets and burn" },
-  "client:read": { kind: "view", label: "Clients" },
-  "project:read": { kind: "view", label: "Projects" },
-  "spend:read": { kind: "view", label: "Spend" },
-  "time-entry:read-own": { kind: "view", label: "Your time entries" },
+  "activity:read": { kind: "view", label: "Activities", isPreselected: true },
+  "billing:read": {
+    kind: "view",
+    label: "Billing settings and hourly rates",
+    isPreselected: false,
+  },
+  "budget:read": {
+    kind: "view",
+    label: "Project budgets and burn",
+    isPreselected: false,
+  },
+  "client:read": { kind: "view", label: "Clients", isPreselected: true },
+  "project:read": { kind: "view", label: "Projects", isPreselected: true },
+  "spend:read": { kind: "view", label: "Spend", isPreselected: false },
+  "time-entry:read-own": {
+    kind: "view",
+    label: "Your time entries",
+    isPreselected: true,
+  },
   "time-entry:write-own": {
     kind: "change",
     label: "Your time entries (create, edit and delete)",
+    isPreselected: true,
   },
-  "workspace-member:read": { kind: "view", label: "Members and their roles" },
+  "workspace-member:read": {
+    kind: "view",
+    label: "Members and their roles",
+    isPreselected: true,
+  },
 } satisfies Record<
   OauthScope,
-  { readonly kind: OauthScopeKind; readonly label: string }
+  {
+    readonly kind: OauthScopeKind;
+    readonly label: string;
+    readonly isPreselected: boolean;
+  }
 >;
+
+const isOauthScope = Schema.is(OauthScope);
+
+const makeAcceptedScope = (
+  rawScope: string,
+  selectedScopes: ReadonlySet<OauthScope>
+) =>
+  rawScope
+    .split(/\s+/u)
+    .filter((token) => {
+      if (isOauthScope(token)) {
+        return selectedScopes.has(token);
+      }
+
+      return String.isNonEmpty(token);
+    })
+    .join(" ");
 
 interface SubmitOauthConsentInput {
   readonly isAccepted: boolean;
-  readonly rawScope: string | undefined;
+  readonly scope: string;
 }
 
 const submitOauthConsentMutation = appAtomRuntime.fn(
-  Effect.fnUntraced(function* ({
-    isAccepted,
-    rawScope,
-  }: SubmitOauthConsentInput) {
+  Effect.fnUntraced(function* ({ isAccepted, scope }: SubmitOauthConsentInput) {
     const betterAuthClient = yield* BetterAuthClient;
 
     // Better Auth's built-in redirectPlugin follows { redirect: true, url } automatically.
@@ -80,9 +116,7 @@ const submitOauthConsentMutation = appAtomRuntime.fn(
       async (client) =>
         await client.oauth2.consent({
           accept: isAccepted,
-          ...(isAccepted &&
-            rawScope !== undefined &&
-            rawScope !== "" && { scope: rawScope }),
+          ...(isAccepted && { scope }),
         })
     );
   })
@@ -152,6 +186,9 @@ const styles = stylex.create({
     display: "flex",
     fontSize: $fontSize.sm,
   },
+  scopeOption: {
+    cursor: "pointer",
+  },
   permissionIcon: {
     color: $color.mutedForeground,
     flexShrink: 0,
@@ -183,9 +220,16 @@ function OauthPermission({ children }: OauthPermissionProps) {
 interface OauthScopeSectionProps {
   kind: OauthScopeKind;
   scopes: ReadonlyArray<OauthScope>;
+  selectedScopes: ReadonlySet<OauthScope>;
+  onSelectedScopesChange: (selectedScopes: ReadonlySet<OauthScope>) => void;
 }
 
-function OauthScopeSection({ kind, scopes }: OauthScopeSectionProps) {
+function OauthScopeSection({
+  kind,
+  scopes,
+  selectedScopes,
+  onSelectedScopesChange,
+}: OauthScopeSectionProps) {
   const sectionScopes = scopes.filter(
     (scope) => oauthScopeDescriptors[scope].kind === kind
   );
@@ -194,6 +238,18 @@ function OauthScopeSection({ kind, scopes }: OauthScopeSectionProps) {
     return null;
   }
 
+  const setSelected = (scope: OauthScope, isSelected: boolean) => {
+    const next = new Set(selectedScopes);
+
+    if (isSelected) {
+      next.add(scope);
+    } else {
+      next.delete(scope);
+    }
+
+    onSelectedScopesChange(next);
+  };
+
   return (
     <div {...stylex.props(styles.stack)}>
       <h2 {...stylex.props(styles.sectionLabel)}>
@@ -201,9 +257,17 @@ function OauthScopeSection({ kind, scopes }: OauthScopeSectionProps) {
       </h2>
       <ul {...stylex.props(styles.stack, styles.permissionList)}>
         {sectionScopes.map((scope) => (
-          <OauthPermission key={scope}>
-            {oauthScopeDescriptors[scope].label}
-          </OauthPermission>
+          <li key={scope}>
+            <label {...stylex.props(styles.permission, styles.scopeOption)}>
+              <Checkbox
+                checked={selectedScopes.has(scope)}
+                onCheckedChange={(isSelected) => {
+                  setSelected(scope, isSelected);
+                }}
+              />
+              {oauthScopeDescriptors[scope].label}
+            </label>
+          </li>
         ))}
       </ul>
     </div>
@@ -250,6 +314,14 @@ export function OauthConsentPage() {
   });
 
   const isSubmitting = workspaceSwitchResult.waiting || consentResult.waiting;
+  const scopes = parseOauthScopes(rawScope ?? "");
+
+  const [selectedScopes, setSelectedScopes] = useState<ReadonlySet<OauthScope>>(
+    () =>
+      new Set(
+        scopes.filter((scope) => oauthScopeDescriptors[scope].isPreselected)
+      )
+  );
 
   const defaultWorkspaceId = Array.findFirst(
     workspaces,
@@ -288,7 +360,6 @@ export function OauthConsentPage() {
   }
 
   const clientDisplayName = URL.parse(validClientId)?.host ?? validClientId;
-  const scopes = parseOauthScopes(rawScope ?? "");
 
   const requestsOfflineAccess = (rawScope ?? "")
     .split(/\s+/u)
@@ -312,7 +383,10 @@ export function OauthConsentPage() {
       }
     }
 
-    const consentExit = await submitConsent({ isAccepted, rawScope });
+    const consentExit = await submitConsent({
+      isAccepted,
+      scope: makeAcceptedScope(rawScope ?? "", selectedScopes),
+    });
 
     exitToast(consentExit, { failure: "Could not complete authorization" });
   };
@@ -365,8 +439,18 @@ export function OauthConsentPage() {
 
         {(scopes.length > 0 || requestsOfflineAccess) && (
           <div {...stylex.props(styles.permissions)}>
-            <OauthScopeSection kind="view" scopes={scopes} />
-            <OauthScopeSection kind="change" scopes={scopes} />
+            <OauthScopeSection
+              kind="view"
+              scopes={scopes}
+              selectedScopes={selectedScopes}
+              onSelectedScopesChange={setSelectedScopes}
+            />
+            <OauthScopeSection
+              kind="change"
+              scopes={scopes}
+              selectedScopes={selectedScopes}
+              onSelectedScopesChange={setSelectedScopes}
+            />
             {requestsOfflineAccess && (
               <>
                 {scopes.length > 0 && <Separator />}
@@ -380,7 +464,13 @@ export function OauthConsentPage() {
           </div>
         )}
 
-        <OauthRedirectNotice redirectUri={redirectUri} />
+        <div {...stylex.props(styles.stack)}>
+          <p {...stylex.props(styles.footnote)}>
+            {clientDisplayName} handles what it reads under its own terms, not
+            ours.
+          </p>
+          <OauthRedirectNotice redirectUri={redirectUri} />
+        </div>
 
         <div {...stylex.props(styles.actions)}>
           <Button
@@ -394,7 +484,11 @@ export function OauthConsentPage() {
             Deny
           </Button>
           <Button
-            disabled={isSubmitting || selectedWorkspaceId === undefined}
+            disabled={
+              isSubmitting ||
+              selectedWorkspaceId === undefined ||
+              selectedScopes.size === 0
+            }
             onClick={() => {
               void handleDecision(true);
             }}
