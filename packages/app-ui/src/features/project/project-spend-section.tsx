@@ -1,16 +1,15 @@
 import { findSpendShare, SpendTarget } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Array, Option } from "effect";
 
+import { ActionButton } from "#action/action-button.tsx";
 import { listViewableSpendsQuery } from "#atoms/spend.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
-import { spendDialogHandle } from "#features/spend/spend-dialog.tsx";
+import { createSpendAction } from "#features/spend/spend-actions.ts";
 import { SpendsTable } from "#features/spend/spends-table.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
 const styles = stylex.create({
   section: {
@@ -36,7 +35,7 @@ interface ProjectSpendSectionProps {
 }
 
 export function ProjectSpendSection({ projectId }: ProjectSpendSectionProps) {
-  const spends = useWorkspaceAtomSuspense(listViewableSpendsQuery);
+  const spends = useWorkspaceQuerySuspense(listViewableSpendsQuery);
 
   if (Option.isNone(spends)) {
     return null;
@@ -50,18 +49,11 @@ export function ProjectSpendSection({ projectId }: ProjectSpendSectionProps) {
     <section {...stylex.props(styles.section)}>
       <div {...stylex.props(styles.header)}>
         <h2 {...stylex.props(styles.title)}>Spend</h2>
-        <Button
+        <ActionButton
+          action={createSpendAction}
+          subject={SpendTarget.cases.Project.make({ projectId })}
           variant="ghost"
-          onClick={() => {
-            spendDialogHandle.openWithPayload({
-              kind: "create",
-              target: SpendTarget.cases.Project.make({ projectId }),
-            });
-          }}
-        >
-          <Icons.Plus />
-          Add spend
-        </Button>
+        />
       </div>
       {Array.isReadonlyArrayNonEmpty(projectSpends) ? (
         <SpendsTable spends={projectSpends} projectId={projectId} />

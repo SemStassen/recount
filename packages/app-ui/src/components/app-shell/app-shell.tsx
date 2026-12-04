@@ -1,6 +1,4 @@
-import { Button } from "@recount/ui/button";
-import { Drawer, DrawerContent, DrawerTrigger } from "@recount/ui/drawer";
-import { Icons } from "@recount/ui/icons";
+import { Drawer, DrawerContent } from "@recount/ui/drawer";
 import { motionTransitions } from "@recount/ui/motion";
 import {
   $breakpoint,
@@ -9,15 +7,22 @@ import {
   $radius,
   $spacing,
 } from "@recount/ui/tokens.stylex";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
+import { useRouter } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { useIsMobile } from "#hooks/use-is-mobile.ts";
+import { ActionIconButton } from "#action/action-icon-button.tsx";
+import { useRegisterSectionAction } from "#action/registered-actions.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
+import {
+  closeNavigationSidebarAction,
+  navigationSidebarSheetHandle,
+  openNavigationSidebarAction,
+} from "./navigation-sidebar-actions.ts";
+import { useIsMobile } from "./use-is-mobile.ts";
 
 const styles = stylex.create({
   root: {
@@ -97,34 +102,25 @@ export function AppShellMain({ children }: AppShellMainProps) {
   return <main {...stylex.props(styles.main)}>{children}</main>;
 }
 
-interface SidebarToggleProps extends Pick<
-  React.ComponentProps<typeof Button>,
-  "onClick" | "render"
-> {
+interface NavigationSidebarToggleProps {
   readonly isOpen: boolean;
 }
 
-function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
-  const label = isOpen ? "Close sidebar" : "Open sidebar";
+function NavigationSidebarToggle({ isOpen }: NavigationSidebarToggleProps) {
+  const action = isOpen
+    ? closeNavigationSidebarAction
+    : openNavigationSidebarAction;
+
+  useRegisterSectionAction("navigation", action);
 
   return (
     <div {...stylex.props(styles.toggle)}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={label}
-              onClick={onClick}
-              render={render}
-            >
-              <Icons.PanelLeft />
-            </Button>
-          }
-        />
-        <TooltipContent side="bottom">{label}</TooltipContent>
-      </Tooltip>
+      <ActionIconButton
+        action={action}
+        subject={undefined}
+        variant="ghost"
+        tooltip={{ side: "bottom" }}
+      />
     </div>
   );
 }
@@ -134,24 +130,21 @@ interface SidebarSheetProps {
 }
 
 function SidebarSheet({ children }: SidebarSheetProps) {
-  // The sheet covers the page, so it starts closed and is not remembered.
   const [isOpen, setIsOpen] = useState(false);
+  const router = useRouter();
+
+  useEffect(
+    () =>
+      router.subscribe("onResolved", () => {
+        navigationSidebarSheetHandle.close();
+      }),
+    [router]
+  );
 
   return (
-    <Drawer open={isOpen} onOpenChange={setIsOpen}>
-      <SidebarToggle isOpen={isOpen} render={<DrawerTrigger />} />
-      <DrawerContent
-        aria-label="Sidebar"
-        // The sheet covers the page, so following any link in it closes it.
-        onClick={(event) => {
-          if (
-            event.target instanceof Element &&
-            event.target.closest("a") != null
-          ) {
-            setIsOpen(false);
-          }
-        }}
-      >
+    <Drawer handle={navigationSidebarSheetHandle} onOpenChange={setIsOpen}>
+      <NavigationSidebarToggle isOpen={isOpen} />
+      <DrawerContent aria-label="Sidebar">
         <div {...stylex.props(styles.sheet)}>{children}</div>
       </DrawerContent>
     </Drawer>
@@ -172,12 +165,10 @@ export function FixedSidebar({ children }: FixedSidebarProps): React.ReactNode {
 interface CollapsibleSidebarProps {
   readonly children: React.ReactNode;
   readonly isOpen: boolean;
-  readonly onOpenChange: (isOpen: boolean) => void;
 }
 
 export function CollapsibleSidebar({
   isOpen,
-  onOpenChange,
   children,
 }: CollapsibleSidebarProps) {
   const isMobile = useIsMobile();
@@ -188,12 +179,7 @@ export function CollapsibleSidebar({
 
   return (
     <>
-      <SidebarToggle
-        isOpen={isOpen}
-        onClick={() => {
-          onOpenChange(!isOpen);
-        }}
-      />
+      <NavigationSidebarToggle isOpen={isOpen} />
       <AnimatePresence initial={false}>
         {isOpen && (
           <motion.div

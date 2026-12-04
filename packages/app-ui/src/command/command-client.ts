@@ -11,6 +11,7 @@ import type { Cause } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
+import { CurrentWorkspace } from "#runtime/current-workspace.ts";
 
 import {
   deliverUntilKnown,
@@ -111,3 +112,12 @@ export class CommandClient extends Context.Service<
     })
   );
 }
+
+export const mutateWorkspace = Effect.fnUntraced(function* <
+  const Mutation extends WorkspaceMutation,
+>(mutation: Mutation) {
+  const commandClient = yield* CommandClient;
+  const currentWorkspace = yield* CurrentWorkspace;
+
+  return yield* commandClient.mutate(currentWorkspace.id, mutation);
+});

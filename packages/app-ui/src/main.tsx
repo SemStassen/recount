@@ -2,14 +2,16 @@ import "./index.css";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { Toaster, ToastProvider } from "@recount/ui/toast";
 import { TooltipProvider } from "@recount/ui/tooltip";
+import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
-import { Cause, Effect } from "effect";
+import { Cause, Effect, Predicate } from "effect";
 import { MotionConfig } from "motion/react";
 import { useLayoutEffect } from "react";
 import type { RootOptions } from "react-dom/client";
 
 import { appAtomRegistry } from "./atoms/app-atom-registry.ts";
 import { themePreferenceAtom } from "./atoms/device-settings.ts";
+import { ConfirmationDialog } from "./components/confirmation-dialog.tsx";
 import { RouteError } from "./components/route-fallback/route-error.tsx";
 import { RouteNotFound } from "./components/route-fallback/route-not-found.tsx";
 import { RoutePending } from "./components/route-fallback/route-pending.tsx";
@@ -17,7 +19,8 @@ import { AppHostProvider } from "./host/app-host.tsx";
 import type { AppHost } from "./host/app-host.tsx";
 import { routeTree } from "./routeTree.gen.ts";
 import { Analytics } from "./runtime/analytics.ts";
-import { appRuntime, reportUnexpectedFailure } from "./runtime/runtime.ts";
+import { appToastManager } from "./runtime/app-toast-manager.ts";
+import { appRuntime, runForkReportFailure } from "./runtime/runtime.ts";
 
 const router = createRouter({
   routeTree,
@@ -27,6 +30,13 @@ const router = createRouter({
   defaultErrorComponent: RouteError,
   defaultNotFoundComponent: RouteNotFound,
   defaultPendingComponent: RoutePending,
+  defaultOnCatch: (error) => {
+    runForkReportFailure(
+      Predicate.hasProperty(error, "_tag")
+        ? Cause.fail(error)
+        : Cause.die(error)
+    );
+  },
 });
 
 router.subscribe("onResolved", () => {
@@ -48,7 +58,7 @@ declare module "@tanstack/react-router" {
 /** Options for the React root: a render error that no error boundary catches is reported too. */
 export const appRootOptions: RootOptions = {
   onUncaughtError: (error) => {
-    reportUnexpectedFailure(Cause.die(error));
+    runForkReportFailure(Cause.die(error));
   },
 };
 
@@ -79,12 +89,15 @@ export function App({ host }: AppProps) {
       <RegistryContext.Provider value={appAtomRegistry}>
         <DocumentTheme />
         <MotionConfig reducedMotion="user">
-          <TooltipProvider delay={800}>
-            <ToastProvider>
-              <RouterProvider router={router} />
-              <Toaster />
-            </ToastProvider>
-          </TooltipProvider>
+          <HotkeysProvider defaultOptions={{ hotkey: { requireReset: true } }}>
+            <TooltipProvider delay={800}>
+              <ToastProvider toastManager={appToastManager}>
+                <RouterProvider router={router} />
+                <ConfirmationDialog />
+                <Toaster />
+              </ToastProvider>
+            </TooltipProvider>
+          </HotkeysProvider>
         </MotionConfig>
       </RegistryContext.Provider>
     </AppHostProvider>

@@ -19,6 +19,7 @@ import {
   PencilEdit02Icon,
   EllipsisVerticalIcon,
   Folder01Icon,
+  Logout03Icon,
   MinusSignIcon,
   PanelLeftIcon,
   PanelRightIcon,
@@ -26,6 +27,7 @@ import {
   PlusIcon,
   Rotate01Icon,
   Search01Icon,
+  Settings01Icon,
   Sun01Icon,
   Tag01Icon,
   UserGroupIcon,
@@ -81,6 +83,7 @@ export const Icons = {
   DotsVertical: (props) => <Icon {...props} icon={EllipsisVerticalIcon} />,
   Edit: (props) => <Icon {...props} icon={PencilEdit02Icon} />,
   Folder: (props) => <Icon {...props} icon={Folder01Icon} />,
+  Logout: (props) => <Icon {...props} icon={Logout03Icon} />,
   Minus: (props) => <Icon {...props} icon={MinusSignIcon} />,
   Moon: (props) => <Icon {...props} icon={Moon01Icon} />,
   PanelLeft: (props) => <Icon {...props} icon={PanelLeftIcon} />,
@@ -88,9 +91,12 @@ export const Icons = {
   Plus: (props) => <Icon {...props} icon={PlusIcon} />,
   Rotate: (props) => <Icon {...props} icon={Rotate01Icon} />,
   Search: (props) => <Icon {...props} icon={Search01Icon} />,
+  Settings: (props) => <Icon {...props} icon={Settings01Icon} />,
   Sun: (props) => <Icon {...props} icon={Sun01Icon} />,
   Tag: (props) => <Icon {...props} icon={Tag01Icon} />,
   Unarchive: (props) => <Icon {...props} icon={ArchiveArrowUpIcon} />,
   UserGroup: (props) => <Icon {...props} icon={UserGroupIcon} />,
   Wallet: (props) => <Icon {...props} icon={Wallet01Icon} />,
 } satisfies Record<string, (props: NamedIconProps) => React.ReactNode>;
+
+export type IconComponent = (typeof Icons)[keyof typeof Icons];

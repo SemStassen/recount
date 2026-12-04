@@ -1,12 +1,11 @@
 import type { Activity } from "@recount/domain/activity";
-import { MenuItem } from "@recount/ui/menu";
 import { Link } from "@tanstack/react-router";
 import type { Array } from "effect";
 
+import { ActionMenu } from "#action/action-menu.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 
-import { deleteActivityDialogHandle } from "./delete-activity-dialog.tsx";
-import { useActivityArchive } from "./use-activity-archive.ts";
+import { activityActions } from "./activity-actions.ts";
 
 const columnHelper = createAppColumnHelper<Activity>();
 
@@ -15,8 +14,6 @@ interface ActivitiesTableProps {
 }
 
 export function ActivitiesTable({ activities }: ActivitiesTableProps) {
-  const activityArchive = useActivityArchive();
-
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {
       header: "Activity",
@@ -25,35 +22,12 @@ export function ActivitiesTable({ activities }: ActivitiesTableProps) {
     columnHelper.display({
       id: "actions",
       header: "Actions",
-      cell: ({ cell, row }) => (
-        <cell.MenuCell label={`Actions for ${row.original.name}`}>
-          {row.original.archivedAt == null ? (
-            <MenuItem
-              disabled={activityArchive.isPending}
-              onClick={() => {
-                void activityArchive.archive(row.original.id);
-              }}
-            >
-              Archive
-            </MenuItem>
-          ) : (
-            <MenuItem
-              disabled={activityArchive.isPending}
-              onClick={() => {
-                void activityArchive.unarchive(row.original.id);
-              }}
-            >
-              Unarchive
-            </MenuItem>
-          )}
-          <MenuItem
-            onClick={() => {
-              deleteActivityDialogHandle.openWithPayload(row.original.id);
-            }}
-          >
-            Delete
-          </MenuItem>
-        </cell.MenuCell>
+      cell: ({ row }) => (
+        <ActionMenu
+          label={`Actions for ${row.original.name}`}
+          actions={activityActions}
+          subject={row.original}
+        />
       ),
     }),
   ]);

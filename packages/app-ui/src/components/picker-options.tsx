@@ -1,4 +1,5 @@
 import type { ProjectView } from "@recount/protocol/rpc/project";
+import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import type { WorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
 
 import { AppAvatar } from "./app-avatar.tsx";
@@ -22,8 +23,23 @@ export function workspaceMemberOption(workspaceMember: WorkspaceMemberView) {
     label: workspaceMember.username,
     icon: (
       <AppAvatar
+        size="sm"
         imageUrl={workspaceMember.avatarUrl}
         name={workspaceMember.username}
+      />
+    ),
+  };
+}
+
+export function workspaceOption(workspace: WorkspaceView) {
+  return {
+    label: workspace.name,
+    icon: (
+      <AppAvatar
+        size="sm"
+        shape="square"
+        imageUrl={workspace.logoUrl}
+        name={workspace.name}
       />
     ),
   };

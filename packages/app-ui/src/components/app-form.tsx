@@ -37,24 +37,35 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@recount/ui/select";
-import { Spinner } from "@recount/ui/spinner";
 import type { SwitchProps } from "@recount/ui/switch";
 import { Switch } from "@recount/ui/switch";
 import { Textarea } from "@recount/ui/textarea";
 import type { TextareaProps } from "@recount/ui/textarea";
 import * as stylex from "@stylexjs/stylex";
-import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
-import { DateTime, Option, Schema } from "effect";
+import {
+  createFormHook,
+  createFormHookContexts,
+  revalidateLogic,
+} from "@tanstack/react-form";
+import { DateTime, Effect, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
+import type {
+  UserUiServices,
+  WorkspaceUiServices,
+} from "#runtime/ui-services.ts";
+import { useUserRunner, useWorkspaceRunner } from "#runtime/use-runner.ts";
+import type { RunEffect } from "#runtime/use-runner.ts";
+import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
 
 import { AppCombobox } from "./app-combobox.tsx";
 import type { AppComboboxProps, AppComboboxValue } from "./app-combobox.tsx";
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
 import { DayRangePicker } from "./day-range-picker.tsx";
+import { PendingLabel } from "./pending-label.tsx";
 import { TimeCombobox } from "./time-combobox.tsx";
 import type { TimeComboboxProps } from "./time-combobox.tsx";
 
@@ -64,23 +75,6 @@ const { fieldContext, formContext, useFieldContext, useFormContext } =
 const ValidationError = Schema.Struct({ message: Schema.String });
 
 const styles = stylex.create({
-  submitLabel: {
-    gap: "inherit",
-    alignItems: "center",
-    display: "inline-flex",
-    justifyContent: "center",
-  },
-  hiddenSubmitLabel: {
-    opacity: 0,
-  },
-  submitSpinner: {
-    inset: 0,
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "center",
-    pointerEvents: "none",
-    position: "absolute",
-  },
   horizontalField: {
     width: "100%",
   },
@@ -465,6 +459,11 @@ function FormRoot(props: FormRootProps) {
         event.preventDefault();
         // React bubbles submit through portals, so a dialog form would also submit a form it renders inside.
         event.stopPropagation();
+
+        if (form.state.isSubmitting) {
+          return;
+        }
+
         void form.handleSubmit();
       }}
     />
@@ -486,29 +485,17 @@ function FormSubmitButton({
         <Button
           {...props}
           type="submit"
-          disabled={disabled || isSubmitting}
+          disabled={disabled}
           aria-busy={isSubmitting}
         >
-          <span
-            {...stylex.props(
-              styles.submitLabel,
-              isSubmitting && styles.hiddenSubmitLabel
-            )}
-          >
-            {children}
-          </span>
-          {isSubmitting ? (
-            <span {...stylex.props(styles.submitSpinner)}>
-              <Spinner size="sm" />
-            </span>
-          ) : null}
+          <PendingLabel isPending={isSubmitting}>{children}</PendingLabel>
         </Button>
       )}
     </form.Subscribe>
   );
 }
 
-export const { useAppForm, withForm } = createFormHook({
+const appFormHook = createFormHook({
   fieldComponents: {
     Input: FormInput,
     InputGroup: FormInputGroup,
@@ -525,3 +512,63 @@ export const { useAppForm, withForm } = createFormHook({
   fieldContext,
   formContext,
 });
+
+export const { withForm } = appFormHook;
+
+interface UseAppFormWithRunnerOptions<
+  S extends Schema.ConstraintDecoder<unknown>,
+  R,
+> {
+  readonly formId?: string;
+  readonly schema: S;
+  readonly defaultValues: S["Encoded"];
+  readonly onSubmit: (props: {
+    readonly value: NoInfer<S["Type"]>;
+  }) => Effect.Effect<unknown, ToastedFailure, R>;
+}
+
+function useAppFormWithRunner<S extends Schema.ConstraintDecoder<unknown>, R>(
+  {
+    formId,
+    schema,
+    defaultValues,
+    onSubmit,
+  }: UseAppFormWithRunnerOptions<S, R>,
+  runEffect: RunEffect<R>
+) {
+  const options = {
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      // Unwrap to a plain StandardSchemaV1 object so TanStack Form accepts Effect Schema's class wrapper.
+      onDynamic: {
+        "~standard": Schema.toStandardSchemaV1(schema)["~standard"],
+      },
+    },
+    onSubmit: async ({ value }: { readonly value: S["Encoded"] }) => {
+      await runEffect(
+        Schema.decodeEffect(schema)(value).pipe(
+          Effect.orDie,
+          Effect.flatMap((decoded) => onSubmit({ value: decoded }))
+        )
+      );
+    },
+  };
+
+  // exactOptionalPropertyTypes rejects `formId: undefined`.
+  return appFormHook.useAppForm(
+    formId === undefined ? options : { ...options, formId }
+  );
+}
+
+export function useWorkspaceForm<S extends Schema.ConstraintDecoder<unknown>>(
+  options: UseAppFormWithRunnerOptions<S, WorkspaceUiServices>
+) {
+  return useAppFormWithRunner(options, useWorkspaceRunner());
+}
+
+export function useUserForm<S extends Schema.ConstraintDecoder<unknown>>(
+  options: UseAppFormWithRunnerOptions<S, UserUiServices>
+) {
+  return useAppFormWithRunner(options, useUserRunner());
+}

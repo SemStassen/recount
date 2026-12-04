@@ -3,7 +3,6 @@ import type { EmailAddress } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { motionTransitions } from "@recount/ui/motion";
-import { useToastManager } from "@recount/ui/toast";
 import {
   $fontFamily,
   $fontSize,
@@ -11,21 +10,18 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { EMAIL_OTP_ERROR_CODES } from "better-auth/client/plugins";
 import { Cause, Effect, Exit, Option, Schema, Struct } from "effect";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
-import { useAppForm } from "#components/app-form.tsx";
-import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
+import { useUserForm } from "#components/app-form.tsx";
+import { useResumeNavigationOptions } from "#hooks/use-resume-navigation-options.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
-import {
-  BetterAuthClientError,
-  BetterAuthClient,
-} from "#runtime/better-auth-client.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { AuthClient, AuthClientError } from "#runtime/auth-client.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { showExitToast, withExitToast } from "#runtime/with-exit-toast.ts";
 
 /**
  * Log in and sign up are one flow. Better Auth's email code sign-in creates the account
@@ -113,50 +109,28 @@ function EnterEmailStep({
   onBack,
 }: EnterEmailStepProps) {
   const { email } = authRoute.useSearch();
-  const toastManager = useToastManager();
 
-  const defaultValues: typeof SendVerificationOtpForm.Encoded = {
-    email: email ?? "",
-  };
-
-  const form = useAppForm({
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(SendVerificationOtpForm),
+  const form = useUserForm({
+    schema: SendVerificationOtpForm,
+    defaultValues: {
+      email: email ?? "",
     },
-    onSubmit: async ({ value }) => {
-      const exit = await appRuntime.runPromiseExit(
-        Effect.gen(function* () {
-          const input = yield* Schema.decodeEffect(SendVerificationOtpForm)(
-            value
-          );
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const authClient = yield* AuthClient;
 
-          const betterAuthClient = yield* BetterAuthClient;
-
-          yield* betterAuthClient.use(
-            async (client) =>
-              await client.emailOtp.sendVerificationOtp({
-                email: input.email,
-                type: "sign-in",
-              })
-          );
-
-          return input.email;
-        })
+      yield* withExitToast(
+        authClient.use(
+          async (client) =>
+            await client.emailOtp.sendVerificationOtp({
+              email: value.email,
+              type: "sign-in",
+            })
+        ),
+        { failure: "Couldn't send a login code" }
       );
 
-      Exit.match(exit, {
-        onSuccess: onEnterEmail,
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't send a login code",
-            description: sharedFailureMessage(cause),
-          });
-        },
-      });
-    },
+      onEnterEmail(value.email);
+    }),
   });
 
   return (
@@ -184,9 +158,13 @@ function EnterEmailStep({
           <form.SubmitButton size="xl">Continue with email</form.SubmitButton>
         </form.Form>
       </form.AppForm>
-      <Button variant="ghost" onClick={onBack}>
-        {backLabel}
-      </Button>
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(isSubmitting) => (
+          <Button variant="ghost" disabled={isSubmitting} onClick={onBack}>
+            {backLabel}
+          </Button>
+        )}
+      </form.Subscribe>
     </>
   );
 }
@@ -210,69 +188,55 @@ interface ConfirmEmailStepProps {
 }
 
 function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
-  const resumeNavigation = useResumeNavigation();
-  const toastManager = useToastManager();
+  const resumeNavigation = useResumeNavigationOptions();
 
-  const defaultValues: typeof CheckVerificationOtpForm.Encoded = {
-    otp: "",
-  };
-
-  const form = useAppForm({
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(CheckVerificationOtpForm),
+  const form = useUserForm({
+    schema: CheckVerificationOtpForm,
+    defaultValues: {
+      otp: "",
     },
-    onSubmit: async ({ value }) => {
-      const exit = await appRuntime.runPromiseExit(
-        Effect.gen(function* () {
-          const input = yield* Schema.decodeEffect(CheckVerificationOtpForm)(
-            value
-          );
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const authClient = yield* AuthClient;
 
-          const betterAuthClient = yield* BetterAuthClient;
+      const exit = yield* Effect.exit(
+        authClient.use(
+          async (client) =>
+            await client.signIn.emailOtp({
+              otp: value.otp,
+              email,
+            })
+        )
+      );
 
-          const response = yield* betterAuthClient.use(
-            async (client) =>
-              await client.signIn.emailOtp({
-                otp: input.otp,
-                email,
-              })
-          );
-
-          return Schema.is(
+      if (Exit.isSuccess(exit)) {
+        // Better Auth's redirectPlugin already navigated when the sign-in resumes an OAuth authorization.
+        if (
+          !Schema.is(
             Schema.Struct({
               redirect: Schema.Literal(true),
               url: Schema.NonEmptyString,
             })
-          )(response.data);
-        })
-      );
+          )(exit.value.data)
+        ) {
+          yield* navigateTo(resumeNavigation);
+        }
 
-      await Exit.match(exit, {
-        onSuccess: async (didRedirect) => {
-          // Better Auth's built-in redirectPlugin already navigated when redirect is true.
-          if (!didRedirect) {
-            await resumeNavigation();
-          }
-        },
-        onFailure: (cause) => {
-          const error = Option.getOrUndefined(Cause.findErrorOption(cause));
+        return;
+      }
 
-          const code = Schema.is(BetterAuthClientError)(error)
-            ? error.code
-            : undefined;
+      const error = Option.getOrUndefined(Cause.findErrorOption(exit.cause));
 
-          toastManager.add({
-            type: "error",
-            title: "Couldn't verify the code",
-            description: Schema.is(EmailOtpErrorCode)(code)
-              ? codeFailureMessages[code]
-              : sharedFailureMessage(cause),
-          });
+      const code = Schema.is(AuthClientError)(error) ? error.code : undefined;
+
+      yield* showExitToast(exit, {
+        failure: "Couldn't verify the code",
+        errorMessages: {
+          AuthClientError: Schema.is(EmailOtpErrorCode)(code)
+            ? codeFailureMessages[code]
+            : sharedFailureMessage(exit.cause),
         },
       });
-    },
+    }),
   });
 
   return (
@@ -304,9 +268,13 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
           </form.SubmitButton>
         </form.Form>
       </form.AppForm>
-      <Button variant="ghost" onClick={onBack}>
-        {backLabel}
-      </Button>
+      <form.Subscribe selector={(state) => state.isSubmitting}>
+        {(isSubmitting) => (
+          <Button variant="ghost" disabled={isSubmitting} onClick={onBack}>
+            {backLabel}
+          </Button>
+        )}
+      </form.Subscribe>
     </>
   );
 }

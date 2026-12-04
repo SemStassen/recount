@@ -5,6 +5,8 @@ import { Schema } from "effect";
 
 import {
   appUiRpcSeam,
+  appUiSealedImport,
+  appUiSealedSeamAllowlist,
   commandOperationServices,
   importedNamesViolation,
   importOwnershipRule,
@@ -168,14 +170,14 @@ describe("import ownership", () => {
       "packages/app-ui/src/routes/_authenticated/route.tsx",
       "#features/time-entry/work-suggestions/use-requested-review-day.ts",
     ],
-    ["packages/app-ui/src/atoms/project.ts", "./workspace-rpc.ts"],
+    ["packages/app-ui/src/atoms/project.ts", "./rpc.ts"],
     [
       "packages/app-ui/src/command/command-rpc-client.ts",
       "#runtime/protocol-http-layer.ts",
     ],
     [
       "packages/app-ui/src/features/project/create-project-dialog.tsx",
-      "#command/use-mutate.ts",
+      "#command/command-client.ts",
     ],
     ["packages/app-ui/src/runtime/runtime.ts", "#command/command-outbox.ts"],
     [
@@ -325,12 +327,9 @@ describe("import ownership", () => {
       "#features/spend/spends-table.tsx",
     ],
     ["packages/app-ui/src/features/spend/spend-page.tsx", "#routes/__root.tsx"],
+    ["packages/app-ui/src/features/spend/spend-page.tsx", "#atoms/rpc.ts"],
     [
-      "packages/app-ui/src/features/spend/spend-page.tsx",
-      "#atoms/workspace-rpc.ts",
-    ],
-    [
-      "packages/app-ui/src/features/project/delete-project-dialog.tsx",
+      "packages/app-ui/src/features/project/create-project-dialog.tsx",
       "#command/command-rpc-client.ts",
     ],
     ["packages/app-ui/src/atoms/project.ts", "#command/command-outbox.ts"],
@@ -339,11 +338,11 @@ describe("import ownership", () => {
       "#command/command-rpc-client.ts",
     ],
     [
-      "packages/app-ui/src/hooks/use-sign-out.ts",
+      "packages/app-ui/src/hooks/use-workspace.ts",
       "#runtime/atom-rpc-client.ts",
     ],
     [
-      "packages/app-ui/src/hooks/use-sign-out.ts",
+      "packages/app-ui/src/hooks/use-workspace.ts",
       "#runtime/protocol-http-layer.ts",
     ],
     [
@@ -361,6 +360,10 @@ describe("import ownership", () => {
     ["packages/app-ui/src/features/spend/index.ts", "./spend-page.tsx"],
     ["packages/app-ui/src/utils/slugify.ts", "@recount/kernel"],
     ["packages/app-ui/src/utils/crop-image.ts", "#lib/date-time.ts"],
+    [
+      "packages/app-ui/src/runtime/use-runner.ts",
+      "#components/confirmation-dialog.tsx",
+    ],
     [
       "packages/runtime-server/src/capabilities/project/project-queries.ts",
       "@recount/domain/fixtures/project",
@@ -460,6 +463,26 @@ describe("import ownership", () => {
       "#capabilities/workspace",
       ["WorkspaceCreationOperations"],
     ],
+    [
+      "packages/app-ui/src/components/app-dialog-content.tsx",
+      "@recount/ui/dialog",
+      ["DialogContent"],
+    ],
+    [
+      "packages/app-ui/src/features/project/create-project-dialog.tsx",
+      "@recount/ui/dialog",
+      ["Dialog", "DialogHeader"],
+    ],
+    [
+      "packages/app-ui/src/action/run-action.ts",
+      "#runtime/confirmation.ts",
+      ["askConfirmation"],
+    ],
+    [
+      "packages/app-ui/src/components/confirmation-dialog.tsx",
+      "#runtime/confirmation.ts",
+      ["confirmationDialogAtom"],
+    ],
   ])("allows %s to import %s naming %j", (filename, specifier, names) => {
     expect(
       importedNamesViolation(`/repo/${filename}`, specifier, names)
@@ -507,6 +530,16 @@ describe("import ownership", () => {
       "@recount/protocol/rpc",
       ["AppRpcs"],
     ],
+    [
+      "packages/app-ui/src/features/project/create-project-dialog.tsx",
+      "@recount/ui/dialog",
+      ["DialogContent"],
+    ],
+    [
+      "packages/app-ui/src/features/project/project-actions.ts",
+      "#runtime/confirmation.ts",
+      ["askConfirmation"],
+    ],
   ])("rejects %s importing %s naming %j", (filename, specifier, names) => {
     expect(
       importedNamesViolation(`/repo/${filename}`, specifier, names)
@@ -529,6 +562,94 @@ describe("import ownership", () => {
       )
     ).toBe(true);
   });
+
+  ruleTester.run("seals app-ui's atom seam", importOwnershipRule, {
+    valid: [
+      {
+        code: `import { Atom } from "effect/reactivity";`,
+        filename: "packages/app-ui/src/atoms/project.ts",
+      },
+      {
+        code: `import { Atom } from "effect/reactivity";`,
+        filename: "packages/app-ui/src/features/reports/reports-state.ts",
+      },
+      {
+        code: `import { useAtomValue } from "@effect/atom-react";`,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+      {
+        code: `import { appRuntime } from "#runtime/runtime.ts";`,
+        filename: "packages/app-ui/tests/project/project-page.test.tsx",
+      },
+      {
+        code: `import { env } from "#env.ts";`,
+        filename: "packages/app-ui/src/runtime/runtime.ts",
+      },
+    ],
+    invalid: [
+      {
+        code: `import { AsyncResult } from "effect/reactivity";`,
+        errors: 1,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+      {
+        code: `import type { Atom } from "effect/reactivity";`,
+        errors: 1,
+        filename: "packages/app-ui/src/components/project-card.tsx",
+      },
+      {
+        code: `import { appRuntime } from "#runtime/runtime.ts";`,
+        errors: 1,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+      {
+        code: `import { env } from "#env.ts";`,
+        errors: 1,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+      {
+        code: `import { appAtomRegistry } from "../../atoms/app-atom-registry.ts";`,
+        errors: 1,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+    ],
+  });
+
+  it.each([...appUiSealedSeamAllowlist])(
+    "allows %s, a file that still imports a sealed name",
+    (file) => {
+      const url = new URL(
+        `../../../../packages/app-ui/${file}`,
+        import.meta.url
+      );
+
+      const source = existsSync(url) ? readFileSync(url, "utf-8") : "";
+
+      const imports = source.matchAll(
+        /import\s+(?:type\s+)?\{(?<names>[^}]*)\}\s+from\s+"(?<specifier>[^"]+)"/gu
+      );
+
+      const sealed = [...imports].some(({ groups }) => {
+        const names = (groups?.names ?? "").split(",").map(
+          (name) =>
+            name
+              .replace(/^\s*type\s+/u, "")
+              .split(" as ")[0]
+              ?.trim() ?? ""
+        );
+
+        return (
+          appUiSealedImport(
+            `packages/app-ui/${file}`,
+            groups?.specifier ?? "",
+            names
+          ) !== undefined
+        );
+      });
+
+      expect(sealed).toBe(true);
+    }
+  );
 
   it("lists every package and app", () => {
     const workspaces = ["packages", "apps"].flatMap((kind) =>
