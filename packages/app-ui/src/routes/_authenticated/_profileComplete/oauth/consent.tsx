@@ -5,7 +5,9 @@ import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { OauthConsentPage } from "#features/oauth/oauth-consent-page.tsx";
 import { preloadQueries } from "#runtime/preload-queries.ts";
 
-export const Route = createFileRoute("/_authenticated/oauth/consent")({
+export const Route = createFileRoute(
+  "/_authenticated/_profileComplete/oauth/consent"
+)({
   validateSearch: Schema.toStandardSchemaV1(
     Schema.Struct({
       client_id: Schema.optional(Schema.String),
