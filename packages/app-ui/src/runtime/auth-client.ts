@@ -1,3 +1,4 @@
+import { oauthProviderClient } from "@better-auth/oauth-provider/client";
 import {
   emailOTPClient,
   inferAdditionalFields,
@@ -12,6 +13,7 @@ const authClient = createAuthClient({
   baseURL: env.VITE_BACKEND_URL,
   plugins: [
     emailOTPClient(),
+    oauthProviderClient(),
     inferAdditionalFields({
       session: {
         lastActiveWorkspaceId: {

@@ -209,7 +209,17 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
       );
 
       if (Exit.isSuccess(exit)) {
-        yield* navigateTo(resumeNavigation);
+        // Better Auth's redirectPlugin already navigated when the sign-in resumes an OAuth authorization.
+        if (
+          !Schema.is(
+            Schema.Struct({
+              redirect: Schema.Literal(true),
+              url: Schema.NonEmptyString,
+            })
+          )(exit.value.data)
+        ) {
+          yield* navigateTo(resumeNavigation);
+        }
 
         return;
       }

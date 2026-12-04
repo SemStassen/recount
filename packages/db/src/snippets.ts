@@ -7,13 +7,17 @@ export const primaryIdColumn = () => ({
     .default(sql`uuidv7()`),
 });
 
-export const metadataColumns = () => ({
+export const createdAtColumn = () => ({
   createdAt: timestamp("created_at", {
     withTimezone: true,
     precision: 0,
   })
     .defaultNow()
     .notNull(),
+});
+
+export const metadataColumns = () => ({
+  ...createdAtColumn(),
   updatedAt: timestamp("updated_at", {
     withTimezone: true,
     precision: 0,

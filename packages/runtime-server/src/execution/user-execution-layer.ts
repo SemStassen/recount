@@ -27,15 +27,10 @@ import {
 
 const workspaceAdmissionOperationsLayer = Layer.mergeAll(
   WorkspaceCreationOperations.layer.pipe(
-    Layer.provide(
-      SessionOperations.layer.pipe(Layer.provide(SessionRepository.layer))
-    ),
-    Layer.provide(WorkspaceCreationRepository.layer),
-    Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer)
+    Layer.provide(WorkspaceCreationRepository.layer)
   ),
   WorkspaceInvitationRecipientOperations.layer.pipe(
     Layer.provide(WorkspaceInvitationRecipientRepository.layer),
-    Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer),
     Layer.provide(workspaceLookupRepositoryPgLayer)
   )
 ).pipe(
@@ -53,4 +48,9 @@ export const userExecutionLayer = Layer.mergeAll(
   ),
   WorkspaceQueries.layer,
   workspaceAdmissionOperationsLayer
+).pipe(
+  Layer.provideMerge(
+    SessionOperations.layer.pipe(Layer.provide(SessionRepository.layer))
+  ),
+  Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer)
 );

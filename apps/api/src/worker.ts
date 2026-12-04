@@ -99,7 +99,12 @@ export default ApiWorker.make(
 
             return serverHttpLayer({
               db: { connectionString },
-              auth: { secret: authSecret, baseUrl: url, trustedOrigins },
+              auth: {
+                secret: authSecret,
+                baseUrl: url,
+                webAppOrigin,
+                trustedOrigins,
+              },
               encryption: {
                 key: encryptionKey,
               },
