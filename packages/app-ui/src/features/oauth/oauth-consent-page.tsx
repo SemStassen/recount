@@ -3,6 +3,7 @@ import { parseOauthScopes } from "@recount/kernel";
 import type { OauthScope, WorkspaceId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Field, FieldLabel } from "@recount/ui/field";
+import { Icons } from "@recount/ui/icons";
 import {
   Select,
   SelectContent,
@@ -12,6 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@recount/ui/select";
+import { Separator } from "@recount/ui/separator";
 import {
   $color,
   $fontSize,
@@ -23,6 +25,7 @@ import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
 import { Array, Effect, Exit, Option, String } from "effect";
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import {
   listWorkspacesQuery,
@@ -35,46 +38,29 @@ import { appAtomRuntime } from "#runtime/runtime.ts";
 
 const consentRoute = getRouteApi("/_authenticated/oauth/consent");
 
+const oauthScopeKindLabels = {
+  view: "Can view",
+  change: "Can change",
+};
+
+type OauthScopeKind = keyof typeof oauthScopeKindLabels;
+
 const oauthScopeDescriptors = {
-  "activity:read": {
-    label: "Read activities",
-    description: "List workspace activities.",
-  },
-  "billing:read": {
-    label: "Read billing",
-    description: "Read workspace billing settings and hourly rates.",
-  },
-  "budget:read": {
-    label: "Read project budgets",
-    description: "Read project budgets and burn summaries.",
-  },
-  "client:read": {
-    label: "Read clients",
-    description: "List workspace clients.",
-  },
-  "project:read": {
-    label: "Read projects",
-    description: "List projects in the workspace.",
-  },
-  "spend:read": {
-    label: "Read spends",
-    description: "List workspace spend records.",
-  },
-  "time-entry:read-own": {
-    label: "Read your time entries",
-    description: "Read your own time entries.",
-  },
+  "activity:read": { kind: "view", label: "Activities" },
+  "billing:read": { kind: "view", label: "Billing settings and hourly rates" },
+  "budget:read": { kind: "view", label: "Project budgets and burn" },
+  "client:read": { kind: "view", label: "Clients" },
+  "project:read": { kind: "view", label: "Projects" },
+  "spend:read": { kind: "view", label: "Spend" },
+  "time-entry:read-own": { kind: "view", label: "Your time entries" },
   "time-entry:write-own": {
-    label: "Manage your time entries",
-    description: "Create, update, and delete your own time entries.",
+    kind: "change",
+    label: "Your time entries (create, edit and delete)",
   },
-  "workspace-member:read": {
-    label: "Read workspace members",
-    description: "List workspace members and their roles.",
-  },
+  "workspace-member:read": { kind: "view", label: "Members and their roles" },
 } satisfies Record<
   OauthScope,
-  { readonly label: string; readonly description: string }
+  { readonly kind: OauthScopeKind; readonly label: string }
 >;
 
 interface SubmitOauthConsentInput {
@@ -116,60 +102,140 @@ const styles = stylex.create({
     borderRadius: $radius.lg,
     borderStyle: "solid",
     borderWidth: "1px",
-    gap: $spacing[4],
+    gap: $spacing[6],
     backgroundColor: $color.card,
     display: "flex",
     flexDirection: "column",
-    maxWidth: "440px",
+    maxWidth: "420px",
     width: "100%",
   },
-  title: {
-    fontSize: $fontSize.lg,
-    fontWeight: $fontWeight.medium,
+  stack: {
+    gap: $spacing[2],
+    display: "flex",
+    flexDirection: "column",
   },
-  subtitle: {
+  title: {
+    color: $color.foreground,
+    fontSize: $fontSize.xl,
+    fontWeight: $fontWeight.medium,
+    lineHeight: 1.3,
+    textWrap: "balance",
+  },
+  clientName: {
+    fontWeight: $fontWeight.bold,
+  },
+  mutedText: {
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
   },
-  scopeList: {
-    margin: 0,
-    padding: 0,
-    gap: $spacing[2],
-    listStyle: "none",
-    display: "flex",
-    flexDirection: "column",
-  },
-  scopeItem: {
-    padding: $spacing[3],
+  permissions: {
+    padding: $spacing[4],
     borderColor: $color.border,
-    borderRadius: $radius.md,
+    borderRadius: $radius.lg,
     borderStyle: "solid",
     borderWidth: "1px",
-    gap: $spacing[1],
+    gap: $spacing[4],
     display: "flex",
     flexDirection: "column",
   },
-  scopeLabel: {
-    fontSize: $fontSize.sm,
+  sectionLabel: {
+    color: $color.mutedForeground,
+    fontSize: $fontSize.xs,
     fontWeight: $fontWeight.medium,
   },
-  scopeDescription: {
+  permissionList: {
+    listStyle: "none",
+  },
+  permission: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+    fontSize: $fontSize.sm,
+  },
+  permissionIcon: {
+    color: $color.mutedForeground,
+    flexShrink: 0,
+  },
+  footnote: {
     color: $color.mutedForeground,
     fontSize: $fontSize.xs,
   },
-  emptyText: {
-    color: $color.mutedForeground,
-    fontSize: $fontSize.sm,
-  },
   actions: {
     gap: $spacing[2],
-    display: "flex",
-    justifyContent: "flex-end",
+    display: "grid",
+    gridTemplateColumns: "1fr 1fr",
   },
 });
 
+interface OauthPermissionProps {
+  children: ReactNode;
+}
+
+function OauthPermission({ children }: OauthPermissionProps) {
+  return (
+    <li {...stylex.props(styles.permission)}>
+      <Icons.Check xstyle={styles.permissionIcon} />
+      {children}
+    </li>
+  );
+}
+
+interface OauthScopeSectionProps {
+  kind: OauthScopeKind;
+  scopes: ReadonlyArray<OauthScope>;
+}
+
+function OauthScopeSection({ kind, scopes }: OauthScopeSectionProps) {
+  const sectionScopes = scopes.filter(
+    (scope) => oauthScopeDescriptors[scope].kind === kind
+  );
+
+  if (sectionScopes.length === 0) {
+    return null;
+  }
+
+  return (
+    <div {...stylex.props(styles.stack)}>
+      <h2 {...stylex.props(styles.sectionLabel)}>
+        {oauthScopeKindLabels[kind]}
+      </h2>
+      <ul {...stylex.props(styles.stack, styles.permissionList)}>
+        {sectionScopes.map((scope) => (
+          <OauthPermission key={scope}>
+            {oauthScopeDescriptors[scope].label}
+          </OauthPermission>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+interface OauthRedirectNoticeProps {
+  redirectUri: string | undefined;
+}
+
+function OauthRedirectNotice({ redirectUri }: OauthRedirectNoticeProps) {
+  const redirectUrl = URL.parse(redirectUri ?? "");
+
+  // A custom-scheme redirect (myapp://callback) has a host that names nothing the user knows.
+  if (redirectUrl?.protocol !== "https:" && redirectUrl?.protocol !== "http:") {
+    return null;
+  }
+
+  return (
+    <p {...stylex.props(styles.footnote)}>
+      You&apos;ll be sent back to {redirectUrl.host} after you choose.
+    </p>
+  );
+}
+
 export function OauthConsentPage() {
-  const { client_id: clientId, scope: rawScope } = consentRoute.useSearch();
+  const {
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    scope: rawScope,
+  } = consentRoute.useSearch();
+
   const { auth } = consentRoute.useRouteContext();
   const workspaces = useQuerySuspense(listWorkspacesQuery);
   const exitToast = useExitToast();
@@ -207,11 +273,15 @@ export function OauthConsentPage() {
     return (
       <div {...stylex.props(styles.root)}>
         <div {...stylex.props(styles.card)}>
-          <h1 {...stylex.props(styles.title)}>Invalid authorization request</h1>
-          <p {...stylex.props(styles.subtitle)}>
-            This authorization link is missing a client identifier. Restart the
-            connection from your application.
-          </p>
+          <div {...stylex.props(styles.stack)}>
+            <h1 {...stylex.props(styles.title)}>
+              Invalid authorization request
+            </h1>
+            <p {...stylex.props(styles.mutedText)}>
+              This authorization link is missing a client identifier. Restart
+              the connection from your application.
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -250,16 +320,22 @@ export function OauthConsentPage() {
   return (
     <div {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.card)}>
-        <h1 {...stylex.props(styles.title)}>Authorize access</h1>
-        <p {...stylex.props(styles.subtitle)}>
-          <strong>{clientDisplayName}</strong> is requesting access to a
-          workspace.
-        </p>
+        <div {...stylex.props(styles.stack)}>
+          <h1 {...stylex.props(styles.title)}>
+            <strong {...stylex.props(styles.clientName)}>
+              {clientDisplayName}
+            </strong>{" "}
+            wants to access your workspace
+          </h1>
+          <p {...stylex.props(styles.mutedText)}>
+            Signed in as {auth.user.email}
+          </p>
+        </div>
 
         <Field>
           <FieldLabel>Workspace</FieldLabel>
           {workspaces.length === 0 ? (
-            <p {...stylex.props(styles.emptyText)}>
+            <p {...stylex.props(styles.mutedText)}>
               Create a workspace before authorizing an application.
             </p>
           ) : (
@@ -288,33 +364,23 @@ export function OauthConsentPage() {
         </Field>
 
         {(scopes.length > 0 || requestsOfflineAccess) && (
-          <ul {...stylex.props(styles.scopeList)}>
-            {scopes.map((scope) => {
-              const descriptor = oauthScopeDescriptors[scope];
-
-              return (
-                <li key={scope} {...stylex.props(styles.scopeItem)}>
-                  <span {...stylex.props(styles.scopeLabel)}>
-                    {descriptor.label}
-                  </span>
-                  <span {...stylex.props(styles.scopeDescription)}>
-                    {descriptor.description}
-                  </span>
-                </li>
-              );
-            })}
+          <div {...stylex.props(styles.permissions)}>
+            <OauthScopeSection kind="view" scopes={scopes} />
+            <OauthScopeSection kind="change" scopes={scopes} />
             {requestsOfflineAccess && (
-              <li key="offline_access" {...stylex.props(styles.scopeItem)}>
-                <span {...stylex.props(styles.scopeLabel)}>
-                  Keep access active
-                </span>
-                <span {...stylex.props(styles.scopeDescription)}>
-                  Refresh access automatically until you revoke this grant.
-                </span>
-              </li>
+              <>
+                {scopes.length > 0 && <Separator />}
+                <ul {...stylex.props(styles.stack, styles.permissionList)}>
+                  <OauthPermission>
+                    Stays connected until you revoke access
+                  </OauthPermission>
+                </ul>
+              </>
             )}
-          </ul>
+          </div>
         )}
+
+        <OauthRedirectNotice redirectUri={redirectUri} />
 
         <div {...stylex.props(styles.actions)}>
           <Button
@@ -334,7 +400,7 @@ export function OauthConsentPage() {
             }}
             type="button"
           >
-            {isSubmitting ? "Authorizing…" : "Approve"}
+            {isSubmitting ? "Allowing…" : "Allow access"}
           </Button>
         </div>
       </div>

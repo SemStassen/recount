@@ -9,6 +9,7 @@ export const Route = createFileRoute("/_authenticated/oauth/consent")({
   validateSearch: Schema.toStandardSchemaV1(
     Schema.Struct({
       client_id: Schema.optional(Schema.String),
+      redirect_uri: Schema.optional(Schema.String),
       scope: Schema.optional(Schema.String),
     })
   ),
