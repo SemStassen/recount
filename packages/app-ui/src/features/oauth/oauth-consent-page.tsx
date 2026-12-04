@@ -1,6 +1,5 @@
 import { Workspace } from "@recount/domain/workspace";
 import { HttpUrlFromString, parseOauthScopes } from "@recount/kernel";
-import type { OauthScope } from "@recount/kernel";
 import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
@@ -134,14 +133,13 @@ function OauthPermission({ children }: OauthPermissionProps) {
 }
 
 interface OauthPermissionsProps {
-  scopes: ReadonlyArray<OauthScope>;
-  requestsOfflineAccess: boolean;
+  scope: string;
 }
 
-function OauthPermissions({
-  scopes,
-  requestsOfflineAccess,
-}: OauthPermissionsProps) {
+function OauthPermissions({ scope }: OauthPermissionsProps) {
+  const scopes = parseOauthScopes(scope);
+  const requestsOfflineAccess = scope.split(" ").includes("offline_access");
+
   if (scopes.length === 0 && !requestsOfflineAccess) {
     return null;
   }
@@ -230,10 +228,7 @@ function OauthConsentForm({ workspaces }: OauthConsentFormProps) {
             />
           )}
         />
-        <OauthPermissions
-          scopes={parseOauthScopes(scope)}
-          requestsOfflineAccess={scope.split(" ").includes("offline_access")}
-        />
+        <OauthPermissions scope={scope} />
         <div {...stylex.props(styles.stack)}>
           <p {...stylex.props(styles.footnote)}>
             {clientDisplayName} handles what it reads under its own terms, not
