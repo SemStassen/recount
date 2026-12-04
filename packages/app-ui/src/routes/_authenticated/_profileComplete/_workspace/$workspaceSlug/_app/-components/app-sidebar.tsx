@@ -1,4 +1,3 @@
-import { Icons } from "@recount/ui/icons";
 import {
   $breakpoint,
   $color,
@@ -17,8 +16,8 @@ import {
   SidebarHeader,
   SidebarLink,
 } from "#components/app-shell/sidebar.tsx";
-import { useHasWorkspacePermission } from "#hooks/use-has-workspace-permission.ts";
-import { workspaceRoutePermissions } from "#lib/require-workspace-permission.ts";
+import { useWorkspacePages } from "#hooks/use-app-pages.ts";
+import { goToWorkspacePageLabel } from "#lib/go-to-workspace-page-label.ts";
 
 import { WorkspaceMenu } from "./workspace-menu.tsx";
 
@@ -42,7 +41,7 @@ const styles = stylex.create({
 });
 
 export function AppSidebar() {
-  const hasWorkspacePermission = useHasWorkspacePermission();
+  const pages = useWorkspacePages();
 
   return (
     <Sidebar>
@@ -53,50 +52,22 @@ export function AppSidebar() {
       <WorkspaceMenu />
       <SidebarContent>
         <SidebarGroup label="Monitor">
-          <SidebarLink
-            from="/$workspaceSlug"
-            to="/$workspaceSlug"
-            activeOptions={{ exact: true }}
-          >
-            <Icons.Calendar />
-            Time entries
-          </SidebarLink>
-          <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/reports">
-            <Icons.Chart />
-            Reports
-          </SidebarLink>
-          {hasWorkspacePermission(
-            workspaceRoutePermissions["/$workspaceSlug/projects"]
-          ) && (
-            <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/projects">
-              <Icons.Folder />
-              Projects
+          {pages.map((page) => (
+            <SidebarLink
+              key={page.to}
+              from="/$workspaceSlug"
+              to={page.to}
+              activeOptions={{ exact: page.to === "/$workspaceSlug" }}
+              tooltip={{
+                label: goToWorkspacePageLabel(page),
+                hotkey: page.hotkey,
+                side: "right",
+              }}
+            >
+              <page.icon />
+              {page.label}
             </SidebarLink>
-          )}
-          {hasWorkspacePermission(
-            workspaceRoutePermissions["/$workspaceSlug/clients"]
-          ) && (
-            <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/clients">
-              <Icons.UserGroup />
-              Clients
-            </SidebarLink>
-          )}
-          {hasWorkspacePermission(
-            workspaceRoutePermissions["/$workspaceSlug/activities"]
-          ) && (
-            <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/activities">
-              <Icons.Tag />
-              Activities
-            </SidebarLink>
-          )}
-          {hasWorkspacePermission(
-            workspaceRoutePermissions["/$workspaceSlug/spend"]
-          ) && (
-            <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/spend">
-              <Icons.Wallet />
-              Spend
-            </SidebarLink>
-          )}
+          ))}
         </SidebarGroup>
       </SidebarContent>
     </Sidebar>

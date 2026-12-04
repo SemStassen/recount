@@ -1,8 +1,8 @@
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import { Array } from "effect";
 
+import { ActionButton } from "#action/action-button.tsx";
 import { listClientsQuery } from "#atoms/client.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
@@ -12,13 +12,12 @@ import {
   AppPageHeader,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
+import { createClientAction } from "./client-actions.ts";
 import { ClientsTable } from "./clients-table.tsx";
-import { createClientDialogHandle } from "./create-client-dialog.tsx";
 
 export function ClientsPage() {
-  const clients = useWorkspaceAtomSuspense(listClientsQuery);
+  const clients = useWorkspaceQuerySuspense(listClientsQuery);
 
   return (
     <AppPage>
@@ -27,14 +26,11 @@ export function ClientsPage() {
           <AppBreadcrumbs page="Clients" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <Button
-            onClick={() => {
-              createClientDialogHandle.open(null);
-            }}
-          >
-            <Icons.Plus />
-            New client
-          </Button>
+          <ActionButton
+            size="sm"
+            action={createClientAction}
+            subject={undefined}
+          />
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">

@@ -1,17 +1,16 @@
 import { Activity, UpdateActivityCommand } from "@recount/domain/activity";
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
-import { Schema } from "effect";
+import { Schema, Effect } from "effect";
 
+import { RecordActions } from "#action/record-actions.tsx";
 import { getActivityQuery } from "#atoms/activity.ts";
-import { useMutate } from "#command/use-mutate.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
@@ -20,13 +19,10 @@ import {
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
-import { deleteActivityDialogHandle } from "./delete-activity-dialog.tsx";
-import { useActivityArchive } from "./use-activity-archive.ts";
+import { activityActions } from "./activity-actions.ts";
 
 const UpdateActivityForm = Schema.Struct({
   name: Activity.fields.name,
@@ -46,49 +42,36 @@ const styles = stylex.create({
 
 export function ActivityDetailPage() {
   const { activityId } = activityRoute.useParams();
-  const exitToast = useExitToast();
 
-  const activity = useWorkspaceAtomSuspense((workspaceId) =>
+  const activity = useWorkspaceQuerySuspense((workspaceId) =>
     getActivityQuery(workspaceId, { id: activityId })
   );
 
-  const { mutate } = useMutate();
-
-  const activityArchive = useActivityArchive();
-
-  const defaultValues: typeof UpdateActivityForm.Encoded = {
-    name: activity.name,
-  };
-
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "update-activity",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateActivityForm),
+    schema: UpdateActivityForm,
+    defaultValues: {
+      name: activity.name,
     },
-    onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateActivityForm)(value)
-      );
-
-      const patch = changedValues(activity, input);
+    onSubmit: ({ value }) => {
+      const patch = changedValues(activity, value);
 
       if (Object.keys(patch).length === 0) {
-        return;
+        return Effect.void;
       }
 
-      const exit = await mutate(
-        UpdateActivityCommand.make({ activityId: activity.id, patch })
+      return withExitToast(
+        mutateWorkspace(
+          UpdateActivityCommand.make({ activityId: activity.id, patch })
+        ),
+        {
+          success: "Activity updated",
+          failure: "Couldn't update activity",
+          errorMessages: {
+            "activity/ActivityNotFoundError": "This activity no longer exists.",
+          },
+        }
       );
-
-      exitToast(exit, {
-        success: "Activity updated",
-        failure: "Couldn't update activity",
-        errorMessages: {
-          "activity/ActivityNotFoundError": "This activity no longer exists.",
-        },
-      });
     },
   });
 
@@ -111,38 +94,13 @@ export function ActivityDetailPage() {
             />
           </AppPageHeaderStart>
           <AppPageHeaderEnd>
-            {activity.archivedAt == null ? (
-              <Button
-                variant="ghost"
-                disabled={activityArchive.isPending}
-                onClick={() => {
-                  void activityArchive.archive(activity.id);
-                }}
-              >
-                <Icons.Archive />
-                Archive
-              </Button>
-            ) : (
-              <Button
-                variant="ghost"
-                disabled={activityArchive.isPending}
-                onClick={() => {
-                  void activityArchive.unarchive(activity.id);
-                }}
-              >
-                <Icons.Unarchive />
-                Unarchive
-              </Button>
-            )}
-            <Button
+            <RecordActions
+              id={activity.id}
+              title={activity.name}
+              actions={activityActions}
+              subject={activity}
               variant="ghost"
-              onClick={() => {
-                deleteActivityDialogHandle.openWithPayload(activity.id);
-              }}
-            >
-              <Icons.Delete />
-              Delete
-            </Button>
+            />
           </AppPageHeaderEnd>
         </AppPageHeader>
         <AppPageToolbar>

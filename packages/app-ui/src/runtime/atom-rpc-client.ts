@@ -1,3 +1,4 @@
+import type { WorkspaceActor } from "@recount/kernel";
 import { QueryRpcs } from "@recount/protocol/rpc";
 import { Context, Effect, Layer } from "effect";
 import type { Headers } from "effect/http";
@@ -9,6 +10,14 @@ type AtomRpc = RpcGroup.Rpcs<typeof QueryRpcs>;
 type AtomRpcsByTag = Rpc.ByTag<AtomRpc>;
 
 export type AtomRpcTag = keyof AtomRpcsByTag;
+
+export type WorkspaceAtomRpcTag = {
+  [Tag in AtomRpcTag]: WorkspaceActor extends Rpc.ExtractProvides<AtomRpc, Tag>
+    ? Tag
+    : never;
+}[AtomRpcTag];
+
+export type UserAtomRpcTag = Exclude<AtomRpcTag, WorkspaceAtomRpcTag>;
 
 export type AtomRpcPayload<Tag extends AtomRpcTag> = Rpc.PayloadConstructor<
   AtomRpcsByTag[Tag]

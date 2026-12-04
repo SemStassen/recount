@@ -6,24 +6,23 @@ import {
 import type { SpendAllocation } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
 import { Badge } from "@recount/ui/badge";
-import { MenuItem } from "@recount/ui/menu";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
+import { ActionMenu } from "#action/action-menu.tsx";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { formatDayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
-import { deleteSpendDialogHandle } from "./delete-spend-dialog.tsx";
-import { spendDialogHandle } from "./spend-dialog.tsx";
+import { spendActions } from "./spend-actions.ts";
 
 const columnHelper = createAppColumnHelper<SpendAllocation>();
 
@@ -41,7 +40,7 @@ interface SpendAmountProps {
 }
 
 function SpendAmount({ amount, includesUnassigned }: SpendAmountProps) {
-  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
+  const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
 
   if (Option.isNone(billing)) {
     return null;
@@ -64,8 +63,8 @@ interface SpendsTableProps {
 }
 
 export function SpendsTable({ spends, projectId }: SpendsTableProps) {
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
-  const workspaceMembers = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
+  const projects = useWorkspaceQuerySuspense(listProjectsQuery);
+  const workspaceMembers = useWorkspaceQuerySuspense(listWorkspaceMembersQuery);
 
   const projectsById = new Map(
     projects.map((project) => [project.id, project])
@@ -178,7 +177,7 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
     columnHelper.display({
       id: "actions",
       header: "Actions",
-      cell: ({ cell, row }) => {
+      cell: ({ row }) => {
         if (row.getIsGrouped()) {
           return null;
         }
@@ -186,22 +185,11 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
         const { spend } = row.original;
 
         return (
-          <cell.MenuCell label={`Actions for ${spend.vendor}`}>
-            <MenuItem
-              onClick={() => {
-                spendDialogHandle.openWithPayload({ kind: "edit", spend });
-              }}
-            >
-              Edit
-            </MenuItem>
-            <MenuItem
-              onClick={() => {
-                deleteSpendDialogHandle.openWithPayload(spend.id);
-              }}
-            >
-              Delete
-            </MenuItem>
-          </cell.MenuCell>
+          <ActionMenu
+            label={`Actions for ${spend.vendor}`}
+            actions={spendActions}
+            subject={spend}
+          />
         );
       },
     }),

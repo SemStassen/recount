@@ -9,23 +9,10 @@ import {
   SidebarHeader,
   SidebarLink,
 } from "#components/app-shell/sidebar.tsx";
-import { useHasWorkspacePermission } from "#hooks/use-has-workspace-permission.ts";
-import { workspaceRoutePermissions } from "#lib/require-workspace-permission.ts";
-
-const workspaceSettingsLinks = [
-  { to: "/$workspaceSlug/settings/workspace", label: "General" },
-  { to: "/$workspaceSlug/settings/members", label: "Members" },
-  { to: "/$workspaceSlug/settings/billing", label: "Billing" },
-  { to: "/$workspaceSlug/settings/integrations", label: "Integrations" },
-  { to: "/$workspaceSlug/settings/imports", label: "Imports" },
-] as const;
+import { useSettingsPageGroups } from "#hooks/use-app-pages.ts";
 
 export function SettingsSidebar() {
-  const hasWorkspacePermission = useHasWorkspacePermission();
-
-  const visibleWorkspaceLinks = workspaceSettingsLinks.filter((link) =>
-    hasWorkspacePermission(workspaceRoutePermissions[link.to])
-  );
+  const pageGroups = useSettingsPageGroups();
 
   return (
     <Sidebar>
@@ -42,35 +29,15 @@ export function SettingsSidebar() {
         />
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup label="Account">
-          <SidebarLink
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/settings/profile"
-          >
-            Profile
-          </SidebarLink>
-          <SidebarLink
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/settings/preferences"
-          >
-            Preferences
-          </SidebarLink>
-          <SidebarLink
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/settings/recorded-activity"
-          >
-            Recorded activity
-          </SidebarLink>
-        </SidebarGroup>
-        {visibleWorkspaceLinks.length > 0 && (
-          <SidebarGroup label="Workspace">
-            {visibleWorkspaceLinks.map((link) => (
-              <SidebarLink key={link.to} from="/$workspaceSlug" to={link.to}>
-                {link.label}
+        {pageGroups.map((group) => (
+          <SidebarGroup key={group.label} label={group.label}>
+            {group.pages.map((page) => (
+              <SidebarLink key={page.to} from="/$workspaceSlug" to={page.to}>
+                {page.label}
               </SidebarLink>
             ))}
           </SidebarGroup>
-        )}
+        ))}
       </SidebarContent>
     </Sidebar>
   );

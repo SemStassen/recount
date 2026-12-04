@@ -5,7 +5,7 @@ import { AsyncResult } from "effect/reactivity";
 import { use, useEffect } from "react";
 
 import { listProjectsQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 
 import { calendarScaleAtom } from "../calendar-state.ts";
 import { CalendarEntry } from "../calendar/calendar-entry.tsx";
@@ -38,7 +38,7 @@ export function WorkSuggestionsLane({ editor }: WorkSuggestionsLaneProps) {
   const registry = use(RegistryContext);
   const { zone } = focusedDay;
   const day = AsyncResult.getOrElse(dayResult, () => null);
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
+  const projects = useWorkspaceQuerySuspense(listProjectsQuery);
   const scale = useAtomValue(calendarScaleAtom(focusedDay));
 
   const pending =

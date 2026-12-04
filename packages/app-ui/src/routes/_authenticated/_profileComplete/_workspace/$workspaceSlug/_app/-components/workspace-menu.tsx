@@ -2,7 +2,6 @@ import { Button } from "@recount/ui/button";
 import {
   Menu,
   MenuContent,
-  MenuItem,
   MenuLinkItem,
   MenuSeparator,
   MenuSubmenu,
@@ -13,17 +12,20 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 
+import { ActionMenuItem } from "#action/action-menu.tsx";
+import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
-import { supportDialogHandle } from "#features/support/support-dialog.tsx";
-import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { useSignOut } from "#hooks/use-sign-out.ts";
+import { ShortcutKeys } from "#components/shortcut-keys.tsx";
+import { signOutSessionAction } from "#features/auth/sign-out-session-action.ts";
+import { contactSupportAction } from "#features/support/contact-support-action.ts";
+import { createWorkspaceAction } from "#features/workspace/workspace-actions.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
+import { hotkeys } from "#lib/hotkeys.ts";
 
 export function WorkspaceMenu() {
   const workspace = useWorkspace();
   const workspaces = useQuerySuspense(listWorkspacesQuery);
-  const signOut = useSignOut();
 
   return (
     <Menu>
@@ -43,7 +45,14 @@ export function WorkspaceMenu() {
       />
       <MenuContent>
         <MenuSubmenu>
-          <MenuSubmenuTrigger>Switch workspace</MenuSubmenuTrigger>
+          <MenuSubmenuTrigger>
+            Switch workspace
+            <ShortcutKeys
+              hotkey={hotkeys.switchWorkspace}
+              variant="ghost"
+              xstyle={styles.shortcut}
+            />
+          </MenuSubmenuTrigger>
           <MenuSubmenuContent>
             {workspaces.map((w) => (
               <MenuLinkItem
@@ -67,8 +76,9 @@ export function WorkspaceMenu() {
               />
             ))}
             <MenuSeparator />
-            <MenuLinkItem
-              render={<Link to="/create-workspace">Create a workspace...</Link>}
+            <ActionMenuItem
+              action={createWorkspaceAction}
+              subject={undefined}
             />
           </MenuSubmenuContent>
         </MenuSubmenu>
@@ -79,21 +89,9 @@ export function WorkspaceMenu() {
             </Link>
           }
         />
-        <MenuItem
-          onClick={() => {
-            supportDialogHandle.open(null);
-          }}
-        >
-          Contact us
-        </MenuItem>
+        <ActionMenuItem action={contactSupportAction} subject={undefined} />
         <MenuSeparator />
-        <MenuItem
-          onClick={() => {
-            void signOut();
-          }}
-        >
-          Log out
-        </MenuItem>
+        <ActionMenuItem action={signOutSessionAction} subject={undefined} />
       </MenuContent>
     </Menu>
   );
@@ -102,5 +100,8 @@ export function WorkspaceMenu() {
 const styles = stylex.create({
   trigger: {
     alignSelf: "start",
+  },
+  shortcut: {
+    marginInlineStart: "auto",
   },
 });

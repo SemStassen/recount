@@ -1,5 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
+import { assignableWorkspaceRoles } from "@recount/domain/workspace-member";
+import type { WorkspaceRole } from "@recount/kernel";
 import type { WorkspaceInvitationView } from "@recount/protocol/rpc/workspace-invitation-management";
 import { WorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
 import type {
@@ -7,22 +9,43 @@ import type {
   InactiveWorkspaceMemberView,
 } from "@recount/protocol/rpc/workspace-member";
 import { Badge } from "@recount/ui/badge";
+import { Button } from "@recount/ui/button";
+import { Icons } from "@recount/ui/icons";
+import {
+  Menu,
+  MenuContent,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSubmenu,
+  MenuSubmenuContent,
+  MenuSubmenuTrigger,
+  MenuTrigger,
+} from "@recount/ui/menu";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
+import { ActionMenu, ActionMenuItem } from "#action/action-menu.tsx";
+import { useActionRunner } from "#action/action-runner.tsx";
+import { bindAction } from "#action/action.ts";
+import { isAnyActionPendingAtom } from "#action/pending-action-runs.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { leaveWorkspaceAction } from "#features/workspace/workspace-actions.ts";
+import { useWorkspace } from "#hooks/use-workspace.ts";
 
-import { ActiveWorkspaceMemberMenu } from "./active-workspace-member-menu.tsx";
-import { InactiveWorkspaceMemberMenu } from "./inactive-workspace-member-menu.tsx";
-import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
+import { workspaceInvitationActions } from "./workspace-invitation-actions.ts";
+import {
+  changeWorkspaceMemberRoleAction,
+  inviteWorkspaceMemberAction,
+  suspendWorkspaceMemberAction,
+} from "./workspace-member-actions.ts";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
 
 type WorkspaceMemberRow =
@@ -44,6 +67,99 @@ const styles = stylex.create({
   },
 });
 
+interface ActiveMemberMenuProps {
+  readonly workspaceMember: ActiveWorkspaceMemberView;
+  readonly selfWorkspaceMember: ActiveWorkspaceMemberView;
+}
+
+function ActiveMemberMenu({
+  workspaceMember,
+  selfWorkspaceMember,
+}: ActiveMemberMenuProps) {
+  const actionRunner = useActionRunner();
+  const workspace = useWorkspace();
+  const isSelf = workspaceMember.id === selfWorkspaceMember.id;
+
+  const assignableRoles = assignableWorkspaceRoles(
+    selfWorkspaceMember,
+    workspaceMember
+  );
+
+  const isPending = useAtomValue(
+    isAnyActionPendingAtom([
+      ...assignableRoles.map((role) =>
+        changeWorkspaceMemberRoleAction.runKey({ workspaceMember, role })
+      ),
+      suspendWorkspaceMemberAction.runKey(workspaceMember),
+      ...(isSelf ? [leaveWorkspaceAction.runKey(workspace)] : []),
+    ])
+  );
+
+  const canChangeRole = assignableRoles.some((role) =>
+    actionRunner.isAvailable(changeWorkspaceMemberRoleAction, {
+      workspaceMember,
+      role,
+    })
+  );
+
+  const hasAvailableAction =
+    (isSelf && actionRunner.isAvailable(leaveWorkspaceAction, workspace)) ||
+    canChangeRole ||
+    actionRunner.isAvailable(suspendWorkspaceMemberAction, workspaceMember);
+
+  if (!hasAvailableAction) {
+    return null;
+  }
+
+  return (
+    <Menu>
+      <MenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={`Member actions for ${workspaceMember.username}`}
+            aria-busy={isPending}
+          >
+            <Icons.DotsVertical aria-hidden="true" />
+          </Button>
+        }
+      />
+      <MenuContent align="end">
+        {canChangeRole ? (
+          <MenuSubmenu>
+            <MenuSubmenuTrigger>Change role</MenuSubmenuTrigger>
+            <MenuSubmenuContent>
+              <MenuRadioGroup
+                value={workspaceMember.role}
+                onValueChange={(role: WorkspaceRole) => {
+                  actionRunner.run(changeWorkspaceMemberRoleAction, {
+                    workspaceMember,
+                    role,
+                  });
+                }}
+              >
+                {assignableRoles.map((role) => (
+                  <MenuRadioItem key={role} value={role} closeOnClick={true}>
+                    {workspaceRoleLabels[role]}
+                  </MenuRadioItem>
+                ))}
+              </MenuRadioGroup>
+            </MenuSubmenuContent>
+          </MenuSubmenu>
+        ) : null}
+        {isSelf ? (
+          <ActionMenuItem action={leaveWorkspaceAction} subject={workspace} />
+        ) : null}
+        <ActionMenuItem
+          action={suspendWorkspaceMemberAction}
+          subject={workspaceMember}
+        />
+      </MenuContent>
+    </Menu>
+  );
+}
+
 interface WorkspaceMembersTableProps {
   workspaceMembers: ReadonlyArray<WorkspaceMemberView>;
   invitations: ReadonlyArray<WorkspaceInvitationView>;
@@ -59,7 +175,7 @@ export function WorkspaceMembersTable({
 }: WorkspaceMembersTableProps) {
   const now = useAtomValue(nowUtcMinuteAtom);
 
-  const selfWorkspaceMember = useWorkspaceAtomSuspense(
+  const selfWorkspaceMember = useWorkspaceQuerySuspense(
     getSelfWorkspaceMemberQuery
   );
 
@@ -139,14 +255,38 @@ export function WorkspaceMembersTable({
       header: "",
       cell: ({ row }) => {
         if (row.original.kind === "invitation") {
-          return <WorkspaceInvitationMenu invitation={row.original} />;
+          return (
+            <ActionMenu
+              label={`Invitation actions for ${row.original.email}`}
+              actions={workspaceInvitationActions}
+              subject={row.original}
+            />
+          );
         }
 
         if (row.original.kind === "active") {
-          return <ActiveWorkspaceMemberMenu workspaceMember={row.original} />;
+          return (
+            <ActiveMemberMenu
+              workspaceMember={row.original}
+              selfWorkspaceMember={selfWorkspaceMember}
+            />
+          );
         }
 
-        return <InactiveWorkspaceMemberMenu workspaceMember={row.original} />;
+        const workspaceMember = row.original;
+
+        return (
+          <ActionMenu
+            label={`Member actions for ${workspaceMember.username}`}
+            actions={workspaceMember.emails.map((email) =>
+              bindAction(inviteWorkspaceMemberAction, {
+                workspaceMember,
+                email,
+              })
+            )}
+            subject={undefined}
+          />
+        );
       },
     }),
   ]);

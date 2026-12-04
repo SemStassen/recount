@@ -1,9 +1,8 @@
-import { useAtom } from "@effect/atom-react";
 import { Workspace } from "@recount/domain/workspace";
 import { HttpUrlFromString, parseOauthScopes } from "@recount/kernel";
-import type { OauthScope, WorkspaceId } from "@recount/kernel";
+import type { OauthScope } from "@recount/kernel";
+import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { Button } from "@recount/ui/button";
-import { Field, FieldLabel } from "@recount/ui/field";
 import { Icons } from "@recount/ui/icons";
 import { Separator } from "@recount/ui/separator";
 import {
@@ -14,42 +13,39 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic, useSelector } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
-import { Array, Effect, Exit, Option, Schema, String } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
 import type { ReactNode } from "react";
 
+import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import {
   listWorkspacesQuery,
-  setLastActiveWorkspaceMutation,
+  setLastActiveWorkspaceRequest,
 } from "#atoms/workspace.ts";
-import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { BetterAuthClient } from "#runtime/better-auth-client.ts";
-import { appAtomRuntime, appRuntime } from "#runtime/runtime.ts";
+import { useUserForm } from "#components/app-form.tsx";
+import { workspaceOption } from "#components/picker-options.tsx";
+import { AuthClient } from "#runtime/auth-client.ts";
+import { usePendingRunner, useUserRunner } from "#runtime/use-runner.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 const consentRoute = getRouteApi("/_authenticated/oauth/consent");
 
-const submitOauthConsentMutation = appAtomRuntime.fn(
-  Effect.fnUntraced(function* (isAccepted: boolean) {
-    const betterAuthClient = yield* BetterAuthClient;
-
-    yield* betterAuthClient.use(
-      async (client) => await client.oauth2.consent({ accept: isAccepted })
-    );
-
-    // Better Auth's redirectPlugin is now leaving the page; staying pending keeps both buttons disabled until it unloads.
-    return yield* Effect.never;
-  })
-);
-
 const AllowOauthConsentForm = Schema.Struct({
-  workspaceId: Schema.NullOr(Schema.toType(Workspace.fields.id)).pipe(
-    Schema.refine((id): id is WorkspaceId => id !== null, {
-      message: "Choose a workspace",
-    })
-  ),
+  workspaceId: Schema.toType(Workspace.fields.id),
+});
+
+const submitOauthConsent = Effect.fnUntraced(function* (isAccepted: boolean) {
+  const authClient = yield* AuthClient;
+
+  yield* withExitToast(
+    authClient.use(
+      async (client) => await client.oauth2.consent({ accept: isAccepted })
+    ),
+    { failure: "Could not complete authorization" }
+  );
+
+  // Better Auth's redirectPlugin is now leaving the page; staying pending keeps both buttons disabled until it unloads.
+  return yield* Effect.never;
 });
 
 const styles = stylex.create({
@@ -124,6 +120,18 @@ const styles = stylex.create({
   },
 });
 
+interface OauthConsentNoticeProps {
+  children: ReactNode;
+}
+
+function OauthConsentNotice({ children }: OauthConsentNoticeProps) {
+  return (
+    <div {...stylex.props(styles.root)}>
+      <div {...stylex.props(styles.card)}>{children}</div>
+    </div>
+  );
+}
+
 interface OauthPermissionProps {
   children: ReactNode;
 }
@@ -172,104 +180,41 @@ function OauthPermissions({
   );
 }
 
-export function OauthConsentPage() {
-  const {
-    client_id: clientId,
-    redirect_uri: redirectUri,
-    scope: rawScope,
-  } = consentRoute.useSearch();
+interface OauthConsentFormProps {
+  clientId: string;
+  redirectUri: string | undefined;
+  scope: string;
+  workspaces: Array.NonEmptyReadonlyArray<WorkspaceView>;
+}
 
+function OauthConsentForm({
+  clientId,
+  redirectUri,
+  scope,
+  workspaces,
+}: OauthConsentFormProps) {
   const { auth } = consentRoute.useRouteContext();
-  const workspaces = useQuerySuspense(listWorkspacesQuery);
-  const exitToast = useExitToast();
+  const [runEffect, isDenyPending] = usePendingRunner(useUserRunner());
 
-  const [, setLastActiveWorkspace] = useAtom(setLastActiveWorkspaceMutation, {
-    mode: "promiseExit",
-  });
-
-  const [consentResult, submitConsent] = useAtom(submitOauthConsentMutation, {
-    mode: "promiseExit",
-  });
-
-  const defaultValues: typeof AllowOauthConsentForm.Encoded = {
-    workspaceId: Array.findFirst(
-      workspaces,
-      ({ id }) => id === auth.session.lastActiveWorkspaceId
-    ).pipe(
-      Option.orElse(() => Array.head(workspaces)),
-      Option.map(({ id }) => id),
-      Option.getOrNull
-    ),
-  };
-
-  const form = useAppForm({
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(AllowOauthConsentForm),
+  const form = useUserForm({
+    schema: AllowOauthConsentForm,
+    defaultValues: {
+      workspaceId: Array.findFirst(
+        workspaces,
+        ({ id }) => id === auth.session.lastActiveWorkspaceId
+      ).pipe(Option.getOrElse(() => Array.headNonEmpty(workspaces))).id,
     },
-    onSubmit: async ({ value }) => {
-      const { workspaceId } = await appRuntime.runPromise(
-        Schema.decodeEffect(AllowOauthConsentForm)(value)
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      yield* withExitToast(
+        setLastActiveWorkspaceRequest({ workspaceId: value.workspaceId }),
+        { failure: "Could not select workspace" }
       );
 
-      const workspaceExit = await setLastActiveWorkspace({ workspaceId });
-
-      exitToast(workspaceExit, { failure: "Could not select workspace" });
-
-      if (Exit.isFailure(workspaceExit)) {
-        return;
-      }
-
-      const consentExit = await submitConsent(true);
-
-      exitToast(consentExit, { failure: "Could not complete authorization" });
-    },
+      return yield* submitOauthConsent(true);
+    }),
   });
 
-  const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
-
-  const workspaceId = useSelector(
-    form.store,
-    (state) => state.values.workspaceId
-  );
-
-  const validClientId =
-    clientId !== undefined && String.isNonEmpty(clientId)
-      ? clientId
-      : undefined;
-
-  if (validClientId === undefined) {
-    return (
-      <div {...stylex.props(styles.root)}>
-        <div {...stylex.props(styles.card)}>
-          <div {...stylex.props(styles.stack)}>
-            <h1 {...stylex.props(styles.title)}>
-              Invalid authorization request
-            </h1>
-            <p {...stylex.props(styles.mutedText)}>
-              This authorization link is missing a client identifier. Restart
-              the connection from your application.
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  const clientDisplayName = URL.parse(validClientId)?.host ?? validClientId;
-  const scopeTokens = (rawScope ?? "").split(/\s+/u).filter(String.isNonEmpty);
-
-  const workspaceItems = workspaces.map((workspace) => ({
-    label: workspace.name,
-    value: workspace.id,
-  }));
-
-  const handleDeny = async () => {
-    const consentExit = await submitConsent(false);
-
-    exitToast(consentExit, { failure: "Could not complete authorization" });
-  };
+  const clientDisplayName = URL.parse(clientId)?.host ?? clientId;
 
   return (
     <div {...stylex.props(styles.root)}>
@@ -286,34 +231,24 @@ export function OauthConsentPage() {
               Signed in as {auth.user.email}
             </p>
           </div>
-
-          {workspaces.length === 0 ? (
-            <Field>
-              <FieldLabel>Workspace</FieldLabel>
-              <p {...stylex.props(styles.mutedText)}>
-                Create a workspace before authorizing an application.
-              </p>
-            </Field>
-          ) : (
-            <form.AppField
-              name="workspaceId"
-              children={(field) => (
-                <field.Select
-                  label={{ children: "Workspace" }}
-                  select={{
-                    items: workspaceItems,
-                    placeholder: "Select a workspace",
-                  }}
-                />
-              )}
-            />
-          )}
-
-          <OauthPermissions
-            scopes={parseOauthScopes(rawScope ?? "")}
-            requestsOfflineAccess={scopeTokens.includes("offline_access")}
+          <form.AppField
+            name="workspaceId"
+            children={(field) => (
+              <field.Combobox
+                label={{ children: "Workspace" }}
+                combobox={{
+                  items: workspaces.map((workspace) => ({
+                    value: workspace.id,
+                    ...workspaceOption(workspace),
+                  })),
+                }}
+              />
+            )}
           />
-
+          <OauthPermissions
+            scopes={parseOauthScopes(scope)}
+            requestsOfflineAccess={scope.split(" ").includes("offline_access")}
+          />
           <div {...stylex.props(styles.stack)}>
             <p {...stylex.props(styles.footnote)}>
               {clientDisplayName} handles what it reads under its own terms, not
@@ -331,26 +266,70 @@ export function OauthConsentPage() {
               }
             )}
           </div>
-
           <div {...stylex.props(styles.actions)}>
-            <Button
-              disabled={isSubmitting || consentResult.waiting}
-              onClick={() => {
-                void handleDeny();
-              }}
-              type="button"
-              variant="secondary"
-            >
-              Deny
-            </Button>
-            <form.SubmitButton
-              disabled={workspaceId === null || consentResult.waiting}
-            >
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button
+                  variant="secondary"
+                  disabled={isSubmitting || isDenyPending}
+                  aria-busy={isDenyPending}
+                  onClick={() => {
+                    void runEffect(submitOauthConsent(false));
+                  }}
+                >
+                  Deny
+                </Button>
+              )}
+            </form.Subscribe>
+            <form.SubmitButton disabled={isDenyPending}>
               Allow access
             </form.SubmitButton>
           </div>
         </form.Form>
       </form.AppForm>
     </div>
+  );
+}
+
+export function OauthConsentPage() {
+  const {
+    client_id: clientId = "",
+    redirect_uri: redirectUri,
+    scope = "",
+  } = consentRoute.useSearch();
+
+  const workspaces = useQuerySuspense(listWorkspacesQuery);
+
+  if (clientId === "") {
+    return (
+      <OauthConsentNotice>
+        <div {...stylex.props(styles.stack)}>
+          <h1 {...stylex.props(styles.title)}>Invalid authorization request</h1>
+          <p {...stylex.props(styles.mutedText)}>
+            This authorization link is missing a client identifier. Restart the
+            connection from your application.
+          </p>
+        </div>
+      </OauthConsentNotice>
+    );
+  }
+
+  if (!Array.isReadonlyArrayNonEmpty(workspaces)) {
+    return (
+      <OauthConsentNotice>
+        <p {...stylex.props(styles.mutedText)}>
+          Create a workspace before authorizing an application.
+        </p>
+      </OauthConsentNotice>
+    );
+  }
+
+  return (
+    <OauthConsentForm
+      clientId={clientId}
+      redirectUri={redirectUri}
+      scope={scope}
+      workspaces={workspaces}
+    />
   );
 }
