@@ -172,7 +172,8 @@ const pglitePgPoolLayer = Layer.effect(
  * Provides a fresh, migrated `Database` and `PgPool` on its own PGlite, and the real SQL
  * `Transaction` and `AfterCommit`. Each acquisition owns its database and closes it with the
  * surrounding scope. Tests share no state. A test that runs two transactions
- * at the same time fails.
+ * at the same time fails; `PgPool` also shares this single PGlite connection, so
+ * tests with concurrent Better Auth transactions must run on `postgresDatabaseLayer`.
  *
  * The package's Vitest config lists `pglite-setup.ts` as global setup.
  */

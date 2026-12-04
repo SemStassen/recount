@@ -27,7 +27,7 @@ const styles = stylex.create({
     alignItems: "center",
     backgroundColor: {
       "[data-checked]": $color.foreground,
-      default: $color.input,
+      default: $color.background,
     },
     color: $color.background,
     cursor: {

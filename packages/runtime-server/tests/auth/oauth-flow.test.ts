@@ -221,10 +221,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
           authUrl.searchParams.set("response_type", "code");
           authUrl.searchParams.set("client_id", clientId);
           authUrl.searchParams.set("redirect_uri", redirectUri);
-          authUrl.searchParams.set(
-            "scope",
-            "openid offline_access project:read"
-          );
+          authUrl.searchParams.set("scope", "openid offline_access read");
           authUrl.searchParams.set("resource", `${baseUrl}/mcp`);
           authUrl.searchParams.set("state", "test-state-123");
           authUrl.searchParams.set("code_challenge", codeChallenge);
@@ -254,7 +251,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
               },
               body: JSON.stringify({
                 accept: true,
-                scope: "openid offline_access project:read",
+                scope: "openid offline_access read",
                 oauth_query: oauthQuery,
               }),
             })
@@ -293,7 +290,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
 
           const initialClaims = yield* decodeJwtClaims(tokenBody.access_token);
           expect(initialClaims["urn:recount:workspace_id"]).toBe(workspace.id);
-          expect(initialClaims.scope).toContain("project:read");
+          expect(initialClaims.scope).toContain("read");
 
           // 5. Refresh token succeeds for active Workspace Member
           const refreshRes = yield* handle(

@@ -1,27 +1,39 @@
 import { Schema, String } from "effect";
 
-import { WorkspacePermission } from "./permission.ts";
+import type { WorkspacePermission } from "./permission.ts";
 
-export const OauthScope = WorkspacePermission.pick([
-  "activity:read",
-  "billing:read",
-  "budget:read",
-  "client:read",
-  "project:read",
-  "spend:read",
-  "time-entry:read-own",
-  "time-entry:write-own",
-  "workspace-member:read",
-]);
+export const OauthScope = Schema.Literals(["read", "write"]);
 
 export type OauthScope = typeof OauthScope.Type;
 
-export const parseOauthScopes = (
-  rawScopes: string | ReadonlyArray<string>
-): ReadonlyArray<OauthScope> => {
-  const tokens = Schema.is(Schema.String)(rawScopes)
-    ? rawScopes.split(/\s+/u).filter(String.isNonEmpty)
-    : rawScopes;
-
-  return tokens.filter(Schema.is(OauthScope));
+const oauthScopePermissions: Record<
+  OauthScope,
+  ReadonlyArray<WorkspacePermission>
+> = {
+  read: [
+    "activity:read",
+    "billing:read",
+    "budget:read",
+    "client:read",
+    "project:read",
+    "spend:read",
+    "time-entry:read-own",
+    "workspace-member:read",
+  ],
+  write: ["time-entry:write-own"],
 };
+
+export const parseOauthScopes = (
+  rawScopes: string
+): ReadonlyArray<OauthScope> =>
+  rawScopes
+    .split(/\s+/u)
+    .filter(String.isNonEmpty)
+    .filter(Schema.is(OauthScope));
+
+export const resolveOauthPermissions = (
+  rawScopes: string
+): ReadonlySet<WorkspacePermission> =>
+  new Set(
+    parseOauthScopes(rawScopes).flatMap((scope) => oauthScopePermissions[scope])
+  );

@@ -1,6 +1,6 @@
 import { useAtom } from "@effect/atom-react";
-import { OauthScope, parseOauthScopes } from "@recount/kernel";
-import type { WorkspaceId } from "@recount/kernel";
+import { parseOauthScopes } from "@recount/kernel";
+import type { OauthScope, WorkspaceId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Checkbox } from "@recount/ui/checkbox";
 import { Field, FieldLabel } from "@recount/ui/field";
@@ -24,7 +24,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
-import { Array, Effect, Exit, Option, Schema, String } from "effect";
+import { Array, Effect, Exit, Option, String } from "effect";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -38,69 +38,6 @@ import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 import { appAtomRuntime } from "#runtime/runtime.ts";
 
 const consentRoute = getRouteApi("/_authenticated/oauth/consent");
-
-const oauthScopeKindLabels = {
-  view: "Can view",
-  change: "Can change",
-};
-
-type OauthScopeKind = keyof typeof oauthScopeKindLabels;
-
-const oauthScopeDescriptors = {
-  "activity:read": { kind: "view", label: "Activities", isPreselected: true },
-  "billing:read": {
-    kind: "view",
-    label: "Billing settings and hourly rates",
-    isPreselected: false,
-  },
-  "budget:read": {
-    kind: "view",
-    label: "Project budgets and burn",
-    isPreselected: false,
-  },
-  "client:read": { kind: "view", label: "Clients", isPreselected: true },
-  "project:read": { kind: "view", label: "Projects", isPreselected: true },
-  "spend:read": { kind: "view", label: "Spend", isPreselected: false },
-  "time-entry:read-own": {
-    kind: "view",
-    label: "Your time entries",
-    isPreselected: true,
-  },
-  "time-entry:write-own": {
-    kind: "change",
-    label: "Your time entries (create, edit and delete)",
-    isPreselected: true,
-  },
-  "workspace-member:read": {
-    kind: "view",
-    label: "Members and their roles",
-    isPreselected: true,
-  },
-} satisfies Record<
-  OauthScope,
-  {
-    readonly kind: OauthScopeKind;
-    readonly label: string;
-    readonly isPreselected: boolean;
-  }
->;
-
-const isOauthScope = Schema.is(OauthScope);
-
-const makeAcceptedScope = (
-  rawScope: string,
-  selectedScopes: ReadonlySet<OauthScope>
-) =>
-  rawScope
-    .split(/\s+/u)
-    .filter((token) => {
-      if (isOauthScope(token)) {
-        return selectedScopes.has(token);
-      }
-
-      return String.isNonEmpty(token);
-    })
-    .join(" ");
 
 interface SubmitOauthConsentInput {
   readonly isAccepted: boolean;
@@ -116,7 +53,7 @@ const submitOauthConsentMutation = appAtomRuntime.fn(
       async (client) =>
         await client.oauth2.consent({
           accept: isAccepted,
-          ...(isAccepted && { scope }),
+          ...(isAccepted && String.isNonEmpty(scope) && { scope }),
         })
     );
   })
@@ -168,17 +105,9 @@ const styles = stylex.create({
     borderRadius: $radius.lg,
     borderStyle: "solid",
     borderWidth: "1px",
-    gap: $spacing[4],
+    gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
-  },
-  sectionLabel: {
-    color: $color.mutedForeground,
-    fontSize: $fontSize.xs,
-    fontWeight: $fontWeight.medium,
-  },
-  permissionList: {
-    listStyle: "none",
   },
   permission: {
     gap: $spacing[2],
@@ -186,12 +115,13 @@ const styles = stylex.create({
     display: "flex",
     fontSize: $fontSize.sm,
   },
-  scopeOption: {
+  permissionOption: {
     cursor: "pointer",
   },
   permissionIcon: {
     color: $color.mutedForeground,
     flexShrink: 0,
+    width: $spacing[4],
   },
   footnote: {
     color: $color.mutedForeground,
@@ -210,66 +140,52 @@ interface OauthPermissionProps {
 
 function OauthPermission({ children }: OauthPermissionProps) {
   return (
-    <li {...stylex.props(styles.permission)}>
+    <div {...stylex.props(styles.permission)}>
       <Icons.Check xstyle={styles.permissionIcon} />
       {children}
-    </li>
+    </div>
   );
 }
 
-interface OauthScopeSectionProps {
-  kind: OauthScopeKind;
+interface OauthPermissionsProps {
   scopes: ReadonlyArray<OauthScope>;
-  selectedScopes: ReadonlySet<OauthScope>;
-  onSelectedScopesChange: (selectedScopes: ReadonlySet<OauthScope>) => void;
+  requestsOfflineAccess: boolean;
+  isWriteGranted: boolean;
+  onWriteGrantedChange: (isWriteGranted: boolean) => void;
 }
 
-function OauthScopeSection({
-  kind,
+function OauthPermissions({
   scopes,
-  selectedScopes,
-  onSelectedScopesChange,
-}: OauthScopeSectionProps) {
-  const sectionScopes = scopes.filter(
-    (scope) => oauthScopeDescriptors[scope].kind === kind
-  );
-
-  if (sectionScopes.length === 0) {
+  requestsOfflineAccess,
+  isWriteGranted,
+  onWriteGrantedChange,
+}: OauthPermissionsProps) {
+  if (scopes.length === 0 && !requestsOfflineAccess) {
     return null;
   }
 
-  const setSelected = (scope: OauthScope, isSelected: boolean) => {
-    const next = new Set(selectedScopes);
-
-    if (isSelected) {
-      next.add(scope);
-    } else {
-      next.delete(scope);
-    }
-
-    onSelectedScopesChange(next);
-  };
-
   return (
-    <div {...stylex.props(styles.stack)}>
-      <h2 {...stylex.props(styles.sectionLabel)}>
-        {oauthScopeKindLabels[kind]}
-      </h2>
-      <ul {...stylex.props(styles.stack, styles.permissionList)}>
-        {sectionScopes.map((scope) => (
-          <li key={scope}>
-            <label {...stylex.props(styles.permission, styles.scopeOption)}>
-              <Checkbox
-                checked={selectedScopes.has(scope)}
-                onCheckedChange={(isSelected) => {
-                  setSelected(scope, isSelected);
-                }}
-              />
-              {oauthScopeDescriptors[scope].label}
-            </label>
-          </li>
-        ))}
-      </ul>
+    <div {...stylex.props(styles.permissions)}>
+      {scopes.includes("read") && (
+        <OauthPermission>
+          View what you can view in this workspace
+        </OauthPermission>
+      )}
+      {scopes.includes("write") && (
+        <label {...stylex.props(styles.permission, styles.permissionOption)}>
+          <Checkbox
+            checked={isWriteGranted}
+            onCheckedChange={onWriteGrantedChange}
+          />
+          Add, edit and delete your own time entries
+        </label>
+      )}
+      {requestsOfflineAccess && scopes.length > 0 && <Separator />}
+      {requestsOfflineAccess && (
+        <OauthPermission>
+          Stays connected until you revoke access
+        </OauthPermission>
+      )}
     </div>
   );
 }
@@ -314,14 +230,7 @@ export function OauthConsentPage() {
   });
 
   const isSubmitting = workspaceSwitchResult.waiting || consentResult.waiting;
-  const scopes = parseOauthScopes(rawScope ?? "");
-
-  const [selectedScopes, setSelectedScopes] = useState<ReadonlySet<OauthScope>>(
-    () =>
-      new Set(
-        scopes.filter((scope) => oauthScopeDescriptors[scope].isPreselected)
-      )
-  );
+  const [isWriteGranted, setIsWriteGranted] = useState(true);
 
   const defaultWorkspaceId = Array.findFirst(
     workspaces,
@@ -360,10 +269,7 @@ export function OauthConsentPage() {
   }
 
   const clientDisplayName = URL.parse(validClientId)?.host ?? validClientId;
-
-  const requestsOfflineAccess = (rawScope ?? "")
-    .split(/\s+/u)
-    .includes("offline_access");
+  const scopeTokens = (rawScope ?? "").split(/\s+/u).filter(String.isNonEmpty);
 
   const workspaceItems = workspaces.map((workspace) => ({
     label: workspace.name,
@@ -385,7 +291,9 @@ export function OauthConsentPage() {
 
     const consentExit = await submitConsent({
       isAccepted,
-      scope: makeAcceptedScope(rawScope ?? "", selectedScopes),
+      scope: scopeTokens
+        .filter((token) => isWriteGranted || token !== "write")
+        .join(" "),
     });
 
     exitToast(consentExit, { failure: "Could not complete authorization" });
@@ -437,32 +345,12 @@ export function OauthConsentPage() {
           )}
         </Field>
 
-        {(scopes.length > 0 || requestsOfflineAccess) && (
-          <div {...stylex.props(styles.permissions)}>
-            <OauthScopeSection
-              kind="view"
-              scopes={scopes}
-              selectedScopes={selectedScopes}
-              onSelectedScopesChange={setSelectedScopes}
-            />
-            <OauthScopeSection
-              kind="change"
-              scopes={scopes}
-              selectedScopes={selectedScopes}
-              onSelectedScopesChange={setSelectedScopes}
-            />
-            {requestsOfflineAccess && (
-              <>
-                {scopes.length > 0 && <Separator />}
-                <ul {...stylex.props(styles.stack, styles.permissionList)}>
-                  <OauthPermission>
-                    Stays connected until you revoke access
-                  </OauthPermission>
-                </ul>
-              </>
-            )}
-          </div>
-        )}
+        <OauthPermissions
+          scopes={parseOauthScopes(rawScope ?? "")}
+          requestsOfflineAccess={scopeTokens.includes("offline_access")}
+          isWriteGranted={isWriteGranted}
+          onWriteGrantedChange={setIsWriteGranted}
+        />
 
         <div {...stylex.props(styles.stack)}>
           <p {...stylex.props(styles.footnote)}>
@@ -484,11 +372,7 @@ export function OauthConsentPage() {
             Deny
           </Button>
           <Button
-            disabled={
-              isSubmitting ||
-              selectedWorkspaceId === undefined ||
-              selectedScopes.size === 0
-            }
+            disabled={isSubmitting || selectedWorkspaceId === undefined}
             onClick={() => {
               void handleDecision(true);
             }}
