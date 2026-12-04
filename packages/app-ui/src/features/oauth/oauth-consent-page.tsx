@@ -31,23 +31,16 @@ import { appAtomRuntime, appRuntime } from "#runtime/runtime.ts";
 
 const consentRoute = getRouteApi("/_authenticated/oauth/consent");
 
-interface SubmitOauthConsentInput {
-  readonly isAccepted: boolean;
-  readonly scope: string;
-}
-
 const submitOauthConsentMutation = appAtomRuntime.fn(
-  Effect.fnUntraced(function* ({ isAccepted, scope }: SubmitOauthConsentInput) {
+  Effect.fnUntraced(function* (isAccepted: boolean) {
     const betterAuthClient = yield* BetterAuthClient;
 
-    // Better Auth's built-in redirectPlugin follows { redirect: true, url } automatically.
     yield* betterAuthClient.use(
-      async (client) =>
-        await client.oauth2.consent({
-          accept: isAccepted,
-          ...(isAccepted && String.isNonEmpty(scope) && { scope }),
-        })
+      async (client) => await client.oauth2.consent({ accept: isAccepted })
     );
+
+    // Better Auth's redirectPlugin is now leaving the page; staying pending keeps both buttons disabled until it unloads.
+    return yield* Effect.never;
   })
 );
 
@@ -228,10 +221,7 @@ export function OauthConsentPage() {
         return;
       }
 
-      const consentExit = await submitConsent({
-        isAccepted: true,
-        scope: rawScope ?? "",
-      });
+      const consentExit = await submitConsent(true);
 
       exitToast(consentExit, { failure: "Could not complete authorization" });
     },
@@ -276,7 +266,7 @@ export function OauthConsentPage() {
   }));
 
   const handleDeny = async () => {
-    const consentExit = await submitConsent({ isAccepted: false, scope: "" });
+    const consentExit = await submitConsent(false);
 
     exitToast(consentExit, { failure: "Could not complete authorization" });
   };
