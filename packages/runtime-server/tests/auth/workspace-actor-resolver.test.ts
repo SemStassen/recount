@@ -7,7 +7,7 @@ import { Effect } from "effect";
 import { WorkspaceActorResolver } from "#auth";
 
 import {
-  seedUserWithWorkspaceMembership,
+  seedUserWithWorkspaceMember,
   seedWorkspaceMember,
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -18,7 +18,7 @@ describe(WorkspaceActorResolver, () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 
-      const activeMember = yield* seedUserWithWorkspaceMembership({
+      const activeMember = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "admin",
       });
@@ -46,7 +46,7 @@ describe(WorkspaceActorResolver, () => {
       const otherWorkspace = yield* seedWorkspace();
       const inactiveWorkspace = yield* seedWorkspace();
 
-      const activeMember = yield* seedUserWithWorkspaceMembership({
+      const activeMember = yield* seedUserWithWorkspaceMember({
         workspace: activeWorkspace,
         role: "member",
       });

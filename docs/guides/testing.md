@@ -29,7 +29,7 @@ Share a helper when repeated setup has the same meaning. Keep these visible in t
 - [`@recount/db/tests/harness/pglite`](../../packages/db/tests/harness/pglite.ts) supplies a fresh, migrated PGlite `Database` and the real SQL `Transaction` on each acquisition. A Vitest global setup ([`pglite-setup.ts`](../../packages/db/tests/harness/pglite-setup.ts)) migrates once for each run. Each package that uses it lists it in its `vite.config.ts`. The setup gives the workers the files of the migrated data directory. Each acquisition copies them into its own in-memory filesystem. Thus no test migrates, unpacks an archive, or shares a database. The scope closes the database.
 - [Seeds](../../packages/runtime-server/seed) store the data that a test starts from. They also store the demo data of [preview deployments](../../stacks/recount/preview-database/seed.ts). A seed is an Effect over `Database`. It builds the entity with the builder of that entity, writes it, and returns it.
 - Each entity has one fixture builder with its defaults in [domain fixtures](../../packages/domain/fixtures), such as `makeProjectFixture({ name: "Website redesign" })`. Tests that need a value and seeds both build through it, so each default lives in one place. A seed takes the same fields: `seedProject({ workspace, clientId: client.id })`.
-  - Seeds require parents and roles. A Workspace-scoped seed takes its Workspace. `seedUserWithWorkspaceMembership({ workspace, role })` returns a `SeededWorkspaceMember`: `user`, `activeWorkspaceMember` and `actor`.
+  - Seeds require parents and roles. A Workspace-scoped seed takes its Workspace. `seedUserWithWorkspaceMember({ workspace, role })` returns a `SeededWorkspaceMember`: `user`, `activeWorkspaceMember` and `actor`.
   - All other fields default to the plain valid state of the domain. A test passes only the values that it is about, so each value that it writes is important.
   - Types do not tie a parent to a Workspace. A Client from a different Workspace type-checks. Only the Workspace-scoped foreign keys reject it.
   - Add a seed only when a test must start from that entity.
@@ -42,7 +42,7 @@ Seed the world, act as one person, then assert:
 it.effect("a member cannot archive another Workspace's Activity", () =>
   Effect.gen(function* () {
     const workspace = yield* seedWorkspace();
-    const selfWorkspaceMember = yield* seedUserWithWorkspaceMembership({
+    const selfWorkspaceMember = yield* seedUserWithWorkspaceMember({
       workspace,
       role: "member",
     });

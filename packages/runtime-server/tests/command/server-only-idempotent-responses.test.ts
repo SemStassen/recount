@@ -29,7 +29,7 @@ import { LinearApiClient } from "#capabilities/connector/adapters";
 import { Encryption } from "#encryption";
 import { FileStorage } from "#file-storage";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { storedResponses } from "../harness/idempotent-responses.ts";
 import {
@@ -71,7 +71,7 @@ describe("Server-only Command idempotent responses", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
@@ -101,7 +101,7 @@ describe("Server-only Command idempotent responses", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
@@ -135,7 +135,7 @@ describe("Server-only Command idempotent responses", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
@@ -180,7 +180,7 @@ describe("Server-only Command idempotent responses", () => {
         const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
@@ -235,7 +235,7 @@ describe("Server-only Command idempotent responses", () => {
         const database = yield* Database;
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
@@ -316,12 +316,12 @@ describe("Server-only Command idempotent responses", () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 
-      const owner = yield* seedUserWithWorkspaceMembership({
+      const owner = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "owner",
       });
 
-      const workspaceMember = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "member",
       });
@@ -364,12 +364,12 @@ describe("Server-only Command idempotent responses", () => {
         const database = yield* Database;
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
 
-        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
@@ -441,8 +441,8 @@ describe("Server-only Command idempotent responses", () => {
         const workspace = yield* seedWorkspace();
 
         const [owner, admin] = yield* Effect.all([
-          seedUserWithWorkspaceMembership({ workspace, role: "owner" }),
-          seedUserWithWorkspaceMembership({ workspace, role: "admin" }),
+          seedUserWithWorkspaceMember({ workspace, role: "owner" }),
+          seedUserWithWorkspaceMember({ workspace, role: "admin" }),
         ]);
 
         const providerReads = yield* Ref.make(0);
@@ -489,7 +489,7 @@ describe("Server-only Command idempotent responses", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });

@@ -42,7 +42,7 @@ import { WorkspaceCommandDispatcher } from "#command";
 import { Encryption } from "#encryption";
 import { FileStorage } from "#file-storage";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asWorkspaceMember,
@@ -208,7 +208,7 @@ const seedActor = Effect.fnUntraced(function* (
   workspace: Workspace,
   role: WorkspaceRole
 ) {
-  const workspaceMember = yield* seedUserWithWorkspaceMembership({
+  const workspaceMember = yield* seedUserWithWorkspaceMember({
     workspace,
     role,
   });

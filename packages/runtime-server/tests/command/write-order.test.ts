@@ -8,7 +8,7 @@ import { Effect, Fiber, Latch, Layer, Redacted } from "effect";
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { EncryptedValue, Encryption } from "#encryption";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { storedResponses } from "../harness/idempotent-responses.ts";
 import { appRpcClientAs, inWorkspace } from "../harness/rpc.ts";
@@ -36,7 +36,7 @@ describe("Workspace write order", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
@@ -101,7 +101,7 @@ describe("Workspace write order", () => {
         const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
