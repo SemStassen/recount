@@ -29,19 +29,23 @@ import {
   closeProjectPropertiesPanelAction,
   openProjectPropertiesPanelAction,
 } from "./project-properties-panel-actions.ts";
-import { emptyUpdateProjectFormValues } from "./update-project-form-schema.ts";
-import type { BudgetRenews } from "./update-project-form-schema.ts";
+import {
+  BudgetRenewal,
+  emptyUpdateProjectFormValues,
+} from "./update-project-form-schema.ts";
 
-const budgetRenewsItems: ReadonlyArray<{
-  label: string;
-  value: BudgetRenews;
-}> = [
-  { label: "One total", value: "never" },
-  { label: "Every month", value: "monthly" },
-];
+const budgetRenewalLabels = {
+  never: "One total",
+  monthly: "Every month",
+} satisfies Record<BudgetRenewal, string>;
+
+const budgetRenewalItems = BudgetRenewal.literals.map((value) => ({
+  value,
+  label: budgetRenewalLabels[value],
+}));
 
 /** Two years back to one year ahead of this month, plus the selected month when it is outside them, oldest first. */
-function budgetFirstMonthItems(
+function budgetRetainerFirstDayItems(
   currentRetainerFirstDay: RetainerFirstDay,
   selectedRetainerFirstDay: RetainerFirstDay
 ) {
@@ -127,7 +131,7 @@ export const ProjectPropertiesPanel = withForm({
 
     const isRetainer = useSelector(
       form.store,
-      (state) => state.values.budgetRenews === "monthly"
+      (state) => state.values.budgetRenewal === "monthly"
     );
 
     return (
@@ -189,23 +193,23 @@ export const ProjectPropertiesPanel = withForm({
                   />
                   {hasBudget && (
                     <form.AppField
-                      name="budgetRenews"
+                      name="budgetRenewal"
                       children={(field) => (
                         <field.Select
                           label={{ children: "Budget renews" }}
-                          select={{ items: budgetRenewsItems }}
+                          select={{ items: budgetRenewalItems }}
                         />
                       )}
                     />
                   )}
                   {hasBudget && isRetainer && (
                     <form.AppField
-                      name="budgetFirstMonth"
+                      name="budgetRetainerFirstDay"
                       children={(field) => (
                         <field.Select
                           label={{ children: "First month" }}
                           select={{
-                            items: budgetFirstMonthItems(
+                            items: budgetRetainerFirstDayItems(
                               RetainerFirstDay.make(
                                 currentMonth(timeZone).firstDay
                               ),
