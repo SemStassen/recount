@@ -27,7 +27,10 @@ export const ProjectBudgetRenewal = Schema.TaggedUnion({
   /** One total for the whole Project. */
   Never: {},
   /** A Retainer: every calendar month in the Workspace Time Zone starts again with the full amount. */
-  Monthly: { firstDay: RetainerFirstDay },
+  Monthly: {
+    /** The first day of the Retainer's first Retainer Period. */
+    retainerFirstDay: RetainerFirstDay,
+  },
 });
 
 export type ProjectBudgetRenewal = typeof ProjectBudgetRenewal.Type;

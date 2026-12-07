@@ -42,7 +42,7 @@ type BudgetColumnValue =
     }
   | {
       readonly kind: "retainerNotStarted";
-      readonly firstDay: RetainerFirstDay;
+      readonly retainerFirstDay: RetainerFirstDay;
     };
 
 interface ProjectRow extends ProjectView {
@@ -67,9 +67,9 @@ function budgetColumnValue(
       budget: amount,
       spent: projectBurnSpent(projectBurn),
     }),
-    Monthly: ({ firstDay }): BudgetColumnValue =>
+    Monthly: ({ retainerFirstDay }): BudgetColumnValue =>
       Option.match(Array.last(retainerPeriods), {
-        onNone: () => ({ kind: "retainerNotStarted", firstDay }),
+        onNone: () => ({ kind: "retainerNotStarted", retainerFirstDay }),
         onSome: (currentRetainerPeriod) => ({
           kind: "retainerPeriod",
           budget: currentRetainerPeriod.amount,
@@ -173,7 +173,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                 if (value.kind === "retainerNotStarted") {
                   return (
                     <span {...stylex.props(styles.budgetNote)}>
-                      Starts {formatMonth(value.firstDay)}
+                      Starts {formatMonth(value.retainerFirstDay)}
                     </span>
                   );
                 }

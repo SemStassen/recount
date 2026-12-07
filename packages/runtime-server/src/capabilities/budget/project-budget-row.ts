@@ -6,31 +6,57 @@ import {
 } from "@recount/domain/budget";
 import { Schema, SchemaTransformation } from "effect";
 
-/** A row stores its renewal as one nullable column: null means it never renews. */
-export const ProjectBudgetRow = Schema.Struct({
+const ProjectBudgetRowFields = Schema.Struct({
   projectId: ProjectBudget.fields.projectId,
   amount: ProjectBudgetAmountFromString,
-  renewalFirstDay: Schema.NullOr(RetainerFirstDay),
-}).pipe(
+});
+
+const NeverRenewingProjectBudgetRow = Schema.Struct({
+  ...ProjectBudgetRowFields.fields,
+  renewal: Schema.Literal("never"),
+  retainerFirstDay: Schema.Null,
+});
+
+const MonthlyRenewingProjectBudgetRow = Schema.Struct({
+  ...ProjectBudgetRowFields.fields,
+  renewal: Schema.Literal("monthly"),
+  retainerFirstDay: RetainerFirstDay,
+});
+
+export const ProjectBudgetRow = Schema.Union([
+  NeverRenewingProjectBudgetRow,
+  MonthlyRenewingProjectBudgetRow,
+]).pipe(
   Schema.decodeTo(
     Schema.toType(ProjectBudget),
     SchemaTransformation.transform({
-      decode: ({ renewalFirstDay, ...row }): ProjectBudget => ({
-        ...row,
+      decode: (row): ProjectBudget => ({
+        projectId: row.projectId,
+        amount: row.amount,
         renewal:
-          renewalFirstDay === null
+          row.renewal === "never"
             ? ProjectBudgetRenewal.cases.Never.make({})
             : ProjectBudgetRenewal.cases.Monthly.make({
-                firstDay: renewalFirstDay,
+                retainerFirstDay: row.retainerFirstDay,
               }),
       }),
-      encode: ({ renewal, ...projectBudget }) => ({
-        ...projectBudget,
-        renewalFirstDay: ProjectBudgetRenewal.match(renewal, {
-          Never: () => null,
-          Monthly: ({ firstDay }) => firstDay,
+      encode: ({ projectId, amount, renewal }) =>
+        ProjectBudgetRenewal.match(renewal, {
+          Never: (): typeof NeverRenewingProjectBudgetRow.Type => ({
+            projectId,
+            amount,
+            renewal: "never",
+            retainerFirstDay: null,
+          }),
+          Monthly: ({
+            retainerFirstDay,
+          }): typeof MonthlyRenewingProjectBudgetRow.Type => ({
+            projectId,
+            amount,
+            renewal: "monthly",
+            retainerFirstDay,
+          }),
         }),
-      }),
     })
   )
 );

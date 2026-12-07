@@ -183,7 +183,7 @@ export function makeRetainerPeriods({
           ({ month }) => month
         );
 
-        return monthsBetween(renewal.firstDay, today).map((month) => {
+        return monthsBetween(renewal.retainerFirstDay, today).map((month) => {
           const spendShareParts = spendSharePartsByMonth[month.firstDay] ?? [];
 
           return {
