@@ -24,6 +24,5 @@ export const fmtConfig = {
     "apps/desktop/resources/app-icon.icon/**",
     // Written by the wire contract test, which compares each file byte for byte.
     "packages/protocol/tests/snapshots/**",
-    "packages/runtime-server/tests/mcp/snapshots/**",
   ],
 } satisfies OxfmtConfig;
