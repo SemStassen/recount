@@ -27,7 +27,8 @@
       "project": ["**/*.ts!"]
     },
     "apps/core": {
-      "project": ["src/**/*.ts!"]
+      "entry": ["src/bun.ts!"],
+      "project": ["src/**/*.ts!", "*.ts", "tests/**/*.ts"]
     },
     "apps/client-api": {
       "project": ["src/**/*.ts!", "tests/**/*.ts"]

@@ -490,7 +490,7 @@ export const workspaceImports = new Map<string, ReadonlyArray<string>>(
       "protocol",
     ],
     "app-ui": ["kernel", "domain", "protocol", "ui"],
-    core: ["notifications-shared", "runtime-server", "deployment"],
+    core: ["notifications-shared", "runtime-server", "deployment", "db"],
     "client-api": ["deployment"],
     mcp: ["runtime-server", "deployment"],
     notifications: ["kernel", "notifications-shared", "deployment"],

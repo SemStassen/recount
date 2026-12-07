@@ -162,9 +162,9 @@ On the `app` door, session middleware provides a trusted `UserActor` (User ID, n
 
 The execution scope follows authority. To create a Workspace or accept an invitation, `UserActor` is sufficient. Workspace Permissions decide what each Workspace Role may do ([ADR-0013](adr/0013-workspace-permissions.md)). Operations enforce them and the capability-specific checks. Internal callers use the trusted actor again. There is no bypass flag.
 
-runtime-server builds two HTTP servers, and each has one host:
+runtime-server builds two HTTP servers, and each has one Worker host:
 
-- [`coreHttpLayer`](../packages/runtime-server/src/http/core-http-layer.ts) is the core: routes, both RPC doors, Better Auth and services. The private [core Worker](../apps/core/src/worker.ts) is its host. It supplies the Cloudflare adapters for its ports in `@recount/runtime-server/ports` (R2 file storage, rate limits), the Mailer binding and the secrets. It runs next to the database. The core applies no CORS, because no browser calls it.
+- [`coreHttpLayer`](../packages/runtime-server/src/http/core-http-layer.ts) is the core: routes, both RPC doors, Better Auth and services. The private [core Worker](../apps/core/src/worker.ts) is its host. It supplies the Cloudflare adapters for its ports in `@recount/runtime-server/ports` (R2 file storage, rate limits), the Mailer binding and the secrets. It runs next to the database. The core applies no CORS, because no browser calls it. A [Bun host](../apps/core/AGENTS.md#bun-host) of the core proves that it runs off Cloudflare. It is not a production host.
 - The [client API Worker](../apps/client-api/src/worker.ts) serves the apps. It forwards an exact list of paths to the core through a service binding, without decoding them, and answers every other path with 404. Thus the `mcp` door is not public on it. It owns cookie CORS.
 - [`mcpHttpLayer`](../packages/runtime-server/src/http/mcp-http-layer.ts) is the MCP server: the MCP resources and their protected resource metadata. The [MCP Worker](../apps/mcp/src/worker.ts) is its host on its own subdomain ([ADR-0015](adr/0015-mcp-server-design.md#host)). It supplies the Dynamic Worker code executor and the MCP call rate limit. It does not call the core yet: it builds its own server with Hyperdrive and the placement hint.
 

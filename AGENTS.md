@@ -7,7 +7,7 @@ Recount is pre-release with no installed users. Replace things cleanly, without 
 - Leave changes uncommitted until the user authorizes a commit for the current work. Finished work, passing checks, or skill instructions do not grant permission.
 - Use scoped Conventional Commit subjects: `type(scope): summary`, such as `refactor(calendar): name the interval proposal module`. The scope names the capability, app or tool.
 - Make one pull request for each coherent change. Put related follow-ups in the same pull request.
-- There is no full CI verification gate beyond wire-contract checks. Run `vp run ready` before marking a pull request ready. For native changes, also run `vp run ready:all` on macOS. State what ran in the description.
+- CI runs only the wire-contract check and the [Bun host](apps/core/AGENTS.md#bun-host) of the core ([wire.yml](.github/workflows/wire.yml)). Run `vp run ready` before marking a pull request ready. For native changes, also run `vp run ready:all` on macOS. State what ran in the description.
 - Never skip or disable Git hooks (`--no-verify`, `git commit -n`, `LEFTHOOK=0`, `core.hooksPath`). Fix the check that failed.
 
 ## Screenpipe licensing constraint

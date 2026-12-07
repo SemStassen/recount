@@ -6,10 +6,12 @@
     "./worker": "./src/worker.ts"
   },
   "scripts": {
-    "dev": "vp run -w dev --include Core"
+    "dev": "vp run -w dev --include Core",
+    "test": "vp test run"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:alchemy",
+    "@effect/platform-bun": "catalog:effect",
     "@recount/deployment": "workspace:*",
     "@recount/notifications-shared": "workspace:*",
     "@recount/runtime-server": "workspace:*",
@@ -17,6 +19,9 @@
     "effect": "catalog:effect"
   },
   "devDependencies": {
+    "@effect/platform-node": "catalog:effect",
+    "@effect/vitest": "catalog:effect",
+    "@recount/db": "workspace:*",
     "@tools/tsconfig": "workspace:*"
   }
 }
