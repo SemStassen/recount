@@ -12,7 +12,8 @@ import { productionStage } from "./stage.ts";
  * anyone who has its URL. The web app uploads with presigned `PUT` URLs.
  */
 export const filesBucket = Cloudflare.R2.Bucket(
-  "files",
+  // The deployed bucket keeps its original id: a new id makes Alchemy create an empty bucket.
+  "uploads",
   Effect.gen(function* () {
     const stack = yield* Alchemy.Stack;
     const domain = filesDomainForStage(stack.stage);
