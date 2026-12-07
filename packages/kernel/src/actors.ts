@@ -29,6 +29,8 @@ export interface WorkspaceActorShape {
   readonly role: WorkspaceRole;
   /** Absent when no OAuth grant narrows the session, as in the first-party apps. */
   readonly grantedOauthScopes?: ReadonlyArray<OauthScope>;
+  /** The OAuth client that acts for the member. Absent in the first-party apps. */
+  readonly oauthClientId?: string;
   readonly permissions: ReadonlySet<WorkspacePermission>;
 }
 

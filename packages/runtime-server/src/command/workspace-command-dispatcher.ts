@@ -9,6 +9,7 @@ import type {
   WorkspaceCommand,
 } from "@recount/domain/command";
 import { SyncCommandOperations } from "@recount/domain/command/operations";
+import { WorkspaceActor } from "@recount/kernel";
 import type {
   IdempotencyConflictError,
   IdempotencyExpiredError,
@@ -105,6 +106,10 @@ export class WorkspaceCommandDispatcher extends Context.Service<
       const idempotentResponses = yield* IdempotentResponses;
       const syncCommandOperations = yield* SyncCommandOperations;
       const workspaceTransaction = yield* WorkspaceTransaction;
+      const { oauthClientId } = yield* WorkspaceActor;
+
+      const commandOrigin =
+        oauthClientId === undefined ? {} : { oauthClientId };
 
       const serverOnlyOperations: WorkspaceServerOnlyOperationsByTag = {
         ...(yield* FileServerOnlyOperations),
@@ -249,7 +254,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
           Effect.suspend(() => apply({ dispatch: dispatchNested })),
           responseExpiresAt
         );
-      });
+      }, Effect.annotateLogs(commandOrigin));
 
       function dispatchServerOnly<Command extends ServerOnlyCommand>(
         envelope: CommandEnvelopeOf<Command>
@@ -293,7 +298,7 @@ export class WorkspaceCommandDispatcher extends Context.Service<
               { concurrency: 1 }
             )
           );
-        }),
+        }, Effect.annotateLogs(commandOrigin)),
       });
     })
   );

@@ -19,6 +19,7 @@ const McpAccessTokenClaims = Schema.Struct({
   sub: UserId,
   [oauthWorkspaceIdClaim]: WorkspaceId,
   scope: Schema.optionalKey(Schema.String),
+  client_id: Schema.NonEmptyString,
 });
 
 /** The scopes of the resource that the grant covers, so a `write` grant covers `read`. */
@@ -61,5 +62,6 @@ export const resolveAuthenticatedMcpActor = Effect.fn(
       parseOauthScopes(claims.scope ?? ""),
       mcpResource
     ),
+    oauthClientId: claims.client_id,
   });
 });

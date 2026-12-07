@@ -42,6 +42,7 @@ const makeTestClient = Effect.fnUntraced(function* (
   payload: {
     readonly sub: string;
     readonly [oauthWorkspaceIdClaim]: string;
+    readonly client_id: string;
     readonly scope: string;
   },
   mcpResource: McpResource
@@ -352,11 +353,34 @@ describe("Recount MCP server", () => {
         {
           sub: owner.user.id,
           [oauthWorkspaceIdClaim]: workspace.id,
+          client_id: clientId,
         },
         mcpResources.mcp
       ).pipe(Effect.provide(WorkspaceActorResolver.layer));
 
       expect(actor.permissions.size).toBe(0);
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("refuses a token without a client_id claim", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
+
+      const member = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
+
+      const error = yield* resolveAuthenticatedMcpActor(
+        {
+          sub: member.user.id,
+          [oauthWorkspaceIdClaim]: workspace.id,
+          scope: "read",
+        },
+        mcpResources.mcp
+      ).pipe(Effect.provide(WorkspaceActorResolver.layer), Effect.flip);
+
+      expect(error._tag).toBe("authorization/AuthorizationError");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -373,12 +397,14 @@ describe("Recount MCP server", () => {
         {
           sub: member.user.id,
           [oauthWorkspaceIdClaim]: workspace.id,
+          client_id: clientId,
           scope: "openid read write",
         },
         mcpResources.readonlyMcp
       ).pipe(Effect.provide(WorkspaceActorResolver.layer));
 
       expect(actor.grantedOauthScopes).toStrictEqual(["read"]);
+      expect(actor.oauthClientId).toBe(clientId);
       expect(actor.permissions.has("time-entry:read-own")).toBe(true);
       expect(actor.permissions.has("time-entry:write-own")).toBe(false);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -409,6 +435,7 @@ describe("Recount MCP server", () => {
             {
               sub: member.user.id,
               [oauthWorkspaceIdClaim]: workspace.id,
+              client_id: clientId,
               scope,
             },
             mcpResource
@@ -483,6 +510,7 @@ describe("Recount MCP server", () => {
           {
             sub: member.user.id,
             [oauthWorkspaceIdClaim]: workspace.id,
+            client_id: clientId,
             scope: "write",
           },
           mcpResources.mcp
@@ -590,6 +618,7 @@ describe("Recount MCP server", () => {
           {
             sub: adminMember.user.id,
             [oauthWorkspaceIdClaim]: workspace.id,
+            client_id: clientId,
             scope: "read write",
           },
           mcpResources.mcp

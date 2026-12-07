@@ -17,7 +17,7 @@ interface WorkspaceActorResolverShape {
     params: {
       readonly userId: UserId;
       readonly workspaceId: WorkspaceId;
-    } & Pick<WorkspaceActorShape, "grantedOauthScopes">
+    } & Pick<WorkspaceActorShape, "grantedOauthScopes" | "oauthClientId">
   ) => Effect.Effect<WorkspaceActorShape, WorkspaceAccessDeniedError>;
 }
 
