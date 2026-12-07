@@ -26,20 +26,20 @@ const startQuestion = (question: ConfirmationQuestion) =>
     Effect.forkChild({ startImmediately: true })
   );
 
-const answer = Effect.fnUntraced(function* (status: "pending" | "closed") {
+const answer = Effect.fnUntraced(function* (kind: "pending" | "closed") {
   const atomRegistry = yield* AtomRegistry.AtomRegistry;
   const state = atomRegistry.get(confirmationDialogAtom);
 
   if (state.question !== null) {
     atomRegistry.set(confirmationDialogAtom, {
-      status,
+      kind,
       question: state.question,
     });
   }
 });
 
 const dialogStatus = AtomRegistry.AtomRegistry.pipe(
-  Effect.map((atomRegistry) => atomRegistry.get(confirmationDialogAtom).status)
+  Effect.map((atomRegistry) => atomRegistry.get(confirmationDialogAtom).kind)
 );
 
 describe(askConfirmation, () => {
@@ -53,7 +53,7 @@ describe(askConfirmation, () => {
       const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
       expect(atomRegistry.get(confirmationDialogAtom)).toStrictEqual({
-        status: "asking",
+        kind: "asking",
         question: deleteMobileApp,
       });
 
@@ -79,7 +79,7 @@ describe(askConfirmation, () => {
       }).pipe(Effect.scoped);
 
       expect(atomRegistry.get(confirmationDialogAtom)).toStrictEqual({
-        status: "closed",
+        kind: "closed",
         question: deleteWebsite,
       });
     }).pipe(Effect.provide(AtomRegistry.layer))

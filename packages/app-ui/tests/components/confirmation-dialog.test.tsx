@@ -52,14 +52,14 @@ function setup() {
 
   const ask = async () => {
     await act(async () => {
-      atomRegistry.set(confirmationDialogAtom, { status: "asking", question });
+      atomRegistry.set(confirmationDialogAtom, { kind: "asking", question });
       await Promise.resolve();
     });
   };
 
   return {
     ask,
-    status: () => atomRegistry.get(confirmationDialogAtom).status,
+    status: () => atomRegistry.get(confirmationDialogAtom).kind,
     unmount: () => {
       act(() => {
         root.unmount();

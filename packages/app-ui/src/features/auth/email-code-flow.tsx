@@ -284,29 +284,29 @@ interface EmailCodeFlowProps {
 }
 
 type EmailCodeStep =
-  | { step: "choose-method" }
-  | { step: "enter-email" }
-  | { email: EmailAddress; step: "confirm-email" };
+  | { readonly kind: "choose-method" }
+  | { readonly kind: "enter-email" }
+  | { readonly kind: "confirm-email"; readonly email: EmailAddress };
 
 export function EmailCodeFlow({ intent }: EmailCodeFlowProps) {
   const [state, setState] = useState<EmailCodeStep>({
-    step: "choose-method",
+    kind: "choose-method",
   });
 
   const backLabel = intent === "login" ? "Back to login" : "Back to signup";
 
   function handleBack() {
-    setState({ step: "choose-method" });
+    setState({ kind: "choose-method" });
   }
 
   function renderStep() {
-    switch (state.step) {
+    switch (state.kind) {
       case "choose-method": {
         return (
           <ChooseMethodStep
             intent={intent}
             onChooseEmail={() => {
-              setState({ step: "enter-email" });
+              setState({ kind: "enter-email" });
             }}
           />
         );
@@ -317,7 +317,7 @@ export function EmailCodeFlow({ intent }: EmailCodeFlowProps) {
           <EnterEmailStep
             backLabel={backLabel}
             onEnterEmail={(email) => {
-              setState({ email, step: "confirm-email" });
+              setState({ kind: "confirm-email", email });
             }}
             onBack={handleBack}
           />
@@ -343,7 +343,7 @@ export function EmailCodeFlow({ intent }: EmailCodeFlowProps) {
   return (
     <AnimatePresence initial={false} mode="wait">
       <motion.div
-        key={state.step}
+        key={state.kind}
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{
           opacity: 1,

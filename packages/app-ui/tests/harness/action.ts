@@ -52,13 +52,13 @@ const confirmQuestions = Effect.fnUntraced(function* (
   yield* Effect.acquireRelease(
     Effect.sync(() =>
       atomRegistry.subscribe(confirmationDialogAtom, (state) => {
-        if (state.status !== "asking") {
+        if (state.kind !== "asking") {
           return;
         }
 
         questions.push(state.question);
         atomRegistry.set(confirmationDialogAtom, {
-          status: "pending",
+          kind: "pending",
           question: state.question,
         });
       })

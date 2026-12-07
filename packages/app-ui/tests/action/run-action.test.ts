@@ -47,7 +47,7 @@ const makeDeleteRecordAction = (
 };
 
 const dialogStatus = AtomRegistry.AtomRegistry.pipe(
-  Effect.map((atomRegistry) => atomRegistry.get(confirmationDialogAtom).status)
+  Effect.map((atomRegistry) => atomRegistry.get(confirmationDialogAtom).kind)
 );
 
 const isPending = AtomRegistry.AtomRegistry.pipe(
@@ -56,13 +56,13 @@ const isPending = AtomRegistry.AtomRegistry.pipe(
   )
 );
 
-const answer = Effect.fnUntraced(function* (status: "pending" | "closed") {
+const answer = Effect.fnUntraced(function* (kind: "pending" | "closed") {
   const atomRegistry = yield* AtomRegistry.AtomRegistry;
   const state = atomRegistry.get(confirmationDialogAtom);
 
   if (state.question !== null) {
     atomRegistry.set(confirmationDialogAtom, {
-      status,
+      kind,
       question: state.question,
     });
   }

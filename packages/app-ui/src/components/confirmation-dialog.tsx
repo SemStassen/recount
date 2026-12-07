@@ -18,14 +18,14 @@ import { PendingLabel } from "./pending-label.tsx";
 
 export function ConfirmationDialog() {
   const [state, setState] = useAtom(confirmationDialogAtom);
-  const isPending = state.status === "pending";
+  const isPending = state.kind === "pending";
 
   return (
     <AlertDialog
-      open={state.status !== "closed"}
+      open={state.kind !== "closed"}
       onOpenChange={(isOpen) => {
         if (!isOpen) {
-          setState({ status: "closed", question: state.question });
+          setState({ kind: "closed", question: state.question });
         }
       }}
     >
@@ -52,8 +52,8 @@ export function ConfirmationDialog() {
                 variant="destructive"
                 aria-busy={isPending}
                 onClick={() => {
-                  if (state.status === "asking") {
-                    setState({ status: "pending", question: state.question });
+                  if (state.kind === "asking") {
+                    setState({ kind: "pending", question: state.question });
                   }
                 }}
               >

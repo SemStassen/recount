@@ -37,8 +37,8 @@ import { useRecordSearchGroups } from "./use-record-search-groups.tsx";
 import { useSwitchWorkspaceEntry } from "./use-switch-workspace-entry.tsx";
 
 type CommandMenuState =
-  | { readonly status: "closed" }
-  | { readonly status: "open"; readonly submenuPath: ReadonlyArray<string> };
+  | { readonly kind: "closed" }
+  | { readonly kind: "open"; readonly submenuPath: ReadonlyArray<string> };
 
 function toHotkeys(
   groups: ReadonlyArray<CommandMenuEntryGroup>,
@@ -168,7 +168,7 @@ function CommandMenuSearch({
 }
 
 export function CommandMenu() {
-  const [state, setState] = useState<CommandMenuState>({ status: "closed" });
+  const [state, setState] = useState<CommandMenuState>({ kind: "closed" });
 
   const groups = composeCommandMenuGroups({
     registeredActions: useAtomValue(registeredActionsAtom),
@@ -181,7 +181,7 @@ export function CommandMenu() {
   });
 
   const close = () => {
-    setState({ status: "closed" });
+    setState({ kind: "closed" });
   };
 
   useHotkey(hotkeys.commandMenu, (event) => {
@@ -189,38 +189,38 @@ export function CommandMenu() {
       return;
     }
 
-    setState({ status: "open", submenuPath: [] });
+    setState({ kind: "open", submenuPath: [] });
   });
 
   useHotkeys(
     toHotkeys(groups, (submenuId) => {
-      setState({ status: "open", submenuPath: [submenuId] });
+      setState({ kind: "open", submenuPath: [submenuId] });
     })
   );
 
   return (
     <CommandMenuRoot
-      open={state.status === "open"}
+      open={state.kind === "open"}
       onOpenChange={(isOpen) => {
         if (!isOpen) {
           close();
         }
       }}
     >
-      {state.status === "open" && (
+      {state.kind === "open" && (
         <HotkeysProvider scope="command-menu" exclusive={true}>
           <CommandMenuSearch
             groups={groups}
             submenuPath={state.submenuPath}
             openSubmenu={(submenuId) => {
               setState({
-                status: "open",
+                kind: "open",
                 submenuPath: [...state.submenuPath, submenuId],
               });
             }}
             closeSubmenu={() => {
               setState({
-                status: "open",
+                kind: "open",
                 submenuPath: state.submenuPath.slice(0, -1),
               });
             }}

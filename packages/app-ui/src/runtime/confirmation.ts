@@ -9,14 +9,14 @@ export interface ConfirmationQuestion {
 
 export type ConfirmationDialogState =
   | {
-      readonly status: "closed";
+      readonly kind: "closed";
       readonly question: ConfirmationQuestion | null;
     }
-  | { readonly status: "asking"; readonly question: ConfirmationQuestion }
-  | { readonly status: "pending"; readonly question: ConfirmationQuestion };
+  | { readonly kind: "asking"; readonly question: ConfirmationQuestion }
+  | { readonly kind: "pending"; readonly question: ConfirmationQuestion };
 
 export const confirmationDialogAtom = Atom.make<ConfirmationDialogState>({
-  status: "closed",
+  kind: "closed",
   question: null,
 }).pipe(Atom.keepAlive);
 
@@ -27,14 +27,14 @@ export const askConfirmation = Effect.fnUntraced(function* (
 
   yield* Effect.acquireRelease(
     Effect.sync(() => {
-      atomRegistry.set(confirmationDialogAtom, { status: "asking", question });
+      atomRegistry.set(confirmationDialogAtom, { kind: "asking", question });
     }),
     () =>
       Effect.sync(() => {
         atomRegistry.update(
           confirmationDialogAtom,
           (state): ConfirmationDialogState =>
-            state.question === question ? { status: "closed", question } : state
+            state.question === question ? { kind: "closed", question } : state
         );
       })
   );
@@ -46,9 +46,9 @@ export const askConfirmation = Effect.fnUntraced(function* (
       atomRegistry.subscribe(
         confirmationDialogAtom,
         (state) => {
-          if (state.question !== question || state.status === "closed") {
+          if (state.question !== question || state.kind === "closed") {
             Deferred.doneUnsafe(answer, Effect.succeed(false));
-          } else if (state.status === "pending") {
+          } else if (state.kind === "pending") {
             Deferred.doneUnsafe(answer, Effect.succeed(true));
           }
         },
