@@ -3,9 +3,14 @@ import { Array, BigDecimal, DateTime, Duration, Option, Schema } from "effect";
 
 import { effectiveHourlyRate, splitAmountByWeights } from "#billing";
 import { allocateSpends, SpendTarget } from "#spend";
+import type { SpendAllocation } from "#spend";
 
 import { ProjectBudgetAmount, ProjectBudgetRenewal } from "./project-budget.ts";
-import { burnTime, ProjectBurn } from "./project-burn.ts";
+import {
+  burnTime,
+  makeProjectBurnsWithAllocations,
+  ProjectBurn,
+} from "./project-burn.ts";
 import type { ProjectBurnSources } from "./project-burn.ts";
 
 export const RetainerPeriod = Schema.Struct({
@@ -18,6 +23,13 @@ export const RetainerPeriod = Schema.Struct({
 }).annotate({ identifier: "RetainerPeriod" });
 
 export type RetainerPeriod = typeof RetainerPeriod.Type;
+
+export function projectBurnSpent({
+  time,
+  spend,
+}: ProjectBurn | RetainerPeriod): BigDecimal.BigDecimal {
+  return BigDecimal.sumAll([time.atHourlyRate, spend.exact, spend.estimated]);
+}
 
 type Days = Pick<RetainerPeriod, "firstDay" | "lastDay">;
 
@@ -80,23 +92,29 @@ export function finishedRetainerPeriods(
   return retainerPeriods.filter(({ lastDay }) => lastDay < day).toReversed();
 }
 
-export function makeRetainerPeriods({
-  currency,
-  hourlyRates,
-  projects,
-  projectBudgets,
-  spends,
-  timeEntries,
-  timeZone,
-  now,
-}: ProjectBurnSources & {
-  readonly now: DateTime.Utc;
-}): ReadonlyArray<RetainerPeriod> {
-  const hasRetainer = projectBudgets.some(({ renewal }) =>
+function hasRetainerBudget(
+  projectBudgets: ProjectBurnSources["projectBudgets"]
+): boolean {
+  return projectBudgets.some(({ renewal }) =>
     ProjectBudgetRenewal.isAnyOf(["Monthly"])(renewal)
   );
+}
 
-  if (!hasRetainer) {
+function makeRetainerPeriodsWithAllocations(
+  {
+    currency,
+    hourlyRates,
+    projects,
+    projectBudgets,
+    timeEntries,
+    timeZone,
+    now,
+  }: ProjectBurnSources & {
+    readonly now: DateTime.Utc;
+  },
+  spendAllocations: ReadonlyArray<SpendAllocation>
+): ReadonlyArray<RetainerPeriod> {
+  if (!hasRetainerBudget(projectBudgets)) {
     return [];
   }
 
@@ -127,33 +145,27 @@ export function makeRetainerPeriods({
   );
 
   const spendSharePartsByProject = Array.groupBy(
-    allocateSpends({ spends, timeEntries, currency, timeZone }).flatMap(
-      ({ spend, shares }) => {
-        const months = monthsBetween(
-          spend.period.firstDay,
-          spend.period.lastDay
-        );
+    spendAllocations.flatMap(({ spend, shares }) => {
+      const months = monthsBetween(spend.period.firstDay, spend.period.lastDay);
+      const days = months.map((month) => daysInMonth(month, spend.period));
 
-        const days = months.map((month) => daysInMonth(month, spend.period));
+      const isEstimated = SpendTarget.isAnyOf(["WorkspaceMember"])(
+        spend.target
+      );
 
-        const isEstimated = SpendTarget.isAnyOf(["WorkspaceMember"])(
-          spend.target
-        );
-
-        return shares.flatMap((share) =>
-          Array.zipWith(
-            months,
-            splitAmountByWeights(share.amount, days, currency),
-            (month, amount) => ({
-              projectId: share.projectId,
-              month: month.firstDay,
-              isEstimated,
-              amount,
-            })
-          )
-        );
-      }
-    ),
+      return shares.flatMap((share) =>
+        Array.zipWith(
+          months,
+          splitAmountByWeights(share.amount, days, currency),
+          (month, amount) => ({
+            projectId: share.projectId,
+            month: month.firstDay,
+            isEstimated,
+            amount,
+          })
+        )
+      );
+    }),
     ({ projectId }) => projectId
   );
 
@@ -220,4 +232,32 @@ export function makeRetainerPeriods({
       },
     });
   });
+}
+
+export function makeRetainerPeriods(
+  sources: ProjectBurnSources & {
+    readonly now: DateTime.Utc;
+  }
+): ReadonlyArray<RetainerPeriod> {
+  if (!hasRetainerBudget(sources.projectBudgets)) {
+    return [];
+  }
+
+  return makeRetainerPeriodsWithAllocations(sources, allocateSpends(sources));
+}
+
+export function makeBudget(
+  sources: ProjectBurnSources & {
+    readonly now: DateTime.Utc;
+  }
+) {
+  const spendAllocations = allocateSpends(sources);
+
+  return {
+    projectBurns: makeProjectBurnsWithAllocations(sources, spendAllocations),
+    retainerPeriods: makeRetainerPeriodsWithAllocations(
+      sources,
+      spendAllocations
+    ),
+  };
 }

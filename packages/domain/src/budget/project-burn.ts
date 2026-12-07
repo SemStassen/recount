@@ -10,7 +10,6 @@ import type { TimeEntry } from "#time-entry";
 
 import { ProjectBudget } from "./project-budget.ts";
 import type { ProjectBudgetAmount } from "./project-budget.ts";
-import type { RetainerPeriod } from "./retainer-period.ts";
 
 export const ProjectBurn = Schema.Struct({
   projectId: ProjectId,
@@ -28,13 +27,6 @@ export const ProjectBurn = Schema.Struct({
 }).annotate({ identifier: "ProjectBurn" });
 
 export type ProjectBurn = typeof ProjectBurn.Type;
-
-export function projectBurnSpent({
-  time,
-  spend,
-}: ProjectBurn | RetainerPeriod): BigDecimal.BigDecimal {
-  return BigDecimal.sumAll([time.atHourlyRate, spend.exact, spend.estimated]);
-}
 
 export function isProjectBudgetOverspent({
   budget,
@@ -104,15 +96,16 @@ export interface ProjectBurnSources {
   readonly timeZone: DateTime.TimeZone;
 }
 
-export function makeProjectBurns({
-  currency,
-  hourlyRates,
-  projects,
-  projectBudgets,
-  spends,
-  timeEntries,
-  timeZone,
-}: ProjectBurnSources): ReadonlyArray<ProjectBurn> {
+export function makeProjectBurnsWithAllocations(
+  {
+    currency,
+    hourlyRates,
+    projects,
+    projectBudgets,
+    timeEntries,
+  }: ProjectBurnSources,
+  spendAllocations: ReadonlyArray<SpendAllocation>
+): ReadonlyArray<ProjectBurn> {
   const budgetByProject = new Map(
     projectBudgets.map((projectBudget) => [
       projectBudget.projectId,
@@ -133,13 +126,6 @@ export function makeProjectBurns({
     ),
     ({ projectId }) => projectId
   );
-
-  const spendAllocations = allocateSpends({
-    spends,
-    timeEntries,
-    currency,
-    timeZone,
-  });
 
   const exactSpendSharesByProject = spendSharesByProject(
     spendAllocations.filter(({ spend }) =>
@@ -166,4 +152,10 @@ export function makeProjectBurns({
       estimated: sumSpendShares(estimatedSpendSharesByProject[projectId]),
     },
   }));
+}
+
+export function makeProjectBurns(
+  sources: ProjectBurnSources
+): ReadonlyArray<ProjectBurn> {
+  return makeProjectBurnsWithAllocations(sources, allocateSpends(sources));
 }

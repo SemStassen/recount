@@ -6,7 +6,7 @@ import {
   workspacesTable,
   timeEntriesTable,
 } from "@recount/db";
-import { makeProjectBurns, makeRetainerPeriods } from "@recount/domain/budget";
+import { makeBudget } from "@recount/domain/budget";
 import type { ProjectBurn, RetainerPeriod } from "@recount/domain/budget";
 import {
   ClientId,
@@ -152,7 +152,7 @@ export class BudgetQueries extends Context.Service<
               { concurrency: 1 }
             ).pipe(Effect.orDie);
 
-          const projectBurnSources = {
+          return makeBudget({
             currency: settings.currency,
             hourlyRates,
             projects,
@@ -160,15 +160,8 @@ export class BudgetQueries extends Context.Service<
             spends,
             timeEntries,
             timeZone,
-          };
-
-          return {
-            projectBurns: makeProjectBurns(projectBurnSources),
-            retainerPeriods: makeRetainerPeriods({
-              ...projectBurnSources,
-              now: yield* DateTime.now,
-            }),
-          };
+            now: yield* DateTime.now,
+          });
         }).pipe(Effect.withSpan("BudgetQueries.get")),
       });
     })
