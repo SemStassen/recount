@@ -14,6 +14,7 @@ import * as Http from "alchemy/Http";
 import { Config, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 
+import { codeExecutorDynamicWorkerLayer } from "./adapters/code-executor.dynamic-worker.ts";
 import { fileStorageR2Layer } from "./adapters/file-storage.r2.ts";
 import { mailerViaWorkerLayer } from "./adapters/mailer.via-worker.ts";
 import { rateLimitsCloudflareLayer } from "./adapters/rate-limits.cloudflare.ts";
@@ -69,6 +70,8 @@ export default ApiWorker.make(
 
     const rateLimitsLayer = yield* rateLimitsCloudflareLayer;
 
+    const codeExecutorLayer = yield* codeExecutorDynamicWorkerLayer;
+
     const uploads = yield* Cloudflare.R2.ReadBucket(uploadsBucket);
 
     const presignPutObject =
@@ -116,6 +119,7 @@ export default ApiWorker.make(
             }).pipe(
               Layer.provide(mailerLayer),
               Layer.provide(rateLimitsLayer),
+              Layer.provide(codeExecutorLayer),
               Layer.provide(
                 fileStorageR2Layer(uploadsBinding, (request) =>
                   presignPutObject(request).pipe(
