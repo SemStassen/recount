@@ -20,7 +20,7 @@ const CreateWorkspaceForm = Schema.Struct({
 });
 
 const createWorkspaceRoute = getRouteApi(
-  "/_authenticated/_profileComplete/create-workspace"
+  "/_authenticated/_profile-complete/create-workspace"
 );
 
 const styles = stylex.create({

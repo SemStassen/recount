@@ -170,7 +170,7 @@ function EnterEmailStep({
 }
 
 const CheckVerificationOtpForm = Schema.Struct({
-  otp: Schema.String.check(Schema.isBetweenLength(6, 6)),
+  otp: Schema.Trim.check(Schema.isBetweenLength(6, 6)),
 });
 
 const EmailOtpErrorCode = Schema.Literals(Struct.keys(EMAIL_OTP_ERROR_CODES));

@@ -81,7 +81,7 @@ export const seedUserWithWorkspaceMembership = Effect.fnUntraced(function* ({
   });
 });
 
-/** Store a Member that holds work imported from Float for a person who has not joined, with its Workspace Member Link. */
+/** Store a Workspace Member that holds work imported from Float for a person who has not joined, with its Workspace Member Link. */
 export const seedInactiveWorkspaceMember = Effect.fnUntraced(function* ({
   workspace,
   email,

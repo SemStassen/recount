@@ -81,7 +81,7 @@ describe("errors on the wire", () => {
   );
 
   it.effect(
-    "returns AuthorizationError with its permission when a member's role lacks it",
+    "returns AuthorizationError with its permission when a Workspace Member's role lacks it",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -179,15 +179,18 @@ describe("errors on the wire", () => {
       return Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const { user: member } = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
 
-        const memberClient = yield* appRpcClientAs(member);
+        const workspaceMemberClient = yield* appRpcClientAs(
+          workspaceMember.user
+        );
+
         const { client: owner, options: ownerOptions } = yield* ownerClient();
 
-        const authError = yield* memberClient["billing/get"](
+        const authError = yield* workspaceMemberClient["billing/get"](
           undefined,
           inWorkspace(workspace.id)
         ).pipe(Effect.flip);
@@ -305,7 +308,7 @@ describe("errors on the wire", () => {
             Layer.provide(
               Layer.mergeAll(
                 WorkspaceActorResolver.layer,
-                FileUrls.layer({ baseUrl: "https://uploads.test" }),
+                FileUrls.layer({ baseUrl: "https://files.test" }),
                 statelessCapabilitiesLayer
               )
             )

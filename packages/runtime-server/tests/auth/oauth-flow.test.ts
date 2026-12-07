@@ -74,7 +74,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
         const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
 
-        const member = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "admin",
         });
@@ -145,7 +145,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
                 origin: webAppOrigin,
               },
               body: JSON.stringify({
-                email: member.user.email,
+                email: workspaceMember.user.email,
                 type: "sign-in",
               }),
             })
@@ -163,7 +163,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
                 origin: webAppOrigin,
               },
               body: JSON.stringify({
-                email: member.user.email,
+                email: workspaceMember.user.email,
                 otp,
               }),
             })
@@ -179,7 +179,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
           yield* database.drizzle
             .update(sessionsTable)
             .set({ lastActiveWorkspaceId: workspace.id })
-            .where(eq(sessionsTable.userId, member.user.id))
+            .where(eq(sessionsTable.userId, workspaceMember.user.id))
             .execute();
 
           // 1. Authorization server & protected resource discovery metadata
@@ -329,7 +329,10 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
               .update(workspaceMembersTable)
               .set({ status: "inactive", role: null })
               .where(
-                eq(workspaceMembersTable.id, member.activeWorkspaceMember.id)
+                eq(
+                  workspaceMembersTable.id,
+                  workspaceMember.activeWorkspaceMember.id
+                )
               )
               .execute()
           );

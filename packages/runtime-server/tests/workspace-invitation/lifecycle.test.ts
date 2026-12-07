@@ -217,7 +217,7 @@ describe("workspace invitation lifecycle", () => {
   );
 
   it.effect(
-    "accepting an invitation to an Inactive Workspace Member's email claims that Member",
+    "accepting an invitation to an Inactive Workspace Member's email claims that Workspace Member",
     () =>
       Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "admin" });
@@ -270,7 +270,7 @@ describe("workspace invitation lifecycle", () => {
   );
 
   it.effect(
-    "an invitation sent before the Inactive Workspace Member existed admits a new Member",
+    "an invitation sent before the Inactive Workspace Member existed admits a new Workspace Member",
     () =>
       Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "admin" });
@@ -339,13 +339,15 @@ describe("workspace invitation lifecycle", () => {
           .execute()
       );
 
-      const members = yield* WorkspaceMemberQueries.pipe(
+      const workspaceMembers = yield* WorkspaceMemberQueries.pipe(
         Effect.flatMap((workspaceMemberQueries) => workspaceMemberQueries.list),
         asWorkspaceMember(seeded.inviter)
       );
 
       expect(
-        members.find((member) => member.id === inactiveWorkspaceMember.id)
+        workspaceMembers.find(
+          (workspaceMember) => workspaceMember.id === inactiveWorkspaceMember.id
+        )
       ).toMatchObject({ emails: ["a@example.com", "b@example.com"] });
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -519,7 +521,7 @@ describe("workspace invitation lifecycle", () => {
   );
 
   it.effect(
-    "Members cannot manage or list invitations but can list members",
+    "Members cannot manage or list invitations but can list Workspace Members",
     () =>
       Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "owner" });
@@ -569,14 +571,18 @@ describe("workspace invitation lifecycle", () => {
 
         expect(otherWorkspacePending).toStrictEqual([]);
 
-        const members = yield* WorkspaceMemberQueries.pipe(
+        const workspaceMembers = yield* WorkspaceMemberQueries.pipe(
           Effect.flatMap(
             (workspaceMemberQueries) => workspaceMemberQueries.list
           ),
           asWorkspaceMember(seeded.existingWorkspaceMember)
         );
 
-        expect(members.map((member) => member.id).toSorted()).toStrictEqual(
+        expect(
+          workspaceMembers
+            .map((workspaceMember) => workspaceMember.id)
+            .toSorted()
+        ).toStrictEqual(
           [
             seeded.inviter.activeWorkspaceMember.id,
             seeded.existingWorkspaceMember.activeWorkspaceMember.id,
@@ -634,9 +640,11 @@ describe("workspace invitation lifecycle", () => {
           expect(error._tag).toBe("authorization/AuthorizationError");
         }
 
-        const members = yield* membershipsFor(unverifiedInvitedUser.id);
+        const workspaceMembers = yield* membershipsFor(
+          unverifiedInvitedUser.id
+        );
 
-        expect(members).toStrictEqual([]);
+        expect(workspaceMembers).toStrictEqual([]);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
         Effect.provide(pgliteRuntimeTestLayer)
@@ -756,9 +764,9 @@ describe("workspace invitation lifecycle", () => {
           })
         );
 
-        const members = yield* membershipsFor(seeded.invitedUser.id);
+        const workspaceMembers = yield* membershipsFor(seeded.invitedUser.id);
 
-        expect(members).toStrictEqual([]);
+        expect(workspaceMembers).toStrictEqual([]);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
         Effect.provide(pgliteRuntimeTestLayer)
@@ -851,9 +859,9 @@ describe("workspace invitation lifecycle", () => {
           expect(Cause.squash(exit.cause)).toBe(defect);
         }
 
-        const members = yield* membershipsFor(seeded.invitedUser.id);
+        const workspaceMembers = yield* membershipsFor(seeded.invitedUser.id);
 
-        expect(members).toStrictEqual([]);
+        expect(workspaceMembers).toStrictEqual([]);
 
         const stored = yield* database.drizzle
           .select()
@@ -868,26 +876,28 @@ describe("workspace invitation lifecycle", () => {
       )
   );
 
-  it.effect("names the inviting member's User in the invitation mail", () =>
-    Effect.gen(function* () {
-      const seeded = yield* setup({ inviterRole: "admin" });
+  it.effect(
+    "names the inviting Workspace Member's User in the invitation mail",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "admin" });
 
-      const inviterNames = yield* Ref.make<ReadonlyArray<string>>([]);
+        const inviterNames = yield* Ref.make<ReadonlyArray<string>>([]);
 
-      yield* invite(seeded.inviter, seeded.invitedUser.email).pipe(
-        Effect.provideService(
-          Mailer,
-          Mailer.of({
-            ...invitationMailer,
-            sendWorkspaceInvitation: ({ inviterName }) =>
-              Ref.update(inviterNames, (names) => [...names, inviterName]),
-          })
-        )
-      );
+        yield* invite(seeded.inviter, seeded.invitedUser.email).pipe(
+          Effect.provideService(
+            Mailer,
+            Mailer.of({
+              ...invitationMailer,
+              sendWorkspaceInvitation: ({ inviterName }) =>
+                Ref.update(inviterNames, (names) => [...names, inviterName]),
+            })
+          )
+        );
 
-      expect(yield* Ref.get(inviterNames)).toStrictEqual([
-        seeded.inviter.user.fullName,
-      ]);
-    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+        expect(yield* Ref.get(inviterNames)).toStrictEqual([
+          seeded.inviter.user.fullName,
+        ]);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

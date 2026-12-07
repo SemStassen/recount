@@ -65,20 +65,26 @@ describe("changing a Workspace Member's role", () => {
           role: "admin",
         });
 
-        const member = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
 
-        yield* changeRole(admin, member.activeWorkspaceMember.id, "admin");
+        yield* changeRole(
+          admin,
+          workspaceMember.activeWorkspaceMember.id,
+          "admin"
+        );
 
-        const promotedRole = yield* storedRole(member.activeWorkspaceMember.id);
+        const promotedRole = yield* storedRole(
+          workspaceMember.activeWorkspaceMember.id
+        );
 
         expect(promotedRole).toBe("admin");
 
         const promotionToOwner = yield* changeRole(
           admin,
-          member.activeWorkspaceMember.id,
+          workspaceMember.activeWorkspaceMember.id,
           "owner"
         ).pipe(Effect.flip);
 
@@ -99,7 +105,7 @@ describe("changing a Workspace Member's role", () => {
 
         const afterDemotion = yield* changeRole(
           admin,
-          member.activeWorkspaceMember.id,
+          workspaceMember.activeWorkspaceMember.id,
           "member"
         ).pipe(Effect.flip);
 
@@ -111,14 +117,14 @@ describe("changing a Workspace Member's role", () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 
-      const member = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "member",
       });
 
       const refusal = yield* changeRole(
-        member,
-        member.activeWorkspaceMember.id,
+        workspaceMember,
+        workspaceMember.activeWorkspaceMember.id,
         "admin"
       ).pipe(Effect.flip);
 
@@ -181,7 +187,7 @@ describe("changing a Workspace Member's role", () => {
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
-  it.effect("refuses a Member that is not Active", () =>
+  it.effect("refuses a Workspace Member that is not Active", () =>
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 

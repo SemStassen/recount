@@ -10,10 +10,10 @@ const workspaceData = [
   "clients",
   "integrations",
   "invitations",
-  "members",
   "projects",
   "spends",
   "timeEntries",
+  "workspaceMembers",
 ] as const;
 
 type WorkspaceData = (typeof workspaceData)[number];

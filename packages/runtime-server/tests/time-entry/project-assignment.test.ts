@@ -31,7 +31,7 @@ const setup = Effect.gen(function* () {
   const otherWorkspace = yield* seedWorkspace();
 
   return {
-    member: yield* seedUserWithWorkspaceMembership({
+    workspaceMember: yield* seedUserWithWorkspaceMembership({
       workspace,
       role: "member",
     }),
@@ -45,22 +45,22 @@ describe("Time Entry project assignment", () => {
     "validates projects when creating entries and allows no project",
     () =>
       Effect.gen(function* () {
-        const { member, workspaceProject, otherWorkspaceProject } =
+        const { workspaceMember, workspaceProject, otherWorkspaceProject } =
           yield* setup;
 
         const database = yield* Database;
 
-        const dispatch = dispatchAsWorkspaceMember(member);
+        const dispatch = dispatchAsWorkspaceMember(workspaceMember);
 
         const timeEntryQueries = yield* TimeEntryQueries.pipe(
-          asWorkspaceMember(member)
+          asWorkspaceMember(workspaceMember)
         );
 
         for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
           const error = yield* dispatch(
             CreateTimeEntryCommand.make({
               timeEntryId: TimeEntryId.make(generateUuid()),
-              workspaceMemberId: member.activeWorkspaceMember.id,
+              workspaceMemberId: workspaceMember.activeWorkspaceMember.id,
               projectId,
               activityId: null,
               interval: { start: startedAt, end: stoppedAt },
@@ -80,7 +80,7 @@ describe("Time Entry project assignment", () => {
         for (const projectId of [workspaceProject.id, null]) {
           const command = CreateTimeEntryCommand.make({
             timeEntryId: TimeEntryId.make(generateUuid()),
-            workspaceMemberId: member.activeWorkspaceMember.id,
+            workspaceMemberId: workspaceMember.activeWorkspaceMember.id,
             projectId,
             activityId: null,
             interval: { start: startedAt, end: stoppedAt },
@@ -101,15 +101,15 @@ describe("Time Entry project assignment", () => {
     "validates reassignment, preserves failed updates, and permits unlinking",
     () =>
       Effect.gen(function* () {
-        const { member, workspaceProject, otherWorkspaceProject } =
+        const { workspaceMember, workspaceProject, otherWorkspaceProject } =
           yield* setup;
 
         const database = yield* Database;
 
-        const dispatch = dispatchAsWorkspaceMember(member);
+        const dispatch = dispatchAsWorkspaceMember(workspaceMember);
 
         const timeEntryQueries = yield* TimeEntryQueries.pipe(
-          asWorkspaceMember(member)
+          asWorkspaceMember(workspaceMember)
         );
 
         const entryId = TimeEntryId.make(generateUuid());
@@ -117,7 +117,7 @@ describe("Time Entry project assignment", () => {
         yield* dispatch(
           CreateTimeEntryCommand.make({
             timeEntryId: entryId,
-            workspaceMemberId: member.activeWorkspaceMember.id,
+            workspaceMemberId: workspaceMember.activeWorkspaceMember.id,
             projectId: null,
             activityId: null,
             interval: { start: startedAt, end: stoppedAt },

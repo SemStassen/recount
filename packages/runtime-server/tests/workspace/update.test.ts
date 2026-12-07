@@ -61,12 +61,12 @@ describe("renaming a Workspace", () => {
       const database = yield* Database;
       const workspace = yield* seedWorkspace();
 
-      const member = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "member",
       });
 
-      const error = yield* dispatchAsWorkspaceMember(member)(
+      const error = yield* dispatchAsWorkspaceMember(workspaceMember)(
         UpdateWorkspaceCommand.make({
           patch: { name: WorkspaceName.make("Renamed") },
         })

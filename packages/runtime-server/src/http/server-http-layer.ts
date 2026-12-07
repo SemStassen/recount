@@ -31,7 +31,7 @@ import { desktopVersionMiddleware } from "./desktop-version-middleware.ts";
 import { serverErrorReporterLayer } from "./error-reporter.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
 import { healthRouterLayer } from "./routes/health.ts";
-import { localUploadsRouterLayer } from "./routes/local-uploads.ts";
+import { localFilesRouterLayer } from "./routes/local-files.ts";
 import { wellKnownRouterLayer } from "./routes/well-known.ts";
 
 /**
@@ -67,19 +67,19 @@ const applicationServicesLayer = Layer.mergeAll(
   statelessCapabilitiesLayer
 );
 
-/** Where uploaded files are served: by the API itself at a path, or by a domain of the bucket. */
-export const UploadsHosting = Schema.TaggedUnion({
+/** Where Files are served: by the API itself at a path, or by a domain of the bucket. */
+export const FilesHosting = Schema.TaggedUnion({
   Local: { path: Schema.TemplateLiteral(["/", Schema.String]) },
   Domain: { url: Schema.String },
 });
 
-export type UploadsHosting = typeof UploadsHosting.Type;
+export type FilesHosting = typeof FilesHosting.Type;
 
 interface ServerHttpConfig {
   readonly db: DatabaseOptions;
   readonly auth: BetterAuthOptions;
   readonly encryption: EncryptionOptions;
-  readonly uploads: UploadsHosting;
+  readonly files: FilesHosting;
 }
 
 const pathAwareCorsLayer = (trustedOrigins: ReadonlyArray<string>) => {
@@ -118,7 +118,7 @@ const pathAwareCorsLayer = (trustedOrigins: ReadonlyArray<string>) => {
 
 /** The whole HTTP server. The host builds it for each invocation, so its pools live in that scope. */
 export const serverHttpLayer = (config: ServerHttpConfig) => {
-  const uploadsUrl = UploadsHosting.match(config.uploads, {
+  const filesUrl = FilesHosting.match(config.files, {
     Local: ({ path }) => `${config.auth.baseUrl}${path}`,
     Domain: ({ url }) => url,
   });
@@ -137,13 +137,13 @@ export const serverHttpLayer = (config: ServerHttpConfig) => {
   const configuredServicesLayer = Layer.mergeAll(
     BetterAuth.layer(config.auth),
     Encryption.layer(config.encryption),
-    FileUrls.layer({ baseUrl: uploadsUrl }),
+    FileUrls.layer({ baseUrl: filesUrl }),
     LinearApiClient.layer
   ).pipe(Layer.provideMerge(FetchHttpClient.layer));
 
-  const routesLayer = UploadsHosting.match(config.uploads, {
+  const routesLayer = FilesHosting.match(config.files, {
     Local: ({ path }) =>
-      Layer.merge(httpRoutesLayer, localUploadsRouterLayer(path)),
+      Layer.merge(httpRoutesLayer, localFilesRouterLayer(path)),
     Domain: () => httpRoutesLayer,
   });
 
