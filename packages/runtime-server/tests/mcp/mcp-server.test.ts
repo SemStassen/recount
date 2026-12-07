@@ -52,6 +52,24 @@ const makeTestClient = Effect.fnUntraced(function* (payload: {
 });
 
 describe("Recount MCP server", () => {
+  it.effect("grants no permissions to a token without a scope claim", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
+
+      const owner = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "owner",
+      });
+
+      const actor = yield* resolveAuthenticatedMcpActor({
+        sub: owner.user.id,
+        [oauthWorkspaceIdClaim]: workspace.id,
+      }).pipe(Effect.provide(WorkspaceActorResolver.layer));
+
+      expect(actor.permissions.size).toBe(0);
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
   it.effect(
     "filters tools/list by granted OAuth scopes and live Workspace Role",
     () =>

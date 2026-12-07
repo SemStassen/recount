@@ -1,28 +1,34 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 
+import { makeWorkspaceActor } from "../src/actors.ts";
 import type { WorkspaceActorShape } from "../src/actors.ts";
 import { WorkspaceId, WorkspaceMemberId } from "../src/ids.ts";
+import type { OauthScope } from "../src/oauth-scope.ts";
+import { permissionsOfOauthScopes } from "../src/oauth-scope.ts";
 import {
   actorHasPermission,
   AuthorizationError,
+  hasPermission,
   requirePermission,
+  WorkspacePermission,
 } from "../src/permission.ts";
-import type { WorkspacePermission } from "../src/permission.ts";
+import { WorkspaceRole } from "../src/primitives.ts";
 import { generateUuid } from "../src/utils.ts";
 
 const makeActor = (
   role: WorkspaceActorShape["role"],
-  grantedPermissions?: ReadonlySet<WorkspacePermission>
-): WorkspaceActorShape => ({
-  workspaceId: WorkspaceId.make(generateUuid()),
-  workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
-  role,
-  ...(grantedPermissions !== undefined && { grantedPermissions }),
-});
+  grantedOauthScopes?: ReadonlyArray<OauthScope>
+) =>
+  makeWorkspaceActor({
+    workspaceId: WorkspaceId.make(generateUuid()),
+    workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
+    role,
+    ...(grantedOauthScopes !== undefined && { grantedOauthScopes }),
+  });
 
 describe(actorHasPermission, () => {
-  it("grants all role permissions when grantedPermissions is absent", () => {
+  it("grants all role permissions without an OAuth grant", () => {
     const admin = makeActor("admin");
     const member = makeActor("member");
 
@@ -32,56 +38,76 @@ describe(actorHasPermission, () => {
     expect(actorHasPermission(member, "billing:read")).toBe(false);
   });
 
-  it("intersects admin role permissions with grantedPermissions", () => {
-    const attenuatedAdmin = makeActor("admin", new Set(["billing:read"]));
+  it.each(WorkspaceRole.literals)(
+    "gives a %s without an OAuth grant exactly the role's permissions",
+    (role) => {
+      expect(makeActor(role).permissions).toStrictEqual(
+        new Set(
+          WorkspacePermission.literals.filter((permission) =>
+            hasPermission(role, permission)
+          )
+        )
+      );
+    }
+  );
 
-    expect(actorHasPermission(attenuatedAdmin, "billing:read")).toBe(true);
-    expect(actorHasPermission(attenuatedAdmin, "time-entry:write-all")).toBe(
-      false
+  it("gives an owner with the read scope exactly the read permissions", () => {
+    expect(makeActor("owner", ["read"]).permissions).toStrictEqual(
+      permissionsOfOauthScopes(["read"])
     );
-    expect(actorHasPermission(attenuatedAdmin, "billing:write")).toBe(false);
+  });
+
+  it("narrows an admin to the permissions of the granted scopes", () => {
+    const readAdmin = makeActor("admin", ["read"]);
+    const writeAdmin = makeActor("admin", ["write"]);
+
+    expect(actorHasPermission(readAdmin, "billing:read")).toBe(true);
+    expect(actorHasPermission(readAdmin, "time-entry:write-own")).toBe(false);
+    expect(actorHasPermission(writeAdmin, "billing:read")).toBe(true);
+    expect(actorHasPermission(writeAdmin, "time-entry:write-own")).toBe(true);
+    expect(actorHasPermission(writeAdmin, "time-entry:write-all")).toBe(false);
+    expect(actorHasPermission(writeAdmin, "billing:write")).toBe(false);
   });
 
   it("never elevates a member beyond their Workspace Role", () => {
-    const memberWithAdminGrant = makeActor(
-      "member",
-      new Set(["billing:read", "time-entry:write-all"])
-    );
-
-    expect(actorHasPermission(memberWithAdminGrant, "billing:read")).toBe(
-      false
-    );
     expect(
-      actorHasPermission(memberWithAdminGrant, "time-entry:write-all")
+      actorHasPermission(makeActor("member", ["read"]), "billing:read")
     ).toBe(false);
+
+    const writeMember = makeActor("member", ["read", "write"]);
+
+    expect(actorHasPermission(writeMember, "time-entry:write-own")).toBe(true);
+    expect(actorHasPermission(writeMember, "project:read")).toBe(true);
+    expect(actorHasPermission(writeMember, "billing:read")).toBe(false);
+    expect(actorHasPermission(writeMember, "spend:read")).toBe(false);
+  });
+
+  it("grants nothing when the grant holds no Recount scope", () => {
+    expect(makeActor("owner", []).permissions.size).toBe(0);
   });
 });
 
 describe(requirePermission, () => {
-  it.effect(
-    "refuses an admin whose attenuated grant omits the permission",
-    () =>
-      Effect.gen(function* () {
-        const attenuatedAdmin = makeActor("admin", new Set(["billing:read"]));
+  it.effect("refuses an admin whose grant omits the permission", () =>
+    Effect.gen(function* () {
+      const readAdmin = makeActor("admin", ["read"]);
 
-        const error = yield* requirePermission(
-          attenuatedAdmin,
-          "billing:write"
-        ).pipe(Effect.flip);
+      const error = yield* requirePermission(
+        readAdmin,
+        "time-entry:write-own"
+      ).pipe(Effect.flip);
 
-        expect(error).toStrictEqual(
-          new AuthorizationError({ permission: "billing:write" })
-        );
-      })
+      expect(error).toStrictEqual(
+        new AuthorizationError({ permission: "time-entry:write-own" })
+      );
+    })
   );
 
-  it.effect(
-    "allows an admin whose attenuated grant includes the permission",
-    () =>
-      Effect.gen(function* () {
-        const attenuatedAdmin = makeActor("admin", new Set(["billing:read"]));
+  it.effect("allows an admin whose grant includes the permission", () =>
+    Effect.gen(function* () {
+      const readAdmin = makeActor("admin", ["read"]);
 
-        yield* requirePermission(attenuatedAdmin, "billing:read");
-      })
+      yield* requirePermission(readAdmin, "billing:read");
+    })
   );
 });

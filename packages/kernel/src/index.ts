@@ -1,6 +1,6 @@
 export type { WorkspaceActorShape } from "./actors.ts";
 
-export { UserActor, WorkspaceActor } from "./actors.ts";
+export { makeWorkspaceActor, UserActor, WorkspaceActor } from "./actors.ts";
 
 export { AfterCommit, Transaction, WorkspaceBusyError } from "./transaction.ts";
 
@@ -37,7 +37,7 @@ export {
 export {
   OauthScope,
   parseOauthScopes,
-  resolveOauthPermissions,
+  requiredOauthScope,
 } from "./oauth-scope.ts";
 
 export * from "./ids.ts";

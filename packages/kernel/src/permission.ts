@@ -88,12 +88,9 @@ export const hasPermission = (
 ) => hasRoleAtLeast(role, minimumRole[permission]);
 
 export const actorHasPermission = (
-  actor: Pick<WorkspaceActorShape, "role" | "grantedPermissions">,
+  actor: Pick<WorkspaceActorShape, "permissions">,
   permission: WorkspacePermission
-) =>
-  hasPermission(actor.role, permission) &&
-  (actor.grantedPermissions === undefined ||
-    actor.grantedPermissions.has(permission));
+) => actor.permissions.has(permission);
 
 export const requirePermission = (
   actor: WorkspaceActorShape,

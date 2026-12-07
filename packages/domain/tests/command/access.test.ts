@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   generateUuid,
+  makeWorkspaceActor,
   WorkspaceId,
   WorkspaceMemberId,
   WorkspaceRole,
@@ -9,11 +10,12 @@ import { Effect } from "effect";
 
 import { workspaceCommandsByTag } from "#command/workspace-command.ts";
 
-const actorWithRole = (role: WorkspaceRole) => ({
-  workspaceId: WorkspaceId.make(generateUuid()),
-  workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
-  role,
-});
+const actorWithRole = (role: WorkspaceRole) =>
+  makeWorkspaceActor({
+    workspaceId: WorkspaceId.make(generateUuid()),
+    workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
+    role,
+  });
 
 describe("Command access", () => {
   it.effect(

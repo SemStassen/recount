@@ -13,7 +13,7 @@ import {
 import {
   EmailAddress,
   generateUuid,
-  WorkspaceActor,
+  makeWorkspaceActor,
   WorkspaceMemberId,
   Transaction,
 } from "@recount/kernel";
@@ -55,7 +55,7 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
   return {
     user,
     activeWorkspaceMember,
-    actor: WorkspaceActor.of({
+    actor: makeWorkspaceActor({
       workspaceId: workspace.id,
       workspaceMemberId: activeWorkspaceMember.id,
       role,

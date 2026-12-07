@@ -1,6 +1,7 @@
 import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
 import type { WorkspaceActorShape } from "@recount/kernel";
 import {
+  makeWorkspaceActor,
   UserId,
   WorkspaceAccessDeniedError,
   WorkspaceId,
@@ -12,10 +13,12 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface WorkspaceActorResolverShape {
-  readonly resolve: (params: {
-    readonly userId: UserId;
-    readonly workspaceId: WorkspaceId;
-  }) => Effect.Effect<WorkspaceActorShape, WorkspaceAccessDeniedError>;
+  readonly resolve: (
+    params: {
+      readonly userId: UserId;
+      readonly workspaceId: WorkspaceId;
+    } & Pick<WorkspaceActorShape, "grantedOauthScopes">
+  ) => Effect.Effect<WorkspaceActorShape, WorkspaceAccessDeniedError>;
 }
 
 export class WorkspaceActorResolver extends Context.Service<
@@ -64,6 +67,7 @@ export class WorkspaceActorResolver extends Context.Service<
         resolve: Effect.fn("WorkspaceActorResolver.resolve")(function* ({
           userId,
           workspaceId,
+          ...grant
         }) {
           const maybeResolved = yield* findWorkspaceActor({
             userId,
@@ -74,7 +78,7 @@ export class WorkspaceActorResolver extends Context.Service<
             return yield* new WorkspaceAccessDeniedError({ workspaceId });
           }
 
-          return maybeResolved.value;
+          return makeWorkspaceActor({ ...maybeResolved.value, ...grant });
         }),
       });
     })

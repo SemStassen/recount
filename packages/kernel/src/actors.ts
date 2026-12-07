@@ -6,7 +6,9 @@ import type {
   WorkspaceId,
   WorkspaceMemberId,
 } from "./ids.ts";
-import type { WorkspacePermission } from "./permission.ts";
+import { permissionsOfOauthScopes } from "./oauth-scope.ts";
+import type { OauthScope } from "./oauth-scope.ts";
+import { hasPermission, WorkspacePermission } from "./permission.ts";
 import type { EmailAddress, WorkspaceRole } from "./primitives.ts";
 
 interface UserActorShape {
@@ -25,14 +27,33 @@ export interface WorkspaceActorShape {
   readonly workspaceId: WorkspaceId;
   readonly workspaceMemberId: WorkspaceMemberId;
   readonly role: WorkspaceRole;
-  /**
-   * When present (for example on an external grant), narrows effective permissions
-   * to the intersection of the Workspace Role and this set. Absent means full role authority.
-   */
-  readonly grantedPermissions?: ReadonlySet<WorkspacePermission>;
+  /** Absent when no OAuth grant narrows the session, as in the first-party apps. */
+  readonly grantedOauthScopes?: ReadonlyArray<OauthScope>;
+  readonly permissions: ReadonlySet<WorkspacePermission>;
 }
 
 export class WorkspaceActor extends Context.Service<
   WorkspaceActor,
   WorkspaceActorShape
 >()("@recount/kernel/WorkspaceActor") {}
+
+export const makeWorkspaceActor = (
+  facts: Omit<WorkspaceActorShape, "permissions">
+): WorkspaceActorShape => {
+  const rolePermissions = WorkspacePermission.literals.filter((permission) =>
+    hasPermission(facts.role, permission)
+  );
+
+  if (facts.grantedOauthScopes === undefined) {
+    return { ...facts, permissions: new Set(rolePermissions) };
+  }
+
+  const scopePermissions = permissionsOfOauthScopes(facts.grantedOauthScopes);
+
+  return {
+    ...facts,
+    permissions: new Set(
+      rolePermissions.filter((permission) => scopePermissions.has(permission))
+    ),
+  };
+};

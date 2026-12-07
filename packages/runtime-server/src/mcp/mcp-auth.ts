@@ -1,6 +1,6 @@
 import {
   AuthorizationError,
-  resolveOauthPermissions,
+  parseOauthScopes,
   UserId,
   WorkspaceId,
 } from "@recount/kernel";
@@ -37,13 +37,9 @@ export const resolveAuthenticatedMcpActor = Effect.fn(
     Effect.mapError(() => new AuthorizationError())
   );
 
-  const resolvedActor = yield* workspaceActorResolver.resolve({
+  return yield* workspaceActorResolver.resolve({
     userId: claims.sub,
     workspaceId: claims[oauthWorkspaceIdClaim],
+    grantedOauthScopes: parseOauthScopes(claims.scope ?? ""),
   });
-
-  return {
-    ...resolvedActor,
-    grantedPermissions: resolveOauthPermissions(claims.scope ?? ""),
-  };
 });

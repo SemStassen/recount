@@ -1,10 +1,23 @@
 import { describe, expect, it } from "@effect/vitest";
+import { Option } from "effect";
 
 import {
   OauthScope,
   parseOauthScopes,
-  resolveOauthPermissions,
+  permissionsOfOauthScopes,
+  requiredOauthScope,
 } from "../src/oauth-scope.ts";
+
+const readPermissions = new Set([
+  "activity:read",
+  "billing:read",
+  "budget:read",
+  "client:read",
+  "project:read",
+  "spend:read",
+  "time-entry:read-own",
+  "workspace-member:read",
+]);
 
 describe(parseOauthScopes, () => {
   it("parses valid OAuth scopes from space-separated strings and ignores unknown or OIDC scopes", () => {
@@ -16,17 +29,35 @@ describe(parseOauthScopes, () => {
   });
 });
 
-describe(resolveOauthPermissions, () => {
-  it("maps read and write scopes to their explicit workspace permission allowlists without admin write permissions", () => {
-    const readPermissions = resolveOauthPermissions("openid read");
-    const writePermissions = resolveOauthPermissions("write");
+describe(permissionsOfOauthScopes, () => {
+  it("grants the read permissions with read", () => {
+    expect(permissionsOfOauthScopes(["read"])).toStrictEqual(readPermissions);
+  });
 
-    expect(readPermissions.has("project:read")).toBe(true);
-    expect(readPermissions.has("time-entry:read-own")).toBe(true);
-    expect(readPermissions.has("time-entry:write-own")).toBe(false);
+  it("grants every read permission and writes to the actor's own Time Entries with write", () => {
+    expect(permissionsOfOauthScopes(["write"])).toStrictEqual(
+      new Set([...readPermissions, "time-entry:write-own"])
+    );
+  });
+});
 
-    expect(writePermissions.has("time-entry:write-own")).toBe(true);
-    expect(writePermissions.has("billing:write")).toBe(false);
-    expect(writePermissions.has("workspace-member:write")).toBe(false);
+describe(requiredOauthScope, () => {
+  it.each(OauthScope.literals)(
+    "requires %s for the permissions it grants",
+    (scope) => {
+      expect(
+        requiredOauthScope([...permissionsOfOauthScopes([scope])])
+      ).toStrictEqual(Option.some(scope));
+    }
+  );
+
+  it("requires the smallest scope that grants every permission", () => {
+    expect(requiredOauthScope(["project:read"])).toStrictEqual(
+      Option.some("read")
+    );
+    expect(
+      requiredOauthScope(["time-entry:read-own", "time-entry:write-own"])
+    ).toStrictEqual(Option.some("write"));
+    expect(requiredOauthScope(["billing:write"])).toStrictEqual(Option.none());
   });
 });
