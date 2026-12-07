@@ -120,7 +120,7 @@ export function ProjectDetailPage() {
     budget: Schema.encodeSync(ProjectBudgetInput)(
       projectBudget?.amount ?? null
     ),
-    budgetRenewal: savedRetainerFirstDay === null ? "never" : "monthly",
+    budgetRenewal: savedRetainerFirstDay === null ? "Never" : "Monthly",
     budgetRetainerFirstDay:
       savedRetainerFirstDay ??
       RetainerFirstDay.make(currentMonth(timeZone).firstDay),
@@ -151,7 +151,7 @@ export function ProjectDetailPage() {
           : {
               amount: budget,
               renewal:
-                budgetRenewal === "monthly"
+                budgetRenewal === "Monthly"
                   ? ProjectBudgetRenewal.cases.Monthly.make({
                       retainerFirstDay: budgetRetainerFirstDay,
                     })
