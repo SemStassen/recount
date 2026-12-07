@@ -5,8 +5,6 @@ import {
   transactionPgLayer,
   PgPool,
 } from "@recount/db";
-import { SemVersion } from "@recount/kernel";
-import { AppRpcs } from "@recount/protocol/rpc";
 import { Effect, Layer, Option, Schema } from "effect";
 import {
   FetchHttpClient,
@@ -14,22 +12,23 @@ import {
   HttpRouter,
   HttpServerRequest,
 } from "effect/http";
-import { RpcSerialization, RpcServer } from "effect/rpc";
-import type { RpcGroup } from "effect/rpc";
 
-import { BetterAuth, WorkspaceMemberResolver } from "#auth";
+import {
+  BetterAuth,
+  OauthAccessTokenVerifier,
+  OauthConsentResolver,
+  WorkspaceMemberResolver,
+} from "#auth";
 import type { BetterAuthOptions } from "#auth";
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { FileUrls } from "#capabilities/file";
 import { Encryption } from "#encryption";
 import type { EncryptionOptions } from "#encryption";
-import { appRpcHandlersLayer } from "#rpc";
-import { SessionAuthentication } from "#rpc/session-authentication";
 
-import { desktopVersionMiddleware } from "./desktop-version-middleware.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
 import { healthRouterLayer } from "./routes/health.ts";
 import { localUploadsRouterLayer } from "./routes/local-uploads.ts";
+import { rpcRouterLayer } from "./routes/rpc.ts";
 import { wellKnownRouterLayer } from "./routes/well-known.ts";
 import {
   applicationServicesLayer,
@@ -37,26 +36,8 @@ import {
   runtimeServicesLayer,
 } from "./server-services.ts";
 
-/**
- * The oldest desktop build the server serves. Raise it after a release that older builds cannot
- * follow, or to retire a faulty build. A server deploy applies it; no desktop release is needed.
- */
-const minimumDesktopVersion = SemVersion.make({ major: 0, minor: 1, patch: 0 });
-
-const rpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
-  group: AppRpcs,
-  path: "/rpc",
-  protocol: "http",
-}).pipe(
-  Layer.provide(desktopVersionMiddleware(minimumDesktopVersion).layer),
-  Layer.provide(RpcSerialization.layerNdjson),
-  Layer.provide(
-    appRpcHandlersLayer.pipe(Layer.provide(SessionAuthentication.layer))
-  )
-);
-
 const httpRoutesLayer = Layer.mergeAll(
-  rpcRoutesLayer,
+  rpcRouterLayer,
   betterAuthRouterLayer,
   wellKnownRouterLayer,
   healthRouterLayer
@@ -116,11 +97,14 @@ export const serverHttpLayer = (config: ServerHttpConfig) => {
   const databaseServicesLayer = Layer.mergeAll(
     transactionPgLayer,
     afterCommitPgLayer,
-    WorkspaceMemberResolver.layer
+    WorkspaceMemberResolver.layer,
+    OauthConsentResolver.layer
   ).pipe(Layer.provideMerge(databaseLayer));
 
   const configuredServicesLayer = Layer.mergeAll(
-    BetterAuth.layer(config.auth),
+    OauthAccessTokenVerifier.layer(config.auth).pipe(
+      Layer.provideMerge(BetterAuth.layer(config.auth))
+    ),
     Encryption.layer(config.encryption),
     FileUrls.layer({ baseUrl: uploadsUrl }),
     LinearApiClient.layer

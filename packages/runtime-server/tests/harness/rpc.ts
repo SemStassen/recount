@@ -9,6 +9,7 @@ import { WorkspaceMemberResolver } from "#auth";
 import { FileUrls } from "#capabilities/file";
 import { statelessCapabilitiesLayer } from "#execution";
 import { appRpcHandlersLayer } from "#rpc";
+import { appDoorRpcMiddlewareLayer } from "#rpc/app-door";
 import { SessionAuthentication } from "#rpc/session-authentication";
 
 import { makeUserActor } from "../fixtures/user-actor.ts";
@@ -21,7 +22,7 @@ import { makeUserActor } from "../fixtures/user-actor.ts";
 export const appRpcClientAs = (user: User) =>
   RpcTest.makeClient(AppRpcs).pipe(
     Effect.provide(
-      appRpcHandlersLayer.pipe(
+      Layer.merge(appRpcHandlersLayer, appDoorRpcMiddlewareLayer).pipe(
         Layer.provide(
           Layer.mergeAll(
             Layer.succeed(

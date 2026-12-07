@@ -37,10 +37,10 @@ const syncCommands: ReadonlyMap<string, WorkspaceCommandSchema> = new Map(
   } satisfies Partial<Record<SyncCommandTag, WorkspaceCommandSchema>>)
 );
 
-/** The permissions that an OAuth grant needs to call a Query RPC. None means that a grant may not call it, and the core's `mcp` door refuses it. */
+/** The permissions that an OAuth grant needs to call a Query RPC. None means that a grant may not call it, and the server's `mcp` door refuses it. */
 export const oauthGrantQueryRpcPermissions = (tag: string) =>
   Option.fromNullishOr(queryRpcPermissions.get(tag));
 
-/** The Sync Command that an OAuth grant may push. None means that a grant may not push it, and the core's `mcp` door refuses the push. */
+/** The Sync Command that an OAuth grant may push. None means that a grant may not push it, and the server's `mcp` door refuses the push. */
 export const oauthGrantSyncCommand = (tag: string) =>
   Option.fromNullishOr(syncCommands.get(tag));

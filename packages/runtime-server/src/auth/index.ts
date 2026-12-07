@@ -12,4 +12,8 @@ export type {
   McpVerifiedClaims,
 } from "./mcp-resource-server.ts";
 
+export { OauthAccessTokenVerifier } from "./oauth-access-token-verifier.ts";
+
+export { OauthConsentResolver } from "./oauth-consent-resolver.ts";
+
 export { WorkspaceMemberResolver } from "./workspace-member-resolver.ts";

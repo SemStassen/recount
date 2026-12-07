@@ -39,12 +39,9 @@ import { resolveAuthenticatedMcpActor } from "../../src/mcp/mcp-auth.ts";
 import { mcpOperations } from "../../src/mcp/mcp-operations.ts";
 import { mcpToolsRegistrationsLayer } from "../../src/mcp/mcp-tools.ts";
 import { RequestedMcpResource } from "../../src/mcp/requested-mcp-resource.ts";
-import {
-  makeHttpMcpServer,
-  mcpClientId,
-  readJson,
-} from "../harness/http-mcp-server.ts";
+import { makeHttpMcpServer } from "../harness/http-mcp-server.ts";
 import { codeExecutorLocalLayer } from "../harness/local-code-executor.ts";
+import { mcpClientId, readJson } from "../harness/oauth.ts";
 import { pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const mcpCapabilitiesLayer = statelessCapabilitiesLayer.pipe(

@@ -43,6 +43,8 @@
     "#rate-limits": "./src/rate-limits/rate-limits.ts",
     "#rate-limits/mcp-call-rate-limit": "./src/rate-limits/mcp-call-rate-limit.ts",
     "#rpc": "./src/rpc/app-rpc-handlers.ts",
+    "#rpc/app-door": "./src/rpc/middleware/app-door.ts",
+    "#rpc/mcp-door": "./src/rpc/middleware/mcp-door.ts",
     "#rpc/session-authentication": "./src/rpc/middleware/session-authentication.ts",
     "#workspace-transaction": "./src/execution/workspace-transaction.ts"
   },
@@ -68,7 +70,8 @@
     "@recount/protocol": "workspace:*",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
-    "effect": "catalog:effect"
+    "effect": "catalog:effect",
+    "jose": "catalog:"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:effect",

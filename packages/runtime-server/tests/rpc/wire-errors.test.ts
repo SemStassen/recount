@@ -37,6 +37,7 @@ import { statelessCapabilitiesLayer } from "#execution";
 import { FileStorage } from "#file-storage";
 import { RateLimits } from "#rate-limits";
 import { appRpcHandlersLayer } from "#rpc";
+import { appDoorRpcMiddlewareLayer } from "#rpc/app-door";
 import { SessionAuthentication } from "#rpc/session-authentication";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -289,7 +290,7 @@ describe("errors on the wire", () => {
       }).pipe(
         Layer.provide(RpcSerialization.layerNdjson),
         Layer.provide(
-          appRpcHandlersLayer.pipe(
+          Layer.merge(appRpcHandlersLayer, appDoorRpcMiddlewareLayer).pipe(
             Layer.provide(
               Layer.mergeAll(
                 Layer.succeed(

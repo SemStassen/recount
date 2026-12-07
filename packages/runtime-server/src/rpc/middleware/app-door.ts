@@ -1,9 +1,13 @@
 import {
+  UserActor,
   WorkspaceActor,
   WorkspaceActorAuthorization,
   WorkspaceId,
 } from "@recount/kernel";
-import { WorkspaceRpcMiddleware } from "@recount/protocol/rpc/middleware";
+import {
+  SessionRpcMiddleware,
+  WorkspaceRpcMiddleware,
+} from "@recount/protocol/rpc/middleware";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect, Layer, Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -12,7 +16,25 @@ import { WorkspaceMemberResolver } from "#auth";
 
 import { SessionAuthentication } from "./session-authentication.ts";
 
-export const workspaceRpcMiddlewareLayer = Layer.effect(
+const sessionRpcMiddlewareLayer = Layer.effect(
+  SessionRpcMiddleware,
+  Effect.gen(function* () {
+    const sessionAuthentication = yield* SessionAuthentication;
+
+    return SessionRpcMiddleware.of(
+      Effect.fn("SessionRpcMiddleware.provideUserActor")(function* (
+        effect,
+        { headers }
+      ) {
+        const userActor = yield* sessionAuthentication.authenticate(headers);
+
+        return yield* effect.pipe(Effect.provideService(UserActor, userActor));
+      })
+    );
+  })
+);
+
+const workspaceRpcMiddlewareLayer = Layer.effect(
   WorkspaceRpcMiddleware,
   Effect.gen(function* () {
     const sessionAuthentication = yield* SessionAuthentication;
@@ -49,4 +71,10 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
       })
     );
   })
+);
+
+/** The authentication of the `app` door: a session cookie or a desktop bearer token, and the Workspace from the request header. */
+export const appDoorRpcMiddlewareLayer = Layer.merge(
+  sessionRpcMiddlewareLayer,
+  workspaceRpcMiddlewareLayer
 );
