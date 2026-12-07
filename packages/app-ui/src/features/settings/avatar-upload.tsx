@@ -4,7 +4,7 @@ import type { AvatarProps } from "@recount/ui/avatar";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuPrimitive } from "@recount/ui/menu";
 import { focusStyles } from "@recount/ui/mixins.stylex";
-import { $duration } from "@recount/ui/tokens.stylex";
+import { $color, $duration, $easing } from "@recount/ui/tokens.stylex";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { Effect } from "effect";
@@ -72,7 +72,7 @@ const styles = stylex.create({
     inset: 0,
     borderRadius: "inherit",
     alignItems: "center",
-    backgroundColor: "rgb(7 11 18 / 0.5)",
+    backgroundColor: $color.backdrop,
     color: "white",
     display: "flex",
     justifyContent: "center",
@@ -84,6 +84,7 @@ const styles = stylex.create({
     position: "absolute",
     transitionDuration: $duration.fast,
     transitionProperty: "opacity",
+    transitionTimingFunction: $easing.standard,
   },
 });
 
