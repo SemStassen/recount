@@ -194,7 +194,7 @@ function BurnSummary({
 }
 
 interface CurrentRetainerPeriodProps {
-  readonly firstDay: string;
+  readonly retainerFirstDay: string;
   /** Oldest first. Empty before the Retainer's first month. */
   readonly retainerPeriods: ReadonlyArray<RetainerPeriod>;
   readonly hourlyRate: HourlyRateAmount | null;
@@ -202,7 +202,7 @@ interface CurrentRetainerPeriodProps {
 }
 
 function CurrentRetainerPeriod({
-  firstDay,
+  retainerFirstDay,
   retainerPeriods,
   hourlyRate,
   moneyFormat,
@@ -210,7 +210,7 @@ function CurrentRetainerPeriod({
   if (!Array.isReadonlyArrayNonEmpty(retainerPeriods)) {
     return (
       <p {...stylex.props(styles.breakdown)}>
-        Starts in {formatMonth(firstDay)}
+        Starts in {formatMonth(retainerFirstDay)}
       </p>
     );
   }
@@ -299,7 +299,7 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
         />
       </section>
     ),
-    Monthly: ({ firstDay }) => (
+    Monthly: ({ retainerFirstDay }) => (
       <section {...stylex.props(styles.card)}>
         <div {...stylex.props(styles.row)}>
           <h2 {...stylex.props(styles.title)}>Retainer</h2>
@@ -308,7 +308,7 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
           </div>
         </div>
         <CurrentRetainerPeriod
-          firstDay={firstDay}
+          retainerFirstDay={retainerFirstDay}
           retainerPeriods={retainerPeriods.value[project.id] ?? []}
           hourlyRate={hourlyRate}
           moneyFormat={moneyFormat}

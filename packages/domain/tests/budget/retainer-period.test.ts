@@ -41,12 +41,12 @@ const timeEntry = (
   });
 };
 
-const retainerFrom = (firstDay: string) =>
+const retainerFrom = (retainerFirstDay: string) =>
   makeProjectBudgetFixture({
     projectId: retainerProject,
     amount: "4000",
     renewal: ProjectBudgetRenewal.cases.Monthly.make({
-      firstDay: RetainerFirstDay.make(firstDay),
+      retainerFirstDay: RetainerFirstDay.make(retainerFirstDay),
     }),
   });
 

@@ -79,7 +79,7 @@ function projectBudgetRenewal(
 ): ProjectBudgetRenewal {
   if (budgetRenewal === "monthly") {
     return ProjectBudgetRenewal.cases.Monthly.make({
-      firstDay: budgetRetainerFirstDay,
+      retainerFirstDay: budgetRetainerFirstDay,
     });
   }
 
@@ -123,7 +123,7 @@ export function ProjectDetailPage() {
       ? null
       : ProjectBudgetRenewal.match(projectBudget.renewal, {
           Never: () => null,
-          Monthly: ({ firstDay }) => firstDay,
+          Monthly: ({ retainerFirstDay }) => retainerFirstDay,
         });
 
   const savedProjectBudget =

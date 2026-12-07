@@ -1,2 +1,0 @@
-ALTER TABLE "project_budgets" ADD COLUMN "renewal_first_day" date;--> statement-breakpoint
-ALTER TABLE "project_budgets" ADD CONSTRAINT "project_budgets_renewal_first_day_of_month_check" CHECK (extract(day from "renewal_first_day") = 1);

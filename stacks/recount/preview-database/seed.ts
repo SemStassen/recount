@@ -239,7 +239,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       projectId: mobileApp.id,
       amount: "6000",
       renewal: ProjectBudgetRenewal.cases.Monthly.make({
-        firstDay: RetainerFirstDay.make(
+        retainerFirstDay: RetainerFirstDay.make(
           DateTime.formatIsoDate(DateTime.startOf(firstDay, "month"))
         ),
       }),

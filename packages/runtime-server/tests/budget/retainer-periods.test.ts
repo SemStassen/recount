@@ -25,7 +25,7 @@ import {
 } from "../harness/runtime.ts";
 
 const everyMonthFromNovember = ProjectBudgetRenewal.cases.Monthly.make({
-  firstDay: RetainerFirstDay.make("2026-11-01"),
+  retainerFirstDay: RetainerFirstDay.make("2026-11-01"),
 });
 
 const listRetainerPeriods = BudgetQueries.pipe(

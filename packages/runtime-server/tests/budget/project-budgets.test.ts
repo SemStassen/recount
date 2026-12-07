@@ -25,7 +25,7 @@ const amount = (value: string) =>
 const oneTotal = ProjectBudgetRenewal.cases.Never.make({});
 
 const everyMonthFromNovember = ProjectBudgetRenewal.cases.Monthly.make({
-  firstDay: RetainerFirstDay.make("2026-11-01"),
+  retainerFirstDay: RetainerFirstDay.make("2026-11-01"),
 });
 
 const listProjectBurns = BudgetQueries.pipe(
