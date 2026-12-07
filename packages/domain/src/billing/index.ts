@@ -2,12 +2,14 @@ export {
   CurrencyCode,
   currencyMinorUnits,
   roundToCurrency,
+  splitAmountByWeights,
 } from "./currency.ts";
 
 export { MoneyAmount } from "./money-amount.ts";
 
 export {
   amountAtHourlyRate,
+  durationAtHourlyRate,
   effectiveHourlyRate,
   ownHourlyRate,
   HourlyRate,
