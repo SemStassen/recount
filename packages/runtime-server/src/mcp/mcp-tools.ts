@@ -12,7 +12,6 @@ import {
   InactiveWorkspaceMember,
 } from "@recount/domain/workspace-member";
 import {
-  AuthorizationError,
   EmailAddress,
   generateUuid,
   hasPermission,
@@ -39,6 +38,8 @@ import { WorkspaceCommandDispatcher } from "#command";
 import { withWorkspaceExecution } from "#execution";
 import type { WorkspaceExecutionDependencies } from "#execution";
 
+import { McpToolError, toMcpToolError } from "./mcp-tool-errors.ts";
+import type { McpToolDomainError } from "./mcp-tool-errors.ts";
 import { RequestedMcpResource } from "./requested-mcp-resource.ts";
 
 const WorkspaceMemberListItem = Schema.Union([
@@ -56,7 +57,7 @@ const WorkspaceMemberListItem = Schema.Union([
 const ListProjectsTool = Tool.make("list_projects", {
   description: "List Projects in the authorized Workspace.",
   success: Schema.Array(ProjectView),
-  failure: AuthorizationError,
+  failure: McpToolError,
   dependencies: [WorkspaceActor],
 })
   .annotate(Tool.Readonly, true)
@@ -65,7 +66,7 @@ const ListProjectsTool = Tool.make("list_projects", {
 const ListClientsTool = Tool.make("list_clients", {
   description: "List Clients in the authorized Workspace.",
   success: Schema.Array(Client),
-  failure: AuthorizationError,
+  failure: McpToolError,
   dependencies: [WorkspaceActor],
 })
   .annotate(Tool.Readonly, true)
@@ -74,7 +75,7 @@ const ListClientsTool = Tool.make("list_clients", {
 const ListActivitiesTool = Tool.make("list_activities", {
   description: "List Activities in the authorized Workspace.",
   success: Schema.Array(Activity),
-  failure: AuthorizationError,
+  failure: McpToolError,
   dependencies: [WorkspaceActor],
 })
   .annotate(Tool.Readonly, true)
@@ -83,7 +84,7 @@ const ListActivitiesTool = Tool.make("list_activities", {
 const ListWorkspaceMembersTool = Tool.make("list_workspace_members", {
   description: "List Workspace Members in the authorized Workspace.",
   success: Schema.Array(WorkspaceMemberListItem),
-  failure: AuthorizationError,
+  failure: McpToolError,
   dependencies: [WorkspaceActor],
 })
   .annotate(Tool.Readonly, true)
@@ -94,7 +95,7 @@ const ListTimeEntriesTool = Tool.make("list_time_entries", {
     "List your Time Entries overlapping a UTC time range (start, end).",
   parameters: TimeRange,
   success: Schema.Array(TimeEntry),
-  failure: AuthorizationError,
+  failure: McpToolError,
   dependencies: [WorkspaceActor],
 })
   .annotate(Tool.Readonly, true)
@@ -112,7 +113,7 @@ const CreateTimeEntryTool = Tool.make("create_time_entry", {
     notes: Schema.optionalKey(CreateTimeEntryCommand.fields.notes),
   }),
   success: CreateTimeEntryCommand.success,
-  failure: CreateTimeEntryCommand.error,
+  failure: McpToolError,
   dependencies: [WorkspaceActor],
 })
   .annotate(Tool.Destructive, false)
@@ -124,7 +125,7 @@ const UpdateTimeEntryTool = Tool.make("update_time_entry", {
     Struct.omit(UpdateTimeEntryCommand.fields, ["_tag"])
   ),
   success: UpdateTimeEntryCommand.success,
-  failure: UpdateTimeEntryCommand.error,
+  failure: McpToolError,
   dependencies: [WorkspaceActor],
 })
   .annotate(Tool.Idempotent, true)
@@ -133,7 +134,7 @@ const UpdateTimeEntryTool = Tool.make("update_time_entry", {
 const ListSpendsTool = Tool.make("list_spends", {
   description: "List Spend records in the authorized Workspace.",
   success: Schema.Array(SpendAllocation),
-  failure: AuthorizationError,
+  failure: McpToolError,
   dependencies: [WorkspaceActor],
 })
   .annotate(Tool.Readonly, true)
@@ -143,7 +144,7 @@ const ListProjectBurnsTool = Tool.make("list_project_burns", {
   description:
     "List Project Budget burn summaries in the authorized Workspace.",
   success: Schema.Array(ProjectBurn),
-  failure: AuthorizationError,
+  failure: McpToolError,
   dependencies: [WorkspaceActor],
 })
   .annotate(Tool.Readonly, true)
@@ -230,6 +231,14 @@ const dispatchSingleSyncCommand = Effect.fnUntraced(function* <
         isRejection(grouped.error)
           ? Effect.fail(grouped.error)
           : Effect.die(grouped.error)
+      ),
+      // Each call generates a new IdempotencyKey, so no stored response can conflict or expire.
+      Effect.catchTag(
+        [
+          "idempotency/IdempotencyConflictError",
+          "idempotency/IdempotencyExpiredError",
+        ],
+        Effect.die
       )
     );
 
@@ -251,8 +260,14 @@ const mcpToolHandlersLayer = RecountMcpToolkit.toLayer(
     const executionServices =
       yield* Effect.context<WorkspaceExecutionDependencies>();
 
-    const runTool = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-      effect.pipe(withWorkspaceExecution, Effect.provide(executionServices));
+    const runTool = <A, E extends McpToolDomainError, R>(
+      effect: Effect.Effect<A, E, R>
+    ) =>
+      effect.pipe(
+        withWorkspaceExecution,
+        Effect.provide(executionServices),
+        Effect.mapError(toMcpToolError)
+      );
 
     return {
       list_projects: () =>

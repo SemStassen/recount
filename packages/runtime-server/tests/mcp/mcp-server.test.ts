@@ -67,6 +67,22 @@ const makeTestClient = Effect.fnUntraced(function* (
   );
 });
 
+const McpToolErrorContent = Schema.Struct({
+  code: Schema.String,
+  message: Schema.String,
+  hint: Schema.optionalKey(Schema.String),
+});
+
+const decodeToolErrorContent = (content: ReadonlyArray<unknown>) =>
+  Schema.decodeUnknownEffect(
+    Schema.Tuple([
+      Schema.Struct({
+        type: Schema.Literal("text"),
+        text: Schema.fromJsonString(McpToolErrorContent),
+      }),
+    ])
+  )(content).pipe(Effect.map(([part]) => part.text));
+
 const webAppOrigin = "https://app.recount.test";
 const clientId = "https://client.example/oauth-client.json";
 const redirectUri = "https://client.example/callback";
@@ -453,7 +469,7 @@ describe("Recount MCP server", () => {
   );
 
   it.effect(
-    "decodes ISO 8601 time arguments, returns typed TimeEntry outputs, and unwraps GroupNotAppliedError rejections",
+    "decodes ISO 8601 time arguments, returns typed Time Entries, and returns rejections as tool errors with a code and a hint",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -512,9 +528,32 @@ describe("Recount MCP server", () => {
         });
 
         expect(missingUpdate.isError).toBe(true);
-        expect(JSON.stringify(missingUpdate.content)).toContain(
-          "TimeEntryNotFoundError"
-        );
+        expect(
+          yield* decodeToolErrorContent(missingUpdate.content)
+        ).toStrictEqual({
+          code: "time_entry_not_found",
+          message: "None of your Time Entries has this timeEntryId.",
+          hint: "Call list_time_entries with a range that contains the Time Entry to find its timeEntryId.",
+        });
+
+        const missingProject = yield* client.callTool({
+          name: "create_time_entry",
+          arguments: {
+            interval: {
+              start: "2026-10-09T11:00:00.000Z",
+              end: "2026-10-09T12:00:00.000Z",
+            },
+            projectId: generateUuid(),
+          },
+        });
+
+        expect(missingProject.isError).toBe(true);
+        expect(
+          yield* decodeToolErrorContent(missingProject.content)
+        ).toMatchObject({
+          code: "project_not_found",
+          hint: "Call list_projects to find the projectId.",
+        });
       }).pipe(
         Effect.scoped,
         Effect.provide(
@@ -565,9 +604,9 @@ describe("Recount MCP server", () => {
         });
 
         expect(updateResult.isError).toBe(true);
-        expect(JSON.stringify(updateResult.content)).toContain(
-          "time-entry/TimeEntryNotFoundError"
-        );
+        expect(
+          yield* decodeToolErrorContent(updateResult.content)
+        ).toMatchObject({ code: "time_entry_not_found" });
       }).pipe(
         Effect.scoped,
         Effect.provide(
