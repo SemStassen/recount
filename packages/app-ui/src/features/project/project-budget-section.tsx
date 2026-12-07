@@ -104,33 +104,11 @@ const styles = stylex.create({
     fontSize: $fontSize.sm,
     fontWeight: $fontWeight.medium,
   },
-  earlierPeriods: {
-    margin: 0,
-    padding: 0,
-    gap: $spacing[2],
-    display: "grid",
-    fontSize: $fontSize.sm,
-    gridTemplateColumns: "1fr auto auto",
-    listStyleType: "none",
-  },
-  earlierPeriod: {
-    columnGap: $spacing[4],
-    display: "grid",
-    gridColumnEnd: -1,
-    gridColumnStart: 1,
-    gridTemplateColumns: "subgrid",
-  },
-  earlierPeriodBalance: {
-    color: $color.mutedForeground,
-    textAlign: "end",
-  },
 });
 
 interface BudgetBalanceProps {
   readonly budget: ProjectBudgetAmount;
   readonly spent: BigDecimal.BigDecimal;
-  /** What is not spent is "left" while the budget still runs, and "unused" after. */
-  readonly remainderLabel: "left" | "unused";
   readonly hourlyRate: HourlyRateAmount | null;
   readonly moneyFormat: MoneyFormat;
 }
@@ -138,7 +116,6 @@ interface BudgetBalanceProps {
 function BudgetBalance({
   budget,
   spent,
-  remainderLabel,
   hourlyRate,
   moneyFormat,
 }: BudgetBalanceProps) {
@@ -162,7 +139,7 @@ function BudgetBalance({
         hourlyRate,
         moneyFormat
       )}{" "}
-      {remainderLabel}
+      left
     </span>
   );
 }
@@ -194,7 +171,6 @@ function BurnSummary({
             <BudgetBalance
               budget={budget}
               spent={spent}
-              remainderLabel="left"
               hourlyRate={hourlyRate}
               moneyFormat={moneyFormat}
             />
@@ -217,7 +193,7 @@ function BurnSummary({
   );
 }
 
-interface RetainerPeriodsProps {
+interface CurrentRetainerPeriodProps {
   readonly firstDay: string;
   /** Oldest first. Empty before the Retainer's first month. */
   readonly retainerPeriods: ReadonlyArray<RetainerPeriod>;
@@ -225,12 +201,12 @@ interface RetainerPeriodsProps {
   readonly moneyFormat: MoneyFormat;
 }
 
-function RetainerPeriods({
+function CurrentRetainerPeriod({
   firstDay,
   retainerPeriods,
   hourlyRate,
   moneyFormat,
-}: RetainerPeriodsProps) {
+}: CurrentRetainerPeriodProps) {
   if (!Array.isReadonlyArrayNonEmpty(retainerPeriods)) {
     return (
       <p {...stylex.props(styles.breakdown)}>
@@ -240,7 +216,6 @@ function RetainerPeriods({
   }
 
   const currentRetainerPeriod = Array.lastNonEmpty(retainerPeriods);
-  const earlierRetainerPeriods = Array.initNonEmpty(retainerPeriods);
 
   return (
     <>
@@ -253,33 +228,6 @@ function RetainerPeriods({
         hourlyRate={hourlyRate}
         moneyFormat={moneyFormat}
       />
-      {Array.isReadonlyArrayNonEmpty(earlierRetainerPeriods) && (
-        <>
-          <h3 {...stylex.props(styles.periodTitle)}>Earlier months</h3>
-          <ul {...stylex.props(styles.earlierPeriods)}>
-            {earlierRetainerPeriods.toReversed().map((retainerPeriod) => (
-              <li
-                key={retainerPeriod.firstDay}
-                {...stylex.props(styles.earlierPeriod)}
-              >
-                <span>{formatMonth(retainerPeriod.firstDay)}</span>
-                <span>
-                  {moneyFormat.format(projectBurnSpent(retainerPeriod))} spent
-                </span>
-                <span {...stylex.props(styles.earlierPeriodBalance)}>
-                  <BudgetBalance
-                    budget={retainerPeriod.amount}
-                    spent={projectBurnSpent(retainerPeriod)}
-                    remainderLabel="unused"
-                    hourlyRate={hourlyRate}
-                    moneyFormat={moneyFormat}
-                  />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </>
   );
 }
@@ -359,7 +307,7 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
             {formatAmountWithHours(amount, hourlyRate, moneyFormat)} every month
           </div>
         </div>
-        <RetainerPeriods
+        <CurrentRetainerPeriod
           firstDay={firstDay}
           retainerPeriods={retainerPeriods.value[project.id] ?? []}
           hourlyRate={hourlyRate}
