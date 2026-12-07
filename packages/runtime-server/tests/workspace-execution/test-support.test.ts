@@ -193,18 +193,15 @@ describe("runtime test harness", () => {
       return Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const workspaceMemberWithEntry = yield* seedUserWithWorkspaceMember(
-          {
-            workspace,
-            role: "member",
-          }
-        );
+        const workspaceMemberWithEntry = yield* seedUserWithWorkspaceMember({
+          workspace,
+          role: "member",
+        });
 
-        const workspaceMemberWithoutEntry =
-          yield* seedUserWithWorkspaceMember({
-            workspace,
-            role: "member",
-          });
+        const workspaceMemberWithoutEntry = yield* seedUserWithWorkspaceMember({
+          workspace,
+          role: "member",
+        });
 
         const asWorkspaceMemberWithEntry = asWorkspaceMember(
           workspaceMemberWithEntry
