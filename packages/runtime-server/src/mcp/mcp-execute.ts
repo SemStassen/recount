@@ -139,10 +139,14 @@ const makeExecuteRun = Effect.gen(function* () {
 const throwFailedOutcomes = (names: ReadonlyArray<string>) => `
 for (const name of ${JSON.stringify(names)}) {
   const call = ${mcpOperationsNamespace}[name];
-  ${mcpOperationsNamespace}[name] = async (...args) => {
-    const outcome = await call(...args);
-    if (!outcome.ok) throw Object.assign(new Error(outcome.error.message), outcome.error);
-    return outcome.value;
+  ${mcpOperationsNamespace}[name] = (...args) => {
+    const result = (async () => {
+      const outcome = await call(...args);
+      if (!outcome.ok) throw Object.assign(new Error(outcome.error.message), outcome.error);
+      return outcome.value;
+    })();
+    result.catch(() => {});
+    return result;
   };
 }`;
 
@@ -227,7 +231,10 @@ export const executeCode = Effect.fn("McpExecute.executeCode")(function* ({
   const toHostFunction =
     (name: McpOperationName): HostFunction =>
     async (...args) =>
-      await runPromise(runMcpOperation(name, args));
+      // The end of the run interrupts a call that is still running. That is the only rejection.
+      await runPromise(runMcpOperation(name, args)).catch(
+        (): McpOperationOutcome => ({ ok: false, error: runEndedToolError })
+      );
 
   const maybeRunResult = yield* codeExecutor
     .run({
