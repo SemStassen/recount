@@ -1,4 +1,3 @@
-import { CalendarDate } from "@recount/kernel";
 import type { ClockFormat } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
@@ -106,21 +105,6 @@ export function formatDuration(duration: Duration.Duration) {
 export interface DayRange {
   readonly firstDay: string;
   readonly lastDay: string;
-}
-
-export function currentDay(timeZone: DateTime.TimeZone): CalendarDate {
-  return CalendarDate.make(
-    DateTime.formatIsoDate(DateTime.setZone(DateTime.nowUnsafe(), timeZone))
-  );
-}
-
-export function currentMonth(timeZone: DateTime.TimeZone): DayRange {
-  const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
-
-  return {
-    firstDay: DateTime.formatIsoDate(DateTime.startOf(today, "month")),
-    lastDay: DateTime.formatIsoDate(DateTime.endOf(today, "month")),
-  };
 }
 
 const dayRangeFormat = new Intl.DateTimeFormat(undefined, {

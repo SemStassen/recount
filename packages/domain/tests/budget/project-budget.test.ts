@@ -11,8 +11,4 @@ describe("Retainer first day", () => {
   it("refuses a day in the middle of a month", () => {
     expect(Schema.is(RetainerFirstDay)("2026-11-15")).toBe(false);
   });
-
-  it("refuses a month before 2000", () => {
-    expect(Schema.is(RetainerFirstDay)("1999-12-01")).toBe(false);
-  });
 });

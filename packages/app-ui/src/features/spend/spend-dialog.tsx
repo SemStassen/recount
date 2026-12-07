@@ -36,7 +36,7 @@ import {
 import { useIsMounted } from "#hooks/use-is-mounted.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { SpendAmountInput } from "#lib/amount-input.ts";
-import { currentMonth } from "#lib/date-time-format.ts";
+import { currentMonth } from "#lib/date-time.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 

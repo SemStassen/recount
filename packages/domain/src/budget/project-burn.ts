@@ -10,6 +10,7 @@ import type { TimeEntry } from "#time-entry";
 
 import { ProjectBudget } from "./project-budget.ts";
 import type { ProjectBudgetAmount } from "./project-budget.ts";
+import type { RetainerPeriod } from "./retainer-period.ts";
 
 export const ProjectBurn = Schema.Struct({
   projectId: ProjectId,
@@ -31,7 +32,7 @@ export type ProjectBurn = typeof ProjectBurn.Type;
 export function projectBurnSpent({
   time,
   spend,
-}: Pick<ProjectBurn, "time" | "spend">): BigDecimal.BigDecimal {
+}: ProjectBurn | RetainerPeriod): BigDecimal.BigDecimal {
   return BigDecimal.sumAll([time.atHourlyRate, spend.exact, spend.estimated]);
 }
 

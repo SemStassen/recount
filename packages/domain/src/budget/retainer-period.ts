@@ -21,24 +21,18 @@ export type RetainerPeriod = typeof RetainerPeriod.Type;
 
 type Days = Pick<RetainerPeriod, "firstDay" | "lastDay">;
 
-function midnightUtc(day: CalendarDate): DateTime.Utc {
-  return DateTime.makeUnsafe(`${day}T00:00:00Z`);
-}
-
-function calendarDate(midnight: DateTime.Utc): CalendarDate {
-  return CalendarDate.make(DateTime.formatIsoDateUtc(midnight));
-}
-
 function monthsBetween(
   firstDay: CalendarDate,
   lastDay: CalendarDate
 ): ReadonlyArray<Days> {
   return Array.unfold(
-    DateTime.startOf(midnightUtc(firstDay), "month"),
+    DateTime.startOf(DateTime.makeUnsafe(firstDay), "month"),
     (monthStart) => {
       const month = {
-        firstDay: calendarDate(monthStart),
-        lastDay: calendarDate(DateTime.endOf(monthStart, "month")),
+        firstDay: CalendarDate.make(DateTime.formatIsoDateUtc(monthStart)),
+        lastDay: CalendarDate.make(
+          DateTime.formatIsoDateUtc(DateTime.endOf(monthStart, "month"))
+        ),
       };
 
       if (month.firstDay > lastDay) {
@@ -61,15 +55,12 @@ function daysInMonth({ firstDay, lastDay }: Days, period: Days): number {
 
   return (
     Duration.toDays(
-      DateTime.distance(midnightUtc(firstDayInBoth), midnightUtc(lastDayInBoth))
+      DateTime.distance(
+        DateTime.makeUnsafe(firstDayInBoth),
+        DateTime.makeUnsafe(lastDayInBoth)
+      )
     ) + 1
   );
-}
-
-function sumAmounts(
-  parts: ReadonlyArray<{ readonly amount: BigDecimal.BigDecimal }>
-): BigDecimal.BigDecimal {
-  return BigDecimal.sumAll(parts.map(({ amount }) => amount));
 }
 
 export function retainerPeriodOn(
@@ -213,11 +204,15 @@ export function makeRetainerPeriods({
               currency
             ),
             spend: {
-              exact: sumAmounts(
-                spendShareParts.filter(({ isEstimated }) => !isEstimated)
+              exact: BigDecimal.sumAll(
+                spendShareParts
+                  .filter(({ isEstimated }) => !isEstimated)
+                  .map(({ amount }) => amount)
               ),
-              estimated: sumAmounts(
-                spendShareParts.filter(({ isEstimated }) => isEstimated)
+              estimated: BigDecimal.sumAll(
+                spendShareParts
+                  .filter(({ isEstimated }) => isEstimated)
+                  .map(({ amount }) => amount)
               ),
             },
           };

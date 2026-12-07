@@ -1,3 +1,4 @@
+import { CalendarDate } from "@recount/kernel";
 import type { TimeRange, Weekday } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
@@ -141,4 +142,23 @@ export function dayToUtcDate(day: string): Date {
 
 export function utcDateToDay(date: Date): string {
   return DateTime.formatIsoDateUtc(DateTime.makeUnsafe(date));
+}
+
+export function currentDay(timeZone: DateTime.TimeZone): CalendarDate {
+  return CalendarDate.make(
+    DateTime.formatIsoDate(DateTime.setZone(DateTime.nowUnsafe(), timeZone))
+  );
+}
+
+export function currentMonth(timeZone: DateTime.TimeZone) {
+  const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
+
+  return {
+    firstDay: CalendarDate.make(
+      DateTime.formatIsoDate(DateTime.startOf(today, "month"))
+    ),
+    lastDay: CalendarDate.make(
+      DateTime.formatIsoDate(DateTime.endOf(today, "month"))
+    ),
+  };
 }

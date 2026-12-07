@@ -28,7 +28,8 @@ import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
 import { useWorkspace } from "#hooks/use-workspace.ts";
-import { currentDay, formatMonth } from "#lib/date-time-format.ts";
+import { formatMonth } from "#lib/date-time-format.ts";
+import { currentDay } from "#lib/date-time.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { projectActions } from "./project-actions.ts";
