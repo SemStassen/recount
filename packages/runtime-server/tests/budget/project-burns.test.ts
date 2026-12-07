@@ -54,7 +54,7 @@ describe("project burns", () => {
           role: "owner",
         });
 
-        const teamMember = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
@@ -109,7 +109,7 @@ describe("project burns", () => {
         });
 
         yield* seedTimeEntry({
-          workspaceMember: teamMember,
+          workspaceMember,
           projectId: project.id,
           interval: {
             start: testDayAt("09:00:00"),
@@ -117,7 +117,7 @@ describe("project burns", () => {
           },
         });
         yield* seedTimeEntry({
-          workspaceMember: teamMember,
+          workspaceMember,
           projectId: otherProject.id,
           interval: {
             start: testDayAt("12:00:00"),
@@ -125,7 +125,7 @@ describe("project burns", () => {
           },
         });
         yield* seedTimeEntry({
-          workspaceMember: teamMember,
+          workspaceMember,
           projectId: clientProject.id,
           interval: {
             start: testDayAt("15:00:00"),
@@ -160,7 +160,7 @@ describe("project burns", () => {
         yield* seedSpend({
           workspace,
           target: SpendTarget.cases.WorkspaceMember.make({
-            workspaceMemberId: teamMember.activeWorkspaceMember.id,
+            workspaceMemberId: workspaceMember.activeWorkspaceMember.id,
           }),
           period: november,
           amount: "30",
