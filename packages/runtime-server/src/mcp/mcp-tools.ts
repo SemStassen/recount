@@ -4,7 +4,6 @@ import { Client } from "@recount/domain/client";
 import { SpendAllocation } from "@recount/domain/spend";
 import {
   CreateTimeEntryCommand,
-  DeleteTimeEntryCommand,
   TimeEntry,
   UpdateTimeEntryCommand,
 } from "@recount/domain/time-entry";
@@ -126,18 +125,6 @@ const UpdateTimeEntryTool = Tool.make("update_time_entry", {
   .annotate(Tool.Idempotent, true)
   .annotate(Tool.OpenWorld, false);
 
-const DeleteTimeEntryTool = Tool.make("delete_time_entry", {
-  description: "Delete a Time Entry in the authorized Workspace.",
-  parameters: Schema.Struct(
-    Struct.omit(DeleteTimeEntryCommand.fields, ["_tag"])
-  ),
-  success: DeleteTimeEntryCommand.success,
-  failure: DeleteTimeEntryCommand.error,
-  dependencies: [WorkspaceActor],
-})
-  .annotate(Tool.Destructive, true)
-  .annotate(Tool.OpenWorld, false);
-
 const ListSpendsTool = Tool.make("list_spends", {
   description: "List Spend records in the authorized Workspace.",
   success: Schema.Array(SpendAllocation),
@@ -165,7 +152,6 @@ const RecountMcpToolkit = Toolkit.make(
   ListTimeEntriesTool,
   CreateTimeEntryTool,
   UpdateTimeEntryTool,
-  DeleteTimeEntryTool,
   ListSpendsTool,
   ListProjectBurnsTool
 );
@@ -200,10 +186,6 @@ export const mcpToolRequirements: Readonly<
     oauthScope: "write",
     permissions: UpdateTimeEntryCommand.access.permissions,
   },
-  delete_time_entry: {
-    oauthScope: "write",
-    permissions: DeleteTimeEntryCommand.access.permissions,
-  },
   list_spends: {
     oauthScope: "read",
     permissions: ["spend:read", "billing:read"],
@@ -222,10 +204,7 @@ const dispatchSingleSyncCommand = Effect.fnUntraced(function* <
     readonly rejection: Schema.Codec<Rejection, unknown>;
     readonly success: Success;
   },
-  command:
-    | CreateTimeEntryCommand
-    | UpdateTimeEntryCommand
-    | DeleteTimeEntryCommand
+  command: CreateTimeEntryCommand | UpdateTimeEntryCommand
 ) {
   const workspaceCommandDispatcher = yield* WorkspaceCommandDispatcher;
   const isRejection = Schema.is(commandDefinition.rejection);
@@ -302,14 +281,6 @@ const mcpToolHandlersLayer = RecountMcpToolkit.toLayer(
           dispatchSingleSyncCommand(
             UpdateTimeEntryCommand,
             UpdateTimeEntryCommand.make(input)
-          )
-        ),
-
-      delete_time_entry: (input) =>
-        runTool(
-          dispatchSingleSyncCommand(
-            DeleteTimeEntryCommand,
-            DeleteTimeEntryCommand.make(input)
           )
         ),
 

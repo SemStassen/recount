@@ -191,16 +191,17 @@ describe("Recount MCP server", () => {
           },
         ]);
 
-        // Deleting a non-existent Time Entry unwraps GroupNotAppliedError into TimeEntryNotFoundError.
-        const missingDelete = yield* client.callTool({
-          name: "delete_time_entry",
+        // Updating a non-existent Time Entry unwraps GroupNotAppliedError into TimeEntryNotFoundError.
+        const missingUpdate = yield* client.callTool({
+          name: "update_time_entry",
           arguments: {
             timeEntryId: generateUuid(),
+            patch: {},
           },
         });
 
-        expect(missingDelete.isError).toBe(true);
-        expect(JSON.stringify(missingDelete.content)).toContain(
+        expect(missingUpdate.isError).toBe(true);
+        expect(JSON.stringify(missingUpdate.content)).toContain(
           "TimeEntryNotFoundError"
         );
       }).pipe(
