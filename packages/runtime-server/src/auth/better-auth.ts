@@ -62,7 +62,7 @@ export const mcpResources = {
   readonlyMcp: { path: "/mcp/readonly", oauthScopes: ["read"] },
 } as const satisfies Record<string, McpResource>;
 
-/** The resource identifier of an MCP endpoint: the audience of its access tokens. */
+/** The canonical server URI of an MCP endpoint, which is also the audience of its access tokens: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#canonical-server-uri */
 export const mcpResourceUrl = (mcpOrigin: string, mcpResource: McpResource) =>
   `${mcpOrigin}${mcpResource.path}`;
 

@@ -9,6 +9,7 @@ interface McpCallRateLimitShape {
   ) => Effect.Effect<boolean>;
 }
 
+/** MCP requires servers to rate limit tool calls: https://modelcontextprotocol.io/specification/2026-07-28/server/tools#security-considerations */
 export class McpCallRateLimit extends Context.Service<
   McpCallRateLimit,
   McpCallRateLimitShape

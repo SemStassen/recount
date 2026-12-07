@@ -11,6 +11,7 @@ interface OauthScopeGrant {
   readonly permissions: ReadonlyArray<WorkspacePermission>;
 }
 
+/** MCP servers must account for scope hierarchies, where a broader scope implies narrower ones: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#step-up-authorization-flow */
 const oauthScopeGrants: Record<OauthScope, OauthScopeGrant> = {
   read: {
     implies: [],

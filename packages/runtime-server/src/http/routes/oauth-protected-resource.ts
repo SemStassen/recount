@@ -3,6 +3,7 @@ import { HttpRouter, HttpServerResponse } from "effect/http";
 
 import { McpResourceServer, mcpResources } from "#auth";
 
+/** RFC 9728 puts the well-known path between the host and the path of the resource: https://datatracker.ietf.org/doc/html/rfc9728#section-3.1 */
 export const oauthProtectedResourceRouterLayer = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const mcpResourceServer = yield* McpResourceServer;

@@ -6,6 +6,7 @@ import {
   HttpClientResponse,
 } from "effect/http";
 
+// CIMD asks the authorization server to avoid private and loopback addresses: https://datatracker.ietf.org/doc/html/draft-ietf-oauth-client-id-metadata-document-00#section-6.5
 // Standard fetch cannot pin a DNS-resolved IP, so a hostname could rebind between check and connect.
 // Accepted on Cloudflare Workers because plain fetch leaves from Cloudflare's public edge (no VPC
 // binding or VM metadata endpoint). If deployed inside a private VPC, swap in a DNS-pinning transport.

@@ -32,6 +32,7 @@ const ToolCallBody = Schema.Struct({
   }),
 });
 
+/** MCP answers an invalid token with 401, and a missing scope or permission with 403: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#error-handling */
 const makeMcpAuthMiddleware = (mcpResource: McpResource) =>
   HttpRouter.middleware<{
     provides: WorkspaceActor | RequestedMcpResource;

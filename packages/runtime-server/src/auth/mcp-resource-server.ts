@@ -19,6 +19,7 @@ export type McpVerifiedClaims = Awaited<
   ReturnType<typeof verifyAccessTokenRequest>
 >;
 
+/** RFC 6750 names a missing scope `insufficient_scope`, and recommends 403 with the needed scopes: https://datatracker.ietf.org/doc/html/rfc6750#section-3.1 */
 export class McpInsufficientScopeError extends Schema.TaggedError<McpInsufficientScopeError>()(
   "mcp/InsufficientScopeError",
   {

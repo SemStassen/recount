@@ -27,6 +27,7 @@ import {
   toMcpToolError,
 } from "./mcp-tool-errors.ts";
 
+/** RFC 9068 requires the `client_id` claim in a JWT access token: https://datatracker.ietf.org/doc/html/rfc9068#section-2.2 */
 const McpAccessTokenClaims = Schema.Struct({
   sub: UserId,
   [oauthWorkspaceIdClaim]: WorkspaceId,
