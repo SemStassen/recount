@@ -10,7 +10,7 @@ import { HttpApiError } from "effect/http-api";
 
 import { FileStorage } from "#file-storage";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { appRpcClientAs, inWorkspace } from "../harness/rpc.ts";
 import {
@@ -22,7 +22,7 @@ import {
 describe("Workspace access", () => {
   it.effect("refuses a Workspace the user is not a Workspace Member of", () =>
     Effect.gen(function* () {
-      const { user } = yield* seedUserWithWorkspaceMembership({
+      const { user } = yield* seedUserWithWorkspaceMember({
         workspace: yield* seedWorkspace(),
         role: "owner",
       });
@@ -44,7 +44,7 @@ describe("Workspace access", () => {
 
   it.effect("refuses a Workspace request without a Workspace header", () =>
     Effect.gen(function* () {
-      const { user } = yield* seedUserWithWorkspaceMembership({
+      const { user } = yield* seedUserWithWorkspaceMember({
         workspace: yield* seedWorkspace(),
         role: "owner",
       });
@@ -66,7 +66,7 @@ describe("Workspace access", () => {
         const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
 
-        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });

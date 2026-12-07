@@ -34,7 +34,7 @@ Each package and app has an `AGENTS.md` with its entry points, rules and gotchas
 - Adding infrastructure: the [vendor policy](docs/architecture.md#vendors).
 - Changing time fields, day bounds or display zones: [time zones](docs/guides/time-zones.md).
 - Adding tests, or changing fixtures, seeds, harnesses or runners: [test support](docs/guides/testing.md).
-- Changing Workspace creation, invitations or membership: [workspace access](docs/guides/workspace-access.md).
+- Changing Workspace creation, invitations or Workspace Members: [workspace access](docs/guides/workspace-access.md).
 - Changing deployment, previews, secrets or migrations: [deployment](docs/guides/deployment.md).
 - Setting up a machine: [development](docs/guides/development.md).
 

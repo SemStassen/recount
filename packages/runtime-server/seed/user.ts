@@ -3,7 +3,7 @@ import { User, UserFullName } from "@recount/domain/identity";
 import { EmailAddress, generateUuid, UserId } from "@recount/kernel";
 import { Effect } from "effect";
 
-/** Store a User with no memberships; the email is verified unless the test says otherwise. */
+/** Store a User who is not a Workspace Member; the email is verified unless the test says otherwise. */
 export const seedUser = Effect.fnUntraced(function* ({
   fullName = "Test user",
   email,

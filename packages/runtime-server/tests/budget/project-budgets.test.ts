@@ -9,7 +9,7 @@ import { Effect, Schema } from "effect";
 import { BudgetQueries } from "#capabilities/budget";
 
 import { seedProject } from "../../seed/project.ts";
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asWorkspaceMember,
@@ -31,7 +31,7 @@ describe("project budgets", () => {
       const project = yield* seedProject({ workspace });
       const otherProject = yield* seedProject({ workspace });
 
-      const owner = yield* seedUserWithWorkspaceMembership({
+      const owner = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "owner",
       });
@@ -91,7 +91,7 @@ describe("project budgets", () => {
         workspace: yield* seedWorkspace(),
       });
 
-      const owner = yield* seedUserWithWorkspaceMembership({
+      const owner = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "owner",
       });

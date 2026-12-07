@@ -11,7 +11,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { Encryption } from "#encryption";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
@@ -120,7 +120,7 @@ const credentials = {
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
 
-  return yield* seedUserWithWorkspaceMembership({ workspace, role: "owner" });
+  return yield* seedUserWithWorkspaceMember({ workspace, role: "owner" });
 });
 
 describe("Harvest project import", () => {
