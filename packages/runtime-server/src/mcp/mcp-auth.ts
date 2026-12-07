@@ -6,10 +6,8 @@ import {
   permissionsOfOauthScopes,
   requiredOauthScope,
   TooManyRequestsError,
-  UserId,
   WorkspaceActor,
   WorkspaceActorAuthorization,
-  WorkspaceId,
 } from "@recount/kernel";
 import type {
   OauthScope,
@@ -17,7 +15,10 @@ import type {
   WorkspaceActorShape,
   WorkspacePermission,
 } from "@recount/kernel";
-import { oauthWorkspaceIdClaim } from "@recount/protocol/oauth";
+import {
+  OauthAccessTokenClaims,
+  oauthWorkspaceIdClaim,
+} from "@recount/protocol/oauth";
 import type { McpResource } from "@recount/protocol/oauth";
 import { Effect, Option, Schema } from "effect";
 
@@ -29,14 +30,6 @@ import {
   insufficientScopeToolError,
   toMcpToolError,
 } from "./mcp-tool-errors.ts";
-
-/** RFC 9068 requires the `client_id` claim in a JWT access token: https://datatracker.ietf.org/doc/html/rfc9068#section-2.2 */
-const McpAccessTokenClaims = Schema.Struct({
-  sub: UserId,
-  [oauthWorkspaceIdClaim]: WorkspaceId,
-  scope: Schema.optionalKey(Schema.String),
-  client_id: Schema.NonEmptyString,
-});
 
 export const resolveAuthenticatedMcpActor = Effect.fn(
   "McpAuth.resolveAuthenticatedMcpActor"
@@ -50,7 +43,7 @@ export const resolveAuthenticatedMcpActor = Effect.fn(
 > {
   const workspaceMemberResolver = yield* WorkspaceMemberResolver;
 
-  const claims = yield* Schema.decodeUnknownEffect(McpAccessTokenClaims)(
+  const claims = yield* Schema.decodeUnknownEffect(OauthAccessTokenClaims)(
     payload
   ).pipe(
     // oxlint-disable-next-line anti-slop-effect/require-cause-when-narrowing -- Wire AuthorizationError intentionally omits JWT claim parse internals.

@@ -3,8 +3,9 @@ import { oauthProviderResourceClient } from "@better-auth/oauth-provider/resourc
 import { OauthScope } from "@recount/kernel";
 import {
   mcpResourceUrl,
+  oauthAccessTokenRequiredClaims,
+  oauthAccessTokenSigningAlgorithm,
   oauthIssuer,
-  oauthWorkspaceIdClaim,
 } from "@recount/protocol/oauth";
 import type { McpResource } from "@recount/protocol/oauth";
 import { createInsufficientScopeError } from "better-auth/oauth2";
@@ -84,12 +85,8 @@ export class McpResourceServer extends Context.Service<McpResourceServer>()(
                 audience: mcpResourceUrl(config.mcpOrigin, mcpResource),
                 jwksUrl: `${issuer}/jwks`,
                 jwtVerifyOptions: {
-                  requiredClaims: [
-                    "azp",
-                    "sub",
-                    "client_id",
-                    oauthWorkspaceIdClaim,
-                  ],
+                  algorithms: [oauthAccessTokenSigningAlgorithm],
+                  requiredClaims: oauthAccessTokenRequiredClaims,
                 },
                 challengeScopes: [...challengeScopes],
               },

@@ -13,6 +13,7 @@ import {
   betterAuthBasePath,
   mcpResources,
   mcpResourceUrl,
+  oauthAccessTokenSigningAlgorithm,
   oauthWorkspaceIdClaim,
 } from "@recount/protocol/oauth";
 import { betterAuth } from "better-auth";
@@ -200,6 +201,9 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           }),
           jwt({
             disableSettingJwtHeader: true,
+            jwks: {
+              keyPairConfig: { alg: oauthAccessTokenSigningAlgorithm },
+            },
             schema: {
               jwks: {
                 fields: {
