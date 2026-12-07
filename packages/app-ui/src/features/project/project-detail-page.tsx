@@ -47,7 +47,7 @@ import {
 import { ProjectSpendSection } from "./project-spend-section.tsx";
 import { UpdateProjectForm } from "./update-project-form-schema.ts";
 import type {
-  BudgetRenews,
+  BudgetRenewal,
   UpdateProjectFormValues,
 } from "./update-project-form-schema.ts";
 
@@ -72,12 +72,12 @@ const styles = stylex.create({
 });
 
 function projectBudgetRenewal(
-  budgetRenews: BudgetRenews,
-  budgetFirstMonth: RetainerFirstDay
+  budgetRenewal: BudgetRenewal,
+  budgetRetainerFirstDay: RetainerFirstDay
 ): ProjectBudgetRenewal {
-  if (budgetRenews === "monthly") {
+  if (budgetRenewal === "monthly") {
     return ProjectBudgetRenewal.cases.Monthly.make({
-      firstDay: budgetFirstMonth,
+      firstDay: budgetRetainerFirstDay,
     });
   }
 
@@ -137,8 +137,8 @@ export function ProjectDetailPage() {
     budget: Schema.encodeSync(ProjectBudgetInput)(
       projectBudget?.amount ?? null
     ),
-    budgetRenews: savedRetainerFirstDay === null ? "never" : "monthly",
-    budgetFirstMonth:
+    budgetRenewal: savedRetainerFirstDay === null ? "never" : "monthly",
+    budgetRetainerFirstDay:
       savedRetainerFirstDay ??
       RetainerFirstDay.make(currentMonth(timeZone).firstDay),
     color: project.color,
@@ -150,8 +150,12 @@ export function ProjectDetailPage() {
     schema: UpdateProjectForm,
     defaultValues,
     onSubmit: ({ value }) => {
-      const { budget, budgetRenews, budgetFirstMonth, ...projectValues } =
-        value;
+      const {
+        budget,
+        budgetRenewal,
+        budgetRetainerFirstDay,
+        ...projectValues
+      } = value;
 
       const { hourlyRate, ...patch } = changedValues(
         { ...project, hourlyRate: projectHourlyRate },
@@ -163,7 +167,10 @@ export function ProjectDetailPage() {
           ? null
           : {
               amount: budget,
-              renewal: projectBudgetRenewal(budgetRenews, budgetFirstMonth),
+              renewal: projectBudgetRenewal(
+                budgetRenewal,
+                budgetRetainerFirstDay
+              ),
             };
 
       const commands = [

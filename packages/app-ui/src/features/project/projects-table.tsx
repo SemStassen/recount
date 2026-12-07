@@ -16,7 +16,7 @@ import { textStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
-import { Array, BigDecimal, Data, Option } from "effect";
+import { Array, BigDecimal, Option } from "effect";
 
 import { ActionMenu } from "#action/action-menu.tsx";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
@@ -34,16 +34,16 @@ import { projectActions } from "./project-actions.ts";
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
 
 /** What the Budget column shows: all of a total's Project Burn, this month of a Retainer, or the month a Retainer starts. */
-type BudgetColumnValue = Data.TaggedEnum<{
-  Burning: {
-    readonly budget: ProjectBudgetAmount;
-    readonly spent: BigDecimal.BigDecimal;
-    readonly isRetainerPeriod: boolean;
-  };
-  RetainerNotStarted: { readonly firstDay: RetainerFirstDay };
-}>;
-
-const BudgetColumnValue = Data.taggedEnum<BudgetColumnValue>();
+type BudgetColumnValue =
+  | {
+      readonly kind: "total" | "retainerPeriod";
+      readonly budget: ProjectBudgetAmount;
+      readonly spent: BigDecimal.BigDecimal;
+    }
+  | {
+      readonly kind: "retainerNotStarted";
+      readonly firstDay: RetainerFirstDay;
+    };
 
 interface ProjectRow extends ProjectView {
   hourlyRate: HourlyRateAmount | null;
@@ -62,21 +62,19 @@ function budgetColumnValue(
   const { amount, renewal } = projectBurn.budget;
 
   return ProjectBudgetRenewal.match(renewal, {
-    Never: () =>
-      BudgetColumnValue.Burning({
-        budget: amount,
-        spent: projectBurnSpent(projectBurn),
-        isRetainerPeriod: false,
-      }),
-    Monthly: ({ firstDay }) =>
+    Never: (): BudgetColumnValue => ({
+      kind: "total",
+      budget: amount,
+      spent: projectBurnSpent(projectBurn),
+    }),
+    Monthly: ({ firstDay }): BudgetColumnValue =>
       Option.match(Array.last(retainerPeriods), {
-        onNone: () => BudgetColumnValue.RetainerNotStarted({ firstDay }),
-        onSome: (currentRetainerPeriod) =>
-          BudgetColumnValue.Burning({
-            budget: currentRetainerPeriod.amount,
-            spent: projectBurnSpent(currentRetainerPeriod),
-            isRetainerPeriod: true,
-          }),
+        onNone: () => ({ kind: "retainerNotStarted", firstDay }),
+        onSome: (currentRetainerPeriod) => ({
+          kind: "retainerPeriod",
+          budget: currentRetainerPeriod.amount,
+          spent: projectBurnSpent(currentRetainerPeriod),
+        }),
       }),
   });
 }
@@ -154,11 +152,11 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
           ),
           columnHelper.accessor(
             ({ budgetColumnValue: value }): number | undefined => {
-              if (value !== null && BudgetColumnValue.$is("Burning")(value)) {
-                return projectBudgetSpentRatio(value);
+              if (value === null || value.kind === "retainerNotStarted") {
+                return undefined;
               }
 
-              return undefined;
+              return projectBudgetSpentRatio(value);
             },
             {
               id: "budget",
@@ -172,27 +170,26 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                   return "—";
                 }
 
-                return BudgetColumnValue.$match(value, {
-                  RetainerNotStarted: ({ firstDay }) => (
+                if (value.kind === "retainerNotStarted") {
+                  return (
                     <span {...stylex.props(styles.budgetNote)}>
-                      Starts {formatMonth(firstDay)}
+                      Starts {formatMonth(value.firstDay)}
                     </span>
-                  ),
-                  Burning: ({ budget, spent, isRetainerPeriod }) => (
-                    <div {...stylex.props(styles.budgetColumnCell)}>
-                      <ProjectBudgetMeter
-                        budget={budget}
-                        spent={spent}
-                        size="small"
-                      />
-                      {isRetainerPeriod && (
-                        <span {...stylex.props(styles.budgetNote)}>
-                          / month
-                        </span>
-                      )}
-                    </div>
-                  ),
-                });
+                  );
+                }
+
+                return (
+                  <div {...stylex.props(styles.budgetColumnCell)}>
+                    <ProjectBudgetMeter
+                      budget={value.budget}
+                      spent={value.spent}
+                      size="small"
+                    />
+                    {value.kind === "retainerPeriod" && (
+                      <span {...stylex.props(styles.budgetNote)}>/ month</span>
+                    )}
+                  </div>
+                );
               },
             }
           ),
