@@ -26,7 +26,7 @@ import * as stylex from "@stylexjs/stylex";
 import { BigDecimal, Duration, Option } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { getViewableBudgetQuery } from "#atoms/budget.ts";
+import { getViewableBudgetsQuery } from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { formatDuration, formatMonth } from "#lib/date-time-format.ts";
@@ -242,7 +242,7 @@ interface ProjectBudgetSectionProps {
 export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
   const { timeZone } = useWorkspace();
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
-  const viewableBudget = useWorkspaceQuerySuspense(getViewableBudgetQuery);
+  const viewableBudget = useWorkspaceQuerySuspense(getViewableBudgetsQuery);
 
   const maybeProjectBurn = Option.flatMapNullishOr(
     viewableBudget,

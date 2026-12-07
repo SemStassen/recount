@@ -15,7 +15,7 @@ const getBudgetQuery = workspaceQuery("budget/get", {
   ),
 });
 
-export const getViewableBudgetQuery = Atom.family((workspaceId: WorkspaceId) =>
+export const getViewableBudgetsQuery = Atom.family((workspaceId: WorkspaceId) =>
   Atom.make(
     Effect.fnUntraced(function* (get) {
       const billing = yield* get.result(getViewableBillingQuery(workspaceId));
