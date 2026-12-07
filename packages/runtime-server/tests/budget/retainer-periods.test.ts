@@ -29,7 +29,9 @@ const everyMonthFromNovember = ProjectBudgetRenewal.cases.Monthly.make({
 });
 
 const listRetainerPeriods = BudgetQueries.pipe(
-  Effect.flatMap((budgetQueries) => budgetQueries.listRetainerPeriods)
+  Effect.flatMap((budgetQueries) =>
+    budgetQueries.get.pipe(Effect.map(({ retainerPeriods }) => retainerPeriods))
+  )
 );
 
 describe("retainer periods", () => {

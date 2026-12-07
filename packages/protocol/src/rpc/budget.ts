@@ -5,15 +5,15 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
+const BudgetView = Schema.Struct({
+  projectBurns: Schema.Array(ProjectBurn),
+  retainerPeriods: Schema.Array(RetainerPeriod),
+}).annotate({ identifier: "BudgetView" });
+
 export class BudgetRpcs extends RpcGroup.make(
-  Rpc.make("budget/list-project-burns", {
+  Rpc.make("budget/get", {
     payload: Schema.Void,
-    success: Schema.Array(ProjectBurn),
-    error: AuthorizationError,
-  }),
-  Rpc.make("budget/list-retainer-periods", {
-    payload: Schema.Void,
-    success: Schema.Array(RetainerPeriod),
+    success: BudgetView,
     error: AuthorizationError,
   })
 )

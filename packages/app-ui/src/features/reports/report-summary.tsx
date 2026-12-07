@@ -17,7 +17,7 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { Array, BigDecimal, Duration, Option } from "effect";
 
-import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
+import { getViewableBudgetQuery } from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
@@ -76,7 +76,7 @@ export function ReportSummary({
   catalog,
 }: ReportSummaryProps) {
   const moneyFormat = Option.map(catalog.currency, makeMoneyFormat);
-  const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
+  const viewableBudget = useWorkspaceQuerySuspense(getViewableBudgetQuery);
 
   const { groups, duration, billableDuration, billableAmount, timeEntryCount } =
     groupTimeEntries(timeEntries, grouping, catalog);
@@ -144,9 +144,9 @@ export function ReportSummary({
           </Meter>
         ),
     }),
-    ...Option.match(projectBurns, {
+    ...Option.match(viewableBudget, {
       onNone: () => [],
-      onSome: (projectBurnByProject) => [
+      onSome: ({ projectBurns }) => [
         columnHelper.display({
           id: "budget",
           header: "Project budget",
@@ -154,9 +154,7 @@ export function ReportSummary({
             const { projectId } = row.original;
 
             const projectBurn =
-              projectId === null
-                ? undefined
-                : projectBurnByProject.get(projectId);
+              projectId === null ? undefined : projectBurns.get(projectId);
 
             // A Retainer renews every month, so it has no meter against all of a Project's time.
             if (

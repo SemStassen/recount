@@ -5,20 +5,9 @@ import { BudgetQueries } from "#capabilities/budget";
 import { withWorkspaceExecution } from "#execution";
 
 export const budgetRpcHandlersLayer = BudgetRpcs.toLayer({
-  "budget/list-project-burns": Effect.fn("Rpc.Budget.listProjectBurns")(
-    function* () {
-      const budgetQueries = yield* BudgetQueries;
+  "budget/get": Effect.fn("Rpc.Budget.get")(function* () {
+    const budgetQueries = yield* BudgetQueries;
 
-      return yield* budgetQueries.listProjectBurns;
-    },
-    withWorkspaceExecution
-  ),
-  "budget/list-retainer-periods": Effect.fn("Rpc.Budget.listRetainerPeriods")(
-    function* () {
-      const budgetQueries = yield* BudgetQueries;
-
-      return yield* budgetQueries.listRetainerPeriods;
-    },
-    withWorkspaceExecution
-  ),
+    return yield* budgetQueries.get;
+  }, withWorkspaceExecution),
 });

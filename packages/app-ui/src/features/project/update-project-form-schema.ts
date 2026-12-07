@@ -29,7 +29,7 @@ export const emptyUpdateProjectFormValues: UpdateProjectFormValues = {
   hourlyRate: "",
   budget: "",
   budgetRenewal: "never",
-  budgetRetainerFirstDay: RetainerFirstDay.make("1970-01-01"),
+  budgetRetainerFirstDay: RetainerFirstDay.make("2000-01-01"),
   color: "",
   summary: "",
 };

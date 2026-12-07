@@ -1,3 +1,4 @@
+import { CalendarDate } from "@recount/kernel";
 import type { ClockFormat } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
@@ -105,6 +106,13 @@ export function formatDuration(duration: Duration.Duration) {
 export interface DayRange {
   readonly firstDay: string;
   readonly lastDay: string;
+}
+
+/** Today's calendar date in the zone. */
+export function currentDay(timeZone: DateTime.TimeZone): CalendarDate {
+  return CalendarDate.make(
+    DateTime.formatIsoDate(DateTime.setZone(DateTime.nowUnsafe(), timeZone))
+  );
 }
 
 /** The month of now in the zone. */

@@ -5,14 +5,16 @@ import {
   ProjectId,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { BigDecimal, DateTime, Duration } from "effect";
+import { BigDecimal, DateTime, Duration, Option } from "effect";
 
 import { CurrencyCode, HourlyRateTarget } from "#billing";
 import {
+  finishedRetainerPeriods,
   makeRetainerPeriods,
   ProjectBudgetRenewal,
   projectBurnSpent,
   RetainerFirstDay,
+  retainerPeriodOn,
 } from "#budget";
 import type { ProjectBurnSources } from "#budget";
 import { SpendTarget } from "#spend";
@@ -230,5 +232,31 @@ describe(makeRetainerPeriods, () => {
     });
 
     expect(retainerPeriods).toStrictEqual([]);
+  });
+
+  it("finds the period containing a day and lists finished periods newest first", () => {
+    const retainerPeriods = makeRetainerPeriods({
+      ...sources,
+      now: DateTime.makeUnsafe("2027-01-15T12:00:00Z"),
+    });
+
+    const day = CalendarDate.make("2027-01-15");
+
+    expect(
+      Option.map(
+        retainerPeriodOn(retainerPeriods, day),
+        ({ firstDay }) => firstDay
+      )
+    ).toStrictEqual(Option.some("2027-01-01"));
+
+    expect(
+      finishedRetainerPeriods(retainerPeriods, day).map(
+        ({ firstDay }) => firstDay
+      )
+    ).toStrictEqual(["2026-12-01", "2026-11-01"]);
+
+    expect(
+      retainerPeriodOn(retainerPeriods, CalendarDate.make("2026-10-31"))
+    ).toStrictEqual(Option.none());
   });
 });

@@ -31,7 +31,9 @@ const november = {
 };
 
 const listProjectBurns = BudgetQueries.pipe(
-  Effect.flatMap((budgetQueries) => budgetQueries.listProjectBurns)
+  Effect.flatMap((budgetQueries) =>
+    budgetQueries.get.pipe(Effect.map(({ projectBurns }) => projectBurns))
+  )
 );
 
 describe("project burns", () => {

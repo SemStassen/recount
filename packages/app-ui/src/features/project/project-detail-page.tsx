@@ -17,7 +17,7 @@ import { Array, Effect, Equal, Option, Schema } from "effect";
 
 import { RecordActions } from "#action/record-actions.tsx";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
-import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
+import { getViewableBudgetQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/project.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
@@ -106,14 +106,11 @@ export function ProjectDetailPage() {
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
 
-  const viewableProjectBurns = useWorkspaceQuerySuspense(
-    listViewableProjectBurnsQuery
-  );
+  const viewableBudget = useWorkspaceQuerySuspense(getViewableBudgetQuery);
 
-  const projectBudget = Option.match(viewableProjectBurns, {
+  const projectBudget = Option.match(viewableBudget, {
     onNone: () => null,
-    onSome: (projectBurnByProject) =>
-      projectBurnByProject.get(project.id)?.budget ?? null,
+    onSome: ({ projectBurns }) => projectBurns.get(project.id)?.budget ?? null,
   });
 
   const { timeZone } = useWorkspace();

@@ -16,6 +16,11 @@ export {
 
 export type { ProjectBurnSources } from "./project-burn.ts";
 
-export { makeRetainerPeriods, RetainerPeriod } from "./retainer-period.ts";
+export {
+  finishedRetainerPeriods,
+  makeRetainerPeriods,
+  RetainerPeriod,
+  retainerPeriodOn,
+} from "./retainer-period.ts";
 
 export { SetProjectBudgetCommand } from "./sync-commands.ts";

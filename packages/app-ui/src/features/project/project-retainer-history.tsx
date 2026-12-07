@@ -1,4 +1,5 @@
 import {
+  finishedRetainerPeriods,
   isProjectBudgetOverspent,
   projectBurnSpent,
 } from "@recount/domain/budget";
@@ -15,9 +16,10 @@ import * as stylex from "@stylexjs/stylex";
 import { Array, BigDecimal, Option } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { listViewableRetainerPeriodsQuery } from "#atoms/budget.ts";
+import { getViewableBudgetQuery } from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
-import { formatMonth } from "#lib/date-time-format.ts";
+import { useWorkspace } from "#hooks/use-workspace.ts";
+import { currentDay, formatMonth } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 const styles = stylex.create({
@@ -102,23 +104,20 @@ interface ProjectRetainerHistoryProps {
 export function ProjectRetainerHistory({
   project,
 }: ProjectRetainerHistoryProps) {
+  const { timeZone } = useWorkspace();
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
+  const viewableBudget = useWorkspaceQuerySuspense(getViewableBudgetQuery);
 
-  const retainerPeriods = useWorkspaceQuerySuspense(
-    listViewableRetainerPeriodsQuery
-  );
-
-  if (Option.isNone(billing) || Option.isNone(retainerPeriods)) {
+  if (Option.isNone(billing) || Option.isNone(viewableBudget)) {
     return null;
   }
 
-  // Oldest first, so every period but the last one is finished.
-  const finishedRetainerPeriods = Array.dropRight(
-    retainerPeriods.value[project.id] ?? [],
-    1
+  const finishedPeriods = finishedRetainerPeriods(
+    viewableBudget.value.retainerPeriods[project.id] ?? [],
+    currentDay(timeZone)
   );
 
-  if (!Array.isReadonlyArrayNonEmpty(finishedRetainerPeriods)) {
+  if (!Array.isReadonlyArrayNonEmpty(finishedPeriods)) {
     return null;
   }
 
@@ -128,7 +127,7 @@ export function ProjectRetainerHistory({
     <section {...stylex.props(styles.card)}>
       <h2 {...stylex.props(styles.title)}>History</h2>
       <ul {...stylex.props(styles.retainerPeriods)}>
-        {finishedRetainerPeriods.toReversed().map((retainerPeriod) => (
+        {finishedPeriods.map((retainerPeriod) => (
           <RetainerPeriodRow
             key={retainerPeriod.firstDay}
             retainerPeriod={retainerPeriod}

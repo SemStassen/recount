@@ -6,61 +6,40 @@ import { getViewableBillingQuery } from "./billing.ts";
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceQuery } from "./rpc.ts";
 
-const listProjectBurnsQuery = workspaceQuery("budget/list-project-burns", {
-  reactivityKeys: workspaceReactivityKeys("billing", "spends", "timeEntries"),
+const getBudgetQuery = workspaceQuery("budget/get", {
+  reactivityKeys: workspaceReactivityKeys(
+    "billing",
+    "projects",
+    "spends",
+    "timeEntries"
+  ),
 });
 
-export const listViewableProjectBurnsQuery = Atom.family(
-  (workspaceId: WorkspaceId) =>
-    Atom.make(
-      Effect.fnUntraced(function* (get) {
-        const billing = yield* get.result(getViewableBillingQuery(workspaceId));
+export const getViewableBudgetQuery = Atom.family((workspaceId: WorkspaceId) =>
+  Atom.make(
+    Effect.fnUntraced(function* (get) {
+      const billing = yield* get.result(getViewableBillingQuery(workspaceId));
 
-        if (Option.isNone(billing)) {
-          return Option.none();
-        }
+      if (Option.isNone(billing)) {
+        return Option.none();
+      }
 
-        const projectBurns = yield* get.result(
-          listProjectBurnsQuery(workspaceId)
-        );
+      const { projectBurns, retainerPeriods } = yield* get.result(
+        getBudgetQuery(workspaceId)
+      );
 
-        return Option.some(
-          new Map(
-            projectBurns.map((projectBurn) => [
-              projectBurn.projectId,
-              projectBurn,
-            ])
-          )
-        );
-      })
-    )
-);
-
-const listRetainerPeriodsQuery = workspaceQuery(
-  "budget/list-retainer-periods",
-  {
-    reactivityKeys: workspaceReactivityKeys("billing", "spends", "timeEntries"),
-  }
-);
-
-/** The Retainer Periods of each Retainer by its Project, oldest first, so the last one is this month. */
-export const listViewableRetainerPeriodsQuery = Atom.family(
-  (workspaceId: WorkspaceId) =>
-    Atom.make(
-      Effect.fnUntraced(function* (get) {
-        const billing = yield* get.result(getViewableBillingQuery(workspaceId));
-
-        if (Option.isNone(billing)) {
-          return Option.none();
-        }
-
-        const retainerPeriods = yield* get.result(
-          listRetainerPeriodsQuery(workspaceId)
-        );
-
-        return Option.some(
-          Array.groupBy(retainerPeriods, ({ projectId }) => projectId)
-        );
-      })
-    )
+      return Option.some({
+        projectBurns: new Map(
+          projectBurns.map((projectBurn) => [
+            projectBurn.projectId,
+            projectBurn,
+          ])
+        ),
+        retainerPeriods: Array.groupBy(
+          retainerPeriods,
+          ({ projectId }) => projectId
+        ),
+      });
+    })
+  )
 );
