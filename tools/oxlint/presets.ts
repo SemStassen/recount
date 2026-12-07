@@ -35,7 +35,7 @@ export const reactLint = {
     ...ultraciteOxlintReact.rules,
     // The React Compiler skips Effect generators. This limit is not a code error.
     "react/todo": "off",
-    "react/jsx-boolean-value": ["error", "never"],
+    "react/jsx-boolean-value": ["error", "always"],
     "react/function-component-definition": [
       "error",
       {

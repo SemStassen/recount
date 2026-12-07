@@ -260,7 +260,7 @@ describe("Command conformance", () => {
           const sendAsIntruder = Effect.fnUntraced(function* (
             command: WorkspaceCommand,
             referenced: ReadonlyArray<string>,
-            replay: string
+            reproduction: string
           ) {
             const tag = command._tag;
 
@@ -279,7 +279,7 @@ describe("Command conformance", () => {
             if (referenced.includes(entityOf(tag.split("/")[0] ?? ""))) {
               expect(
                 isRefused,
-                `${tag} changed another Workspace's record. ${replay}`
+                `${tag} changed another Workspace's record. ${reproduction}`
               ).toBe(true);
 
               return;
@@ -287,7 +287,7 @@ describe("Command conformance", () => {
 
             expect(
               isRefused || Exit.isSuccess(exit),
-              `${tag} died on another Workspace's record. ${replay}`
+              `${tag} died on another Workspace's record. ${reproduction}`
             ).toBe(true);
           });
 
@@ -500,13 +500,13 @@ describe("Command conformance", () => {
                 expect.fail(`No actor at ${actorIndex}`);
               }
 
-              const replay = `Replay with COMMAND_FUZZ_SEED=${seed}.\n${JSON.stringify(json)}`;
+              const reproduction = `Rerun with COMMAND_FUZZ_SEED=${seed}.\n${JSON.stringify(json)}`;
 
               exercised.add(tag);
 
               // The intruder goes first, so a Command it is refused leaves the id it makes free.
               if (referenced.length > 0) {
-                yield* sendAsIntruder(command, referenced, replay);
+                yield* sendAsIntruder(command, referenced, reproduction);
               }
 
               const refusal = yield* schema.access
@@ -520,7 +520,7 @@ describe("Command conformance", () => {
               if (Option.isSome(refusal)) {
                 expect(
                   Exit.findErrorOption(exit),
-                  `${tag} is not refused as its access refuses the ${actor.workspaceMember.actor.role}. ${replay}`
+                  `${tag} is not refused as its access refuses the ${actor.workspaceMember.actor.role}. ${reproduction}`
                 ).toStrictEqual(refusal);
               }
 
@@ -532,13 +532,13 @@ describe("Command conformance", () => {
                   !Schema.is(schema.error)(error.value)
                 ) {
                   expect.fail(
-                    `${tag} failed outside its declared errors. ${replay}\n${Cause.pretty(exit.cause)}`
+                    `${tag} failed outside its declared errors. ${reproduction}\n${Cause.pretty(exit.cause)}`
                   );
                 }
 
                 expect(
                   yield* storedEntries(envelope.idempotencyKey),
-                  `${tag} stored a response for a Command that failed. ${replay}`
+                  `${tag} stored a response for a Command that failed. ${reproduction}`
                 ).toStrictEqual([]);
 
                 continue;
@@ -546,7 +546,7 @@ describe("Command conformance", () => {
 
               expect(
                 Schema.is(schema.success)(exit.value),
-                `${tag} answered outside its success. ${replay}`
+                `${tag} answered outside its success. ${reproduction}`
               ).toBe(true);
 
               applied.add(tag);
@@ -557,19 +557,19 @@ describe("Command conformance", () => {
 
               const lost = yield* lostActors();
 
-              const assertReplay = Effect.fnUntraced(function* (
+              const assertRetryOutcome = Effect.fnUntraced(function* (
                 isLost: boolean
               ) {
                 if (isLost) {
-                  const replayError = yield* deliverEnvelope(
+                  const retryError = yield* deliverEnvelope(
                     actor.dispatcher,
                     envelope
                   ).pipe(Effect.flip);
 
                   expect(
-                    Schema.is(WorkspaceAccessDeniedError)(replayError) ||
-                      Schema.is(WorkspaceBusyError)(replayError),
-                    `${tag} replayed for an actor that lost its access. ${replay}`
+                    Schema.is(WorkspaceAccessDeniedError)(retryError) ||
+                      Schema.is(WorkspaceBusyError)(retryError),
+                    `${tag} did not refuse a retry by an actor that lost access. ${reproduction}`
                   ).toBe(true);
 
                   return;
@@ -577,17 +577,17 @@ describe("Command conformance", () => {
 
                 expect(
                   yield* deliverEnvelope(actor.dispatcher, envelope),
-                  `${tag} answered a replay with another result. ${replay}`
+                  `${tag} returned a different result on retry. ${reproduction}`
                 ).toStrictEqual(exit.value);
               });
 
-              yield* assertReplay(lost.has(actorIndex));
+              yield* assertRetryOutcome(lost.has(actorIndex));
 
               const entries = yield* storedEntries(envelope.idempotencyKey);
 
               expect(
                 entries,
-                `${tag} did not store one idempotent response. ${replay}`
+                `${tag} did not store one idempotent response. ${reproduction}`
               ).toHaveLength(1);
 
               const stored = JSON.stringify(entries[0]?.response);
@@ -595,7 +595,7 @@ describe("Command conformance", () => {
               for (const plaintext of plaintextsOf(command)) {
                 expect(
                   stored,
-                  `${tag} stored a secret. ${replay}`
+                  `${tag} stored a secret. ${reproduction}`
                 ).not.toContain(plaintext);
               }
 
@@ -613,7 +613,7 @@ describe("Command conformance", () => {
                     targetActor.dispatcher,
                     reusedEnvelope
                   ).pipe(Effect.flip),
-                  `${tag} reused its key ${label}. ${replay}`
+                  `${tag} reused its key ${label}. ${reproduction}`
                 ).toStrictEqual(conflict);
 
                 return 1;
@@ -653,7 +653,7 @@ describe("Command conformance", () => {
 
           expect(
             tags.filter((tag) => !applied.has(tag)),
-            `Every Command applies once or more. Replay with COMMAND_FUZZ_SEED=${seed}.`
+            `Every Command applies once or more. Rerun with COMMAND_FUZZ_SEED=${seed}.`
           ).toStrictEqual([]);
 
           expect(otherTagConflicts).toBeGreaterThan(0);

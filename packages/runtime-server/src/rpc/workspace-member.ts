@@ -1,8 +1,8 @@
 import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
 import {
-  WorkspaceMemberActionRpcs,
   WorkspaceMemberQueryRpcs,
+  WorkspaceMemberServerOnlyCommandRpcs,
 } from "@recount/protocol/rpc/workspace-member";
 import { Effect, Layer } from "effect";
 
@@ -10,7 +10,7 @@ import { FileUrls } from "#capabilities/file";
 import { WorkspaceMemberQueries } from "#capabilities/workspace-member";
 import { withWorkspaceExecution } from "#execution";
 
-import { workspaceActionRpcHandler } from "./workspace-action-rpc-handler.ts";
+import { serverOnlyCommandRpcHandler } from "./server-only-command-rpc-handler.ts";
 
 const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
   Variant extends WorkspaceMember,
@@ -59,9 +59,9 @@ export const workspaceMemberRpcHandlersLayer = Layer.merge(
       withWorkspaceExecution
     ),
   }),
-  WorkspaceMemberActionRpcs.toLayer({
-    "workspace-member/ChangeWorkspaceMemberRole": workspaceActionRpcHandler,
-    "workspace-member/LeaveWorkspace": workspaceActionRpcHandler,
-    "workspace-member/SuspendWorkspaceMember": workspaceActionRpcHandler,
+  WorkspaceMemberServerOnlyCommandRpcs.toLayer({
+    "workspace-member/ChangeWorkspaceMemberRole": serverOnlyCommandRpcHandler,
+    "workspace-member/LeaveWorkspace": serverOnlyCommandRpcHandler,
+    "workspace-member/SuspendWorkspaceMember": serverOnlyCommandRpcHandler,
   })
 );

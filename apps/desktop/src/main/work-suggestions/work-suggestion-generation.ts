@@ -60,18 +60,20 @@ interface WorkSuggestionGenerationDependencies {
   readonly reportProgress: (progress: WorkSuggestionProgress) => void;
 }
 
-function validSnapshot(
+function isValidSnapshot(
   request: WorkSuggestionRequest,
   snapshot: RecordedActivityEvidence
 ) {
+  const { start, end } = snapshot.range;
+
   return (
-    snapshot.start === request.range.start.epochMilliseconds &&
-    snapshot.end <= request.range.end.epochMilliseconds &&
-    snapshot.end >= snapshot.start &&
+    start.epochMilliseconds === request.range.start.epochMilliseconds &&
+    !DateTime.isLessThan(end, start) &&
+    !DateTime.isGreaterThan(end, request.range.end) &&
     !snapshot.observations.some(
       (e) =>
-        e.timestamp < snapshot.start ||
-        e.timestamp >= snapshot.end ||
+        e.timestamp < start.epochMilliseconds ||
+        e.timestamp >= end.epochMilliseconds ||
         !Number.isFinite(e.timestamp)
     ) &&
     new Set(snapshot.observations.map((e) => e.id)).size ===
@@ -97,7 +99,7 @@ function canMerge(
   const hasClassification =
     suggestion.projectId !== null || suggestion.activityId !== null;
 
-  const mayCombine = hasClassification || hasSameContext;
+  const canCombine = hasClassification || hasSameContext;
 
   const continuous =
     suggestion.interval.start.epochMilliseconds -
@@ -112,7 +114,7 @@ function canMerge(
       ));
 
   return (
-    mayCombine &&
+    canCombine &&
     continuous &&
     previous.projectId === suggestion.projectId &&
     previous.activityId === suggestion.activityId
@@ -130,11 +132,13 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
       completed: 0,
       total: 0,
     });
-    const snapshot = yield* dependencies.readEvidence(request);
 
-    if (!validSnapshot(request, snapshot)) {
-      return yield* new WorkSuggestionError({ reason: "invalidResult" });
-    }
+    const snapshot = yield* dependencies.readEvidence(request).pipe(
+      Effect.filterOrFail(
+        (evidence) => isValidSnapshot(request, evidence),
+        () => new WorkSuggestionError({ reason: "invalidResult" })
+      )
+    );
 
     const { candidates } = prepareCandidates(snapshot);
 
@@ -221,7 +225,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
     });
 
     return {
-      end: DateTime.makeUnsafe(snapshot.end),
+      end: snapshot.range.end,
       suggestions: proposals,
     };
   }

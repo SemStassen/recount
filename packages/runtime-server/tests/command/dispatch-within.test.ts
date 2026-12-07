@@ -4,12 +4,12 @@ import type { CreateProjectCommand } from "@recount/domain/project";
 import type { WorkspaceCommandSchema } from "@recount/kernel";
 import { workspaceMembersWith } from "@recount/kernel";
 
-import type { DispatchWithin } from "#command/workspace-action-operation";
+import type { DispatchWithin } from "#command/workspace-server-only-operation";
 
 describe("Dispatch within permissions", () => {
   it("accepts only the Sync Commands that the permissions cover", () => {
     type Dispatched = Parameters<
-      DispatchWithin<"manageImports" | "manageProjects">
+      DispatchWithin<"import:write" | "project:write">
     >[0];
 
     expectTypeOf<CreateProjectCommand>().toExtend<Dispatched>();
@@ -18,7 +18,7 @@ describe("Dispatch within permissions", () => {
 
   it("takes its permissions only from a Command made by WorkspaceCommand", () => {
     const handWritten = {
-      access: workspaceMembersWith("manageClients"),
+      access: workspaceMembersWith("client:write"),
       rejects: [],
     };
 

@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect";
-import { Atom } from "effect/reactivity";
+import { Atom, AtomRegistry } from "effect/reactivity";
 
 import { localStorageAtomRuntime } from "#runtime/runtime.ts";
 
@@ -16,7 +16,7 @@ const Settings = Schema.Struct({
   theme: ThemePreference.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed("system" as const))
   ),
-  isSidebarOpen: Schema.Boolean.pipe(
+  isNavigationSidebarOpen: Schema.Boolean.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed(true))
   ),
   calendarDayCount: CalendarDayCount.pipe(
@@ -48,10 +48,23 @@ function settingAtom<Key extends keyof Settings>(key: Key) {
 
 export const themePreferenceAtom = settingAtom("theme");
 
-export const isSidebarOpenAtom = settingAtom("isSidebarOpen");
+export const isNavigationSidebarOpenAtom = settingAtom(
+  "isNavigationSidebarOpen"
+);
 
 export const calendarDayCountAtom = settingAtom("calendarDayCount");
 
 export const isProjectPropertiesPanelOpenAtom = settingAtom(
   "isProjectPropertiesPanelOpen"
 );
+
+export const setDeviceSetting = Effect.fnUntraced(function* <
+  Key extends keyof Settings,
+>(key: Key, value: Settings[Key]) {
+  const atomRegistry = yield* AtomRegistry.AtomRegistry;
+
+  atomRegistry.update(settingsAtom, (settings) => ({
+    ...settings,
+    [key]: value,
+  }));
+});

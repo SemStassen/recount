@@ -33,7 +33,7 @@ type CalendarEditor = Pick<
   TimeEntryEditor,
   | "draftState"
   | "selection"
-  | "isWriting"
+  | "isWritePending"
   | "handleCreateFrom"
   | "handleEdit"
   | "handleIntervalChange"
@@ -119,7 +119,7 @@ export function useCalendarInteraction({
       event.button !== 0 ||
       !event.isPrimary ||
       event.pointerType !== "mouse" ||
-      editor.isWriting ||
+      editor.isWritePending ||
       gesture.current
     ) {
       return;

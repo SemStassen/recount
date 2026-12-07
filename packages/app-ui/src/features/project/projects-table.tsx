@@ -6,7 +6,6 @@ import {
 } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
 import type { ProjectView } from "@recount/protocol/rpc/project";
-import { MenuItem } from "@recount/ui/menu";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -14,16 +13,16 @@ import { Link } from "@tanstack/react-router";
 import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
+import { ActionMenu } from "#action/action-menu.tsx";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
-import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
+import { projectActions } from "./project-actions.ts";
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
-import { useProjectArchive } from "./use-project-archive.ts";
 
 const columnHelper = createAppColumnHelper<
   ProjectView & {
@@ -45,9 +44,8 @@ const styles = stylex.create({
 });
 
 export function ProjectsTable({ projects }: ProjectsTableProps) {
-  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
-  const projectBurns = useWorkspaceAtomSuspense(listViewableProjectBurnsQuery);
-  const projectArchive = useProjectArchive();
+  const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
+  const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {
@@ -138,35 +136,12 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
     columnHelper.display({
       id: "actions",
       header: "Actions",
-      cell: ({ cell, row }) => (
-        <cell.MenuCell label={`Actions for ${row.original.name}`}>
-          {row.original.archivedAt == null ? (
-            <MenuItem
-              disabled={projectArchive.isPending}
-              onClick={() => {
-                void projectArchive.archive(row.original.id);
-              }}
-            >
-              Archive
-            </MenuItem>
-          ) : (
-            <MenuItem
-              disabled={projectArchive.isPending}
-              onClick={() => {
-                void projectArchive.unarchive(row.original.id);
-              }}
-            >
-              Unarchive
-            </MenuItem>
-          )}
-          <MenuItem
-            onClick={() => {
-              deleteProjectDialogHandle.openWithPayload(row.original.id);
-            }}
-          >
-            Delete
-          </MenuItem>
-        </cell.MenuCell>
+      cell: ({ row }) => (
+        <ActionMenu
+          label={`Actions for ${row.original.name}`}
+          actions={projectActions}
+          subject={row.original}
+        />
       ),
     }),
   ]);

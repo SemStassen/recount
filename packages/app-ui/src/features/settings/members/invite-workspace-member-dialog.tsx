@@ -7,7 +7,6 @@ import {
   Dialog,
   DialogBody,
   DialogClose,
-  DialogContent,
   createDialogHandle,
   DialogFooter,
   DialogHeader,
@@ -15,14 +14,14 @@ import {
   DialogTrigger,
 } from "@recount/ui/dialog";
 import { Icons } from "@recount/ui/icons";
-import { useToastManager } from "@recount/ui/toast";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
-import { useMutate } from "#command/use-mutate.ts";
-import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { appRuntime, track } from "#runtime/runtime.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
+import { AppDialogContent } from "#components/app-dialog-content.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
+import { useIsMounted } from "#hooks/use-is-mounted.ts";
+import { trackEvent } from "#runtime/analytics.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 const InviteWorkspaceMemberForm = Schema.Struct({
   email: WorkspaceInvitation.fields.email,
@@ -30,48 +29,71 @@ const InviteWorkspaceMemberForm = Schema.Struct({
 
 const inviteWorkspaceMemberDialogHandle = createDialogHandle();
 
-export function InviteWorkspaceMemberDialog() {
-  const toastManager = useToastManager();
-  const exitToast = useExitToast();
+function InviteWorkspaceMemberDialogForm() {
+  const isMounted = useIsMounted();
 
-  const { mutate } = useMutate();
-
-  const defaultValues: typeof InviteWorkspaceMemberForm.Encoded = { email: "" };
-
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "invite-workspace-member",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(InviteWorkspaceMemberForm),
-    },
-    onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(InviteWorkspaceMemberForm)(value)
+    schema: InviteWorkspaceMemberForm,
+    defaultValues: { email: "" },
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      yield* withExitToast(
+        mutateWorkspace(SendWorkspaceInvitationCommand.make(value)),
+        {
+          success: () => ({
+            type: "success",
+            title: "Invitation sent",
+            description: `An invitation for ${value.email} has been created.`,
+          }),
+          failure: "Couldn't invite member",
+          errorMessages: {
+            "workspace-invitation/WorkspaceInvitationAlreadyMemberError":
+              "This user is already a member of the workspace.",
+          },
+        }
       );
 
-      const exit = await mutate(SendWorkspaceInvitationCommand.make(input));
+      yield* trackEvent({ name: "member_invited" });
 
-      exitToast(exit, {
-        failure: "Couldn't invite member",
-        errorMessages: {
-          "workspace-invitation/WorkspaceInvitationAlreadyMemberError":
-            "This user is already a member of the workspace.",
-        },
-      });
-
-      if (Exit.isSuccess(exit)) {
-        track({ name: "member_invited" });
+      if (isMounted()) {
         inviteWorkspaceMemberDialogHandle.close();
-        toastManager.add({
-          type: "success",
-          title: "Invitation sent",
-          description: `An invitation for ${input.email} has been created.`,
-        });
       }
-    },
+    }),
   });
 
+  return (
+    <form.AppForm>
+      <form.Form>
+        <DialogHeader>
+          <DialogTitle>Invite member</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <form.AppField
+            name="email"
+            children={(field) => (
+              <field.Input
+                label={{ children: "Email address" }}
+                input={{
+                  type: "email",
+                  autoComplete: "email",
+                  placeholder: "name@example.com",
+                }}
+              />
+            )}
+          />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button variant="ghost">Cancel</Button>} />
+          <form.SubmitButton variant="primary">
+            Send invitation
+          </form.SubmitButton>
+        </DialogFooter>
+      </form.Form>
+    </form.AppForm>
+  );
+}
+
+export function InviteWorkspaceMemberDialog() {
   return (
     <Dialog handle={inviteWorkspaceMemberDialogHandle}>
       <DialogTrigger
@@ -82,36 +104,9 @@ export function InviteWorkspaceMemberDialog() {
           </Button>
         }
       />
-      <DialogContent>
-        <form.AppForm>
-          <form.Form>
-            <DialogHeader>
-              <DialogTitle>Invite member</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <form.AppField
-                name="email"
-                children={(field) => (
-                  <field.Input
-                    label={{ children: "Email address" }}
-                    input={{
-                      type: "email",
-                      autoComplete: "email",
-                      placeholder: "name@example.com",
-                    }}
-                  />
-                )}
-              />
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-              <form.SubmitButton variant="primary">
-                Send invitation
-              </form.SubmitButton>
-            </DialogFooter>
-          </form.Form>
-        </form.AppForm>
-      </DialogContent>
+      <AppDialogContent>
+        <InviteWorkspaceMemberDialogForm />
+      </AppDialogContent>
     </Dialog>
   );
 }

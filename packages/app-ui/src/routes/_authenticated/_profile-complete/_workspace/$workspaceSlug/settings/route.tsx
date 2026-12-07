@@ -10,7 +10,7 @@ import { SettingsSidebar } from "./-components/settings-sidebar.tsx";
 
 function RouteComponent() {
   return (
-    <AppShell isSidebarOpen>
+    <AppShell isSidebarOpen={true}>
       <FixedSidebar>
         <SettingsSidebar />
       </FixedSidebar>

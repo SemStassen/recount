@@ -133,7 +133,7 @@ function LandingPage() {
         </p>
         <div {...stylex.props(styles.actions)}>
           <div {...stylex.props(styles.download)}>
-            <Button size="xl" disabled>
+            <Button size="xl" disabled={true}>
               Download for Mac
             </Button>
             <span {...stylex.props(styles.comingSoon)}>Coming soon</span>
@@ -142,7 +142,7 @@ function LandingPage() {
             size="xl"
             variant="secondary"
             nativeButton={false}
-            render={<a href={env.VITE_WEB_APP_URL}>Open web app</a>}
+            render={<a href={env.VITE_WEB_APP_URL.href}>Open web app</a>}
           />
         </div>
       </section>

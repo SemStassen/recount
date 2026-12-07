@@ -10,40 +10,39 @@ import {
   Dialog,
   DialogBody,
   DialogClose,
-  DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@recount/ui/dialog";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Array, DateTime, Equal, Exit, Option, Schema } from "effect";
+import { Array, DateTime, Effect, Equal, Option, Schema } from "effect";
 import { Suspense } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
 import { listViewableSpendsQuery } from "#atoms/spend.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
-import { useMutate } from "#command/use-mutate.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import type { AppComboboxGroup } from "#components/app-combobox.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { AppDialogContent } from "#components/app-dialog-content.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { PendingIndicator } from "#components/pending-indicator.tsx";
 import {
   workspaceMemberOption,
   projectOption,
 } from "#components/picker-options.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { useIsMounted } from "#hooks/use-is-mounted.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { SpendAmountInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 type SpendDialogPayload =
   | { readonly kind: "create"; readonly target: SpendTarget | null }
-  | { readonly kind: "edit"; readonly spend: Spend };
+  | { readonly kind: "update"; readonly spend: Spend };
 
 export const spendDialogHandle = createDialogHandle<SpendDialogPayload>();
 
@@ -86,21 +85,19 @@ interface SpendDialogFormProps {
 }
 
 function SpendDialogForm({ payload }: SpendDialogFormProps) {
-  const exitToast = useExitToast();
-  const { mutate } = useMutate();
   const workspace = useWorkspace();
 
-  const { settings } = useWorkspaceAtomSuspense(getBillingQuery);
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
-  const workspaceMembers = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
-  const spends = useWorkspaceAtomSuspense(listViewableSpendsQuery);
+  const { settings } = useWorkspaceQuerySuspense(getBillingQuery);
+  const projects = useWorkspaceQuerySuspense(listProjectsQuery);
+  const workspaceMembers = useWorkspaceQuerySuspense(listWorkspaceMembersQuery);
+  const spends = useWorkspaceQuerySuspense(listViewableSpendsQuery);
 
   const vendors = Array.dedupe(
     Option.getOrElse(spends, Array.empty).map(({ spend }) => spend.vendor)
   );
 
   const initialTarget =
-    payload.kind === "edit" ? payload.spend.target : payload.target;
+    payload.kind === "update" ? payload.spend.target : payload.target;
 
   const projectItems = projects.flatMap((project) => {
     const value = SpendTarget.cases.Project.make({ projectId: project.id });
@@ -126,7 +123,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
   ].filter(({ items }) => items.length > 0);
 
   const defaultValues: typeof SpendForm.Encoded =
-    payload.kind === "edit"
+    payload.kind === "update"
       ? {
           target: initialTarget,
           period: payload.spend.period,
@@ -142,31 +139,25 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
           notes: "",
         };
 
-  const form = useAppForm({
-    formId: "spend",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(SpendForm),
-    },
-    onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(SpendForm)(value)
-      );
+  const isMounted = useIsMounted();
 
-      const exit = await mutate(
-        payload.kind === "edit"
+  const form = useWorkspaceForm({
+    formId: "spend",
+    schema: SpendForm,
+    defaultValues,
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const command =
+        payload.kind === "update"
           ? UpdateSpendCommand.make({
               spendId: payload.spend.id,
-              patch: input,
+              patch: value,
             })
-          : CreateSpendCommand.make(input)
-      );
+          : CreateSpendCommand.make(value);
 
-      exitToast(exit, {
-        success: payload.kind === "edit" ? "Spend updated" : "Spend added",
+      yield* withExitToast(mutateWorkspace(command), {
+        success: payload.kind === "update" ? "Spend updated" : "Spend added",
         failure:
-          payload.kind === "edit"
+          payload.kind === "update"
             ? "Couldn't update spend"
             : "Couldn't add spend",
         errorMessages: {
@@ -177,10 +168,10 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
         },
       });
 
-      if (Exit.isSuccess(exit)) {
+      if (isMounted()) {
         spendDialogHandle.close();
       }
-    },
+    }),
   });
 
   return (
@@ -188,7 +179,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
       <form.Form>
         <DialogHeader>
           <DialogTitle>
-            {payload.kind === "edit" ? "Edit spend" : "Add spend"}
+            {payload.kind === "update" ? "Edit spend" : "Add spend"}
           </DialogTitle>
         </DialogHeader>
         <DialogBody>
@@ -263,7 +254,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
         <DialogFooter>
           <DialogClose render={<Button variant="ghost">Cancel</Button>} />
           <form.SubmitButton variant="primary">
-            {payload.kind === "edit" ? "Save" : "Add spend"}
+            {payload.kind === "update" ? "Save" : "Add spend"}
           </form.SubmitButton>
         </DialogFooter>
       </form.Form>
@@ -276,11 +267,11 @@ export function SpendDialog() {
     <Dialog handle={spendDialogHandle}>
       {({ payload }) =>
         payload && (
-          <DialogContent>
+          <AppDialogContent>
             <Suspense fallback={<PendingIndicator />}>
               <SpendDialogForm payload={payload} />
             </Suspense>
-          </DialogContent>
+          </AppDialogContent>
         )
       }
     </Dialog>

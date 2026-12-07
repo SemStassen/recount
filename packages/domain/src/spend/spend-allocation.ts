@@ -65,10 +65,6 @@ function splitByTime(
 
   const totalMillis = Number.sumAll(projectMillis.map(({ millis }) => millis));
 
-  if (totalMillis === 0) {
-    return [];
-  }
-
   const [, shares] = Array.mapAccum(
     projectMillis,
     { millis: 0, allocated: BigDecimal.fromBigInt(0n) },

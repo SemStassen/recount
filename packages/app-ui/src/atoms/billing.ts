@@ -4,8 +4,8 @@ import { Effect, Option } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
+import { workspaceQuery } from "./rpc.ts";
 import { getSelfWorkspaceMemberQuery } from "./workspace-member.ts";
-import { workspaceQuery } from "./workspace-rpc.ts";
 
 export const getBillingQuery = workspaceQuery("billing/get", {
   reactivityKeys: workspaceReactivityKeys("billing"),
@@ -18,7 +18,7 @@ export const getViewableBillingQuery = Atom.family((workspaceId: WorkspaceId) =>
         getSelfWorkspaceMemberQuery(workspaceId)
       );
 
-      if (!hasPermission(role, "viewRates")) {
+      if (!hasPermission(role, "billing:read")) {
         return Option.none();
       }
 
@@ -37,7 +37,7 @@ export const getManageableBillingQuery = Atom.family(
           getSelfWorkspaceMemberQuery(workspaceId)
         );
 
-        if (!hasPermission(role, "manageBilling")) {
+        if (!hasPermission(role, "billing:write")) {
           return Option.none();
         }
 

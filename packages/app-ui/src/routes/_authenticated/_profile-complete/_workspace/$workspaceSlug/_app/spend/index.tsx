@@ -10,7 +10,7 @@ import { preloadQueries } from "#runtime/preload-queries.ts";
 export const Route = createFileRoute(
   "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/spend/"
 )({
-  beforeLoad: requireWorkspacePermission("manageBilling"),
+  beforeLoad: requireWorkspacePermission("/$workspaceSlug/spend"),
   loader: async ({ context: { workspaceId } }) => {
     await preloadQueries(
       listViewableSpendsQuery(workspaceId),

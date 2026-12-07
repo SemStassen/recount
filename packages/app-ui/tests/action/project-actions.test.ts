@@ -1,0 +1,107 @@
+import {
+  DeleteProjectCommand,
+  Project,
+  projectDefaults,
+  ProjectInUseError,
+  ProjectName,
+} from "@recount/domain/project";
+import { generateUuid, ProjectId } from "@recount/kernel";
+import { RejectedPushOutcome } from "@recount/protocol/rpc/sync";
+import { Array, Effect, Option, Schema } from "effect";
+import { describe, expect, it } from "vite-plus/test";
+
+import { projectActions } from "../../src/features/project/project-actions.ts";
+import { runActionTest } from "../harness/action.ts";
+
+const project = {
+  ...Project.make({
+    id: ProjectId.make(generateUuid()),
+    ...projectDefaults,
+    name: ProjectName.make("Website"),
+  }),
+  externalProject: null,
+};
+
+const deleteProjectAction = Array.findFirst(
+  projectActions,
+  ({ id }) => id === "project.delete"
+).pipe(Option.getOrThrow);
+
+describe("deleteProjectAction", () => {
+  it("deletes the project and leaves its detail page for the project list", async () => {
+    const { pushed, toasts, visited, questions } = await runActionTest(
+      deleteProjectAction,
+      project,
+      { currentRoute: "/$workspaceSlug/projects/$projectId" }
+    );
+
+    expect(questions.map(({ confirmLabel }) => confirmLabel)).toStrictEqual([
+      "Delete project",
+    ]);
+    expect(pushed).toHaveLength(1);
+    expect(
+      pushed
+        .filter(Schema.is(DeleteProjectCommand))
+        .map(({ projectId }) => projectId)
+    ).toStrictEqual([project.id]);
+    expect(toasts).toStrictEqual([
+      {
+        type: "success",
+        title: "Project deleted",
+      },
+    ]);
+    expect(visited).toStrictEqual(["/$workspaceSlug/projects"]);
+  });
+
+  it("stays on the current page when deleted from another route", async () => {
+    const { pushed, visited } = await runActionTest(
+      deleteProjectAction,
+      project,
+      { currentRoute: "/$workspaceSlug/time-entries" }
+    );
+
+    expect(pushed).toHaveLength(1);
+    expect(visited).toStrictEqual([]);
+  });
+
+  it("stays on the page and names the reason when the project is in use", async () => {
+    const { toasts, visited, reported } = await runActionTest(
+      deleteProjectAction,
+      project,
+      {
+        respond: () =>
+          RejectedPushOutcome.make({
+            index: 0,
+            error: new ProjectInUseError({ projectId: project.id }),
+          }),
+      }
+    );
+
+    expect(toasts).toStrictEqual([
+      {
+        type: "error",
+        title: "Couldn't delete project",
+        description:
+          "This project has time entries or spend. Archive it instead.",
+      },
+    ]);
+    expect(visited).toStrictEqual([]);
+    expect(reported).toStrictEqual([]);
+  });
+
+  it("reports unexpected defects captured by showExitToast", async () => {
+    const defect = new Error("transport exploded");
+
+    const { toasts, visited, reported } = await runActionTest(
+      deleteProjectAction,
+      project,
+      {
+        push: () => Effect.die(defect),
+      }
+    );
+
+    expect(toasts).toHaveLength(1);
+    expect(visited).toStrictEqual([]);
+    expect(reported).toMatchObject([{ message: "transport exploded" }]);
+  });
+});

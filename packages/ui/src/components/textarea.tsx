@@ -20,11 +20,11 @@ export interface TextareaProps
   extends
     BaseProps<Omit<React.ComponentProps<"textarea">, "children">>,
     StyleXProps {
-  variant: keyof typeof inputVariantStyles;
+  variant?: keyof typeof inputVariantStyles;
 }
 
 export function Textarea({
-  variant,
+  variant = "default",
   rows = 3,
   xstyle,
   ...props

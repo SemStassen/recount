@@ -1,17 +1,21 @@
+import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import type { Atom } from "effect/reactivity";
+import { useEffect } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { sharedFailureMessage } from "#lib/failure-message.ts";
+import { runForkReportFailure } from "#runtime/runtime.ts";
 
 import { AppEmptyState } from "./app-empty-state.tsx";
 import { PendingIndicator } from "./pending-indicator.tsx";
 
 interface QueryResultProps<A, E> {
-  readonly result: AsyncResult.AsyncResult<A, E>;
+  readonly query: Atom.Atom<AsyncResult.AsyncResult<A, E>>;
   /** Says what failed to load, such as "Couldn't load members". */
   readonly failureTitle: string;
   readonly pending?: ReactElement;
@@ -28,15 +32,24 @@ const styles = stylex.create({
 
 /**
  * Renders a query's value when it is available. After a failed refresh, it shows the last
- * value. After a failed first read, it shows the reason and a reload, which retries every
- * read on the page.
+ * value. After a failed first read, it shows the reason and reads the query again on retry.
  */
 export function QueryResult<A, E>({
-  result,
+  query,
   failureTitle,
   pending,
   children,
 }: QueryResultProps<A, E>) {
+  const result = useAtomValue(query);
+  const refresh = useAtomRefresh(query);
+  const failure = AsyncResult.isFailure(result) ? result.cause : undefined;
+
+  useEffect(() => {
+    if (failure !== undefined) {
+      runForkReportFailure(failure);
+    }
+  }, [failure]);
+
   const value = AsyncResult.value(result);
 
   if (Option.isSome(value)) {
@@ -51,11 +64,10 @@ export function QueryResult<A, E>({
         actions={
           <Button
             variant="secondary"
-            onClick={() => {
-              window.location.reload();
-            }}
+            disabled={result.waiting}
+            onClick={refresh}
           >
-            Reload
+            Try again
           </Button>
         }
       />

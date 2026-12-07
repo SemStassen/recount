@@ -5,19 +5,18 @@ import {
   DialogHeader,
   DialogFooter,
   DialogBody,
-  DialogContent,
   createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
-import { useMutate } from "#command/use-mutate.ts";
-import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { workspaceRoute } from "#lib/workspace-route.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
+import { AppDialogContent } from "#components/app-dialog-content.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
+import { useIsMounted } from "#hooks/use-is-mounted.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export const createActivityDialogHandle = createDialogHandle();
 
@@ -25,75 +24,75 @@ const CreateActivityForm = Schema.Struct({
   name: Activity.fields.name,
 });
 
-export function CreateActivityDialog() {
-  const navigate = workspaceRoute.useNavigate();
+function CreateActivityDialogForm() {
+  const isMounted = useIsMounted();
 
-  const exitToast = useExitToast();
-
-  const { mutate } = useMutate();
-
-  const defaultValues: typeof CreateActivityForm.Encoded = {
-    name: "",
-  };
-
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "create-activity",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(CreateActivityForm),
+    schema: CreateActivityForm,
+    defaultValues: {
+      name: "",
     },
-    onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(CreateActivityForm)(value)
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const activity = yield* withExitToast(
+        mutateWorkspace(CreateActivityCommand.make(value)),
+        {
+          success: () =>
+            isMounted()
+              ? undefined
+              : { type: "success", title: "Activity created" },
+          failure: "Couldn't create activity",
+        }
       );
 
-      const exit = await mutate(CreateActivityCommand.make(input));
-
-      exitToast(exit, {
-        failure: "Couldn't create activity",
-      });
-
-      if (Exit.isSuccess(exit)) {
-        createActivityDialogHandle.close();
-        void navigate({
-          to: "/$workspaceSlug/activities/$activityId",
-          params: {
-            activityId: exit.value.id,
-          },
-        });
+      if (!isMounted()) {
+        return;
       }
-    },
+
+      createActivityDialogHandle.close();
+
+      yield* navigateTo({
+        from: "/$workspaceSlug",
+        to: "/$workspaceSlug/activities/$activityId",
+        params: { activityId: activity.id },
+      });
+    }),
   });
 
   return (
-    <Dialog handle={createActivityDialogHandle}>
-      <DialogContent>
-        <form.AppForm>
-          <form.Form>
-            <DialogHeader>
-              <DialogTitle>New activity</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <form.AppField
-                name="name"
-                children={(field) => (
-                  <field.Input
-                    label={{ children: "Name" }}
-                    input={{ type: "text" }}
-                  />
-                )}
+    <form.AppForm>
+      <form.Form>
+        <DialogHeader>
+          <DialogTitle>New activity</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          <form.AppField
+            name="name"
+            children={(field) => (
+              <field.Input
+                label={{ children: "Name" }}
+                input={{ type: "text" }}
               />
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-              <form.SubmitButton variant="primary">
-                Create activity
-              </form.SubmitButton>
-            </DialogFooter>
-          </form.Form>
-        </form.AppForm>
-      </DialogContent>
+            )}
+          />
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button variant="ghost">Cancel</Button>} />
+          <form.SubmitButton variant="primary">
+            Create activity
+          </form.SubmitButton>
+        </DialogFooter>
+      </form.Form>
+    </form.AppForm>
+  );
+}
+
+export function CreateActivityDialog() {
+  return (
+    <Dialog handle={createActivityDialogHandle}>
+      <AppDialogContent>
+        <CreateActivityDialogForm />
+      </AppDialogContent>
     </Dialog>
   );
 }

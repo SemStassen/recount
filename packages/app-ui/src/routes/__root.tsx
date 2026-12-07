@@ -2,6 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { HeadContent, Outlet, createRootRoute } from "@tanstack/react-router";
+import type { SearchSchemaInput } from "@tanstack/react-router";
 import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { Suspense, lazy, useEffect } from "react";
@@ -88,15 +89,12 @@ function RootLayout() {
 }
 
 export const Route = createRootRoute({
-  validateSearch: (search: { redirect?: unknown }): { redirect?: string } =>
-    Schema.decodeUnknownOption(
+  // TanStack Router keeps each raw search key that this result omits. Return a rejected redirect as undefined to remove it.
+  validateSearch: (search: { redirect?: unknown } & SearchSchemaInput) => ({
+    redirect: Schema.decodeUnknownOption(
       Schema.String.check(Schema.isPattern(/^\/(?!\/)[^\\\s]*$/u))
-    )(search.redirect).pipe(
-      Option.match({
-        onNone: () => ({}),
-        onSome: (redirect) => ({ redirect }),
-      })
-    ),
+    )(search.redirect).pipe(Option.getOrUndefined),
+  }),
   beforeLoad: async () => ({
     auth: await appRuntime.runPromise(
       AtomRegistry.getResult(appAtomRegistry, sessionAtom)

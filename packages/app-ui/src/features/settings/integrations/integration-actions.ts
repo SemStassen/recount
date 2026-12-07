@@ -1,0 +1,87 @@
+import { ApplyIntegrationImportCommand } from "@recount/domain/import";
+import { DisconnectIntegrationCommand } from "@recount/domain/integration";
+import type { IntegrationSummary } from "@recount/domain/integration";
+import { canRunCommand, plural } from "@recount/kernel";
+import { Icons } from "@recount/ui/icons";
+import { Effect } from "effect";
+
+import { defineAction } from "#action/action.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
+import { trackEvent } from "#runtime/analytics.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
+
+import { integrationProviderLabels } from "./integration-provider-labels.ts";
+
+export const applyIntegrationImportAction = defineAction<IntegrationSummary>({
+  id: "integration-import.apply",
+  label: { short: "Import projects", full: "Import projects from integration" },
+  icon: Icons.Download,
+  isAvailable: (_, selfWorkspaceMember) =>
+    canRunCommand(selfWorkspaceMember.role, ApplyIntegrationImportCommand),
+  run: (integration) =>
+    withExitToast(
+      mutateWorkspace(
+        ApplyIntegrationImportCommand.make({ integrationId: integration.id })
+      ),
+      {
+        success: ({ imported, skipped }) => {
+          const title = plural(imported, {
+            one: "Imported 1 project",
+            other: `Imported ${imported} projects`,
+          });
+
+          if (skipped === 0) {
+            return { type: "success", title };
+          }
+
+          return {
+            type: "success",
+            title,
+            description: plural(skipped, {
+              one: "1 was already imported.",
+              other: `${skipped} were already imported.`,
+            }),
+          };
+        },
+        failure: "Couldn't import projects",
+        errorMessages: {
+          "integration/IntegrationNotFoundError":
+            "This integration no longer exists.",
+          "connector/ProviderCredentialsRejectedError":
+            "The provider rejected the saved API key. Disconnect and connect again with a new key.",
+        },
+      }
+    ).pipe(
+      Effect.tap(({ imported }) =>
+        trackEvent({ name: "projects_imported", count: imported })
+      )
+    ),
+});
+
+export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
+  id: "integration.disconnect",
+  label: { short: "Disconnect", full: "Disconnect integration" },
+  icon: Icons.Close,
+  isAvailable: (_, selfWorkspaceMember) =>
+    canRunCommand(selfWorkspaceMember.role, DisconnectIntegrationCommand),
+  confirmation: (integration) => ({
+    title: `Disconnect ${integrationProviderLabels[integration.provider]}`,
+    description:
+      "Its saved credentials are deleted. Imported projects stay, and connecting again recognizes them.",
+    confirmLabel: "Disconnect integration",
+  }),
+  run: (integration) =>
+    withExitToast(
+      mutateWorkspace(
+        DisconnectIntegrationCommand.make({ integrationId: integration.id })
+      ),
+      {
+        success: "Integration disconnected",
+        failure: "Couldn't disconnect integration",
+        errorMessages: {
+          "integration/IntegrationNotFoundError":
+            "This integration no longer exists.",
+        },
+      }
+    ),
+});

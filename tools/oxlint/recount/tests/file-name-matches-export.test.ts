@@ -44,8 +44,8 @@ describe("file-name-matches-export", () => {
           filename: `${app}/runtime/analytics.posthog.ts`,
         },
         {
-          code: "export function useWorkspaceAtom() {}\nexport function useWorkspaceAtomValue() {}",
-          filename: `${app}/hooks/use-workspace-atom.ts`,
+          code: "export function useWorkspaceQueryValue() {}\nexport function useWorkspaceQuerySuspense() {}",
+          filename: `${app}/atoms/use-workspace-query.ts`,
         },
         {
           code: "export const helper = 1;",

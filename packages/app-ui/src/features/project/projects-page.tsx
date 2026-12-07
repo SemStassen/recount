@@ -1,8 +1,8 @@
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import { Array } from "effect";
 
+import { ActionButton } from "#action/action-button.tsx";
 import { listProjectsQuery } from "#atoms/project.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
@@ -12,13 +12,12 @@ import {
   AppPageHeader,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
-import { createProjectDialogHandle } from "./create-project-dialog.tsx";
+import { createProjectAction } from "./project-actions.ts";
 import { ProjectsTable } from "./projects-table.tsx";
 
 export function ProjectsPage() {
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
+  const projects = useWorkspaceQuerySuspense(listProjectsQuery);
 
   return (
     <AppPage>
@@ -27,14 +26,11 @@ export function ProjectsPage() {
           <AppBreadcrumbs page="Projects" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <Button
-            onClick={() => {
-              createProjectDialogHandle.open(null);
-            }}
-          >
-            <Icons.Plus />
-            New project
-          </Button>
+          <ActionButton
+            size="sm"
+            action={createProjectAction}
+            subject={undefined}
+          />
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">

@@ -4,7 +4,7 @@ import { capabilityRolesRule } from "../rules/capability-roles.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 const workspaceOperations =
-  "packages/runtime-server/src/capabilities/file/file-action-operations.ts";
+  "packages/runtime-server/src/capabilities/file/file-server-only-operations.ts";
 
 describe("capability-roles", () => {
   ruleTester.run(
@@ -70,7 +70,7 @@ describe("capability-roles", () => {
             "packages/runtime-server/src/capabilities/import/import-queries.ts",
         },
         {
-          code: `import { ImportActionOperations } from "./import-action-operations.ts";`,
+          code: `import { ImportServerOnlyOperations } from "./import-server-only-operations.ts";`,
           errors: 1,
           filename:
             "packages/runtime-server/src/capabilities/import/import-queries.ts",

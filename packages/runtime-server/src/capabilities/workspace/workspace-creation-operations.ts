@@ -74,9 +74,9 @@ export class WorkspaceCreationOperations extends Context.Service<
                 role: "owner",
               });
 
-              yield* sessionOperations.setLastActiveWorkspace(
-                createdWorkspace.id
-              );
+              yield* sessionOperations
+                .setLastActiveWorkspace(createdWorkspace.id)
+                .pipe(Effect.orDie);
 
               return createdWorkspace;
             })

@@ -77,10 +77,15 @@ export interface InputProps
     BaseProps<Omit<InputPrimitive.Props, "children" | "size">>,
     StyleXProps {
   size?: keyof typeof inputSizeStyles;
-  variant: keyof typeof inputVariantStyles;
+  variant?: keyof typeof inputVariantStyles;
 }
 
-export function Input({ size = "md", variant, xstyle, ...props }: InputProps) {
+export function Input({
+  size = "md",
+  variant = "default",
+  xstyle,
+  ...props
+}: InputProps) {
   return (
     <InputPrimitive
       {...props}

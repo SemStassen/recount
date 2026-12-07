@@ -1,5 +1,5 @@
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import { workspaceQuery } from "./workspace-rpc.ts";
+import { workspaceQuery } from "./rpc.ts";
 
 const clientsReactivityKeys = workspaceReactivityKeys("clients");
 

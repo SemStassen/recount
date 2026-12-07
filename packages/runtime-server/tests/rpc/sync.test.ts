@@ -102,7 +102,7 @@ describe("sync/push", () => {
   );
 
   it.effect(
-    "answers each Command of a push Applied with its encoded result in push order, and a replay with the same outcome in one stored row",
+    "returns encoded results in Push order and returns the same results on retry from one stored row",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -134,7 +134,7 @@ describe("sync/push", () => {
           inWorkspace(workspace.id)
         );
 
-        const replayed = yield* client["sync/push"](
+        const retried = yield* client["sync/push"](
           { idempotencyKey, commands },
           inWorkspace(workspace.id)
         );
@@ -178,7 +178,7 @@ describe("sync/push", () => {
             ],
           })
         );
-        expect(replayed).toStrictEqual(first);
+        expect(retried).toStrictEqual(first);
         expect(responses).toHaveLength(1);
         expect(responses[0]).toMatchObject({
           workspaceId: workspace.id,
@@ -191,7 +191,7 @@ describe("sync/push", () => {
   );
 
   it.effect(
-    "fails with IdempotencyConflictError when an idempotencyKey is reused for different command tags or by another Workspace Member, and replays Applied when Workspace Member and tags match",
+    "refuses keys reused with different Command tags or a different Workspace Member and returns the stored result when both match",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -221,7 +221,7 @@ describe("sync/push", () => {
           clientId: ClientId.make(generateUuid()),
         });
 
-        const sameTagReplayCommand = CreateClientCommand.make({
+        const sameTagRetryCommand = CreateClientCommand.make({
           name: ClientName.make("Acme Evolved"),
         });
 
@@ -235,8 +235,8 @@ describe("sync/push", () => {
           inWorkspace(workspace.id)
         ).pipe(Effect.flip);
 
-        const sameTagReplay = yield* ownerClient["sync/push"](
-          { idempotencyKey, commands: [sameTagReplayCommand] },
+        const sameTagRetry = yield* ownerClient["sync/push"](
+          { idempotencyKey, commands: [sameTagRetryCommand] },
           inWorkspace(workspace.id)
         );
 
@@ -248,7 +248,7 @@ describe("sync/push", () => {
         const conflict = new IdempotencyConflictError({ idempotencyKey });
 
         expect(differentTagError).toStrictEqual(conflict);
-        expect(sameTagReplay).toStrictEqual(applied);
+        expect(sameTagRetry).toStrictEqual(applied);
         expect(otherWorkspaceMemberError).toStrictEqual(conflict);
 
         const storedClients = yield* database.drizzle
@@ -261,7 +261,7 @@ describe("sync/push", () => {
   );
 
   it.effect(
-    "answers a replay after a demotion with the stored outcome, because the push already applied",
+    "returns the stored outcome on retry after a demotion because the Push already applied",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();

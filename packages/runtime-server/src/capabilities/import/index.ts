@@ -1,4 +1,4 @@
-export { ImportActionOperations } from "./import-action-operations.ts";
+export { ImportServerOnlyOperations } from "./import-server-only-operations.ts";
 
 export { ImportQueries } from "./import-queries.ts";
 

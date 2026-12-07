@@ -83,7 +83,7 @@ describe("command-conventions", () => {
         {
           code: `const command = CreateClientCommand.make({ name });`,
           filename:
-            "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
+            "packages/runtime-server/src/capabilities/import/import-server-only-operations.ts",
         },
         {
           code: `const handler = (command) => fileOperations.create(command);`,
