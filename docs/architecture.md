@@ -15,7 +15,8 @@ The packages form two zones. The rule that matters is that nothing in the browse
  ui, app-ui      design system, shared UI and host interfaces                              edge (handlers, routes, server)
  web, desktop    host composition; desktop also owns the Recorder         notifications-  Mailer contract between runtime-server
  landing         marketing site                                             shared        and the notifications Worker
-                                                                          api, notifications   Workers
+                                                                          api, mcp,       Workers
+                                                                          notifications
                                                                           stacks          one folder per Alchemy stack: recount
                                                                                           (every app's Worker, preview seed), github
 
@@ -155,7 +156,12 @@ Session middleware provides a trusted `UserActor` (User ID, name, email, verific
 
 The execution scope follows authority. To create a Workspace or accept an invitation, `UserActor` is sufficient. Workspace Permissions decide what each Workspace Role may do ([ADR-0013](adr/0013-workspace-permissions.md)). Operations enforce them and the capability-specific checks. Internal callers use the trusted actor again. There is no bypass flag.
 
-runtime-server's [`serverHttpLayer`](../packages/runtime-server/src/http/server-http-layer.ts) is the whole HTTP server: routes, RPC handlers, middleware and services. The [API Worker](../apps/api/src/worker.ts) is its host. It supplies the Cloudflare adapters for the ports in `@recount/runtime-server/ports` (R2 file storage, rate limits, the Dynamic Worker code executor of MCP code mode) and the Mailer binding, and builds the server for each invocation, locally and in production. Thus its database pools live in the event scope, also for streamed responses. In production, Hyperdrive owns the reusable connections. Locally, it connects directly to Docker PostgreSQL. Effect SQL owns the Drizzle pool. Better Auth owns a separate node-postgres pool on the same URL.
+runtime-server builds two HTTP servers, and each has one host:
+
+- [`serverHttpLayer`](../packages/runtime-server/src/http/server-http-layer.ts) is the server of the API: routes, RPC handlers, Better Auth, middleware and services. The [API Worker](../apps/api/src/worker.ts) is its host. It supplies the Cloudflare adapters for its ports in `@recount/runtime-server/ports` (R2 file storage, rate limits) and the Mailer binding.
+- [`mcpHttpLayer`](../packages/runtime-server/src/http/mcp-http-layer.ts) is the MCP server: the MCP resources and their protected resource metadata. The [MCP Worker](../apps/mcp/src/worker.ts) is its host on its own subdomain ([ADR-0015](adr/0015-mcp-server-design.md#host)). It supplies the Dynamic Worker code executor and the MCP call rate limit.
+
+Each host builds its server for each invocation, locally and in production. Thus its database pools live in the event scope, also for streamed responses. Both hosts use the same Hyperdrive configuration. In production, Hyperdrive owns the reusable connections. Locally, it connects directly to Docker PostgreSQL. Effect SQL owns the Drizzle pool. On the API, Better Auth owns a separate node-postgres pool on the same URL.
 
 ## Host capabilities
 

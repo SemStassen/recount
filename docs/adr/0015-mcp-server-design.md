@@ -8,6 +8,17 @@ The MCP server is a thin edge in [`src/mcp`](../../packages/runtime-server/src/m
 
 An agent works through two tools: `search` and `execute`. Code that `execute` runs calls MCP Operations ([glossary](../../CONTEXT.md)): the Queries and Commands that the server offers to agents, listed once in [`mcpOperations`](../../packages/runtime-server/src/mcp/mcp-operations.ts).
 
+## Host
+
+The MCP server runs in its own Worker on its own subdomain, `mcp.recount.dev` ([MCP Worker](../../apps/mcp/src/worker.ts)). The API Worker serves no MCP route. Better Auth on the API stays the authorization server. Reasons:
+
+- **Stable public URL.** A client stores the URL of the server and the resource that its tokens name. A subdomain of its own keeps both when the API moves or changes its routes.
+- **CORS and cookies apart.** Every MCP path takes open CORS without credentials. The API keeps cookie CORS on its trusted origins, and only its `/.well-known/*` paths are open. No path rule has to choose between the two.
+- **Scaling and limits apart.** Agent traffic and `execute` runs scale, fail and use limits apart from the apps. Only the MCP Worker has the Worker Loader and the MCP call rate limit.
+- **Least privilege.** The MCP Worker has no auth secret, no encryption key, no mail binding and no file storage.
+
+The MCP Worker is a resource server. It verifies a token with the authorization server's keys, which it fetches from the API's public JWKS URL. A Worker can fetch a Custom Domain of another Worker on the same zone, so no service binding is necessary. The library caches the keys in the isolate, so a request reads no keys from the database. Each stage passes the MCP origin to the API, and the MCP resources (the token audiences) use it.
+
 ## Authorization
 
 - Each MCP resource (`/mcp`, `/mcp/readonly`) is a separate OAuth audience. A resource caps the scopes of every grant, so `/mcp/readonly` acts only with `read`. A separate resource, not a flag, means that a client that connects there cannot get `write`, whatever the user consents to.
@@ -43,9 +54,12 @@ Composition is the benefit: code sums a week of Time Entries or chains a read an
 - **Outcomes.** A thrown error keeps only its message across the isolate boundary, so an MCP Operation returns its outcome as JSON, and the sandbox turns a failure back into an error that code can catch by `code`. A call that the code does not await raises no unhandled rejection, because the log already holds its outcome. `execute` returns the result and a log of each MCP Operation, so the model can recover after a partial failure.
 - **End of a run.** Code can return before an MCP Operation that it did not await finishes. When the code returns or the run stops, the run ends: the host refuses new calls and waits a short time for the ones that started. One that still runs shows as pending, because it can still apply. The host then interrupts it, and the call answers `run_ended`. The first call past the operation limit also ends the run, so a loop that catches the refusal cannot keep the host busy or grow the log.
 - **Limits.** [`mcp-execute.ts`](../../packages/runtime-server/src/mcp/mcp-execute.ts) sets the operation limit and the run time. The host passes the run time to the executor, and it also stops its own wait, because a timer inside the isolate cannot stop a loop that never yields. Each run and each MCP Operation counts against one rate limit of the Workspace Member, which also bounds how many isolates a member starts.
-- **Executor port.** Recount owns the [`CodeExecutor`](../../packages/runtime-server/src/code-executor/code-executor.ts) port. Its shape follows the `Executor` interface of `@cloudflare/codemode`, but runtime-server does not depend on that type. The API Worker adapts `DynamicWorkerExecutor`, with a Worker Loader binding and no outbound network. Tests use a local executor, and another sandbox can replace the Dynamic Worker.
+- **Executor port.** Recount owns the [`CodeExecutor`](../../packages/runtime-server/src/code-executor/code-executor.ts) port. Its shape follows the `Executor` interface of `@cloudflare/codemode`, but runtime-server does not depend on that type. The MCP Worker adapts `DynamicWorkerExecutor`, with a Worker Loader binding and no outbound network. Tests use a local executor, and another sandbox can replace the Dynamic Worker.
 
 ## Consequences
 
-- The package entry of `@cloudflare/codemode` imports `cloudflare:workers`. The MCP edge and the API adapter load it at run time, so a deploy can load the Worker module. Tests replace that module.
+- The package entry of `@cloudflare/codemode` imports `cloudflare:workers`. The MCP edge and the MCP Worker's adapter load it at run time, so a deploy can load the Worker module. Tests replace that module.
 - The Worker Loader binding needs the Workers Paid plan.
+- The MCP Worker depends on the API at run time. An isolate without cached keys fetches the JWKS from the API, so it cannot verify a token while the API is down.
+- DPoP is on: a client that sends a DPoP proof to the token endpoint gets a token bound to its key, and the MCP server then requires a proof with each request. The resource server has no auth instance, so it remembers the proofs that it saw only in the isolate. Another isolate can accept a proof again while the proof is valid (300 seconds). A shared store in the database closes this.
+- Workspace execution builds every Operation, so it needs the Mailer, Encryption, FileStorage and API rate limit ports. The MCP server supplies ports that die. Before an MCP Operation uses one of them, the MCP Worker must supply its adapter.
