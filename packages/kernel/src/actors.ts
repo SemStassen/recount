@@ -32,17 +32,22 @@ export const WorkspaceActorAuthorization = Schema.TaggedUnion({
 export type WorkspaceActorAuthorization =
   typeof WorkspaceActorAuthorization.Type;
 
-const Surface = Schema.Literals(["app", "mcp"]);
+const SurfaceAuthorization = Schema.Union([
+  Schema.Struct({
+    surface: Schema.Literal("app"),
+    authorization: WorkspaceActorAuthorization.cases.Session,
+  }),
+  Schema.Struct({
+    surface: Schema.Literal("mcp"),
+    authorization: WorkspaceActorAuthorization.cases.OauthGrant,
+  }),
+]).pipe(Schema.toTaggedUnion("surface"));
 
-type Surface = typeof Surface.Type;
-
-export interface WorkspaceActorShape {
+export type WorkspaceActorShape = {
   readonly workspaceId: WorkspaceId;
   readonly workspaceMemberId: WorkspaceMemberId;
   readonly role: WorkspaceRole;
-  readonly authorization: WorkspaceActorAuthorization;
-  readonly surface: Surface;
-}
+} & typeof SurfaceAuthorization.Type;
 
 export class WorkspaceActor extends Context.Service<
   WorkspaceActor,
