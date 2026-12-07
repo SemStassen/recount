@@ -9,7 +9,7 @@ import { fakeElectron } from "../harness/electron.ts";
 
 describe("macOS screen capture consent", () => {
   // Consent exists only on macOS. On other platforms, the checks do nothing.
-  const onMacOs = Effect.acquireRelease(
+  const onMacOS = Effect.acquireRelease(
     Effect.sync(() => {
       const { platform } = process;
       Object.defineProperty(process, "platform", { value: "darwin" });
@@ -24,7 +24,7 @@ describe("macOS screen capture consent", () => {
 
   it.effect("a background check never asks the user", () =>
     Effect.gen(function* () {
-      yield* onMacOs;
+      yield* onMacOS;
       fakeElectron.state.screenAccess = "not-determined";
 
       const error = yield* checkScreenCaptureAccess.pipe(Effect.flip);
@@ -36,7 +36,7 @@ describe("macOS screen capture consent", () => {
 
   it.effect("an explicit request asks once and honours the answer", () =>
     Effect.gen(function* () {
-      yield* onMacOs;
+      yield* onMacOS;
       fakeElectron.state.screenAccess = "not-determined";
       fakeElectron.state.consentAnswer = "denied";
 
