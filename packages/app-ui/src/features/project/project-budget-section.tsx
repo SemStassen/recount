@@ -7,6 +7,7 @@ import {
   isProjectBudgetOverspent,
   ProjectBudgetRenewal,
   projectBurnSpent,
+  retainerPeriodOn,
 } from "@recount/domain/budget";
 import type {
   ProjectBudgetAmount,
@@ -22,15 +23,17 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Array, BigDecimal, Option } from "effect";
+import { BigDecimal, Duration, Option } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import {
-  listViewableProjectBurnsQuery,
-  listViewableRetainerPeriodsQuery,
-} from "#atoms/budget.ts";
+import { getViewableBudgetQuery } from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
-import { formatDuration, formatMonth } from "#lib/date-time-format.ts";
+import { useWorkspace } from "#hooks/use-workspace.ts";
+import {
+  currentDay,
+  formatDuration,
+  formatMonth,
+} from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
@@ -47,7 +50,15 @@ function formatAmountWithHours(
     return moneyFormat.format(amount);
   }
 
-  return `${moneyFormat.format(amount)} (${formatDuration(durationAtHourlyRate(amount, hourlyRate))})`;
+  const roundedMinutes = Math.round(
+    Duration.toMinutes(durationAtHourlyRate(amount, hourlyRate))
+  );
+
+  if (roundedMinutes <= 0) {
+    return moneyFormat.format(amount);
+  }
+
+  return `${moneyFormat.format(amount)} (${formatDuration(Duration.minutes(roundedMinutes))})`;
 }
 
 const styles = stylex.create({
@@ -195,41 +206,37 @@ function BurnSummary({
 
 interface CurrentRetainerPeriodProps {
   readonly retainerFirstDay: string;
-  /** Oldest first. Empty before the Retainer's first month. */
-  readonly retainerPeriods: ReadonlyArray<RetainerPeriod>;
+  readonly currentRetainerPeriod: Option.Option<RetainerPeriod>;
   readonly hourlyRate: HourlyRateAmount | null;
   readonly moneyFormat: MoneyFormat;
 }
 
 function CurrentRetainerPeriod({
   retainerFirstDay,
-  retainerPeriods,
+  currentRetainerPeriod,
   hourlyRate,
   moneyFormat,
 }: CurrentRetainerPeriodProps) {
-  if (!Array.isReadonlyArrayNonEmpty(retainerPeriods)) {
-    return (
+  return Option.match(currentRetainerPeriod, {
+    onNone: () => (
       <p {...stylex.props(styles.breakdown)}>
         Starts in {formatMonth(retainerFirstDay)}
       </p>
-    );
-  }
-
-  const currentRetainerPeriod = Array.lastNonEmpty(retainerPeriods);
-
-  return (
-    <>
-      <h3 {...stylex.props(styles.periodTitle)}>
-        {formatMonth(currentRetainerPeriod.firstDay)}
-      </h3>
-      <BurnSummary
-        budget={currentRetainerPeriod.amount}
-        burn={currentRetainerPeriod}
-        hourlyRate={hourlyRate}
-        moneyFormat={moneyFormat}
-      />
-    </>
-  );
+    ),
+    onSome: (retainerPeriod) => (
+      <>
+        <h3 {...stylex.props(styles.periodTitle)}>
+          {formatMonth(retainerPeriod.firstDay)}
+        </h3>
+        <BurnSummary
+          budget={retainerPeriod.amount}
+          burn={retainerPeriod}
+          hourlyRate={hourlyRate}
+          moneyFormat={moneyFormat}
+        />
+      </>
+    ),
+  });
 }
 
 interface ProjectBudgetSectionProps {
@@ -237,22 +244,19 @@ interface ProjectBudgetSectionProps {
 }
 
 export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
+  const { timeZone } = useWorkspace();
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
-  const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
-
-  const retainerPeriods = useWorkspaceQuerySuspense(
-    listViewableRetainerPeriodsQuery
-  );
+  const viewableBudget = useWorkspaceQuerySuspense(getViewableBudgetQuery);
 
   const maybeProjectBurn = Option.flatMapNullishOr(
-    projectBurns,
-    (projectBurnByProject) => projectBurnByProject.get(project.id)
+    viewableBudget,
+    ({ projectBurns }) => projectBurns.get(project.id)
   );
 
   if (
     Option.isNone(billing) ||
-    Option.isNone(maybeProjectBurn) ||
-    Option.isNone(retainerPeriods)
+    Option.isNone(viewableBudget) ||
+    Option.isNone(maybeProjectBurn)
   ) {
     return null;
   }
@@ -309,7 +313,10 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
         </div>
         <CurrentRetainerPeriod
           retainerFirstDay={retainerFirstDay}
-          retainerPeriods={retainerPeriods.value[project.id] ?? []}
+          currentRetainerPeriod={retainerPeriodOn(
+            viewableBudget.value.retainerPeriods[project.id] ?? [],
+            currentDay(timeZone)
+          )}
           hourlyRate={hourlyRate}
           moneyFormat={moneyFormat}
         />

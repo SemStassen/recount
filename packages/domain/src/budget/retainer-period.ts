@@ -78,6 +78,25 @@ function sumAmounts(
   return BigDecimal.sumAll(parts.map(({ amount }) => amount));
 }
 
+/** The Retainer Period that contains `day`, if the Retainer has started by then. */
+export function retainerPeriodOn(
+  retainerPeriods: ReadonlyArray<RetainerPeriod>,
+  day: CalendarDate
+): Option.Option<RetainerPeriod> {
+  return Array.findFirst(
+    retainerPeriods,
+    ({ firstDay, lastDay }) => firstDay <= day && day <= lastDay
+  );
+}
+
+/** Retainer Periods that ended before `day`, newest first. */
+export function finishedRetainerPeriods(
+  retainerPeriods: ReadonlyArray<RetainerPeriod>,
+  day: CalendarDate
+): ReadonlyArray<RetainerPeriod> {
+  return retainerPeriods.filter(({ lastDay }) => lastDay < day).toReversed();
+}
+
 /**
  * The Retainer Periods of every Retainer, from its first month to the month of `now` in the Workspace
  * Time Zone, oldest first for each Project. A Retainer that starts after that month has none.
@@ -94,6 +113,14 @@ export function makeRetainerPeriods({
 }: ProjectBurnSources & {
   readonly now: DateTime.Utc;
 }): ReadonlyArray<RetainerPeriod> {
+  const hasRetainer = projectBudgets.some(({ renewal }) =>
+    ProjectBudgetRenewal.isAnyOf(["Monthly"])(renewal)
+  );
+
+  if (!hasRetainer) {
+    return [];
+  }
+
   const today = CalendarDate.make(
     DateTime.formatIsoDate(DateTime.setZone(now, timeZone))
   );

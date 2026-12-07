@@ -51,6 +51,10 @@ export function splitAmountByWeights(
 ): ReadonlyArray<BigDecimal.BigDecimal> {
   const totalWeight = Number.sumAll(weights);
 
+  if (totalWeight <= 0) {
+    return weights.map(() => BigDecimal.fromBigInt(0n));
+  }
+
   const [, parts] = Array.mapAccum(
     weights,
     { weight: 0, allocated: BigDecimal.fromBigInt(0n) },

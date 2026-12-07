@@ -4,6 +4,7 @@ import {
   ProjectBudgetRenewal,
   projectBudgetSpentRatio,
   projectBurnSpent,
+  retainerPeriodOn,
 } from "@recount/domain/budget";
 import type {
   ProjectBudgetAmount,
@@ -11,23 +12,23 @@ import type {
   RetainerFirstDay,
   RetainerPeriod,
 } from "@recount/domain/budget";
+import type { CalendarDate } from "@recount/kernel";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
-import { Array, BigDecimal, Option } from "effect";
+import { BigDecimal, Option } from "effect";
+import type { Array } from "effect";
 
 import { ActionMenu } from "#action/action-menu.tsx";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import {
-  listViewableProjectBurnsQuery,
-  listViewableRetainerPeriodsQuery,
-} from "#atoms/budget.ts";
+import { getViewableBudgetQuery } from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
-import { formatMonth } from "#lib/date-time-format.ts";
+import { useWorkspace } from "#hooks/use-workspace.ts";
+import { currentDay, formatMonth } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { projectActions } from "./project-actions.ts";
@@ -50,10 +51,10 @@ interface ProjectRow extends ProjectView {
   budgetColumnValue: BudgetColumnValue | null;
 }
 
-/** `retainerPeriods` are oldest first, so the last one is this month. It is empty for a Retainer that has not started. */
 function budgetColumnValue(
   projectBurn: ProjectBurn | null,
-  retainerPeriods: ReadonlyArray<RetainerPeriod>
+  retainerPeriods: ReadonlyArray<RetainerPeriod>,
+  today: CalendarDate
 ): BudgetColumnValue | null {
   if (projectBurn?.budget == null) {
     return null;
@@ -68,7 +69,7 @@ function budgetColumnValue(
       spent: projectBurnSpent(projectBurn),
     }),
     Monthly: ({ retainerFirstDay }): BudgetColumnValue =>
-      Option.match(Array.last(retainerPeriods), {
+      Option.match(retainerPeriodOn(retainerPeriods, today), {
         onNone: () => ({ kind: "retainerNotStarted", retainerFirstDay }),
         onSome: (currentRetainerPeriod) => ({
           kind: "retainerPeriod",
@@ -103,12 +104,10 @@ const styles = stylex.create({
 });
 
 export function ProjectsTable({ projects }: ProjectsTableProps) {
+  const { timeZone } = useWorkspace();
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
-  const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
-
-  const retainerPeriods = useWorkspaceQuerySuspense(
-    listViewableRetainerPeriodsQuery
-  );
+  const viewableBudget = useWorkspaceQuerySuspense(getViewableBudgetQuery);
+  const today = currentDay(timeZone);
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {
@@ -232,18 +231,15 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               clientId: project.clientId,
             }),
         }),
-        budgetColumnValue: budgetColumnValue(
-          Option.match(projectBurns, {
-            onNone: () => null,
-            onSome: (projectBurnByProject) =>
-              projectBurnByProject.get(project.id) ?? null,
-          }),
-          Option.match(retainerPeriods, {
-            onNone: () => [],
-            onSome: (retainerPeriodsByProject) =>
-              retainerPeriodsByProject[project.id] ?? [],
-          })
-        ),
+        budgetColumnValue: Option.match(viewableBudget, {
+          onNone: () => null,
+          onSome: ({ projectBurns, retainerPeriods }) =>
+            budgetColumnValue(
+              projectBurns.get(project.id) ?? null,
+              retainerPeriods[project.id] ?? [],
+              today
+            ),
+        }),
       })),
       getRowId: (project) => project.id,
     },

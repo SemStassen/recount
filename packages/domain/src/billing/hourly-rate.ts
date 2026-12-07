@@ -100,6 +100,10 @@ export function durationAtHourlyRate(
   amount: BigDecimal.BigDecimal,
   hourlyRate: HourlyRateAmount
 ): Duration.Duration {
+  if (BigDecimal.isZero(hourlyRate)) {
+    return Duration.infinity;
+  }
+
   return Duration.hours(
     BigDecimal.toNumberUnsafe(amount) / BigDecimal.toNumberUnsafe(hourlyRate)
   );

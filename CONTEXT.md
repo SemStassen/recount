@@ -66,7 +66,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Project Budget**: An amount of the Workspace currency that a Project may spend. It is either one total, or a Retainer that renews every month. It burns with the Project's tracked time at its Hourly Rate, billable or not, plus the Project's Spend. Rates are live: a change also changes what past time burned. It is overspent past 100%. _Avoid_: Estimate, Cap
 
-**Retainer**: A Project Budget that renews every calendar month in the Workspace Time Zone, from its first month. Its amount is what the Client pays for one month of the Project's work. Every month starts again with the full amount. _Avoid_: Recurring budget, Subscription, Allowance
+**Retainer**: A Project Budget that renews every calendar month in the Workspace Time Zone, from its first month. Its amount is what the Project may spend in one month. Every month starts again with the full amount. _Avoid_: Recurring budget, Subscription, Allowance
 
 **Retainer Period**: One month of a Retainer. It burns with the Project's time that starts in that month, plus the Project's Spend Shares, split over the days of their Spend. It is worked out on every read and never stored, so a late Time Entry or a rate change also changes past months. _Avoid_: Cycle, Occurrence
 
