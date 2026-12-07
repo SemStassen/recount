@@ -297,6 +297,13 @@ function serverEdgeViolation(
   }
 
   if (
+    source.file.startsWith("src/auth/") &&
+    specifier === "@recount/protocol/oauth"
+  ) {
+    return undefined;
+  }
+
+  if (
     target?.name === "protocol" ||
     /^effect\/(?:rpc|http-api)(?:\/|$)/u.test(specifier) ||
     (target?.name === "runtime-server" && serverEdge.test(target.file))

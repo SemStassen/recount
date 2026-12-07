@@ -129,6 +129,10 @@ describe("import ownership", () => {
       "../rpc/app-rpc-handlers.ts",
     ],
     ["packages/runtime-server/tests/rpc/sync.test.ts", "@recount/protocol/rpc"],
+    [
+      "packages/runtime-server/src/auth/better-auth.ts",
+      "@recount/protocol/oauth",
+    ],
     ["packages/deployment/src/planetscale-database.ts", "@recount/db"],
     ["packages/deployment/src/database.ts", "./local-database.ts"],
     ["packages/domain/src/command/sync-command.ts", "#project/sync-commands"],
@@ -388,6 +392,14 @@ describe("import ownership", () => {
       "effect/rpc",
     ],
     ["packages/runtime-server/src/auth/better-auth.ts", "effect/http-api"],
+    [
+      "packages/runtime-server/src/auth/better-auth.ts",
+      "@recount/protocol/rpc",
+    ],
+    [
+      "packages/runtime-server/src/capabilities/project/project-queries.ts",
+      "@recount/protocol/oauth",
+    ],
     [
       "packages/runtime-server/src/execution/request-execution.ts",
       "../rpc/app-rpc-handlers.ts",

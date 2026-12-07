@@ -8,6 +8,8 @@ import {
   WorkspaceActorAuthorization,
   WorkspacePermission,
 } from "@recount/kernel";
+import { mcpResources, oauthWorkspaceIdClaim } from "@recount/protocol/oauth";
+import type { McpResource } from "@recount/protocol/oauth";
 import { eq } from "drizzle-orm";
 import {
   DateTime,
@@ -23,12 +25,7 @@ import {
 import { McpProtocol, McpServer, McpTest } from "effect/ai";
 import { TestClock } from "effect/testing";
 
-import {
-  mcpResources,
-  oauthWorkspaceIdClaim,
-  WorkspaceMemberResolver,
-} from "#auth";
-import type { McpResource } from "#auth";
+import { WorkspaceMemberResolver } from "#auth";
 import { CodeExecutor } from "#code-executor";
 import { statelessCapabilitiesLayer } from "#execution";
 import { McpCallRateLimit } from "#rate-limits/mcp-call-rate-limit";

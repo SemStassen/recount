@@ -1,3 +1,4 @@
+import { betterAuthBasePath } from "@recount/protocol/oauth";
 import { Effect, Option, Schema } from "effect";
 import {
   HttpRouter,
@@ -6,7 +7,7 @@ import {
   HttpServerResponse,
 } from "effect/http";
 
-import { BetterAuth, betterAuthBasePath } from "#auth";
+import { BetterAuth } from "#auth";
 import { RateLimits } from "#rate-limits";
 
 export const betterAuthRouterLayer = HttpRouter.use((router) =>

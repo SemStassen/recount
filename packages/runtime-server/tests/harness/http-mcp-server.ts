@@ -5,6 +5,7 @@ import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
 import { Database, sessionsTable } from "@recount/db";
 import { generateUuid } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
+import type { McpResource } from "@recount/protocol/oauth";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Redacted, Ref, Schema } from "effect";
 import {
@@ -18,7 +19,7 @@ import {
 import { NetAddress } from "effect/net";
 
 import { BetterAuth, McpResourceServer, WorkspaceMemberResolver } from "#auth";
-import type { McpResource, McpResourceServerOptions } from "#auth";
+import type { McpResourceServerOptions } from "#auth";
 import type { CodeExecutor } from "#code-executor";
 import type { WorkspaceExecutionDependencies } from "#execution";
 import type { McpCallRateLimit } from "#rate-limits/mcp-call-rate-limit";

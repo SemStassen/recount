@@ -7,6 +7,7 @@
     "#*": "./src/*"
   },
   "exports": {
+    "./oauth": "./src/oauth.ts",
     "./rpc": "./src/rpc/index.ts",
     "./rpc/*": "./src/rpc/*.ts",
     "./workspace": "./src/workspace.ts"

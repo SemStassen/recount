@@ -39,6 +39,7 @@ export {
 } from "./permission.ts";
 
 export {
+  capOauthScopes,
   OauthScope,
   parseOauthScopes,
   permissionsOfOauthScopes,

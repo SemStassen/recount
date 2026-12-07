@@ -52,6 +52,20 @@ export const permissionsOfOauthScopes = (
 ): ReadonlySet<WorkspacePermission> =>
   new Set(scopes.flatMap(permissionsOfOauthScope));
 
+/** Returns the resource scopes that the granted scopes cover. A `write` grant covers `read`. */
+export const capOauthScopes = (
+  grantedOauthScopes: ReadonlyArray<OauthScope>,
+  resourceOauthScopes: ReadonlyArray<OauthScope>
+) => {
+  const grantedPermissions = permissionsOfOauthScopes(grantedOauthScopes);
+
+  return resourceOauthScopes.filter((scope) =>
+    [...permissionsOfOauthScopes([scope])].every((permission) =>
+      grantedPermissions.has(permission)
+    )
+  );
+};
+
 export const requiredOauthScope = (
   permissions: ReadonlyArray<WorkspacePermission>
 ) =>

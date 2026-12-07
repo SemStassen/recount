@@ -1,5 +1,7 @@
 import { WorkspaceActor } from "@recount/kernel";
 import type { WorkspaceActorShape } from "@recount/kernel";
+import { mcpResources } from "@recount/protocol/oauth";
+import type { McpResource } from "@recount/protocol/oauth";
 import { Effect, Layer, Option, Ref, Result, Schema } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
 import {
@@ -12,10 +14,8 @@ import {
 import {
   McpInsufficientScopeError,
   McpResourceServer,
-  mcpResources,
   WorkspaceMemberResolver,
 } from "#auth";
-import type { McpResource } from "#auth";
 
 import { hasOauthScope, resolveAuthenticatedMcpActor } from "./mcp-auth.ts";
 import {

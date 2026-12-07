@@ -1,5 +1,6 @@
 import {
   AuthorizationError,
+  capOauthScopes,
   hasPermission,
   parseOauthScopes,
   permissionsOfOauthScopes,
@@ -16,10 +17,12 @@ import type {
   WorkspaceActorShape,
   WorkspacePermission,
 } from "@recount/kernel";
+import { oauthWorkspaceIdClaim } from "@recount/protocol/oauth";
+import type { McpResource } from "@recount/protocol/oauth";
 import { Effect, Option, Schema } from "effect";
 
-import { oauthWorkspaceIdClaim, WorkspaceMemberResolver } from "#auth";
-import type { McpResource, McpVerifiedClaims } from "#auth";
+import { WorkspaceMemberResolver } from "#auth";
+import type { McpVerifiedClaims } from "#auth";
 import { McpCallRateLimit } from "#rate-limits/mcp-call-rate-limit";
 
 import {
@@ -34,20 +37,6 @@ const McpAccessTokenClaims = Schema.Struct({
   scope: Schema.optionalKey(Schema.String),
   client_id: Schema.NonEmptyString,
 });
-
-/** The scopes of the resource that the grant covers, so a `write` grant covers `read`. */
-const capOauthScopes = (
-  grantedOauthScopes: ReadonlyArray<OauthScope>,
-  mcpResource: McpResource
-) => {
-  const grantedPermissions = permissionsOfOauthScopes(grantedOauthScopes);
-
-  return mcpResource.oauthScopes.filter((scope) =>
-    [...permissionsOfOauthScopes([scope])].every((permission) =>
-      grantedPermissions.has(permission)
-    )
-  );
-};
 
 export const resolveAuthenticatedMcpActor = Effect.fn(
   "McpAuth.resolveAuthenticatedMcpActor"
@@ -76,7 +65,10 @@ export const resolveAuthenticatedMcpActor = Effect.fn(
   return {
     ...workspaceMember,
     authorization: WorkspaceActorAuthorization.cases.OauthGrant.make({
-      scopes: capOauthScopes(parseOauthScopes(claims.scope ?? ""), mcpResource),
+      scopes: capOauthScopes(
+        parseOauthScopes(claims.scope ?? ""),
+        mcpResource.oauthScopes
+      ),
       clientId: claims.client_id,
     }),
     surface: "mcp",

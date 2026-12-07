@@ -1,17 +1,17 @@
 import { createMcpProtectedRequestHandler } from "@better-auth/mcp";
 import { oauthProviderResourceClient } from "@better-auth/oauth-provider/resource-client";
 import { OauthScope } from "@recount/kernel";
+import {
+  mcpResourceUrl,
+  oauthIssuer,
+  oauthWorkspaceIdClaim,
+} from "@recount/protocol/oauth";
+import type { McpResource } from "@recount/protocol/oauth";
 import { createInsufficientScopeError } from "better-auth/oauth2";
 import type { verifyAccessTokenRequest } from "better-auth/oauth2";
 import { Cause, Context, Effect, Exit, Layer, Option, Schema } from "effect";
 
-import {
-  HttpOrigin,
-  mcpResourceUrl,
-  oauthIssuer,
-  oauthWorkspaceIdClaim,
-} from "./better-auth.ts";
-import type { McpResource } from "./better-auth.ts";
+import { HttpOrigin } from "./better-auth.ts";
 
 const McpResourceServerOptions = Schema.Struct({
   mcpOrigin: HttpOrigin,
