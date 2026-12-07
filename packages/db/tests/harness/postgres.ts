@@ -28,6 +28,26 @@ const maintenanceSql = Effect.fnUntraced(
   Effect.orDie
 );
 
+/** The URL of a new copy of the migrated template database on native PostgreSQL. The copy is dropped when the surrounding scope closes. */
+export const postgresTestDatabaseUrl = Effect.gen(function* () {
+  if (postgres.status === "unavailable") {
+    return yield* Effect.die(new Error(postgres.reason));
+  }
+
+  const { port } = postgres;
+  const database = `test_${generateUuid().replaceAll("-", "")}`;
+
+  yield* Effect.acquireRelease(
+    maintenanceSql(
+      port,
+      `create database ${database} template ${postgresServer.templateDatabase}`
+    ),
+    () => maintenanceSql(port, `drop database ${database} with (force)`)
+  );
+
+  return postgresUrl(port, database);
+});
+
 /**
  * Provides a `Database` and `PgPool` on its own copy of the migrated template database on
  * native PostgreSQL, and the real SQL `Transaction` and `AfterCommit`. The copy is dropped when
@@ -39,29 +59,12 @@ export const postgresDatabaseLayer = Layer.merge(
 ).pipe(
   Layer.provideMerge(
     Layer.unwrap(
-      Effect.gen(function* () {
-        if (postgres.status === "unavailable") {
-          return yield* Effect.die(new Error(postgres.reason));
-        }
-
-        const { port } = postgres;
-        const database = `test_${generateUuid().replaceAll("-", "")}`;
-
-        yield* Effect.acquireRelease(
-          maintenanceSql(
-            port,
-            `create database ${database} template ${postgresServer.templateDatabase}`
-          ),
-          () => maintenanceSql(port, `drop database ${database} with (force)`)
-        );
-
-        const connectionString = postgresUrl(port, database);
-
-        return Layer.merge(
+      Effect.map(postgresTestDatabaseUrl, (connectionString) =>
+        Layer.merge(
           Database.layer({ connectionString }),
           PgPool.layer({ connectionString })
-        );
-      })
+        )
+      )
     )
   )
 );
