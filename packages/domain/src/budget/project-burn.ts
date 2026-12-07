@@ -4,7 +4,7 @@ import { Array, BigDecimal, DateTime, Duration, Schema } from "effect";
 import { amountAtHourlyRate, effectiveHourlyRate } from "#billing";
 import type { CurrencyCode, HourlyRate, HourlyRateAmount } from "#billing";
 import type { Project } from "#project";
-import { allocateSpends, SpendTarget } from "#spend";
+import { SpendTarget } from "#spend";
 import type { Spend, SpendAllocation, SpendShare } from "#spend";
 import type { TimeEntry } from "#time-entry";
 
@@ -96,7 +96,7 @@ export interface ProjectBurnSources {
   readonly timeZone: DateTime.TimeZone;
 }
 
-export function makeProjectBurnsWithAllocations(
+export function makeProjectBurns(
   {
     currency,
     hourlyRates,
@@ -152,10 +152,4 @@ export function makeProjectBurnsWithAllocations(
       estimated: sumSpendShares(estimatedSpendSharesByProject[projectId]),
     },
   }));
-}
-
-export function makeProjectBurns(
-  sources: ProjectBurnSources
-): ReadonlyArray<ProjectBurn> {
-  return makeProjectBurnsWithAllocations(sources, allocateSpends(sources));
 }

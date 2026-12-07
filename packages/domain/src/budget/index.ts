@@ -8,17 +8,13 @@ export {
 
 export {
   isProjectBudgetOverspent,
-  makeProjectBurns,
   ProjectBurn,
   projectBudgetSpentRatio,
 } from "./project-burn.ts";
 
-export type { ProjectBurnSources } from "./project-burn.ts";
-
 export {
   finishedRetainerPeriods,
   makeBudget,
-  makeRetainerPeriods,
   projectBurnSpent,
   RetainerPeriod,
   retainerPeriodOn,
