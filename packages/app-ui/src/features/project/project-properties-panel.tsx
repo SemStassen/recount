@@ -68,7 +68,10 @@ function budgetRetainerFirstDayItems(
 
 const styles = stylex.create({
   scroll: {
+    gap: $spacing[4],
     paddingInline: $spacing[4],
+    display: "flex",
+    flexDirection: "column",
     flexShrink: 0,
     paddingBlockEnd: $spacing[4],
     overflowY: "auto",
@@ -110,11 +113,26 @@ export function ProjectPropertiesPanelToggle() {
   );
 }
 
-export const ProjectPropertiesPanel = withForm({
+interface ProjectPropertiesPanelProps {
+  readonly children: React.ReactNode;
+}
+
+export function ProjectPropertiesPanel({
+  children,
+}: ProjectPropertiesPanelProps) {
+  const isOpen = useAtomValue(isProjectPropertiesPanelOpenAtom);
+
+  return (
+    <AppPanel isOpen={isOpen}>
+      <div {...stylex.props(styles.scroll)}>{children}</div>
+    </AppPanel>
+  );
+}
+
+export const ProjectPropertiesCard = withForm({
   defaultValues: emptyUpdateProjectFormValues,
   // oxlint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
   render: function Render({ form }) {
-    const isOpen = useAtomValue(isProjectPropertiesPanelOpenAtom);
     const clients = useWorkspaceQuerySuspense(listClientsQuery);
     const { timeZone } = useWorkspace();
 
@@ -135,97 +153,93 @@ export const ProjectPropertiesPanel = withForm({
     );
 
     return (
-      <AppPanel isOpen={isOpen}>
-        <div {...stylex.props(styles.scroll)}>
-          <div {...stylex.props(styles.card)}>
-            <h2 {...stylex.props(styles.title)}>Properties</h2>
-            <form.AppField
-              name="clientId"
-              children={(field) => (
-                <field.Select
-                  label={{ children: "Client" }}
-                  select={{
-                    items: [
-                      { label: "No client", value: null },
-                      ...clients
-                        .filter((c) => canAssignClient(c) || c.id === clientId)
-                        .map((c) => ({
-                          label: c.name,
-                          value: c.id,
-                        })),
-                    ],
-                  }}
+      <section {...stylex.props(styles.card)}>
+        <h2 {...stylex.props(styles.title)}>Properties</h2>
+        <form.AppField
+          name="clientId"
+          children={(field) => (
+            <field.Select
+              label={{ children: "Client" }}
+              select={{
+                items: [
+                  { label: "No client", value: null },
+                  ...clients
+                    .filter((c) => canAssignClient(c) || c.id === clientId)
+                    .map((c) => ({
+                      label: c.name,
+                      value: c.id,
+                    })),
+                ],
+              }}
+            />
+          )}
+        />
+        <form.AppField
+          name="isBillable"
+          children={(field) => (
+            <field.Switch label={{ children: "Billable" }} />
+          )}
+        />
+        {Option.match(manageableBilling, {
+          onNone: () => null,
+          onSome: ({ settings, hourlyRates }) => (
+            <>
+              <form.AppField
+                name="hourlyRate"
+                children={(field) => (
+                  <field.HourlyRate
+                    label={{ children: "Rate" }}
+                    currency={settings.currency}
+                    inheritedHourlyRate={effectiveHourlyRate(hourlyRates, {
+                      projectId: null,
+                      clientId,
+                    })}
+                  />
+                )}
+              />
+              <form.AppField
+                name="budget"
+                children={(field) => (
+                  <field.InputGroup
+                    label={{ children: "Budget" }}
+                    prefix={makeMoneyFormat(settings.currency).symbol}
+                    input={{ placeholder: "No budget" }}
+                  />
+                )}
+              />
+              {hasBudget && (
+                <form.AppField
+                  name="budgetRenewal"
+                  children={(field) => (
+                    <field.Select
+                      label={{ children: "Budget renews" }}
+                      select={{ items: budgetRenewalItems }}
+                    />
+                  )}
                 />
               )}
-            />
-            <form.AppField
-              name="isBillable"
-              children={(field) => (
-                <field.Switch label={{ children: "Billable" }} />
+              {hasBudget && isRetainer && (
+                <form.AppField
+                  name="budgetRetainerFirstDay"
+                  children={(field) => (
+                    <field.Select
+                      label={{ children: "First month" }}
+                      select={{
+                        items: budgetRetainerFirstDayItems(
+                          RetainerFirstDay.make(
+                            currentMonth(timeZone).firstDay
+                          ),
+                          field.state.value
+                        ),
+                      }}
+                    />
+                  )}
+                />
               )}
-            />
-            {Option.match(manageableBilling, {
-              onNone: () => null,
-              onSome: ({ settings, hourlyRates }) => (
-                <>
-                  <form.AppField
-                    name="hourlyRate"
-                    children={(field) => (
-                      <field.HourlyRate
-                        label={{ children: "Rate" }}
-                        currency={settings.currency}
-                        inheritedHourlyRate={effectiveHourlyRate(hourlyRates, {
-                          projectId: null,
-                          clientId,
-                        })}
-                      />
-                    )}
-                  />
-                  <form.AppField
-                    name="budget"
-                    children={(field) => (
-                      <field.InputGroup
-                        label={{ children: "Budget" }}
-                        prefix={makeMoneyFormat(settings.currency).symbol}
-                        input={{ placeholder: "No budget" }}
-                      />
-                    )}
-                  />
-                  {hasBudget && (
-                    <form.AppField
-                      name="budgetRenewal"
-                      children={(field) => (
-                        <field.Select
-                          label={{ children: "Budget renews" }}
-                          select={{ items: budgetRenewalItems }}
-                        />
-                      )}
-                    />
-                  )}
-                  {hasBudget && isRetainer && (
-                    <form.AppField
-                      name="budgetRetainerFirstDay"
-                      children={(field) => (
-                        <field.Select
-                          label={{ children: "First month" }}
-                          select={{
-                            items: budgetRetainerFirstDayItems(
-                              RetainerFirstDay.make(
-                                currentMonth(timeZone).firstDay
-                              ),
-                              field.state.value
-                            ),
-                          }}
-                        />
-                      )}
-                    />
-                  )}
-                </>
-              ),
-            })}
-          </div>
-        </div>
-      </AppPanel>
+            </>
+          ),
+        })}
+      </section>
     );
   },
 });

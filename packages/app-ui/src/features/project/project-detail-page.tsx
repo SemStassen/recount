@@ -41,9 +41,11 @@ import { changedValues } from "#utils/changed-values.ts";
 import { projectActions } from "./project-actions.ts";
 import { ProjectBudgetSection } from "./project-budget-section.tsx";
 import {
+  ProjectPropertiesCard,
   ProjectPropertiesPanel,
   ProjectPropertiesPanelToggle,
 } from "./project-properties-panel.tsx";
+import { ProjectRetainerHistory } from "./project-retainer-history.tsx";
 import { ProjectSpendSection } from "./project-spend-section.tsx";
 import { UpdateProjectForm } from "./update-project-form-schema.ts";
 import type {
@@ -296,7 +298,10 @@ export function ProjectDetailPage() {
               <ProjectSpendSection projectId={project.id} />
             </div>
           </AppPageContent>
-          <ProjectPropertiesPanel form={form} />
+          <ProjectPropertiesPanel>
+            <ProjectPropertiesCard form={form} />
+            <ProjectRetainerHistory project={project} />
+          </ProjectPropertiesPanel>
         </AppPageBody>
       </AppPage>
     </form.AppForm>
