@@ -25,3 +25,4 @@ jobs:
           run-install: false
       - run: bun install --frozen-lockfile
       - run: vp run @recount/protocol#test
+      - run: vp test run --root packages/runtime-server tests/mcp/mcp-server.test.ts

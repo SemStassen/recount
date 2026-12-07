@@ -54,28 +54,36 @@ const ListProjectsTool = Tool.make("list_projects", {
   success: Schema.Array(ProjectView),
   failure: AuthorizationError,
   dependencies: [WorkspaceActor],
-}).annotate(Tool.Readonly, true);
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.OpenWorld, false);
 
 const ListClientsTool = Tool.make("list_clients", {
   description: "List Clients in the authorized Workspace.",
   success: Schema.Array(Client),
   failure: AuthorizationError,
   dependencies: [WorkspaceActor],
-}).annotate(Tool.Readonly, true);
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.OpenWorld, false);
 
 const ListActivitiesTool = Tool.make("list_activities", {
   description: "List Activities in the authorized Workspace.",
   success: Schema.Array(Activity),
   failure: AuthorizationError,
   dependencies: [WorkspaceActor],
-}).annotate(Tool.Readonly, true);
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.OpenWorld, false);
 
 const ListWorkspaceMembersTool = Tool.make("list_workspace_members", {
   description: "List Workspace Members in the authorized Workspace.",
   success: Schema.Array(WorkspaceMemberListItem),
   failure: AuthorizationError,
   dependencies: [WorkspaceActor],
-}).annotate(Tool.Readonly, true);
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.OpenWorld, false);
 
 const ListTimeEntriesTool = Tool.make("list_time_entries", {
   description:
@@ -84,7 +92,9 @@ const ListTimeEntriesTool = Tool.make("list_time_entries", {
   success: Schema.Array(TimeEntry),
   failure: AuthorizationError,
   dependencies: [WorkspaceActor],
-}).annotate(Tool.Readonly, true);
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.OpenWorld, false);
 
 const CreateTimeEntryTool = Tool.make("create_time_entry", {
   description: "Create a Time Entry in the authorized Workspace.",
@@ -100,7 +110,9 @@ const CreateTimeEntryTool = Tool.make("create_time_entry", {
   success: CreateTimeEntryCommand.success,
   failure: CreateTimeEntryCommand.error,
   dependencies: [WorkspaceActor],
-});
+})
+  .annotate(Tool.Destructive, false)
+  .annotate(Tool.OpenWorld, false);
 
 const UpdateTimeEntryTool = Tool.make("update_time_entry", {
   description: "Update a Time Entry in the authorized Workspace.",
@@ -110,7 +122,9 @@ const UpdateTimeEntryTool = Tool.make("update_time_entry", {
   success: UpdateTimeEntryCommand.success,
   failure: UpdateTimeEntryCommand.error,
   dependencies: [WorkspaceActor],
-}).annotate(Tool.Idempotent, true);
+})
+  .annotate(Tool.Idempotent, true)
+  .annotate(Tool.OpenWorld, false);
 
 const DeleteTimeEntryTool = Tool.make("delete_time_entry", {
   description: "Delete a Time Entry in the authorized Workspace.",
@@ -120,14 +134,18 @@ const DeleteTimeEntryTool = Tool.make("delete_time_entry", {
   success: DeleteTimeEntryCommand.success,
   failure: DeleteTimeEntryCommand.error,
   dependencies: [WorkspaceActor],
-}).annotate(Tool.Destructive, true);
+})
+  .annotate(Tool.Destructive, true)
+  .annotate(Tool.OpenWorld, false);
 
 const ListSpendsTool = Tool.make("list_spends", {
   description: "List Spend records in the authorized Workspace.",
   success: Schema.Array(SpendAllocation),
   failure: AuthorizationError,
   dependencies: [WorkspaceActor],
-}).annotate(Tool.Readonly, true);
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.OpenWorld, false);
 
 const ListProjectBurnsTool = Tool.make("list_project_burns", {
   description:
@@ -135,7 +153,9 @@ const ListProjectBurnsTool = Tool.make("list_project_burns", {
   success: Schema.Array(ProjectBurn),
   failure: AuthorizationError,
   dependencies: [WorkspaceActor],
-}).annotate(Tool.Readonly, true);
+})
+  .annotate(Tool.Readonly, true)
+  .annotate(Tool.OpenWorld, false);
 
 const RecountMcpToolkit = Toolkit.make(
   ListProjectsTool,
@@ -241,65 +261,31 @@ const mcpToolHandlersLayer = RecountMcpToolkit.toLayer(
     const executionServices =
       yield* Effect.context<WorkspaceExecutionDependencies>();
 
-    const runTool = Effect.fnUntraced(
-      function* <A, E, R>(
-        toolName: RecountMcpToolName,
-        effect: Effect.Effect<A, E, R>
-      ) {
-        const workspaceActor = yield* WorkspaceActor;
-
-        const missingPermission = mcpToolRequirements[
-          toolName
-        ].permissions.find(
-          (permission) => !actorHasPermission(workspaceActor, permission)
-        );
-
-        if (missingPermission !== undefined) {
-          return yield* new AuthorizationError({
-            permission: missingPermission,
-          });
-        }
-
-        return yield* effect;
-      },
-      withWorkspaceExecution,
-      Effect.provide(executionServices)
-    );
+    const runTool = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+      effect.pipe(withWorkspaceExecution, Effect.provide(executionServices));
 
     return {
       list_projects: () =>
-        runTool(
-          "list_projects",
-          Effect.flatMap(ProjectQueries, (queries) => queries.list)
-        ),
+        runTool(Effect.flatMap(ProjectQueries, (queries) => queries.list)),
 
       list_clients: () =>
-        runTool(
-          "list_clients",
-          Effect.flatMap(ClientQueries, (queries) => queries.list)
-        ),
+        runTool(Effect.flatMap(ClientQueries, (queries) => queries.list)),
 
       list_activities: () =>
-        runTool(
-          "list_activities",
-          Effect.flatMap(ActivityQueries, (queries) => queries.list)
-        ),
+        runTool(Effect.flatMap(ActivityQueries, (queries) => queries.list)),
 
       list_workspace_members: () =>
         runTool(
-          "list_workspace_members",
           Effect.flatMap(WorkspaceMemberQueries, (queries) => queries.list)
         ),
 
       list_time_entries: (range) =>
         runTool(
-          "list_time_entries",
           Effect.flatMap(TimeEntryQueries, (queries) => queries.list(range))
         ),
 
       create_time_entry: (input) =>
         runTool(
-          "create_time_entry",
           Effect.flatMap(WorkspaceActor, ({ workspaceMemberId }) =>
             dispatchSingleSyncCommand(
               CreateTimeEntryCommand,
@@ -313,7 +299,6 @@ const mcpToolHandlersLayer = RecountMcpToolkit.toLayer(
 
       update_time_entry: (input) =>
         runTool(
-          "update_time_entry",
           dispatchSingleSyncCommand(
             UpdateTimeEntryCommand,
             UpdateTimeEntryCommand.make(input)
@@ -322,7 +307,6 @@ const mcpToolHandlersLayer = RecountMcpToolkit.toLayer(
 
       delete_time_entry: (input) =>
         runTool(
-          "delete_time_entry",
           dispatchSingleSyncCommand(
             DeleteTimeEntryCommand,
             DeleteTimeEntryCommand.make(input)
@@ -330,14 +314,10 @@ const mcpToolHandlersLayer = RecountMcpToolkit.toLayer(
         ),
 
       list_spends: () =>
-        runTool(
-          "list_spends",
-          Effect.flatMap(SpendQueries, (queries) => queries.list)
-        ),
+        runTool(Effect.flatMap(SpendQueries, (queries) => queries.list)),
 
       list_project_burns: () =>
         runTool(
-          "list_project_burns",
           Effect.flatMap(BudgetQueries, (queries) => queries.listProjectBurns)
         ),
     };

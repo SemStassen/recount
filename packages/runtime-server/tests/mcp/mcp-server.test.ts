@@ -125,6 +125,44 @@ describe("Recount MCP server", () => {
       )
   );
 
+  it.effect("matches the committed tool contract snapshot", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
+
+      const adminMember = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "admin",
+      });
+
+      const client = yield* makeTestClient({
+        sub: adminMember.user.id,
+        [oauthWorkspaceIdClaim]: workspace.id,
+        scope: "read write",
+      });
+
+      const { tools } = yield* client.listTools();
+
+      const contract = tools
+        .toSorted((left, right) => left.name.localeCompare(right.name))
+        .map((tool) => ({
+          name: tool.name,
+          description: tool.description,
+          annotations: tool.annotations,
+          inputSchema: tool.inputSchema,
+          outputSchema: tool.outputSchema,
+        }));
+
+      yield* Effect.promise(async () => {
+        await expect(
+          `${JSON.stringify(contract, null, 2)}\n`
+        ).toMatchFileSnapshot("./snapshots/tools.snapshot.json");
+      });
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(Layer.merge(mcpCapabilitiesLayer, pgliteRuntimeTestLayer))
+    )
+  );
+
   it.effect(
     "decodes ISO 8601 time arguments, returns typed TimeEntry outputs, and unwraps GroupNotAppliedError rejections",
     () =>
