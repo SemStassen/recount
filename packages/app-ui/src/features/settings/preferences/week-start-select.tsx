@@ -1,4 +1,3 @@
-import { useAtomSet } from "@effect/atom-react";
 import { Weekday } from "@recount/kernel";
 import {
   Select,
@@ -11,13 +10,14 @@ import {
 } from "@recount/ui/select";
 import { DateTime } from "effect";
 
+import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import {
   getUserPreferencesQuery,
-  updateUserPreferencesMutation,
+  updateUserPreferencesRequest,
 } from "#atoms/user-preferences.ts";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { weekdayIndex } from "#lib/date-time.ts";
+import { useUserRunner } from "#runtime/use-runner.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 const weekStartItems = Weekday.literals.map((weekday) => ({
   // 4 January 1970 was a Sunday.
@@ -29,20 +29,8 @@ const weekStartItems = Weekday.literals.map((weekday) => ({
 }));
 
 export function WeekStartSelect() {
-  const exitToast = useExitToast();
+  const runEffect = useUserRunner();
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
-
-  const updatePreferences = useAtomSet(updateUserPreferencesMutation, {
-    mode: "promiseExit",
-  });
-
-  const handleChange = async (value: Weekday) => {
-    const exit = await updatePreferences({
-      patch: { weekStartsOn: value },
-    });
-
-    exitToast(exit, { failure: "Couldn't change your week start" });
-  };
 
   return (
     <Select
@@ -50,7 +38,14 @@ export function WeekStartSelect() {
       value={weekStartsOn}
       onValueChange={(value) => {
         if (value !== null) {
-          void handleChange(value);
+          void runEffect(
+            withExitToast(
+              updateUserPreferencesRequest({
+                patch: { weekStartsOn: value },
+              }),
+              { failure: "Couldn't change your week start" }
+            )
+          );
         }
       }}
     >

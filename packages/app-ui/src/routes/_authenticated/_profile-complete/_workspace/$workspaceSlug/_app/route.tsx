@@ -1,7 +1,7 @@
-import { useAtom } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import { isSidebarOpenAtom } from "#atoms/device-settings.ts";
+import { isNavigationSidebarOpenAtom } from "#atoms/device-settings.ts";
 import {
   AppShell,
   AppShellMain,
@@ -11,14 +11,11 @@ import {
 import { AppSidebar } from "./-components/app-sidebar.tsx";
 
 function RouteComponent() {
-  const [isSidebarOpen, setIsSidebarOpen] = useAtom(isSidebarOpenAtom);
+  const isNavigationSidebarOpen = useAtomValue(isNavigationSidebarOpenAtom);
 
   return (
-    <AppShell isSidebarOpen={isSidebarOpen}>
-      <CollapsibleSidebar
-        isOpen={isSidebarOpen}
-        onOpenChange={setIsSidebarOpen}
-      >
+    <AppShell isSidebarOpen={isNavigationSidebarOpen}>
+      <CollapsibleSidebar isOpen={isNavigationSidebarOpen}>
         <AppSidebar />
       </CollapsibleSidebar>
       <AppShellMain>

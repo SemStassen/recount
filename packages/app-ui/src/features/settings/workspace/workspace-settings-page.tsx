@@ -1,22 +1,19 @@
 import { Workspace, UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
-import type { FileId } from "@recount/kernel";
-import { revalidateLogic } from "@tanstack/react-form";
-import { DateTime, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
-import { useMutate } from "#command/use-mutate.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { mutateWorkspace } from "#command/command-client.ts";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { AvatarPicker } from "#features/settings/avatar-picker.tsx";
+import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
   SettingsGroupRow,
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const UpdateWorkspaceForm = Schema.Struct({
@@ -32,49 +29,32 @@ const timeZoneItems = Intl.supportedValuesOf("timeZone").map((timeZone) => ({
 
 export function WorkspaceSettingsPage() {
   const workspace = useWorkspace();
-  const exitToast = useExitToast();
 
-  const { mutate } = useMutate();
-
-  const handleLogoChange = async (logoFileId: FileId | null) => {
-    const exit = await mutate(
-      UpdateWorkspaceCommand.make({ patch: { logoFileId } })
-    );
-
-    exitToast(exit, { failure: "Couldn't update logo" });
-  };
-
-  const defaultValues: typeof UpdateWorkspaceForm.Encoded = {
-    name: workspace.name,
-    slug: workspace.slug,
-    timeZone: DateTime.zoneToString(workspace.timeZone),
-  };
-
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "update-workspace",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceForm),
+    schema: UpdateWorkspaceForm,
+    defaultValues: {
+      name: workspace.name,
+      slug: workspace.slug,
+      timeZone: DateTime.zoneToString(workspace.timeZone),
     },
-    onSubmit: async ({ value }) => {
+    onSubmit: ({ value }) => {
       // The slug cannot change yet.
-      const { slug: _slug, ...input } = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateWorkspaceForm)(value)
-      );
+      const { slug: _slug, ...input } = value;
 
       const patch = changedValues(workspace, input);
 
       if (Object.keys(patch).length === 0) {
-        return;
+        return Effect.void;
       }
 
-      const exit = await mutate(UpdateWorkspaceCommand.make({ patch }));
-
-      exitToast(exit, {
-        success: "Workspace updated",
-        failure: "Couldn't update workspace",
-      });
+      return withExitToast(
+        mutateWorkspace(UpdateWorkspaceCommand.make({ patch })),
+        {
+          success: "Workspace updated",
+          failure: "Couldn't update workspace",
+        }
+      );
     },
   });
 
@@ -87,13 +67,20 @@ export function WorkspaceSettingsPage() {
               <form.Form>
                 <SettingsGroup>
                   <SettingsGroupRow label="Logo">
-                    <AvatarPicker
+                    <AvatarUpload
                       imageUrl={workspace.logoUrl}
                       name={workspace.name}
                       shape="square"
-                      onChange={(fileId) => {
-                        void handleLogoChange(fileId);
-                      }}
+                      onChange={(logoFileId) =>
+                        withExitToast(
+                          mutateWorkspace(
+                            UpdateWorkspaceCommand.make({
+                              patch: { logoFileId },
+                            })
+                          ),
+                          { failure: "Couldn't update logo" }
+                        )
+                      }
                     />
                   </SettingsGroupRow>
                   <SettingsGroupRow>

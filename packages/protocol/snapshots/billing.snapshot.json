@@ -1,0 +1,532 @@
+{
+  "wire": {
+    "dialect": "draft-2020-12",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "billing/get": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "null"
+            },
+            "success": {
+              "$ref": "#/$defs/BillingView"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "billing/get"
+      ],
+      "additionalProperties": true
+    },
+    "definitions": {
+      "BillingSettings": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "required": [
+          "currency"
+        ],
+        "additionalProperties": true
+      },
+      "HourlyRate": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "_tag": {
+                    "type": "string",
+                    "enum": [
+                      "Workspace"
+                    ]
+                  }
+                },
+                "required": [
+                  "_tag"
+                ],
+                "additionalProperties": true
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "_tag": {
+                    "type": "string",
+                    "enum": [
+                      "Client"
+                    ]
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "_tag",
+                  "clientId"
+                ],
+                "additionalProperties": true
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "_tag": {
+                    "type": "string",
+                    "enum": [
+                      "Project"
+                    ]
+                  },
+                  "projectId": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "_tag",
+                  "projectId"
+                ],
+                "additionalProperties": true
+              }
+            ]
+          },
+          "amount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "amount"
+        ],
+        "additionalProperties": true
+      },
+      "BillingView": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "#/$defs/BillingSettings"
+          },
+          "hourlyRates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/HourlyRate"
+            }
+          }
+        },
+        "required": [
+          "settings",
+          "hourlyRates"
+        ],
+        "additionalProperties": true
+      },
+      "authorization/AuthorizationErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "authorization/AuthorizationError"
+            ]
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "activity:read",
+              "activity:write",
+              "billing:read",
+              "billing:write",
+              "budget:read",
+              "budget:write",
+              "client:read",
+              "client:write",
+              "import:read",
+              "import:write",
+              "integration:read",
+              "integration:write",
+              "project:read",
+              "project:write",
+              "spend:read",
+              "spend:write",
+              "time-entry:read-own",
+              "time-entry:write-own",
+              "time-entry:read-all",
+              "time-entry:write-all",
+              "workspace:write",
+              "workspace-member:read",
+              "workspace-member:write"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/BadRequestEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "BadRequest"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "auth/WorkspaceAccessDeniedError"
+            ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "workspaceId"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/UnauthorizedEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Unauthorized"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/InternalServerErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "InternalServerError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "rules": {
+    "dialect": "draft-2020-12",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "billing/get": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "null"
+            },
+            "success": {
+              "$ref": "#/$defs/BillingView"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "billing/get"
+      ],
+      "additionalProperties": true
+    },
+    "definitions": {
+      "BillingSettings": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        },
+        "required": [
+          "currency"
+        ],
+        "additionalProperties": true
+      },
+      "HourlyRate": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "_tag": {
+                    "type": "string",
+                    "enum": [
+                      "Workspace"
+                    ]
+                  }
+                },
+                "required": [
+                  "_tag"
+                ],
+                "additionalProperties": true
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "_tag": {
+                    "type": "string",
+                    "enum": [
+                      "Client"
+                    ]
+                  },
+                  "clientId": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "_tag",
+                  "clientId"
+                ],
+                "additionalProperties": true
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "_tag": {
+                    "type": "string",
+                    "enum": [
+                      "Project"
+                    ]
+                  },
+                  "projectId": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  }
+                },
+                "required": [
+                  "_tag",
+                  "projectId"
+                ],
+                "additionalProperties": true
+              }
+            ]
+          },
+          "amount": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "amount"
+        ],
+        "additionalProperties": true
+      },
+      "BillingView": {
+        "type": "object",
+        "properties": {
+          "settings": {
+            "$ref": "#/$defs/BillingSettings"
+          },
+          "hourlyRates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/HourlyRate"
+            }
+          }
+        },
+        "required": [
+          "settings",
+          "hourlyRates"
+        ],
+        "additionalProperties": true
+      },
+      "authorization/AuthorizationErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "authorization/AuthorizationError"
+            ]
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "activity:read",
+              "activity:write",
+              "billing:read",
+              "billing:write",
+              "budget:read",
+              "budget:write",
+              "client:read",
+              "client:write",
+              "import:read",
+              "import:write",
+              "integration:read",
+              "integration:write",
+              "project:read",
+              "project:write",
+              "spend:read",
+              "spend:write",
+              "time-entry:read-own",
+              "time-entry:write-own",
+              "time-entry:read-all",
+              "time-entry:write-all",
+              "workspace:write",
+              "workspace-member:read",
+              "workspace-member:write"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/BadRequestEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "BadRequest"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "auth/WorkspaceAccessDeniedError"
+            ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "workspaceId"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/UnauthorizedEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Unauthorized"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/InternalServerErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "InternalServerError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      }
+    }
+  }
+}

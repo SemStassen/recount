@@ -2,8 +2,8 @@ import type { TimeRange } from "@recount/kernel";
 import { Array as EffectArray, DateTime, Order } from "effect";
 
 import type {
-  WorkEvidence,
   RecordedActivityEvidence,
+  WorkEvidence,
 } from "../recorder/recording-engine.ts";
 
 /** Provisional conservative thresholds, not measured product guarantees. */

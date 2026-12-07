@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { Atom } from "effect/reactivity";
 
-import { BetterAuthClient } from "#runtime/better-auth-client.ts";
+import { AuthClient } from "#runtime/auth-client.ts";
 import { appAtomRuntime } from "#runtime/runtime.ts";
 
 import { withRevalidation } from "./with-revalidation.ts";
@@ -10,9 +10,9 @@ import { withRevalidation } from "./with-revalidation.ts";
 export const sessionAtom = appAtomRuntime
   .atom(
     Effect.gen(function* () {
-      const betterAuthClient = yield* BetterAuthClient;
+      const authClient = yield* AuthClient;
 
-      const { data } = yield* betterAuthClient.use(
+      const { data } = yield* authClient.use(
         async (client) => await client.getSession()
       );
 

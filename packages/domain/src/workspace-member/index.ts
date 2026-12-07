@@ -1,15 +1,15 @@
 export {
-  WorkspaceMember,
   ActiveWorkspaceMember,
-  InactiveWorkspaceMember,
-  WorkspaceMemberUsername,
   assignableWorkspaceRoles,
   canSuspendWorkspaceMember,
   changeWorkspaceMemberRole,
   claimWorkspaceMember,
+  findWorkspaceMemberForEmail,
+  InactiveWorkspaceMember,
   leaveWorkspace,
   suspendWorkspaceMember,
-  findWorkspaceMemberForEmail,
+  WorkspaceMember,
+  WorkspaceMemberUsername,
 } from "./workspace-member.ts";
 
 export * from "./workspace-member-errors.ts";
@@ -18,6 +18,6 @@ export {
   ChangeWorkspaceMemberRoleCommand,
   LeaveWorkspaceCommand,
   SuspendWorkspaceMemberCommand,
-} from "./action-commands.ts";
+} from "./server-only-commands.ts";
 
 export { UpdateSelfWorkspaceMemberCommand } from "./sync-commands.ts";

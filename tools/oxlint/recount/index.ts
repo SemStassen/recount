@@ -1,5 +1,7 @@
 import { eslintCompatPlugin } from "vite-plus/lint/plugins";
 
+import { actionIdMatchesBindingRule } from "./rules/action-id-matches-binding.ts";
+import { atomLifetimeRule } from "./rules/atom-lifetime.ts";
 import { booleanNamingRule } from "./rules/boolean-naming.ts";
 import { capabilityNameRule } from "./rules/capability-name.ts";
 import { capabilityRolesRule } from "./rules/capability-roles.ts";
@@ -13,6 +15,7 @@ import { fileNameMatchesExportRule } from "./rules/file-name-matches-export.ts";
 import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
+import { noAtomInComponentRule } from "./rules/no-atom-in-component.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
 import { noErrorAsSuccessRule } from "./rules/no-error-as-success.ts";
 import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
@@ -31,6 +34,9 @@ import { srcTestPlacementRule } from "./rules/src-test-placement.ts";
 export default eslintCompatPlugin({
   meta: { name: "recount" },
   rules: {
+    "action-id-matches-binding": actionIdMatchesBindingRule,
+    "atom-lifetime": atomLifetimeRule,
+    "no-atom-in-component": noAtomInComponentRule,
     "boolean-naming": booleanNamingRule,
     "capability-name": capabilityNameRule,
     "capability-roles": capabilityRolesRule,

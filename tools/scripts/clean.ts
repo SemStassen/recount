@@ -6,7 +6,6 @@ import { Effect, FileSystem, Path } from "effect";
 const removableDirectories = new Set([
   ".cache",
   ".tanstack",
-  ".turbo",
   ".vite",
   ".vite-plus",
   "coverage",

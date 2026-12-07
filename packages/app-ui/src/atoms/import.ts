@@ -1,11 +1,8 @@
-import { workspaceMutation } from "./workspace-rpc.ts";
+import { workspaceRequest } from "./rpc.ts";
 
 // Not queries: a query would keep the typed credentials as its key and call the provider on every refetch.
-export const listExternalScopesRequest = workspaceMutation(
-  "import/list-external-scopes",
-  { reactivityKeys: () => [] }
+export const listExternalScopesRequest = workspaceRequest(
+  "import/list-external-scopes"
 );
 
-export const previewImportRequest = workspaceMutation("import/preview", {
-  reactivityKeys: () => [],
-});
+export const previewImportRequest = workspaceRequest("import/preview");

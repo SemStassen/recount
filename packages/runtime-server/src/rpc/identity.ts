@@ -2,6 +2,7 @@ import { IdentityRpcs } from "@recount/protocol/rpc/identity";
 import { Effect } from "effect";
 
 import {
+  SessionOperations,
   UserPreferencesOperations,
   UserPreferencesQueries,
 } from "#capabilities/identity";
@@ -22,5 +23,12 @@ export const identityRpcHandlersLayer = IdentityRpcs.toLayer({
     const userPreferencesOperations = yield* UserPreferencesOperations;
 
     return yield* userPreferencesOperations.updateUserPreferences(patch);
+  }, withUserExecution),
+  "identity/set-last-active-workspace": Effect.fn(
+    "Rpc.Identity.setLastActiveWorkspace"
+  )(function* ({ workspaceId }) {
+    const sessionOperations = yield* SessionOperations;
+
+    return yield* sessionOperations.setLastActiveWorkspace(workspaceId);
   }, withUserExecution),
 });

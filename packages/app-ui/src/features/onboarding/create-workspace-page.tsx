@@ -1,18 +1,17 @@
-import { useAtomSet } from "@effect/atom-react";
 import { Workspace } from "@recount/domain/workspace";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Input } from "@recount/ui/input";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { DateTime, Exit, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
-import { createWorkspaceMutation } from "#atoms/workspace.ts";
-import { useAppForm, FormField } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { appRuntime, track } from "#runtime/runtime.ts";
+import { createWorkspaceRequest } from "#atoms/workspace.ts";
+import { FormField, useUserForm } from "#components/app-form.tsx";
+import { trackEvent } from "#runtime/analytics.ts";
+import { navigateTo } from "#runtime/ui-services.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { slugify } from "#utils/slugify.ts";
 
 const CreateWorkspaceForm = Schema.Struct({
@@ -58,51 +57,34 @@ const styles = stylex.create({
 
 export function CreateWorkspacePage() {
   const { auth } = createWorkspaceRoute.useRouteContext();
-  const navigate = createWorkspaceRoute.useNavigate();
-  const exitToast = useExitToast();
 
-  const createWorkspace = useAtomSet(createWorkspaceMutation, {
-    mode: "promiseExit",
-  });
-
-  const defaultValues: typeof CreateWorkspaceForm.Encoded = {
-    name: "",
-    slug: "",
-  };
-
-  const form = useAppForm({
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(CreateWorkspaceForm),
+  const form = useUserForm({
+    schema: CreateWorkspaceForm,
+    defaultValues: {
+      name: "",
+      slug: "",
     },
-    onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(CreateWorkspaceForm)(value)
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const workspace = yield* withExitToast(
+        createWorkspaceRequest({
+          ...value,
+          timeZone: DateTime.zoneMakeLocal(),
+        }),
+        {
+          failure: "Couldn't create workspace",
+          errorMessages: {
+            "workspace/WorkspaceSlugTakenError":
+              "That slug is already in use. Choose a different one.",
+          },
+        }
       );
 
-      const exit = await createWorkspace({
-        ...input,
-        timeZone: DateTime.zoneMakeLocal(),
+      yield* trackEvent({ name: "workspace_created" });
+      yield* navigateTo({
+        to: "/$workspaceSlug",
+        params: { workspaceSlug: workspace.slug },
       });
-
-      exitToast(exit, {
-        failure: "Couldn't create workspace",
-        errorMessages: {
-          "workspace/WorkspaceSlugTakenError":
-            "That slug is already in use. Choose a different one.",
-        },
-      });
-
-      if (Exit.isSuccess(exit)) {
-        track({ name: "workspace_created" });
-        // Keep the form submitting until the new Workspace has loaded.
-        await navigate({
-          to: "/$workspaceSlug",
-          params: { workspaceSlug: exit.value.slug },
-        });
-      }
-    },
+    }),
   });
 
   return (
@@ -128,7 +110,6 @@ export function CreateWorkspacePage() {
               children={(field) => (
                 <FormField label={{ children: "Name" }}>
                   <Input
-                    variant="default"
                     size="xl"
                     type="text"
                     value={field.state.value}

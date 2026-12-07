@@ -1,12 +1,12 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
 import type { TimeRange } from "@recount/kernel";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
-import { revalidateLogic } from "@tanstack/react-form";
-import { DateTime, Schema } from "effect";
+import { useSelector } from "@tanstack/react-form";
+import { DateTime, Effect, Exit } from "effect";
 import { useState } from "react";
 
-import { useAppForm } from "#components/app-form.tsx";
-import { appRuntime } from "#runtime/runtime.ts";
+import { useWorkspaceForm } from "#components/app-form.tsx";
+import { usePendingRunner, useWorkspaceRunner } from "#runtime/use-runner.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { getNewTimeEntryInterval } from "./get-new-time-entry-interval.ts";
@@ -62,6 +62,7 @@ export function useTimeEntryEditor() {
   );
 
   const writes = useTimeEntryWrites();
+  const [runDelete, isDeletePending] = usePendingRunner(useWorkspaceRunner());
 
   function handleClose() {
     setSelection(null);
@@ -72,48 +73,36 @@ export function useTimeEntryEditor() {
     setSelection((current) => (current === written ? null : current));
   }
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "time-entry",
+    schema: TimeEntryForm,
     // Must match the values `open` resets to: an untouched form adopts any new defaults on render.
     defaultValues: selection?.initialValues ?? emptyTimeEntryFormValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(TimeEntryForm),
-    },
-    onSubmit: async ({ value }) => {
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
       if (!selection) {
         return;
       }
 
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(TimeEntryForm)(value)
-      );
-
       if (selection.kind === "new") {
-        if (await writes.create(input)) {
-          selection.suggestion?.onAccepted();
-          closeIfStillOpen(selection);
+        yield* writes.create(value);
+        selection.suggestion?.onAccepted();
+      } else {
+        const patch = changedValues(selection.entry, value);
+
+        if (Object.keys(patch).length > 0) {
+          yield* writes.update(selection.id, patch);
         }
-
-        return;
       }
 
-      const patch = changedValues(selection.entry, input);
-
-      if (Object.keys(patch).length === 0) {
-        handleClose();
-
-        return;
-      }
-
-      if (await writes.update(selection.id, patch)) {
-        closeIfStillOpen(selection);
-      }
-    },
+      closeIfStillOpen(selection);
+    }),
   });
 
+  const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
+  const isWritePending = isSubmitting || isDeletePending;
+
   function open(next: TimeEntryEditorSelection) {
-    if (writes.isWriting) {
+    if (isWritePending) {
       return;
     }
 
@@ -181,12 +170,16 @@ export function useTimeEntryEditor() {
 
   /** Deletes the open saved entry; the panel closes when the write lands. */
   async function handleDelete() {
-    if (selection?.kind !== "edit" || writes.isWriting) {
+    if (selection?.kind !== "edit" || isWritePending) {
       return;
     }
 
-    if (await writes.remove(selection.id)) {
-      closeIfStillOpen(selection);
+    const written = selection;
+
+    const exit = await runDelete(writes.delete(written.id));
+
+    if (Exit.isSuccess(exit)) {
+      closeIfStillOpen(written);
     }
   }
 
@@ -205,7 +198,7 @@ export function useTimeEntryEditor() {
     form,
     draftState,
     selection,
-    isWriting: writes.isWriting,
+    isWritePending,
     handleCreate,
     handleCreateFrom,
     handleEdit,

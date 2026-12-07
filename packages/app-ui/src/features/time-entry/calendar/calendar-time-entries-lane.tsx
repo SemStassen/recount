@@ -5,7 +5,7 @@ import type { DateTime } from "effect";
 import { Fragment } from "react";
 
 import { listProjectsQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 
 import { calendarScaleAtom } from "../calendar-state.ts";
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
@@ -44,7 +44,7 @@ export function CalendarTimeEntriesLane({
 }: CalendarTimeEntriesLaneProps) {
   const scale = useAtomValue(calendarScaleAtom(day));
 
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
+  const projects = useWorkspaceQuerySuspense(listProjectsQuery);
 
   // Keyed by plain string: draft previews carry the form's unbranded Project ID.
   const projectsById = new Map(

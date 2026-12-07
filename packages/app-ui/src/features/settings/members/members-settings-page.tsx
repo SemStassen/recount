@@ -8,10 +8,9 @@ import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
-import { useWorkspaceAtomValue } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 
 import { InviteWorkspaceMemberDialog } from "./invite-workspace-member-dialog.tsx";
-import { SuspendWorkspaceMemberDialog } from "./suspend-workspace-member-dialog.tsx";
 import { WorkspaceMembersTable } from "./workspace-members-table.tsx";
 
 const styles = stylex.create({
@@ -30,11 +29,7 @@ const styles = stylex.create({
 export function MembersSettingsPage() {
   const [search, setSearch] = useState("");
 
-  const workspaceMembers = useWorkspaceAtomValue(listWorkspaceMembersQuery);
-
-  const invitations = useWorkspaceAtomValue(
-    listPendingWorkspaceInvitationsQuery
-  );
+  const workspaceId = useWorkspaceId();
 
   return (
     <AppPage>
@@ -42,7 +37,6 @@ export function MembersSettingsPage() {
         <SettingsContent title="Members">
           <div {...stylex.props(styles.toolbar)}>
             <Input
-              variant="default"
               type="search"
               aria-label="Search members"
               placeholder="Search members…"
@@ -53,12 +47,12 @@ export function MembersSettingsPage() {
             <InviteWorkspaceMemberDialog />
           </div>
           <QueryResult
-            result={workspaceMembers}
+            query={listWorkspaceMembersQuery(workspaceId)}
             failureTitle="Couldn't load members"
           >
             {(loadedWorkspaceMembers) => (
               <QueryResult
-                result={invitations}
+                query={listPendingWorkspaceInvitationsQuery(workspaceId)}
                 failureTitle="Couldn't load invitations"
               >
                 {(loadedInvitations) => (
@@ -72,7 +66,6 @@ export function MembersSettingsPage() {
               </QueryResult>
             )}
           </QueryResult>
-          <SuspendWorkspaceMemberDialog />
         </SettingsContent>
       </AppPageContent>
     </AppPage>

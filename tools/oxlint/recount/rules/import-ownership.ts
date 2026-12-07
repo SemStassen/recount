@@ -130,7 +130,12 @@ function crossesPrivateCapability(
 
 // The cross-area imports app-ui allows: area -> the areas it may import.
 const appUiAreaImports = new Map([
+  [
+    "command-menu",
+    ["activity", "auth", "client", "project", "spend", "support", "workspace"],
+  ],
   ["project", ["spend"]],
+  ["settings", ["auth", "workspace"]],
   ["reports", ["project"]],
   ["developer-tools", ["time-entry"]],
 ]);
@@ -139,16 +144,11 @@ export const appUiRpcSeam = new Set([
   "src/runtime/atom-rpc-client.ts",
   "src/runtime/protocol-http-layer.ts",
   "src/atoms/rpc.ts",
-  "src/atoms/workspace-rpc.ts",
   "src/atoms/reactivity-keys.ts",
   "src/atoms/with-revalidation.ts",
 ]);
 
-// Outside command/, a component writes through the hook and an atom through the service; only runtime.ts wires command/ internals.
-const appUiCommandDoors = new Set([
-  "src/command/use-mutate.ts",
-  "src/command/command-client.ts",
-]);
+const appUiCommandDoors = new Set(["src/command/command-client.ts"]);
 
 function appUiArea(
   file: string
@@ -212,6 +212,33 @@ function appUiAreaEdgeViolation(
   return undefined;
 }
 
+function appUiBoundaryViolation(
+  source: Owner,
+  target: Owner
+): string | undefined {
+  if (target.file === "src/env.ts" && !source.file.startsWith("src/runtime/")) {
+    return "Only runtime/ reads env.ts. Take the value from a runtime service or hook.";
+  }
+
+  if (
+    appUiRpcSeam.has(target.file) &&
+    !/^src\/(?:atoms|command|runtime)\//u.test(source.file)
+  ) {
+    return "Only atoms/, command/ and runtime/ reach the RPC client and reactivity keys. Read data through an atom.";
+  }
+
+  if (
+    target.file.startsWith("src/command/") &&
+    !source.file.startsWith("src/command/") &&
+    source.file !== "src/runtime/runtime.ts" &&
+    !appUiCommandDoors.has(target.file)
+  ) {
+    return "Outside command/, write through mutateWorkspace or CommandClient. Only runtime.ts wires the outbox and the Command RPC client.";
+  }
+
+  return undefined;
+}
+
 /** The folder rules of packages/app-ui/AGENTS.md that a machine can check. */
 function appUiFolderViolation(
   source: Owner,
@@ -242,33 +269,89 @@ function appUiFolderViolation(
     return "Only routes import routes.";
   }
 
+  if (
+    source.file.startsWith("src/runtime/") &&
+    target.file.startsWith("src/components/")
+  ) {
+    return "runtime/ imports components/, so the services every run uses depend on React views. Fix: keep the state in an atom in runtime/, such as `confirmationDialogAtom`, and let the component in components/ read it.";
+  }
+
   if (targetArea !== undefined && sourceArea === undefined && !isRoute) {
     return "Shared folders do not import features. Move the code to the lowest folder that holds all its users.";
   }
 
-  const edgeReason = appUiAreaEdgeViolation(sourceArea, targetArea);
+  return (
+    appUiAreaEdgeViolation(sourceArea, targetArea) ??
+    appUiBoundaryViolation(source, target)
+  );
+}
 
-  if (edgeReason !== undefined) {
-    return edgeReason;
-  }
+const appUiSealedNames = new Map([
+  ["effect/reactivity", new Set(["Atom", "AsyncResult", "AtomRegistry"])],
+  ["src/runtime/runtime.ts", new Set(["appRuntime"])],
+  ["src/atoms/app-atom-registry.ts", new Set(["appAtomRegistry"])],
+]);
+
+// The files that reached past the seam when it was sealed. Remove a file once it no longer does;
+// never add one.
+export const appUiSealedSeamAllowlist = new Set([
+  "src/features/reports/reports-page.tsx",
+  "src/features/settings/recorded-activity/capture-controls.tsx",
+  "src/features/settings/recorded-activity/daily-review-settings-section.tsx",
+  "src/features/settings/recorded-activity/use-capture-controls.ts",
+  "src/features/time-entry/time-entries-page.tsx",
+  "src/features/time-entry/work-suggestions/work-suggestions-controls.tsx",
+  "src/features/time-entry/work-suggestions/work-suggestions-lane.tsx",
+  "src/features/workspace-invitation/accept-workspace-invitation-page.tsx",
+  "src/lib/require-workspace-permission.ts",
+]);
+
+function canReachAtomSeam(file: string): boolean {
+  return (
+    /^src\/(?:action|atoms|command|runtime|hooks|routes)\//u.test(file) ||
+    /^src\/features\/.+-(?:state|query)\.ts$/u.test(file) ||
+    file === "src/main.tsx" ||
+    file === "src/components/query-result.tsx" ||
+    appUiSealedSeamAllowlist.has(file)
+  );
+}
+
+export function appUiSealedImport(
+  filename: string,
+  specifier: string,
+  names: ReadonlyArray<string>
+): string | undefined {
+  const target = owner(importedFile(filename, specifier));
+
+  const sealed = appUiSealedNames.get(
+    target?.name === "app-ui" ? target.file : specifier
+  );
+
+  return names.find((name) => sealed?.has(name) === true);
+}
+
+function appUiSealedSeamViolation(
+  filename: string,
+  specifier: string,
+  names: ReadonlyArray<string>
+): string | undefined {
+  const source = owner(filename);
 
   if (
-    appUiRpcSeam.has(target.file) &&
-    !/^src\/(?:atoms|command|runtime)\//u.test(source.file)
+    source?.name !== "app-ui" ||
+    !source.file.startsWith("src/") ||
+    canReachAtomSeam(source.file)
   ) {
-    return "Only atoms/, command/ and runtime/ reach the RPC client and reactivity keys. Read data through an atom.";
+    return undefined;
   }
 
-  if (
-    target.file.startsWith("src/command/") &&
-    !source.file.startsWith("src/command/") &&
-    source.file !== "src/runtime/runtime.ts" &&
-    !appUiCommandDoors.has(target.file)
-  ) {
-    return "Outside command/, write through useMutate, or through CommandClient in an atom. Only runtime.ts wires the outbox and the Command RPC client.";
+  const name = appUiSealedImport(filename, specifier, names);
+
+  if (name === undefined) {
+    return undefined;
   }
 
-  return undefined;
+  return `${name} stays behind atoms/, hooks/ and *-state.ts or *-query.ts files. Read results with the hooks, define atoms in a state or query file, and run Effects as an action, a form submit or through useWorkspaceRunner / useUserRunner.`;
 }
 
 const serverEdge = /^src\/(?:http|rpc|public|mcp)\//u;
@@ -380,7 +463,7 @@ const runtimeServerCapabilities = new URL(
   import.meta.url
 );
 
-/** The runtime-server services typed `WorkspaceActionOperationsOf<…>`, read from their source. */
+/** The runtime-server services typed `WorkspaceServerOnlyOperationsOf<…>`, read from their source. */
 export const commandOperationServices: ReadonlySet<string> = new Set(
   readdirSync(runtimeServerCapabilities, { recursive: true, encoding: "utf-8" })
     .filter((file) => file.endsWith("-operations.ts"))
@@ -390,7 +473,7 @@ export const commandOperationServices: ReadonlySet<string> = new Set(
           new URL(file, runtimeServerCapabilities),
           "utf-8"
         ).matchAll(
-          /class (?<name>\w+Operations) extends Context\.Service<\s*\w+,\s*WorkspaceActionOperationsOf</gu
+          /class (?<name>\w+Operations) extends Context\.Service<\s*\w+,\s*WorkspaceServerOnlyOperationsOf</gu
         ),
       ].flatMap((match) => match.groups?.name ?? [])
     )
@@ -455,10 +538,32 @@ export function importedNamesViolation(
     specifier === "@recount/protocol/rpc" &&
     importedNames.includes("AppRpcs")
   ) {
-    return "Clients import QueryRpcs, ActionRpcs or SyncClientRpcs instead of AppRpcs. Keep AppRpcs at the server edge.";
+    return 'App UI imports AppRpcs, which makes the client type against every RPC schema instead of the client/server split. Fix: for example, `import { QueryRpcs } from "@recount/protocol/rpc"` for queries; use ServerOnlyCommandRpcs for Server-only Commands or SyncClientRpcs for sync/push.';
+  }
+
+  if (
+    source.name === "app-ui" &&
+    source.file.startsWith("src/") &&
+    source.file !== "src/components/app-dialog-content.tsx" &&
+    specifier === "@recount/ui/dialog" &&
+    importedNames.includes("DialogContent")
+  ) {
+    return 'App UI imports DialogContent directly from "@recount/ui/dialog", which bypasses global shortcut suspension while the dialog is open. Fix: `import { AppDialogContent } from "#components/app-dialog-content.tsx"`.';
+  }
+
+  if (
+    source.name === "app-ui" &&
+    source.file.startsWith("src/") &&
+    source.file !== "src/action/run-action.ts" &&
+    owner(importedFile(filename, specifier))?.file ===
+      "src/runtime/confirmation.ts" &&
+    importedNames.includes("askConfirmation")
+  ) {
+    return "App UI imports askConfirmation outside the action runner, so a run can ask a question that no surface knows about and that the runner cannot hold open while the write runs. Fix: declare the question on the action, `confirmation: (project) => ({ title, description, confirmLabel })`, and let `runAction` ask it.";
   }
 
   return (
+    appUiSealedSeamViolation(filename, specifier, importedNames) ??
     serverEdgeHttpViolation(filename, specifier, importedNames) ??
     transactionViolation(source, specifier, importedNames) ??
     operationsViolation(filename, source, specifier, importedNames)

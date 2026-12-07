@@ -4,7 +4,6 @@ import {
   Dialog,
   DialogBody,
   DialogClose,
-  DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -13,10 +12,16 @@ import { Icons } from "@recount/ui/icons";
 import { Slider } from "@recount/ui/slider";
 import { $color, $radius, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import type { Effect } from "effect";
 import { useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import type { Area, Point } from "react-easy-crop";
 
+import { AppDialogContent } from "#components/app-dialog-content.tsx";
+import { PendingLabel } from "#components/pending-label.tsx";
+import type { WorkspaceUiServices } from "#runtime/ui-services.ts";
+import { usePendingRunner, useWorkspaceRunner } from "#runtime/use-runner.ts";
+import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
 const minZoom = 1;
@@ -136,21 +141,23 @@ function ImageCropper({
         <DialogClose
           render={
             <Button type="button" variant="ghost">
-              Cancel
+              {isPending ? "Close" : "Cancel"}
             </Button>
           }
         />
         <Button
-          type="button"
           variant="primary"
           disabled={isPending}
+          aria-busy={isPending}
           onClick={() => {
-            if (areaRef.current !== null) {
-              onSave({ area: areaRef.current, rotation });
+            if (areaRef.current === null) {
+              return;
             }
+
+            onSave({ area: areaRef.current, rotation });
           }}
         >
-          Save
+          <PendingLabel isPending={isPending}>Save</PendingLabel>
         </Button>
       </DialogFooter>
     </>
@@ -161,18 +168,20 @@ interface CropImageDialogProps {
   /** The picked image; the dialog is open while it is set. */
   imageUrl: string | null;
   shape: NonNullable<AvatarProps["shape"]>;
-  isPending: boolean;
   onCancel: () => void;
-  onSave: (crop: ImageCrop) => void;
+  onSave: (
+    crop: ImageCrop
+  ) => Effect.Effect<unknown, ToastedFailure, WorkspaceUiServices>;
 }
 
 export function CropImageDialog({
   imageUrl,
   shape,
-  isPending,
   onCancel,
   onSave,
 }: CropImageDialogProps) {
+  const [runEffect, isPending] = usePendingRunner(useWorkspaceRunner());
+
   return (
     <Dialog
       open={imageUrl != null}
@@ -182,7 +191,7 @@ export function CropImageDialog({
         }
       }}
     >
-      <DialogContent>
+      <AppDialogContent>
         <DialogHeader>
           <DialogTitle>Crop image</DialogTitle>
         </DialogHeader>
@@ -191,10 +200,12 @@ export function CropImageDialog({
             imageUrl={imageUrl}
             shape={shape}
             isPending={isPending}
-            onSave={onSave}
+            onSave={(crop) => {
+              void runEffect(onSave(crop));
+            }}
           />
         )}
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   );
 }

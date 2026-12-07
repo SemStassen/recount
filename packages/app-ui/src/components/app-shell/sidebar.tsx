@@ -5,6 +5,9 @@ import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
 
+import { ShortcutTooltip } from "#components/shortcut-tooltip.tsx";
+import type { ShortcutTooltipOptions } from "#components/shortcut-tooltip.tsx";
+
 import { $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
@@ -94,17 +97,30 @@ export function SidebarGroup({ label, children }: SidebarGroupProps) {
 
 type SidebarLinkProps = LinkProps & {
   readonly children: React.ReactNode;
+  readonly tooltip?: ShortcutTooltipOptions | undefined;
 };
 
-export function SidebarLink({ children, ...linkProps }: SidebarLinkProps) {
+export function SidebarLink({
+  children,
+  tooltip,
+  ...linkProps
+}: SidebarLinkProps) {
+  const button = (
+    <Button
+      nativeButton={false}
+      variant="ghost"
+      xstyle={styles.link}
+      render={<Link {...linkProps}>{children}</Link>}
+    />
+  );
+
   return (
     <li>
-      <Button
-        nativeButton={false}
-        variant="ghost"
-        xstyle={styles.link}
-        render={<Link {...linkProps}>{children}</Link>}
-      />
+      {tooltip === undefined ? (
+        button
+      ) : (
+        <ShortcutTooltip {...tooltip}>{button}</ShortcutTooltip>
+      )}
     </li>
   );
 }

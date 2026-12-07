@@ -17,7 +17,7 @@ import { Icons } from "./icons.tsx";
 
 export { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 
-const styles = stylex.create({
+export const dialogStyles = stylex.create({
   backdrop: {
     inset: "0px",
     backdropFilter: "blur(1px)",
@@ -105,7 +105,9 @@ export function DialogClose(props: DialogCloseProps) {
 type DialogTitleProps = BaseProps<DialogPrimitive.Title.Props>;
 
 export function DialogTitle(props: DialogTitleProps) {
-  return <DialogPrimitive.Title {...props} {...stylex.props(styles.title)} />;
+  return (
+    <DialogPrimitive.Title {...props} {...stylex.props(dialogStyles.title)} />
+  );
 }
 
 type DialogDescriptionProps = BaseProps<DialogPrimitive.Description.Props>;
@@ -114,7 +116,7 @@ export function DialogDescription(props: DialogDescriptionProps) {
   return (
     <DialogPrimitive.Description
       {...props}
-      {...stylex.props(styles.description)}
+      {...stylex.props(dialogStyles.description)}
     />
   );
 }
@@ -126,8 +128,8 @@ interface DialogContentProps {
 export function DialogContent({ children }: DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Backdrop {...stylex.props(styles.backdrop)} />
-      <DialogPrimitive.Popup {...stylex.props(styles.popup)}>
+      <DialogPrimitive.Backdrop {...stylex.props(dialogStyles.backdrop)} />
+      <DialogPrimitive.Popup {...stylex.props(dialogStyles.popup)}>
         {children}
       </DialogPrimitive.Popup>
     </DialogPrimitive.Portal>
@@ -138,8 +140,8 @@ type DialogHeaderProps = BaseProps<React.ComponentProps<"div">>;
 
 export function DialogHeader({ children, ...props }: DialogHeaderProps) {
   return (
-    <div {...props} {...stylex.props(styles.header)}>
-      <div {...stylex.props(styles.headerContainer)}>{children}</div>
+    <div {...props} {...stylex.props(dialogStyles.header)}>
+      <div {...stylex.props(dialogStyles.headerContainer)}>{children}</div>
       <DialogClose
         aria-label="Close dialog"
         render={
@@ -155,11 +157,11 @@ export function DialogHeader({ children, ...props }: DialogHeaderProps) {
 type DialogBodyProps = BaseProps<React.ComponentProps<"div">>;
 
 export function DialogBody(props: DialogBodyProps) {
-  return <div {...props} {...stylex.props(styles.body)} />;
+  return <div {...props} {...stylex.props(dialogStyles.body)} />;
 }
 
 type DialogFooterProps = BaseProps<React.ComponentProps<"div">>;
 
 export function DialogFooter(props: DialogFooterProps) {
-  return <div {...props} {...stylex.props(styles.footer)} />;
+  return <div {...props} {...stylex.props(dialogStyles.footer)} />;
 }

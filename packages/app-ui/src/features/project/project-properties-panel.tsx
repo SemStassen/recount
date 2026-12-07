@@ -1,4 +1,4 @@
-import { useAtom, useAtomValue } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import { canAssignClient } from "@recount/domain/project";
 import {
@@ -12,14 +12,20 @@ import * as stylex from "@stylexjs/stylex";
 import { useSelector } from "@tanstack/react-form";
 import { Option } from "effect";
 
+import { ActionIconButton } from "#action/action-icon-button.tsx";
+import { useRegisterSectionAction } from "#action/registered-actions.ts";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/client.ts";
 import { isProjectPropertiesPanelOpenAtom } from "#atoms/device-settings.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { withForm } from "#components/app-form.tsx";
-import { AppPanel, AppPanelToggle } from "#components/app-panel.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { AppPanel } from "#components/app-panel.tsx";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
+import {
+  closeProjectPropertiesPanelAction,
+  openProjectPropertiesPanelAction,
+} from "./project-properties-panel-actions.ts";
 import { emptyUpdateProjectFormValues } from "./update-project-form-schema.ts";
 
 const styles = stylex.create({
@@ -48,9 +54,22 @@ const styles = stylex.create({
 });
 
 export function ProjectPropertiesPanelToggle() {
-  const [isOpen, setIsOpen] = useAtom(isProjectPropertiesPanelOpenAtom);
+  const isOpen = useAtomValue(isProjectPropertiesPanelOpenAtom);
 
-  return <AppPanelToggle isOpen={isOpen} onOpenChange={setIsOpen} />;
+  const action = isOpen
+    ? closeProjectPropertiesPanelAction
+    : openProjectPropertiesPanelAction;
+
+  useRegisterSectionAction("navigation", action);
+
+  return (
+    <ActionIconButton
+      action={action}
+      subject={undefined}
+      variant="ghost"
+      tooltip={{ side: "bottom" }}
+    />
+  );
 }
 
 export const ProjectPropertiesPanel = withForm({
@@ -58,9 +77,9 @@ export const ProjectPropertiesPanel = withForm({
   // oxlint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
   render: function Render({ form }) {
     const isOpen = useAtomValue(isProjectPropertiesPanelOpenAtom);
-    const clients = useWorkspaceAtomSuspense(listClientsQuery);
+    const clients = useWorkspaceQuerySuspense(listClientsQuery);
 
-    const manageableBilling = useWorkspaceAtomSuspense(
+    const manageableBilling = useWorkspaceQuerySuspense(
       getManageableBillingQuery
     );
 

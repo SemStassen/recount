@@ -9,7 +9,6 @@ import {
   ListHeader,
   ListRow,
 } from "@recount/ui/list";
-import { Menu, MenuContent, MenuTrigger } from "@recount/ui/menu";
 import { $color, $controlHeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -213,39 +212,6 @@ function TableRow<TData extends RowData>({
   );
 }
 
-const stopRowClick = (event: React.MouseEvent) => {
-  event.preventDefault();
-  event.stopPropagation();
-};
-
-interface MenuCellProps {
-  label: string;
-  children: React.ReactNode;
-}
-
-function MenuCell({ label, children }: MenuCellProps) {
-  return (
-    <Menu>
-      <MenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={label}
-            onClick={stopRowClick}
-          >
-            <Icons.DotsVertical aria-hidden="true" />
-          </Button>
-        }
-      />
-      <MenuContent align="end" onClick={stopRowClick}>
-        {children}
-      </MenuContent>
-    </Menu>
-  );
-}
-
 const styles = stylex.create({
   expandable: (depth: number) => ({
     gap: $spacing[2],
@@ -323,7 +289,7 @@ const appTableHook = createTableHook({
     Body: TableBody,
     Row: TableRow,
   },
-  cellComponents: { MenuCell, ExpandableCell },
+  cellComponents: { ExpandableCell },
 });
 
 export const { useAppTable, createAppColumnHelper } = appTableHook;

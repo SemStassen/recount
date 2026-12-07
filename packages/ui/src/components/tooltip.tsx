@@ -19,10 +19,13 @@ const styles = stylex.create({
   },
   popup: {
     borderRadius: $radius.md,
+    gap: $spacing[2],
     paddingBlock: $spacing[1],
     paddingInline: $spacing[2],
+    alignItems: "center",
     backgroundColor: $color.foreground,
     color: $color.background,
+    display: "flex",
     fontSize: $fontSize.xs,
   },
 });

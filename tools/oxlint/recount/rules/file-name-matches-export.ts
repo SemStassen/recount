@@ -142,7 +142,7 @@ export const fileNameMatchesExportRule = defineRule({
         if (
           name === undefined ||
           values.length !== 1 ||
-          (file.startsWith("atoms/") && /(?:Query|Mutation|Atom)$/u.test(name))
+          (file.startsWith("atoms/") && /(?:Query|Request|Atom)$/u.test(name))
         ) {
           return;
         }

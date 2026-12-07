@@ -6,6 +6,7 @@ import { Effect, Layer, Schedule } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { Database } from "../../src/database.ts";
+import { PgPool } from "../../src/pg-pool.ts";
 import {
   afterCommitPgLayer,
   transactionPgLayer,
@@ -29,7 +30,7 @@ const maintenanceSql = Effect.fnUntraced(
 );
 
 /**
- * Provides a `Database` on its own copy of the migrated template database on
+ * Provides a `Database` and `PgPool` on its own copy of the migrated template database on
  * native PostgreSQL, and the real SQL `Transaction` and `AfterCommit`. The copy is dropped when
  * the surrounding scope closes.
  */
@@ -55,9 +56,12 @@ export const postgresDatabaseLayer = Layer.merge(
           () => maintenanceSql(port, `drop database ${database} with (force)`)
         );
 
-        return Database.layer({
-          connectionString: postgresUrl(port, database),
-        });
+        const connectionString = postgresUrl(port, database);
+
+        return Layer.merge(
+          Database.layer({ connectionString }),
+          PgPool.layer({ connectionString })
+        );
       })
     )
   )

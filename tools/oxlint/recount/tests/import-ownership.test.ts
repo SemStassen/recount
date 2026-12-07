@@ -5,10 +5,12 @@ import { Schema } from "effect";
 
 import {
   appUiRpcSeam,
+  appUiSealedImport,
+  appUiSealedSeamAllowlist,
   commandOperationServices,
   importedNamesViolation,
-  importOwnershipViolation,
   importOwnershipRule,
+  importOwnershipViolation,
   workspaceImports,
 } from "../rules/import-ownership.ts";
 import { ruleTester } from "./rule-tester.ts";
@@ -132,7 +134,10 @@ describe("import ownership", () => {
     ["packages/deployment/src/planetscale-database.ts", "@recount/db"],
     ["packages/deployment/src/database.ts", "./local-database.ts"],
     ["packages/domain/src/command/sync-command.ts", "#project/sync-commands"],
-    ["packages/domain/src/command/action-command.ts", "#file/action-commands"],
+    [
+      "packages/domain/src/command/server-only-command.ts",
+      "#file/server-only-commands",
+    ],
     [
       "packages/runtime-server/src/command/workspace-command-dispatcher.ts",
       "#workspace-transaction",
@@ -142,7 +147,10 @@ describe("import ownership", () => {
       "#workspace-transaction",
     ],
     ["packages/domain/src/command/workspace-command.ts", "./sync-command.ts"],
-    ["packages/domain/src/command/workspace-command.ts", "./action-command.ts"],
+    [
+      "packages/domain/src/command/workspace-command.ts",
+      "./server-only-command.ts",
+    ],
     [
       "packages/domain/src/project/project-sync-operations.ts",
       "#client/operations",
@@ -162,14 +170,14 @@ describe("import ownership", () => {
       "packages/app-ui/src/routes/_authenticated/route.tsx",
       "#features/time-entry/work-suggestions/use-requested-review-day.ts",
     ],
-    ["packages/app-ui/src/atoms/project.ts", "./workspace-rpc.ts"],
+    ["packages/app-ui/src/atoms/project.ts", "./rpc.ts"],
     [
       "packages/app-ui/src/command/command-rpc-client.ts",
       "#runtime/protocol-http-layer.ts",
     ],
     [
       "packages/app-ui/src/features/project/create-project-dialog.tsx",
-      "#command/use-mutate.ts",
+      "#command/command-client.ts",
     ],
     ["packages/app-ui/src/runtime/runtime.ts", "#command/command-outbox.ts"],
     [
@@ -261,10 +269,13 @@ describe("import ownership", () => {
     ["apps/web/worker.ts", "@recount/runtime-server/auth"],
     ["apps/landing/worker.ts", "@recount/db"],
     ["packages/domain/src/project/project-sync-operations.ts", "#command"],
-    ["packages/domain/src/command/sync-command.ts", "#file/action-commands"],
+    [
+      "packages/domain/src/command/sync-command.ts",
+      "#file/server-only-commands",
+    ],
     ["packages/domain/src/file/file.ts", "../command/index.ts"],
     [
-      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-server-only-operations.ts",
       "#workspace-transaction",
     ],
     [
@@ -277,7 +288,7 @@ describe("import ownership", () => {
     ],
 
     [
-      "packages/domain/src/file/file-action-operations.ts",
+      "packages/domain/src/file/file-server-only-operations.ts",
       "#workspace/sync-commands",
     ],
     [
@@ -316,12 +327,9 @@ describe("import ownership", () => {
       "#features/spend/spends-table.tsx",
     ],
     ["packages/app-ui/src/features/spend/spend-page.tsx", "#routes/__root.tsx"],
+    ["packages/app-ui/src/features/spend/spend-page.tsx", "#atoms/rpc.ts"],
     [
-      "packages/app-ui/src/features/spend/spend-page.tsx",
-      "#atoms/workspace-rpc.ts",
-    ],
-    [
-      "packages/app-ui/src/features/project/delete-project-dialog.tsx",
+      "packages/app-ui/src/features/project/create-project-dialog.tsx",
       "#command/command-rpc-client.ts",
     ],
     ["packages/app-ui/src/atoms/project.ts", "#command/command-outbox.ts"],
@@ -330,11 +338,11 @@ describe("import ownership", () => {
       "#command/command-rpc-client.ts",
     ],
     [
-      "packages/app-ui/src/hooks/use-sign-out.ts",
+      "packages/app-ui/src/hooks/use-workspace.ts",
       "#runtime/atom-rpc-client.ts",
     ],
     [
-      "packages/app-ui/src/hooks/use-sign-out.ts",
+      "packages/app-ui/src/hooks/use-workspace.ts",
       "#runtime/protocol-http-layer.ts",
     ],
     [
@@ -352,6 +360,10 @@ describe("import ownership", () => {
     ["packages/app-ui/src/features/spend/index.ts", "./spend-page.tsx"],
     ["packages/app-ui/src/utils/slugify.ts", "@recount/kernel"],
     ["packages/app-ui/src/utils/crop-image.ts", "#lib/date-time.ts"],
+    [
+      "packages/app-ui/src/runtime/use-runner.ts",
+      "#components/confirmation-dialog.tsx",
+    ],
     [
       "packages/runtime-server/src/capabilities/project/project-queries.ts",
       "@recount/domain/fixtures/project",
@@ -422,19 +434,19 @@ describe("import ownership", () => {
       ["ProjectSyncOperations"],
     ],
     [
-      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-server-only-operations.ts",
       "@recount/domain/client/operations",
       ["ClientLookupRepository"],
     ],
     [
       "packages/runtime-server/src/command/workspace-command-dispatcher.ts",
       "#capabilities/file",
-      ["FileActionOperations"],
+      ["FileServerOnlyOperations"],
     ],
     [
       "packages/runtime-server/src/capabilities/file/index.ts",
-      "./file-action-operations.ts",
-      ["FileActionOperations"],
+      "./file-server-only-operations.ts",
+      ["FileServerOnlyOperations"],
     ],
     [
       "packages/runtime-server/tests/workspace-invitation/lifecycle.test.ts",
@@ -442,7 +454,7 @@ describe("import ownership", () => {
       ["WorkspaceInvitationRecipientOperations"],
     ],
     [
-      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-server-only-operations.ts",
       "#capabilities/connector",
       ["LinkOperations"],
     ],
@@ -450,6 +462,26 @@ describe("import ownership", () => {
       "packages/runtime-server/src/rpc/workspace.ts",
       "#capabilities/workspace",
       ["WorkspaceCreationOperations"],
+    ],
+    [
+      "packages/app-ui/src/components/app-dialog-content.tsx",
+      "@recount/ui/dialog",
+      ["DialogContent"],
+    ],
+    [
+      "packages/app-ui/src/features/project/create-project-dialog.tsx",
+      "@recount/ui/dialog",
+      ["Dialog", "DialogHeader"],
+    ],
+    [
+      "packages/app-ui/src/action/run-action.ts",
+      "#runtime/confirmation.ts",
+      ["askConfirmation"],
+    ],
+    [
+      "packages/app-ui/src/components/confirmation-dialog.tsx",
+      "#runtime/confirmation.ts",
+      ["confirmationDialogAtom"],
     ],
   ])("allows %s to import %s naming %j", (filename, specifier, names) => {
     expect(
@@ -469,7 +501,7 @@ describe("import ownership", () => {
       ["Transaction"],
     ],
     [
-      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-server-only-operations.ts",
       "@recount/domain/client/operations",
       ["ClientSyncOperations"],
     ],
@@ -486,17 +518,27 @@ describe("import ownership", () => {
     [
       "packages/runtime-server/src/rpc/file.ts",
       "#capabilities/file",
-      ["FileActionOperations"],
+      ["FileServerOnlyOperations"],
     ],
     [
-      "packages/runtime-server/src/capabilities/import/import-action-operations.ts",
+      "packages/runtime-server/src/capabilities/import/import-server-only-operations.ts",
       "#capabilities/integration",
-      ["IntegrationActionOperations"],
+      ["IntegrationServerOnlyOperations"],
     ],
     [
       "packages/app-ui/src/command/command-rpc-client.ts",
       "@recount/protocol/rpc",
       ["AppRpcs"],
+    ],
+    [
+      "packages/app-ui/src/features/project/create-project-dialog.tsx",
+      "@recount/ui/dialog",
+      ["DialogContent"],
+    ],
+    [
+      "packages/app-ui/src/features/project/project-actions.ts",
+      "#runtime/confirmation.ts",
+      ["askConfirmation"],
     ],
   ])("rejects %s importing %s naming %j", (filename, specifier, names) => {
     expect(
@@ -505,7 +547,7 @@ describe("import ownership", () => {
   });
 
   it("finds the runtime-server Operations that run Commands, and only those", () => {
-    expect(commandOperationServices).toContain("FileActionOperations");
+    expect(commandOperationServices).toContain("FileServerOnlyOperations");
     expect(commandOperationServices).not.toContain(
       "WorkspaceCreationOperations"
     );
@@ -520,6 +562,94 @@ describe("import ownership", () => {
       )
     ).toBe(true);
   });
+
+  ruleTester.run("seals app-ui's atom seam", importOwnershipRule, {
+    valid: [
+      {
+        code: `import { Atom } from "effect/reactivity";`,
+        filename: "packages/app-ui/src/atoms/project.ts",
+      },
+      {
+        code: `import { Atom } from "effect/reactivity";`,
+        filename: "packages/app-ui/src/features/reports/reports-state.ts",
+      },
+      {
+        code: `import { useAtomValue } from "@effect/atom-react";`,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+      {
+        code: `import { appRuntime } from "#runtime/runtime.ts";`,
+        filename: "packages/app-ui/tests/project/project-page.test.tsx",
+      },
+      {
+        code: `import { env } from "#env.ts";`,
+        filename: "packages/app-ui/src/runtime/runtime.ts",
+      },
+    ],
+    invalid: [
+      {
+        code: `import { AsyncResult } from "effect/reactivity";`,
+        errors: 1,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+      {
+        code: `import type { Atom } from "effect/reactivity";`,
+        errors: 1,
+        filename: "packages/app-ui/src/components/project-card.tsx",
+      },
+      {
+        code: `import { appRuntime } from "#runtime/runtime.ts";`,
+        errors: 1,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+      {
+        code: `import { env } from "#env.ts";`,
+        errors: 1,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+      {
+        code: `import { appAtomRegistry } from "../../atoms/app-atom-registry.ts";`,
+        errors: 1,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+    ],
+  });
+
+  it.each([...appUiSealedSeamAllowlist])(
+    "allows %s, a file that still imports a sealed name",
+    (file) => {
+      const url = new URL(
+        `../../../../packages/app-ui/${file}`,
+        import.meta.url
+      );
+
+      const source = existsSync(url) ? readFileSync(url, "utf-8") : "";
+
+      const imports = source.matchAll(
+        /import\s+(?:type\s+)?\{(?<names>[^}]*)\}\s+from\s+"(?<specifier>[^"]+)"/gu
+      );
+
+      const sealed = [...imports].some(({ groups }) => {
+        const names = (groups?.names ?? "").split(",").map(
+          (name) =>
+            name
+              .replace(/^\s*type\s+/u, "")
+              .split(" as ")[0]
+              ?.trim() ?? ""
+        );
+
+        return (
+          appUiSealedImport(
+            `packages/app-ui/${file}`,
+            groups?.specifier ?? "",
+            names
+          ) !== undefined
+        );
+      });
+
+      expect(sealed).toBe(true);
+    }
+  );
 
   it("lists every package and app", () => {
     const workspaces = ["packages", "apps"].flatMap((kind) =>

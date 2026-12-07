@@ -5,7 +5,7 @@ export * from "./import-errors.ts";
 export {
   ApplyImportCommand,
   ApplyIntegrationImportCommand,
-} from "./action-commands.ts";
+} from "./server-only-commands.ts";
 
 export { ImportPreview } from "./import-preview.ts";
 

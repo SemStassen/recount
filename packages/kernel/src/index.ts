@@ -23,15 +23,23 @@ export type {
 } from "./command.ts";
 
 export {
+  actorHasPermission,
   anyWorkspaceMember,
   AuthorizationError,
   hasPermission,
   hasRoleAtLeast,
+  canRunCommand,
   WorkspaceAccessDeniedError,
   workspaceMembersWith,
   requirePermission,
   WorkspacePermission,
 } from "./permission.ts";
+
+export {
+  OauthScope,
+  parseOauthScopes,
+  resolveOauthPermissions,
+} from "./oauth-scope.ts";
 
 export * from "./ids.ts";
 
@@ -54,5 +62,12 @@ export {
   TimeRangeFromDate,
   timeRangesOverlap,
 } from "./time-range.ts";
+
+export {
+  formatSemVersion,
+  SemVersion,
+  SemVersionFromString,
+  semVersionOrder,
+} from "./sem-version.ts";
 
 export { generateUuid, plural } from "./utils.ts";

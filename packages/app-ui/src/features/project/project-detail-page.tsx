@@ -5,21 +5,20 @@ import {
 } from "@recount/domain/billing";
 import { SetProjectBudgetCommand } from "@recount/domain/budget";
 import { UpdateProjectCommand } from "@recount/domain/project";
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Effect } from "effect";
 
+import { RecordActions } from "#action/record-actions.tsx";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/project.ts";
-import { useMutate } from "#command/use-mutate.ts";
+import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
+import { mutateWorkspace } from "#command/command-client.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { useWorkspaceForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageBody,
@@ -29,13 +28,11 @@ import {
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
-import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
+import { projectActions } from "./project-actions.ts";
 import { ProjectBudgetSection } from "./project-budget-section.tsx";
 import {
   ProjectPropertiesPanel,
@@ -44,7 +41,6 @@ import {
 import { ProjectSpendSection } from "./project-spend-section.tsx";
 import { UpdateProjectForm } from "./update-project-form-schema.ts";
 import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
-import { useProjectArchive } from "./use-project-archive.ts";
 
 const projectRoute = getRouteApi(
   "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/"
@@ -68,13 +64,14 @@ const styles = stylex.create({
 
 export function ProjectDetailPage() {
   const { projectId } = projectRoute.useParams();
-  const exitToast = useExitToast();
 
-  const project = useWorkspaceAtomSuspense((workspaceId) =>
+  const project = useWorkspaceQuerySuspense((workspaceId) =>
     getProjectQuery(workspaceId, { id: projectId })
   );
 
-  const manageableBilling = useWorkspaceAtomSuspense(getManageableBillingQuery);
+  const manageableBilling = useWorkspaceQuerySuspense(
+    getManageableBillingQuery
+  );
 
   const rateTarget = HourlyRateTarget.cases.Project.make({
     projectId: project.id,
@@ -85,7 +82,7 @@ export function ProjectDetailPage() {
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
 
-  const viewableProjectBurns = useWorkspaceAtomSuspense(
+  const viewableProjectBurns = useWorkspaceQuerySuspense(
     listViewableProjectBurnsQuery
   );
 
@@ -94,10 +91,6 @@ export function ProjectDetailPage() {
     onSome: (projectBurnByProject) =>
       projectBurnByProject.get(project.id)?.budget ?? null,
   });
-
-  const { mutate } = useMutate();
-
-  const projectArchive = useProjectArchive();
 
   const defaultValues: UpdateProjectFormValues = {
     clientId: project.clientId,
@@ -109,21 +102,14 @@ export function ProjectDetailPage() {
     summary: project.summary,
   };
 
-  const form = useAppForm({
+  const form = useWorkspaceForm({
     formId: "update-project",
+    schema: UpdateProjectForm,
     defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateProjectForm),
-    },
-    onSubmit: async ({ value }) => {
-      const decoded = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateProjectForm)(value)
-      );
-
+    onSubmit: ({ value }) => {
       const { hourlyRate, budget, ...patch } = changedValues(
         { ...project, hourlyRate: projectHourlyRate, budget: projectBudget },
-        decoded
+        value
       );
 
       const commands = [
@@ -149,12 +135,10 @@ export function ProjectDetailPage() {
       ];
 
       if (!Array.isArrayNonEmpty(commands)) {
-        return;
+        return Effect.void;
       }
 
-      const exit = await mutate(commands);
-
-      exitToast(exit, {
+      return withExitToast(mutateWorkspace(commands), {
         success: "Project updated",
         failure: "Couldn't update project",
         errorMessages: {
@@ -186,38 +170,13 @@ export function ProjectDetailPage() {
             />
           </AppPageHeaderStart>
           <AppPageHeaderEnd>
-            {project.archivedAt == null ? (
-              <Button
-                variant="ghost"
-                disabled={projectArchive.isPending}
-                onClick={() => {
-                  void projectArchive.archive(project.id);
-                }}
-              >
-                <Icons.Archive />
-                Archive
-              </Button>
-            ) : (
-              <Button
-                variant="ghost"
-                disabled={projectArchive.isPending}
-                onClick={() => {
-                  void projectArchive.unarchive(project.id);
-                }}
-              >
-                <Icons.Unarchive />
-                Unarchive
-              </Button>
-            )}
-            <Button
+            <RecordActions
+              id={project.id}
+              title={project.name}
+              actions={projectActions}
+              subject={project}
               variant="ghost"
-              onClick={() => {
-                deleteProjectDialogHandle.openWithPayload(project.id);
-              }}
-            >
-              <Icons.Delete />
-              Delete
-            </Button>
+            />
           </AppPageHeaderEnd>
         </AppPageHeader>
         <AppPageToolbar>
