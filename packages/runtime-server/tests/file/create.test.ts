@@ -22,7 +22,7 @@ import {
 
 const fileStorage = FileStorage.of({
   createSignedUploadUrl: ({ key }) =>
-    makeSignedUpload(`https://uploads.test/${key}`),
+    makeSignedUpload(`https://files.test/${key}`),
   get: () => Effect.die(new Error("Unexpected file read")),
 });
 
@@ -32,7 +32,7 @@ describe("creating a File", () => {
       const database = yield* Database;
       const workspace = yield* seedWorkspace();
 
-      const member = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "member",
       });
@@ -42,10 +42,10 @@ describe("creating a File", () => {
       });
 
       const { signedUploadUrl } =
-        yield* dispatchAsWorkspaceMember(member)(command);
+        yield* dispatchAsWorkspaceMember(workspaceMember)(command);
 
       expect(signedUploadUrl).toBe(
-        `https://uploads.test/${workspace.id}/${command.fileId}`
+        `https://files.test/${workspace.id}/${command.fileId}`
       );
       const rows = yield* database.drizzle.select().from(filesTable).execute();
       expect(rows).toMatchObject([
@@ -62,14 +62,14 @@ describe("creating a File", () => {
   );
 
   it.effect(
-    "refuses a member whose access was revoked before acquiring the Workspace lock",
+    "refuses a Workspace Member whose access was revoked before acquiring the Workspace lock",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
         const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
 
-        const member = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
@@ -77,11 +77,16 @@ describe("creating a File", () => {
         yield* database.drizzle
           .update(workspaceMembersTable)
           .set({ status: "inactive", role: null })
-          .where(eq(workspaceMembersTable.id, member.activeWorkspaceMember.id))
+          .where(
+            eq(
+              workspaceMembersTable.id,
+              workspaceMember.activeWorkspaceMember.id
+            )
+          )
           .execute()
           .pipe(transaction.withTransaction(workspace.id));
 
-        const error = yield* dispatchAsWorkspaceMember(member)(
+        const error = yield* dispatchAsWorkspaceMember(workspaceMember)(
           CreateFileCommand.make({ contentType: "image/png" })
         ).pipe(Effect.flip);
 
@@ -93,14 +98,14 @@ describe("creating a File", () => {
   );
 
   it.effect(
-    "returns WorkspaceBusyError when a member's role was promoted before acquiring the Workspace lock",
+    "returns WorkspaceBusyError when a Workspace Member's role was promoted before acquiring the Workspace lock",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
         const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
 
-        const member = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
@@ -108,11 +113,16 @@ describe("creating a File", () => {
         yield* database.drizzle
           .update(workspaceMembersTable)
           .set({ role: "admin" })
-          .where(eq(workspaceMembersTable.id, member.activeWorkspaceMember.id))
+          .where(
+            eq(
+              workspaceMembersTable.id,
+              workspaceMember.activeWorkspaceMember.id
+            )
+          )
           .execute()
           .pipe(transaction.withTransaction(workspace.id));
 
-        const error = yield* dispatchAsWorkspaceMember(member)(
+        const error = yield* dispatchAsWorkspaceMember(workspaceMember)(
           CreateFileCommand.make({ contentType: "image/png" })
         ).pipe(Effect.flip);
 
@@ -128,7 +138,7 @@ describe("creating a File", () => {
       const workspace = yield* seedWorkspace();
       const otherWorkspace = yield* seedWorkspace();
 
-      const member = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "member",
       });
@@ -142,7 +152,7 @@ describe("creating a File", () => {
         contentType: "image/png",
       });
 
-      yield* dispatchAsWorkspaceMember(member)(command);
+      yield* dispatchAsWorkspaceMember(workspaceMember)(command);
 
       const exit = yield* dispatchAsWorkspaceMember(otherWorkspaceMember)(
         UpdateWorkspaceCommand.make({

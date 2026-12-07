@@ -30,7 +30,7 @@ export const workspacesTable = pgTable(
 );
 
 /**
- * One row for each object in the uploads bucket, stored at `<workspace id>/<file id>`.
+ * One row for each object in the files bucket, stored at `<workspace id>/<file id>`.
  * It lives here because Workspaces reference their logo File.
  */
 export const filesTable = pgTable(

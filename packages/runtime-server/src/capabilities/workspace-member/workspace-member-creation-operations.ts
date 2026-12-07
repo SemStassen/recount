@@ -22,9 +22,9 @@ interface WorkspaceMemberAdmission extends NewWorkspaceMember {
 
 interface WorkspaceMemberCreationOperationsShape {
   readonly create: (
-    member: NewWorkspaceMember
+    newWorkspaceMember: NewWorkspaceMember
   ) => Effect.Effect<ActiveWorkspaceMember>;
-  /** Claims the Inactive Workspace Member of the admission while it is still Inactive. Otherwise creates a Member. */
+  /** Claims the Inactive Workspace Member of the admission while it is still Inactive. Otherwise creates a Workspace Member. */
   readonly admit: (
     admission: WorkspaceMemberAdmission
   ) => Effect.Effect<ActiveWorkspaceMember>;
@@ -44,21 +44,22 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
         yield* WorkspaceMemberCreationRepository;
 
       const create = Effect.fn("WorkspaceMemberCreationOperations.create")(
-        function* (member: NewWorkspaceMember) {
-          const firstToken = member.fullName.trim().split(/\s+/u)[0] ?? "";
+        function* (newWorkspaceMember: NewWorkspaceMember) {
+          const firstToken =
+            newWorkspaceMember.fullName.trim().split(/\s+/u)[0] ?? "";
 
           const username = WorkspaceMemberUsername.make(
             firstToken.length > 0 ? firstToken : "Member"
           );
 
           return yield* workspaceMemberCreationRepository.insert({
-            workspaceId: member.workspaceId,
+            workspaceId: newWorkspaceMember.workspaceId,
             workspaceMember: ActiveWorkspaceMember.make({
               avatarFileId: null,
               status: "active",
               id: WorkspaceMemberId.make(generateUuid()),
-              userId: member.userId,
-              role: member.role,
+              userId: newWorkspaceMember.userId,
+              role: newWorkspaceMember.role,
               username,
             }),
           });

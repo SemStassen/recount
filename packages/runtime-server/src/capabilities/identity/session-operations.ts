@@ -29,15 +29,15 @@ export class SessionOperations extends Context.Service<
         setLastActiveWorkspace: Effect.fn(
           "SessionOperations.setLastActiveWorkspace"
         )(function* (workspaceId) {
-          const workspaceMember =
+          const maybeWorkspaceMember =
             yield* selfWorkspaceMemberLookupRepository.findByWorkspace(
               workspaceId
             );
 
           if (
             !Option.exists(
-              workspaceMember,
-              (member) => member.status === "active"
+              maybeWorkspaceMember,
+              (workspaceMember) => workspaceMember.status === "active"
             )
           ) {
             return yield* new WorkspaceAccessDeniedError({ workspaceId });

@@ -19,11 +19,11 @@ type SupportMessageSender = Parameters<
 >[0]["sender"];
 
 describe("sending a support message", () => {
-  it.effect("sends it from the acting member's User", () =>
+  it.effect("sends it from the acting Workspace Member's User", () =>
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 
-      const member = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "member",
       });
@@ -38,7 +38,7 @@ describe("sending a support message", () => {
           SupportMessage.make("The timer stopped.")
         );
       }).pipe(
-        asWorkspaceMember(member),
+        asWorkspaceMember(workspaceMember),
         Effect.provideService(
           Mailer,
           Mailer.of({
@@ -60,12 +60,14 @@ describe("sending a support message", () => {
 
       expect(yield* Ref.get(senders)).toStrictEqual([
         {
-          id: member.user.id,
-          fullName: member.user.fullName,
-          email: member.user.email,
+          id: workspaceMember.user.id,
+          fullName: workspaceMember.user.fullName,
+          email: workspaceMember.user.email,
         },
       ]);
-      expect(yield* Ref.get(rateLimitKeys)).toStrictEqual([member.user.id]);
+      expect(yield* Ref.get(rateLimitKeys)).toStrictEqual([
+        workspaceMember.user.id,
+      ]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

@@ -21,7 +21,7 @@ interface PreviewUrls {
  * application, so the comment waits for Access. If the deploy fails, the
  * previous comment stays.
  */
-export const previewComment = Effect.fn(function* ({
+export const previewComment = Effect.fn("previewComment")(function* ({
   landingUrl,
   webUrl,
   apiUrl,

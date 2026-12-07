@@ -43,7 +43,7 @@ import { UpdateProjectForm } from "./update-project-form-schema.ts";
 import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
 
 const projectRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/"
+  "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/"
 );
 
 const styles = stylex.create({

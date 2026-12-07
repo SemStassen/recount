@@ -79,23 +79,25 @@ describe("updating one's own Workspace membership", () => {
         userId: actingUser.id,
       });
 
-      const members = yield* workspaceMemberQueries.list;
+      const workspaceMembers = yield* workspaceMemberQueries.list;
 
       expect(
-        members.find(
-          (member) => member.id === selfWorkspaceMember.activeWorkspaceMember.id
+        workspaceMembers.find(
+          (workspaceMember) =>
+            workspaceMember.id === selfWorkspaceMember.activeWorkspaceMember.id
         )
       ).toMatchObject(updated);
 
       expect(
-        members.find(
-          (member) => member.id === sameWorkspaceMember.activeWorkspaceMember.id
+        workspaceMembers.find(
+          (workspaceMember) =>
+            workspaceMember.id === sameWorkspaceMember.activeWorkspaceMember.id
         )
       ).toMatchObject({ username: "Same workspace member" });
 
-      expect(members.map((member) => member.id)).not.toContain(
-        otherWorkspaceMembership.activeWorkspaceMember.id
-      );
+      expect(
+        workspaceMembers.map((workspaceMember) => workspaceMember.id)
+      ).not.toContain(otherWorkspaceMembership.activeWorkspaceMember.id);
       yield* dispatch(
         UpdateSelfWorkspaceMemberCommand.make({
           patch: {},

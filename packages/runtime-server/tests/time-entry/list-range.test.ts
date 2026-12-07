@@ -19,14 +19,14 @@ describe("listing time entries by range", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const member = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
 
         const seed = (startedAt: string, stoppedAt: string) =>
           seedTimeEntry({
-            member,
+            workspaceMember,
             interval: {
               start: testDayAt(startedAt),
               end: testDayAt(stoppedAt),
@@ -46,7 +46,7 @@ describe("listing time entries by range", () => {
               end: testDayAt("12:00:00"),
             })
           ),
-          asWorkspaceMember(member)
+          asWorkspaceMember(workspaceMember)
         );
 
         expect(

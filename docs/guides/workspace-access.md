@@ -29,7 +29,7 @@ Workspace Permissions restrict actions by role ([ADR-0013](../adr/0013-workspace
 - An invitation to the email of an Inactive Workspace Member records that member (`findWorkspaceMemberForEmail`, Active before Inactive). Acceptance claims it, with its history and the invitation's role. A member without a User is found by its link emails. A suspended member, or one that left, is found only by the email of its User.
 - A User who is already an Active Workspace Member keeps the existing role.
 
-Serialization of acceptance, revocation and replacement is not built. Concurrent requests can fail, but they do not corrupt data, because uniqueness constraints hold.
+Acceptance, revocation and replacement serialize under the Workspace write order (`Transaction.withTransaction` for acceptance, `WorkspaceTransaction.withTransaction` for revocation and replacement). Uniqueness constraints guard the rows as a second check.
 
 ## Suspension, leaving and roles
 

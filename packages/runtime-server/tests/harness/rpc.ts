@@ -34,7 +34,7 @@ export const appRpcClientAs = (user: User) =>
         Layer.provide(
           Layer.mergeAll(
             WorkspaceActorResolver.layer,
-            FileUrls.layer({ baseUrl: "https://uploads.test" }),
+            FileUrls.layer({ baseUrl: "https://files.test" }),
             statelessCapabilitiesLayer
           )
         )

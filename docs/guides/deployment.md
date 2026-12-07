@@ -1,6 +1,6 @@
 # Deployment
 
-The [Alchemy stack](../../stacks/recount/alchemy.run.ts) deploys the API, web, notifications and landing Workers on Cloudflare. The API uses PlanetScale Postgres through Hyperdrive and stores uploads in one R2 bucket for each stage. The bucket serves them on its own domain, such as `uploads.recount.dev`.
+The [Alchemy stack](../../stacks/recount/alchemy.run.ts) deploys the API, web, notifications and landing Workers on Cloudflare. The API uses PlanetScale Postgres through Hyperdrive and stores Files in one R2 bucket for each stage. The bucket serves them on its own domain, such as `files.recount.dev`.
 
 - Production is the `prod` stage at `recount.dev`, `app.recount.dev` and `client-api.recount.dev`. Deploy it manually with `vp run deploy:prod`. This command runs `vp run ready`, then asks you to approve the plan.
 - Each pull request gets a preview stage `pr-<n>`.
@@ -82,4 +82,4 @@ The [email declarations](../../packages/deployment/src/email.ts) set up Cloudfla
 - Before you approve the plan, review the existing SPF, DKIM and DMARC records.
 - Adopt existing sending domains explicitly.
 
-Authentication waits for sign-in OTP emails. Invitation email is best-effort after the mutation commits. There are no retries, no durable queue and no delivery tracking.
+Authentication waits for sign-in OTP emails. Invitation email is best-effort after the transaction commits. There are no retries, no durable queue and no delivery tracking.

@@ -280,14 +280,14 @@ describe("billing settings", () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 
-      const member = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "member",
       });
 
       const error = yield* BillingQueries.pipe(
         Effect.flatMap((billingQueries) => billingQueries.get),
-        asWorkspaceMember(member),
+        asWorkspaceMember(workspaceMember),
         Effect.flip
       );
 

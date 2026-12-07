@@ -64,8 +64,8 @@ const suspend = Effect.fnUntraced(function* (
   return yield* Ref.get(suspensionEmails);
 });
 
-const leave = (member: SeededWorkspaceMember) =>
-  dispatchAsWorkspaceMember(member)(LeaveWorkspaceCommand.make({}));
+const leave = (workspaceMember: SeededWorkspaceMember) =>
+  dispatchAsWorkspaceMember(workspaceMember)(LeaveWorkspaceCommand.make({}));
 
 const storedWorkspaceMember = Effect.fnUntraced(function* (
   workspaceMemberId: WorkspaceMemberId
@@ -82,88 +82,8 @@ const storedWorkspaceMember = Effect.fnUntraced(function* (
 });
 
 describe("suspending a Workspace Member", () => {
-  it.effect("keeps the Member and their hours and takes away access", () =>
-    Effect.gen(function* () {
-      const workspace = yield* seedWorkspace();
-
-      const admin = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "admin",
-      });
-
-      const member = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "member",
-      });
-
-      const timeEntry = yield* seedTimeEntry({
-        member,
-        interval: {
-          start: DateTime.makeUnsafe("2026-11-10T09:00:00Z"),
-          end: DateTime.makeUnsafe("2026-11-10T10:00:00Z"),
-        },
-      });
-
-      const suspensionEmails = yield* suspend(
-        admin,
-        member.activeWorkspaceMember.id
-      );
-
-      expect(suspensionEmails).toStrictEqual([member.user.email]);
-
-      const stored = yield* storedWorkspaceMember(
-        member.activeWorkspaceMember.id
-      );
-
-      expect(stored).toMatchObject({
-        status: "inactive",
-        userId: member.user.id,
-        role: null,
-        username: member.activeWorkspaceMember.username,
-      });
-
-      const database = yield* Database;
-
-      const entries = yield* database.drizzle
-        .select()
-        .from(timeEntriesTable)
-        .where(
-          eq(
-            timeEntriesTable.workspaceMemberId,
-            member.activeWorkspaceMember.id
-          )
-        )
-        .execute();
-
-      expect(entries.map(({ id }) => id)).toStrictEqual([timeEntry.id]);
-
-      const resolution = yield* WorkspaceActorResolver.pipe(
-        Effect.flatMap((workspaceActorResolver) =>
-          workspaceActorResolver.resolve({
-            userId: member.user.id,
-            workspaceId: workspace.id,
-          })
-        ),
-        Effect.provide(WorkspaceActorResolver.layer),
-        Effect.flip
-      );
-
-      expect(resolution._tag).toBe("auth/WorkspaceAccessDeniedError");
-
-      const repeatedSuspensionEmails = yield* suspend(
-        admin,
-        member.activeWorkspaceMember.id
-      );
-
-      expect(
-        (yield* storedWorkspaceMember(member.activeWorkspaceMember.id))?.status
-      ).toBe("inactive");
-      expect(repeatedSuspensionEmails).toStrictEqual([]);
-    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-
   it.effect(
-    "lists only the User's email for a suspended Workspace Member, for every Member",
+    "keeps the Workspace Member and their hours and takes away access",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -173,7 +93,91 @@ describe("suspending a Workspace Member", () => {
           role: "admin",
         });
 
-        const member = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const timeEntry = yield* seedTimeEntry({
+          workspaceMember,
+          interval: {
+            start: DateTime.makeUnsafe("2026-11-10T09:00:00Z"),
+            end: DateTime.makeUnsafe("2026-11-10T10:00:00Z"),
+          },
+        });
+
+        const suspensionEmails = yield* suspend(
+          admin,
+          workspaceMember.activeWorkspaceMember.id
+        );
+
+        expect(suspensionEmails).toStrictEqual([workspaceMember.user.email]);
+
+        const stored = yield* storedWorkspaceMember(
+          workspaceMember.activeWorkspaceMember.id
+        );
+
+        expect(stored).toMatchObject({
+          status: "inactive",
+          userId: workspaceMember.user.id,
+          role: null,
+          username: workspaceMember.activeWorkspaceMember.username,
+        });
+
+        const database = yield* Database;
+
+        const entries = yield* database.drizzle
+          .select()
+          .from(timeEntriesTable)
+          .where(
+            eq(
+              timeEntriesTable.workspaceMemberId,
+              workspaceMember.activeWorkspaceMember.id
+            )
+          )
+          .execute();
+
+        expect(entries.map(({ id }) => id)).toStrictEqual([timeEntry.id]);
+
+        const resolution = yield* WorkspaceActorResolver.pipe(
+          Effect.flatMap((workspaceActorResolver) =>
+            workspaceActorResolver.resolve({
+              userId: workspaceMember.user.id,
+              workspaceId: workspace.id,
+            })
+          ),
+          Effect.provide(WorkspaceActorResolver.layer),
+          Effect.flip
+        );
+
+        expect(resolution._tag).toBe("auth/WorkspaceAccessDeniedError");
+
+        const repeatedSuspensionEmails = yield* suspend(
+          admin,
+          workspaceMember.activeWorkspaceMember.id
+        );
+
+        expect(
+          (yield* storedWorkspaceMember(
+            workspaceMember.activeWorkspaceMember.id
+          ))?.status
+        ).toBe("inactive");
+        expect(repeatedSuspensionEmails).toStrictEqual([]);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "lists only the User's email for a suspended Workspace Member, for every Workspace Member",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const admin = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "admin",
+        });
+
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
@@ -202,14 +206,14 @@ describe("suspending a Workspace Member", () => {
 
         yield* suspend(admin, suspended.activeWorkspaceMember.id);
 
-        const listMembers = WorkspaceMemberQueries.pipe(
+        const listWorkspaceMembers = WorkspaceMemberQueries.pipe(
           Effect.flatMap(
             (workspaceMemberQueries) => workspaceMemberQueries.list
           )
         );
 
-        const seenByWorkspaceMember = yield* listMembers.pipe(
-          asWorkspaceMember(member)
+        const seenByWorkspaceMember = yield* listWorkspaceMembers.pipe(
+          asWorkspaceMember(workspaceMember)
         );
 
         expect(
@@ -244,7 +248,7 @@ describe("suspending a Workspace Member", () => {
       const workspace = yield* seedWorkspace();
       yield* seedUserWithWorkspaceMembership({ workspace, role: "owner" });
 
-      const member = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "member",
       });
@@ -255,7 +259,7 @@ describe("suspending a Workspace Member", () => {
       });
 
       const refusal = yield* suspend(
-        member,
+        workspaceMember,
         otherWorkspaceMember.activeWorkspaceMember.id
       ).pipe(Effect.flip);
 
@@ -263,16 +267,17 @@ describe("suspending a Workspace Member", () => {
         new AuthorizationError({ permission: "workspace-member:write" })
       );
 
-      yield* leave(member);
+      yield* leave(workspaceMember);
 
-      const repeatedLeave = yield* leave(member).pipe(Effect.flip);
+      const repeatedLeave = yield* leave(workspaceMember).pipe(Effect.flip);
 
       expect(repeatedLeave).toStrictEqual(
         new WorkspaceAccessDeniedError({ workspaceId: workspace.id })
       );
 
       expect(
-        (yield* storedWorkspaceMember(member.activeWorkspaceMember.id))?.status
+        (yield* storedWorkspaceMember(workspaceMember.activeWorkspaceMember.id))
+          ?.status
       ).toBe("inactive");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -293,7 +298,7 @@ describe("suspending a Workspace Member", () => {
           role: "admin",
         });
 
-        const member = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
@@ -309,7 +314,7 @@ describe("suspending a Workspace Member", () => {
 
         const afterSuspension = yield* suspend(
           admin,
-          member.activeWorkspaceMember.id
+          workspaceMember.activeWorkspaceMember.id
         ).pipe(Effect.flip);
 
         expect(afterSuspension).toStrictEqual(
@@ -356,7 +361,7 @@ describe("suspending a Workspace Member", () => {
   );
 
   it.effect(
-    "lets a new invitation claim the same Member as a Member, and an accepted one never again",
+    "lets a new invitation claim the same Workspace Member as a Member, and an accepted one never again",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -439,7 +444,7 @@ describe("suspending a Workspace Member", () => {
           role: "owner",
         });
 
-        const member = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
@@ -450,17 +455,17 @@ describe("suspending a Workspace Member", () => {
         const deleteUser = transaction.withTransaction(workspace.id)(
           database.drizzle
             .delete(usersTable)
-            .where(eq(usersTable.id, member.user.id))
+            .where(eq(usersTable.id, workspaceMember.user.id))
             .execute()
         );
 
         expect((yield* Effect.exit(deleteUser))._tag).toBe("Failure");
 
-        yield* suspend(owner, member.activeWorkspaceMember.id);
+        yield* suspend(owner, workspaceMember.activeWorkspaceMember.id);
         yield* deleteUser;
 
         const stored = yield* storedWorkspaceMember(
-          member.activeWorkspaceMember.id
+          workspaceMember.activeWorkspaceMember.id
         );
 
         expect(stored).toMatchObject({

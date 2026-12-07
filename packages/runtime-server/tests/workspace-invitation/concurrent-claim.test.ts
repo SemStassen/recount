@@ -43,7 +43,7 @@ const accept = (user: User, id: WorkspaceInvitationId) =>
 describe("Concurrent invitation acceptance", () => {
   // Live clock: the lock check below polls Postgres on a real schedule.
   it.live(
-    "lets one User claim an Inactive Workspace Member whose links hold both emails and admits the other as a new Member",
+    "lets one User claim an Inactive Workspace Member whose links hold both emails and admits the other as a new Workspace Member",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -120,22 +120,22 @@ describe("Concurrent invitation acceptance", () => {
         yield* Fiber.join(workspaceHolder);
         yield* Fiber.join(acceptances);
 
-        const members = yield* database.drizzle
+        const workspaceMembers = yield* database.drizzle
           .select()
           .from(workspaceMembersTable)
           .where(eq(workspaceMembersTable.workspaceId, workspace.id))
           .execute();
 
-        const claimedWorkspaceMember = members.find(
-          (member) => member.id === inactiveWorkspaceMember.id
+        const claimedWorkspaceMember = workspaceMembers.find(
+          (workspaceMember) => workspaceMember.id === inactiveWorkspaceMember.id
         );
 
         expect(claimedWorkspaceMember?.status).toBe("active");
         expect(
           new Set(
-            members
-              .filter((member) => member.status === "active")
-              .map((member) => member.userId)
+            workspaceMembers
+              .filter((workspaceMember) => workspaceMember.status === "active")
+              .map((workspaceMember) => workspaceMember.userId)
           )
         ).toStrictEqual(new Set([admin.user.id, firstUser.id, secondUser.id]));
       }).pipe(

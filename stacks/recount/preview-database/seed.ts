@@ -26,7 +26,7 @@ const weeksOfHistory = 6;
 
 const workdayZone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
 
-const members: ReadonlyArray<{
+const workspaceMembers: ReadonlyArray<{
   readonly email: string;
   readonly fullName: string;
   readonly role: WorkspaceRole;
@@ -69,13 +69,13 @@ const randomQuarterHourBetween = Effect.fn("randomQuarterHourBetween")(
 );
 
 const seedWorkStretch = Effect.fnUntraced(function* ({
-  member,
+  workspaceMember,
   works,
   start,
   end,
   now,
 }: {
-  readonly member: SeededWorkspaceMember;
+  readonly workspaceMember: SeededWorkspaceMember;
   readonly works: Array.NonEmptyReadonlyArray<Work>;
   readonly start: DateTime.Zoned;
   readonly end: DateTime.Zoned;
@@ -101,7 +101,7 @@ const seedWorkStretch = Effect.fnUntraced(function* ({
     const work = yield* Random.choice(works);
 
     yield* seedTimeEntry({
-      member,
+      workspaceMember,
       projectId: work.project?.id ?? null,
       activityId: work.activity.id,
       interval: {
@@ -267,8 +267,8 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       vendor: SpendVendor.make("Vercel"),
     });
 
-    for (const { email, fullName, role } of members) {
-      const member = yield* seedWorkspaceMember({
+    for (const { email, fullName, role } of workspaceMembers) {
+      const workspaceMember = yield* seedWorkspaceMember({
         user: yield* seedUser({ email, fullName }),
         workspace,
         role,
@@ -278,7 +278,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       yield* seedSpend({
         workspace,
         target: SpendTarget.cases.WorkspaceMember.make({
-          workspaceMemberId: member.activeWorkspaceMember.id,
+          workspaceMemberId: workspaceMember.activeWorkspaceMember.id,
         }),
         period: thisMonth,
         amount: "20",
@@ -289,7 +289,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
         yield* seedSpend({
           workspace,
           target: SpendTarget.cases.WorkspaceMember.make({
-            workspaceMemberId: member.activeWorkspaceMember.id,
+            workspaceMemberId: workspaceMember.activeWorkspaceMember.id,
           }),
           period: thisMonth,
           amount: "180",
@@ -318,7 +318,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
         }
 
         yield* seedWorkStretch({
-          member,
+          workspaceMember,
           works,
           start: yield* randomQuarterHourBetween(
             DateTime.setParts(day, { hour: 8, minute: 30 }),
@@ -329,7 +329,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
         });
 
         yield* seedWorkStretch({
-          member,
+          workspaceMember,
           works,
           start: yield* randomQuarterHourBetween(
             DateTime.setParts(day, { hour: 13 }),

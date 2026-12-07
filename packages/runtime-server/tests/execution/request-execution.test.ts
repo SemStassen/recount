@@ -193,13 +193,13 @@ describe(withUserExecution, () => {
           )
         );
 
-        const members = yield* database.drizzle
+        const workspaceMembers = yield* database.drizzle
           .select()
           .from(workspaceMembersTable)
           .execute();
 
-        expect(members).toHaveLength(2);
-        expect(members).toStrictEqual(
+        expect(workspaceMembers).toHaveLength(2);
+        expect(workspaceMembers).toStrictEqual(
           expect.arrayContaining([
             expect.objectContaining({
               workspaceId: firstWorkspace.id,

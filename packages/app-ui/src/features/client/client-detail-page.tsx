@@ -38,7 +38,7 @@ const UpdateClientForm = Schema.Struct({
 });
 
 const clientRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/$clientId/"
+  "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/"
 );
 
 const styles = stylex.create({

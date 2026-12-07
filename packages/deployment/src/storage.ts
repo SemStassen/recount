@@ -2,20 +2,21 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
 import { Effect } from "effect";
 
-import { uploadsDomainForStage, webDomainForStage } from "./domains.ts";
+import { filesDomainForStage, webDomainForStage } from "./domains.ts";
 import { productionStage } from "./stage.ts";
 
 /**
- * Holds every uploaded file, for each stage. Keys are
+ * Holds every File, for each stage. Keys are
  * `<workspace id>/<file id>`, so a Workspace's files share one prefix. File
- * IDs are random and never reused, so the uploads domain serves any key to
+ * IDs are random and never reused, so the files domain serves any key to
  * anyone who has its URL. The web app uploads with presigned `PUT` URLs.
  */
-export const uploadsBucket = Cloudflare.R2.Bucket(
+export const filesBucket = Cloudflare.R2.Bucket(
+  // The deployed bucket keeps its original id: a new id makes Alchemy create an empty bucket.
   "uploads",
   Effect.gen(function* () {
     const stack = yield* Alchemy.Stack;
-    const domain = uploadsDomainForStage(stack.stage);
+    const domain = filesDomainForStage(stack.stage);
     const webDomain = webDomainForStage(stack.stage);
 
     return {

@@ -67,15 +67,15 @@ const styles = stylex.create({
   },
 });
 
-interface ActiveMemberMenuProps {
+interface ActiveWorkspaceMemberMenuProps {
   readonly workspaceMember: ActiveWorkspaceMemberView;
   readonly selfWorkspaceMember: ActiveWorkspaceMemberView;
 }
 
-function ActiveMemberMenu({
+function ActiveWorkspaceMemberMenu({
   workspaceMember,
   selfWorkspaceMember,
-}: ActiveMemberMenuProps) {
+}: ActiveWorkspaceMemberMenuProps) {
   const actionRunner = useActionRunner();
   const workspace = useWorkspace();
   const isSelf = workspaceMember.id === selfWorkspaceMember.id;
@@ -266,7 +266,7 @@ export function WorkspaceMembersTable({
 
         if (row.original.kind === "active") {
           return (
-            <ActiveMemberMenu
+            <ActiveWorkspaceMemberMenu
               workspaceMember={row.original}
               selfWorkspaceMember={selfWorkspaceMember}
             />
