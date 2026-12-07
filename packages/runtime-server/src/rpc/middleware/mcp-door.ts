@@ -1,6 +1,5 @@
 import {
   AuthorizationError,
-  capOauthScopes,
   requirePermission,
   WorkspaceActor,
   WorkspaceActorAuthorization,
@@ -15,16 +14,33 @@ import {
   oauthGrantQueryRpcPermissions,
   oauthGrantSyncCommand,
 } from "@recount/protocol/rpc/oauth-grant-access";
-import { SyncPushPayload, SyncRpcs } from "@recount/protocol/rpc/sync";
-import { Effect, Layer, Option, Schema } from "effect";
+import type { SyncPushPayload, SyncRpcs } from "@recount/protocol/rpc/sync";
+import { Effect, Layer, Option } from "effect";
 import { Headers } from "effect/http";
 import { HttpApiError } from "effect/http-api";
+import type { Rpc, RpcGroup } from "effect/rpc";
 
 import {
   OauthAccessTokenVerifier,
   OauthConsentResolver,
   WorkspaceMemberResolver,
 } from "#auth";
+
+const syncPushTag = "sync/push" satisfies Rpc.Tag<
+  RpcGroup.Rpcs<typeof SyncRpcs>
+>;
+
+interface DoorRequest {
+  readonly rpc: Rpc.AnyWithProps;
+  readonly payload: unknown;
+}
+
+/** The RPC server decodes each payload with the schema of its RPC before middleware runs, so the tag decides the payload type. */
+const isSyncPush = (
+  request: DoorRequest
+): request is DoorRequest & {
+  readonly payload: typeof SyncPushPayload.Type;
+} => request.rpc._tag === syncPushTag;
 
 /** A grant may push only the Sync Commands on its list. The door then requires no permission, because the dispatcher checks each Command's own access. */
 const grantedSyncPushPermissions = ({
@@ -46,74 +62,66 @@ const oauthGrantRpcMiddlewareLayer = Layer.effect(
     const oauthConsentResolver = yield* OauthConsentResolver;
 
     return OauthGrantRpcMiddleware.of(
-      Effect.fn("OauthGrantRpcMiddleware.provideWorkspaceActor")(function* (
-        effect,
-        { rpc, headers, payload }
-      ) {
-        if (rpc.middlewares.has(SessionRpcMiddleware)) {
-          return yield* new HttpApiError.Unauthorized();
+      Effect.fn("OauthGrantRpcMiddleware.provideWorkspaceActor")(
+        function* (effect, request) {
+          if (request.rpc.middlewares.has(SessionRpcMiddleware)) {
+            return yield* new HttpApiError.Unauthorized();
+          }
+
+          const maybeAccessToken = yield* oauthAccessTokenVerifier.verify(
+            Option.getOrUndefined(Headers.get(request.headers, "authorization"))
+          );
+
+          if (Option.isNone(maybeAccessToken)) {
+            return yield* new HttpApiError.Unauthorized();
+          }
+
+          const accessToken = maybeAccessToken.value;
+
+          const maybePermissions = isSyncPush(request)
+            ? grantedSyncPushPermissions(request.payload)
+            : oauthGrantQueryRpcPermissions(request.rpc._tag);
+
+          if (Option.isNone(maybePermissions)) {
+            return yield* new AuthorizationError();
+          }
+
+          const permissions = maybePermissions.value;
+
+          const maybeScopes =
+            yield* oauthConsentResolver.capScopes(accessToken);
+
+          if (Option.isNone(maybeScopes)) {
+            return yield* new HttpApiError.Unauthorized();
+          }
+
+          const workspaceMember = yield* workspaceMemberResolver.resolve({
+            userId: accessToken.userId,
+            workspaceId: accessToken.workspaceId,
+          });
+
+          const workspaceActor = WorkspaceActor.of({
+            ...workspaceMember,
+            authorization: WorkspaceActorAuthorization.cases.OauthGrant.make({
+              scopes: maybeScopes.value,
+              clientId: accessToken.clientId,
+            }),
+            surface: "mcp",
+          });
+
+          yield* Effect.forEach(
+            permissions,
+            (permission) => requirePermission(workspaceActor, permission),
+            { concurrency: 1, discard: true }
+          );
+
+          return yield* Effect.provideService(
+            effect,
+            WorkspaceActor,
+            workspaceActor
+          );
         }
-
-        const maybeAccessToken = yield* oauthAccessTokenVerifier.verify(
-          Option.getOrUndefined(Headers.get(headers, "authorization"))
-        );
-
-        if (Option.isNone(maybeAccessToken)) {
-          return yield* new HttpApiError.Unauthorized();
-        }
-
-        const accessToken = maybeAccessToken.value;
-
-        const isSyncPush =
-          SyncRpcs.requests.has(rpc._tag) &&
-          Schema.is(SyncPushPayload)(payload);
-
-        const maybePermissions = isSyncPush
-          ? grantedSyncPushPermissions(payload)
-          : oauthGrantQueryRpcPermissions(rpc._tag);
-
-        if (Option.isNone(maybePermissions)) {
-          return yield* new AuthorizationError();
-        }
-
-        const permissions = maybePermissions.value;
-
-        const maybeConsentedScopes =
-          yield* oauthConsentResolver.resolve(accessToken);
-
-        if (Option.isNone(maybeConsentedScopes)) {
-          return yield* new HttpApiError.Unauthorized();
-        }
-
-        const workspaceMember = yield* workspaceMemberResolver.resolve({
-          userId: accessToken.userId,
-          workspaceId: accessToken.workspaceId,
-        });
-
-        const workspaceActor = WorkspaceActor.of({
-          ...workspaceMember,
-          authorization: WorkspaceActorAuthorization.cases.OauthGrant.make({
-            scopes: capOauthScopes(
-              maybeConsentedScopes.value,
-              accessToken.scopes
-            ),
-            clientId: accessToken.clientId,
-          }),
-          surface: "mcp",
-        });
-
-        yield* Effect.forEach(
-          permissions,
-          (permission) => requirePermission(workspaceActor, permission),
-          { concurrency: 1, discard: true }
-        );
-
-        return yield* Effect.provideService(
-          effect,
-          WorkspaceActor,
-          workspaceActor
-        );
-      })
+      )
     );
   })
 );

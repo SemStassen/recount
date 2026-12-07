@@ -29,6 +29,7 @@ import {
   mcpResourceUrl,
   oauthWorkspaceIdClaim,
 } from "@recount/protocol/oauth";
+import type { McpResource } from "@recount/protocol/oauth";
 import { AppRpcs, McpRpcs } from "@recount/protocol/rpc";
 import { IdentityRpcs } from "@recount/protocol/rpc/identity";
 import { ProjectRpcs } from "@recount/protocol/rpc/project";
@@ -269,7 +270,7 @@ const setup = Effect.fnUntraced(function* (role: WorkspaceRole) {
 
   const session = yield* core.signIn(workspaceMember);
 
-  const mintFor = (scope: string, resource = mcpResources.mcp) =>
+  const mintFor = (scope: string, resource: McpResource = mcpResources.mcp) =>
     core.mintAccessToken({
       cookie: session.cookie,
       scope,
@@ -422,6 +423,38 @@ describe("the mcp door", () => {
         rejected: refusedFor("time-entry:write-own"),
       });
     }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "narrows an earlier token when a later consent of the same client narrows",
+    () =>
+      Effect.gen(function* () {
+        const { core, workspaceMember, mintFor } = yield* setup("member");
+        const writeToken = yield* mintFor("openid write");
+
+        const beforeNarrowing = yield* pushOutcomeOf(core, writeToken, [
+          createTimeEntryFor(workspaceMember),
+        ]);
+
+        yield* mintFor("openid read", mcpResources.readonlyMcp);
+
+        const afterNarrowing = {
+          push: yield* pushOutcomeOf(core, writeToken, [
+            createTimeEntryFor(workspaceMember),
+          ]),
+          read: yield* outcomeOf(
+            core.mcpDoor["project/list"](undefined, bearer(writeToken))
+          ),
+        };
+
+        expect({ beforeNarrowing, afterNarrowing }).toStrictEqual({
+          beforeNarrowing: "Applied",
+          afterNarrowing: {
+            push: { rejected: refusedFor("time-entry:write-own") },
+            read: "allowed",
+          },
+        });
+      }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
