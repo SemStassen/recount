@@ -3,9 +3,11 @@ import * as Alchemy from "alchemy";
 import * as Output from "alchemy/Output";
 import { Effect } from "effect";
 
-import { productionEmailDomain } from "./domains.ts";
+import { zone } from "./domains.ts";
 
-const defaultNotificationSenderAddress = `notifications@${productionEmailDomain}`;
+const notificationSenderDomain = zone;
+
+const defaultNotificationSenderAddress = `notifications@${notificationSenderDomain}`;
 
 export const notificationEmail = Cloudflare.Email.SendEmail(
   "NotificationEmail",
@@ -25,13 +27,13 @@ export const notificationSenderAddress = Effect.gen(function* () {
   const zoneId = yield* Cloudflare.Zone.resolveZoneId({
     accountId,
     zone: undefined,
-    hostname: productionEmailDomain,
+    hostname: zone,
   });
 
   // Email Sending leaves inbound routing and the apex MX records alone.
   const domain = yield* Cloudflare.Email.SendingSubdomain(
     "notification-email-domain",
-    { zoneId, name: productionEmailDomain, previewEnabled: false }
+    { zoneId, name: notificationSenderDomain, previewEnabled: false }
   );
 
   // The output dependency orders Worker deployment after domain configuration.

@@ -1,6 +1,6 @@
 import { isPreviewStage, productionStage } from "./stage.ts";
 
-const zone = "recount.dev";
+export const zone = "recount.dev";
 
 const productionLandingDomain = zone;
 
@@ -9,8 +9,6 @@ export const productionWebDomain = `app.${zone}`;
 export const productionApiDomain = `client-api.${zone}`;
 
 const productionMcpDomain = `mcp.${zone}`;
-
-export const productionEmailDomain = zone;
 
 export const productionUploadsDomain = `uploads.${zone}`;
 
