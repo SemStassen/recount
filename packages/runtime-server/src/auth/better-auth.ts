@@ -1,5 +1,6 @@
 import { cimd } from "@better-auth/cimd";
-import { mcp } from "@better-auth/mcp";
+import { mcp, requireMcpAuth } from "@better-auth/mcp";
+import type { RequireMcpAuthOptions } from "@better-auth/mcp";
 import { PgPool } from "@recount/db";
 import {
   EmailAddress,
@@ -12,6 +13,7 @@ import { Mailer } from "@recount/notifications-shared";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { bearer, emailOTP, jwt } from "better-auth/plugins";
+import type { BetterAuthOptions as BetterAuthConfig } from "better-auth/types";
 import {
   Context,
   Effect,
@@ -41,7 +43,7 @@ const BetterAuthOptions = Schema.Struct({
 
 export type BetterAuthOptions = typeof BetterAuthOptions.Encoded;
 
-const oauthWorkspaceIdClaim = "urn:recount:workspace_id" as const;
+export const oauthWorkspaceIdClaim = "urn:recount:workspace_id" as const;
 
 export class BetterAuth extends Context.Service<BetterAuth>()(
   "@recount/runtime-server/BetterAuth",
@@ -61,7 +63,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
 
       const runPromise = Effect.runPromiseWith(services);
 
-      const betterAuthClient = betterAuth({
+      const betterAuthClient = betterAuth<BetterAuthConfig>({
         appName: "Recount",
         secret: Redacted.value(config.secret),
         baseURL: config.baseUrl,
@@ -387,12 +389,33 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         ],
       });
 
+      const mcpResourceUrl = `${config.baseUrl}/mcp`;
+
       return {
         use: Effect.fn("BetterAuth.use")(
           <A>(
             fn: (client: typeof betterAuthClient) => Promise<A>
           ): Effect.Effect<A> =>
             Effect.promise(async () => await fn(betterAuthClient))
+        ),
+        protectMcpRequest: Effect.fn("BetterAuth.protectMcpRequest")(
+          (
+            request: globalThis.Request,
+            handler: Parameters<typeof requireMcpAuth>[1],
+            opts?: Omit<RequireMcpAuthOptions, "resource">
+          ): Effect.Effect<globalThis.Response> =>
+            Effect.promise(async () => {
+              const protectedHandler = requireMcpAuth(
+                betterAuthClient,
+                handler,
+                {
+                  ...opts,
+                  resource: mcpResourceUrl,
+                }
+              );
+
+              return await protectedHandler(request);
+            })
         ),
       };
     }),

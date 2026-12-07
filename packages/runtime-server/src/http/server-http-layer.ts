@@ -24,6 +24,7 @@ import { FileUrls } from "#capabilities/file";
 import { Encryption } from "#encryption";
 import type { EncryptionOptions } from "#encryption";
 import { statelessCapabilitiesLayer } from "#execution";
+import { mcpRouterLayer } from "#mcp";
 import { appRpcHandlersLayer } from "#rpc";
 import { sessionRpcMiddlewareLayer } from "#rpc/session";
 
@@ -52,6 +53,7 @@ const rpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
 
 const httpRoutesLayer = Layer.mergeAll(
   rpcRoutesLayer,
+  mcpRouterLayer,
   betterAuthRouterLayer,
   wellKnownRouterLayer,
   healthRouterLayer
