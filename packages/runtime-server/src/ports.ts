@@ -1,4 +1,4 @@
-export { CodeExecutor } from "./code-executor/code-executor.ts";
+export { CodeExecutor, CodeRunResult } from "./code-executor/code-executor.ts";
 
 export type { HostFunction } from "./code-executor/code-executor.ts";
 

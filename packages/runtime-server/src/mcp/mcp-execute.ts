@@ -10,7 +10,7 @@ import {
   Schema,
 } from "effect";
 
-import { CodeExecutor } from "#code-executor";
+import { CodeExecutor, CodeRunResult } from "#code-executor";
 import type { HostFunction } from "#code-executor";
 import type { WorkspaceExecutionDependencies } from "#execution";
 import type { McpCallRateLimit } from "#rate-limits/mcp-call-rate-limit";
@@ -265,6 +265,11 @@ export const executeCode = Effect.fn("McpExecute.executeCode")(function* ({
   }
 
   const runResult = maybeRunResult.value;
+  const logs = runResult.logs.length > 0 ? { logs: runResult.logs } : {};
+
+  if (CodeRunResult.isAnyOf(["Threw"])(runResult)) {
+    return { error: codeFailedToolError(runResult.error), ...logs, operations };
+  }
 
   const maybeResultText = yield* Effect.try(() =>
     JSON.stringify(runResult.result)
@@ -281,11 +286,7 @@ export const executeCode = Effect.fn("McpExecute.executeCode")(function* ({
 
   return {
     ...(Option.isSome(maybeResult) && { result: maybeResult.value }),
-    ...(runResult.error !== undefined && {
-      error: codeFailedToolError(runResult.error),
-    }),
-    ...(runResult.logs !== undefined &&
-      runResult.logs.length > 0 && { logs: runResult.logs }),
+    ...logs,
     operations,
   };
 }, Effect.scoped);

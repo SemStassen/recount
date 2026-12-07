@@ -1,5 +1,5 @@
-import { Context } from "effect";
-import type { Duration, Effect, Schema } from "effect";
+import { Context, Schema } from "effect";
+import type { Duration, Effect } from "effect";
 
 /** A host function receives the JSON arguments of a sandbox call and returns a JSON value. */
 export type HostFunction = (
@@ -16,15 +16,16 @@ interface CodeRun {
   readonly timeout: Duration.Duration;
 }
 
-interface CodeRunResult {
-  /** What the code returned. It can be a value that JSON does not hold. */
-  readonly result?: unknown;
-  readonly error?: string;
-  readonly logs?: ReadonlyArray<string>;
-}
+export const CodeRunResult = Schema.TaggedUnion({
+  /** `result` is what the code returned. It can be a value that JSON does not hold. */
+  Returned: { result: Schema.Unknown, logs: Schema.Array(Schema.String) },
+  Threw: { error: Schema.String, logs: Schema.Array(Schema.String) },
+});
+
+type CodeRunResult = typeof CodeRunResult.Type;
 
 interface CodeExecutorShape {
-  /** Runs model-written code in a sandbox with no network. A failure of the code is `error`, not a failure of the Effect. */
+  /** Runs model-written code in a sandbox with no network. A failure of the code is `Threw`, not a failure of the Effect. */
   readonly run: (codeRun: CodeRun) => Effect.Effect<CodeRunResult>;
 }
 

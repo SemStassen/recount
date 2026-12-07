@@ -3,7 +3,7 @@ import { runInNewContext } from "node:vm";
 import { normalizeCode } from "@cloudflare/codemode";
 import { Effect, Layer, Schema } from "effect";
 
-import { CodeExecutor } from "#code-executor";
+import { CodeExecutor, CodeRunResult } from "#code-executor";
 
 type CodeRun = Parameters<CodeExecutor["Service"]["run"]>[0];
 
@@ -32,11 +32,6 @@ const makeNamespace = ({ functions }: CodeRun) =>
     }
   );
 
-const RunOutcome = Schema.Struct({
-  result: Schema.optionalKey(Schema.Unknown),
-  error: Schema.optionalKey(Schema.String),
-});
-
 /**
  * Runs code in a new V8 context of this process, with the namespace and prelude of the
  * Dynamic Worker executor. It is not a sandbox, it ignores the timeout, and the code can await
@@ -51,9 +46,13 @@ export const codeExecutorLocalLayer = Layer.succeed(
           `(async () => {
             try {
               ${codeRun.prelude}
-              return { result: await (${normalizeCode(codeRun.code)})() };
+              return {
+                _tag: "Returned",
+                result: await (${normalizeCode(codeRun.code)})(),
+                logs: [],
+              };
             } catch (error) {
-              return { error: error.message };
+              return { _tag: "Threw", error: error.message, logs: [] };
             }
           })()`,
           { [codeRun.namespace]: makeNamespace(codeRun) }
@@ -62,7 +61,7 @@ export const codeExecutorLocalLayer = Layer.succeed(
         return value;
       });
 
-      return yield* Schema.decodeUnknownEffect(RunOutcome)(outcome).pipe(
+      return yield* Schema.decodeUnknownEffect(CodeRunResult)(outcome).pipe(
         Effect.orDie
       );
     }),

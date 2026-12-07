@@ -1,7 +1,7 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import type { ResolvedProvider } from "@cloudflare/codemode";
 import type { WorkerLoader } from "@cloudflare/workers-types";
-import { CodeExecutor } from "@recount/runtime-server/ports";
+import { CodeExecutor, CodeRunResult } from "@recount/runtime-server/ports";
 import type { HostFunction } from "@recount/runtime-server/ports";
 import { Duration, Effect, Layer, Schema } from "effect";
 
@@ -44,7 +44,7 @@ export const codeExecutorDynamicWorkerLayer = Effect.gen(function* () {
           timeout: Duration.toMillis(timeout),
         });
 
-        return yield* Effect.promise(
+        const execution = yield* Effect.promise(
           async () =>
             await executor.execute(code, [
               {
@@ -59,6 +59,15 @@ export const codeExecutorDynamicWorkerLayer = Effect.gen(function* () {
               },
             ])
         );
+
+        const logs = execution.logs ?? [];
+
+        return execution.error === undefined
+          ? CodeRunResult.cases.Returned.make({
+              result: execution.result,
+              logs,
+            })
+          : CodeRunResult.cases.Threw.make({ error: execution.error, logs });
       }),
     })
   );
