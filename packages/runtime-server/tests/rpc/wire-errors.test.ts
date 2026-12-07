@@ -179,13 +179,15 @@ describe("errors on the wire", () => {
       return Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const { user: workspaceMember } =
-          yield* seedUserWithWorkspaceMembership({
-            workspace,
-            role: "member",
-          });
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
 
-        const workspaceMemberClient = yield* appRpcClientAs(workspaceMember);
+        const workspaceMemberClient = yield* appRpcClientAs(
+          workspaceMember.user
+        );
+
         const { client: owner, options: ownerOptions } = yield* ownerClient();
 
         const authError = yield* workspaceMemberClient["billing/get"](

@@ -9,20 +9,20 @@ import { Context, Effect, Layer, Option } from "effect";
 
 import { WorkspaceMemberCreationRepository } from "./workspace-member-creation-repository.ts";
 
-interface NewWorkspaceMember {
+interface WorkspaceMemberCreation {
   readonly workspaceId: WorkspaceId;
   readonly userId: UserId;
   readonly fullName: string;
   readonly role: WorkspaceRole;
 }
 
-interface WorkspaceMemberAdmission extends NewWorkspaceMember {
+interface WorkspaceMemberAdmission extends WorkspaceMemberCreation {
   readonly inactiveWorkspaceMemberId: WorkspaceMemberId | null;
 }
 
 interface WorkspaceMemberCreationOperationsShape {
   readonly create: (
-    newWorkspaceMember: NewWorkspaceMember
+    creation: WorkspaceMemberCreation
   ) => Effect.Effect<ActiveWorkspaceMember>;
   /** Claims the Inactive Workspace Member of the admission while it is still Inactive. Otherwise creates a Workspace Member. */
   readonly admit: (
@@ -44,22 +44,21 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
         yield* WorkspaceMemberCreationRepository;
 
       const create = Effect.fn("WorkspaceMemberCreationOperations.create")(
-        function* (newWorkspaceMember: NewWorkspaceMember) {
-          const firstToken =
-            newWorkspaceMember.fullName.trim().split(/\s+/u)[0] ?? "";
+        function* (creation: WorkspaceMemberCreation) {
+          const firstToken = creation.fullName.trim().split(/\s+/u)[0] ?? "";
 
           const username = WorkspaceMemberUsername.make(
             firstToken.length > 0 ? firstToken : "Member"
           );
 
           return yield* workspaceMemberCreationRepository.insert({
-            workspaceId: newWorkspaceMember.workspaceId,
+            workspaceId: creation.workspaceId,
             workspaceMember: ActiveWorkspaceMember.make({
               avatarFileId: null,
               status: "active",
               id: WorkspaceMemberId.make(generateUuid()),
-              userId: newWorkspaceMember.userId,
-              role: newWorkspaceMember.role,
+              userId: creation.userId,
+              role: creation.role,
               username,
             }),
           });
