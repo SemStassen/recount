@@ -36,8 +36,8 @@ import {
 } from "./update-project-form-schema.ts";
 
 const budgetRenewalLabels = {
-  never: "One total",
-  monthly: "Every month",
+  Never: "One total",
+  Monthly: "Every month",
 } satisfies Record<BudgetRenewal, string>;
 
 const budgetRenewalItems = BudgetRenewal.literals.map((value) => ({
@@ -149,7 +149,7 @@ export const ProjectPropertiesCard = withForm({
 
     const isRetainer = useSelector(
       form.store,
-      (state) => state.values.budgetRenewal === "monthly"
+      (state) => state.values.budgetRenewal === "Monthly"
     );
 
     return (
