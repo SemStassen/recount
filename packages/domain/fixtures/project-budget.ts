@@ -9,7 +9,7 @@ import {
 export type ProjectBudgetFixtureInput = Pick<ProjectBudget, "projectId"> &
   Partial<Pick<ProjectBudget, "renewal">> & { readonly amount: string };
 
-/** A Project Budget from its amount as typed in a form, such as "12000". It is one total unless the input sets a renewal. */
+/** A Project Budget from its amount as typed in a form, such as "12000". */
 export const makeProjectBudgetFixture = ({
   amount,
   ...projectBudget

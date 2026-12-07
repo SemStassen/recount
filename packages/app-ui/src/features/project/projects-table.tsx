@@ -34,7 +34,6 @@ import { makeMoneyFormat } from "#lib/make-money-format.ts";
 import { projectActions } from "./project-actions.ts";
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
 
-/** What the Budget column shows: all of a total's Project Burn, this month of a Retainer, or the month a Retainer starts. */
 type BudgetColumnValue =
   | {
       readonly kind: "total" | "retainerPeriod";

@@ -153,7 +153,6 @@ describe(makeRetainerPeriods, () => {
       now: DateTime.makeUnsafe("2026-11-20T12:00:00Z"),
     });
 
-    // 7 minutes at 100 per hour is 11.666…, which rounds to 11.67 per entry.
     expect(retainerPeriod && format(retainerPeriod.time.atHourlyRate)).toBe(
       "35.01"
     );
@@ -163,7 +162,6 @@ describe(makeRetainerPeriods, () => {
     const retainerPeriods = makeRetainerPeriods({
       ...sources,
       spends: [
-        // 92 days: 30 in November, 31 in December and 31 in January.
         makeSpendFixture({
           target: SpendTarget.cases.Project.make({
             projectId: retainerProject,
@@ -171,8 +169,6 @@ describe(makeRetainerPeriods, () => {
           period: days("2026-11-01", "2027-01-31"),
           amount: "100",
         }),
-        // 10 days in October, before the Retainer, and 30 in November. The Workspace Member's
-        // time is 3 : 1 on the two Projects, so the Retainer's share is 60 of 80.
         makeSpendFixture({
           target: SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId }),
           period: days("2026-10-22", "2026-11-30"),
@@ -191,9 +187,7 @@ describe(makeRetainerPeriods, () => {
         ...days("2026-11-01", "2026-11-30"),
         trackedHours: 3,
         time: "300",
-        // 100 × 30 / 92 is 32.608…, rounded down.
         exactSpend: "32.6",
-        // 60 × 30 / 40.
         estimatedSpend: "45",
         spent: "377.6",
       },
@@ -201,7 +195,6 @@ describe(makeRetainerPeriods, () => {
         ...days("2026-12-01", "2026-12-31"),
         trackedHours: 0,
         time: "0",
-        // 100 × 61 / 92 is 66.304…, rounded down to 66.30, minus November's 32.60.
         exactSpend: "33.7",
         estimatedSpend: "0",
         spent: "33.7",

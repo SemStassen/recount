@@ -44,7 +44,6 @@ const budgetRenewalItems = BudgetRenewal.literals.map((value) => ({
   label: budgetRenewalLabels[value],
 }));
 
-/** Two years back to one year ahead of this month, plus the selected month when it is outside them, oldest first. */
 function budgetRetainerFirstDayItems(
   currentRetainerFirstDay: RetainerFirstDay,
   selectedRetainerFirstDay: RetainerFirstDay

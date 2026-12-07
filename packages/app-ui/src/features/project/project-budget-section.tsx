@@ -40,7 +40,6 @@ import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
 
 type MoneyFormat = ReturnType<typeof makeMoneyFormat>;
 
-/** An amount with the time it pays for at the Project's Hourly Rate, such as "€900.00 (9h)". */
 function formatAmountWithHours(
   amount: BigDecimal.BigDecimal,
   hourlyRate: HourlyRateAmount | null,

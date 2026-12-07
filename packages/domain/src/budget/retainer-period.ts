@@ -10,19 +10,15 @@ import type { ProjectBurnSources } from "./project-burn.ts";
 
 export const RetainerPeriod = Schema.Struct({
   projectId: ProjectId,
-  /** Both days count, in the Workspace Time Zone. */
   firstDay: CalendarDate,
   lastDay: CalendarDate,
   amount: ProjectBudgetAmount,
-  /** The Project's time that starts in the period. */
   time: ProjectBurn.fields.time,
-  /** The Project's Spend Shares, split over the days of their Spend. */
   spend: ProjectBurn.fields.spend,
 }).annotate({ identifier: "RetainerPeriod" });
 
 export type RetainerPeriod = typeof RetainerPeriod.Type;
 
-/** A span of whole days. Both days count. */
 type Days = Pick<RetainerPeriod, "firstDay" | "lastDay">;
 
 function midnightUtc(day: CalendarDate): DateTime.Utc {
@@ -33,7 +29,6 @@ function calendarDate(midnight: DateTime.Utc): CalendarDate {
   return CalendarDate.make(DateTime.formatIsoDateUtc(midnight));
 }
 
-/** Every calendar month that has a day from the first day to the last. */
 function monthsBetween(
   firstDay: CalendarDate,
   lastDay: CalendarDate
@@ -58,7 +53,6 @@ function monthsBetween(
   );
 }
 
-/** The days of the month that are also days of the period. */
 function daysInMonth({ firstDay, lastDay }: Days, period: Days): number {
   const firstDayInBoth =
     firstDay > period.firstDay ? firstDay : period.firstDay;
@@ -78,7 +72,6 @@ function sumAmounts(
   return BigDecimal.sumAll(parts.map(({ amount }) => amount));
 }
 
-/** The Retainer Period that contains `day`, if the Retainer has started by then. */
 export function retainerPeriodOn(
   retainerPeriods: ReadonlyArray<RetainerPeriod>,
   day: CalendarDate
@@ -89,7 +82,6 @@ export function retainerPeriodOn(
   );
 }
 
-/** Retainer Periods that ended before `day`, newest first. */
 export function finishedRetainerPeriods(
   retainerPeriods: ReadonlyArray<RetainerPeriod>,
   day: CalendarDate
@@ -97,10 +89,6 @@ export function finishedRetainerPeriods(
   return retainerPeriods.filter(({ lastDay }) => lastDay < day).toReversed();
 }
 
-/**
- * The Retainer Periods of every Retainer, from its first month to the month of `now` in the Workspace
- * Time Zone, oldest first for each Project. A Retainer that starts after that month has none.
- */
 export function makeRetainerPeriods({
   currency,
   hourlyRates,

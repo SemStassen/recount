@@ -27,11 +27,8 @@ export const RetainerFirstDay = CalendarDate.check(
 export type RetainerFirstDay = typeof RetainerFirstDay.Type;
 
 export const ProjectBudgetRenewal = Schema.TaggedUnion({
-  /** One total for the whole Project. */
   Never: {},
-  /** A Retainer: every calendar month in the Workspace Time Zone starts again with the full amount. */
   Monthly: {
-    /** The first day of the Retainer's first Retainer Period. */
     retainerFirstDay: RetainerFirstDay,
   },
 });
