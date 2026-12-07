@@ -133,11 +133,13 @@ export const lintConfig = {
     // Fakes sit at Effect Layers and the typed app-ui RPC client, not MSW (docs/guides/testing.md).
     "landmines-testing/no-test-doubles": "off",
     // The Command conformance check runs every Workspace Command in one test, 3 to 4 seconds when idle.
+    // The Bun host test boots a Bun process on a new database; its log waits bound each step.
     "landmines-testing/no-flake-masking": [
       "error",
       {
         allow: {
           "packages/runtime-server/tests/command/command-fuzz.test.ts": 1,
+          "apps/core/tests/bun-host.process.test.ts": 1,
         },
       },
     ],

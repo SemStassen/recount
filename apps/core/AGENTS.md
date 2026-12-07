@@ -11,11 +11,11 @@ The hosts of the core: [runtime-server's `coreHttpLayer`](../../packages/runtime
 
 ## Bun host
 
-[bun.ts](src/bun.ts) serves the same `coreHttpLayer` on Bun. It proves the path off Cloudflare ([vendors](../../docs/architecture.md#vendors)): the HTTP server, Postgres, Better Auth and both RPC doors. It is not a production host. Do not deploy it.
+[bun.ts](src/bun.ts) serves the same `coreHttpLayer` on Bun. It proves the path off Cloudflare ([vendors](../../docs/architecture.md#vendors)): the HTTP server, Postgres, Better Auth and both RPC doors. It is not a production host. Do not deploy it. It refuses to start unless `RECOUNT_NON_PRODUCTION_HOST` is `1`.
 
 - It reads its configuration from the environment: `HOST`, `PORT`, `DATABASE_URL`, `BETTER_AUTH_SECRET`, `ENCRYPTION_KEY`, `CLIENT_API_ORIGIN`, `WEB_APP_ORIGIN` and `MCP_ORIGIN`. Run it with `bun --no-env-file`, because Bun otherwise reads the `.env` files of the folder.
 - It builds the core once for the process. It connects to Postgres directly, with no Hyperdrive.
-- It logs JSON lines. Mail goes to the log, also each code. Every rate limit allows. File storage refuses with a defect, so uploads and stored files fail.
-- `coreHttpLayer` has no CORS and no route allowlist. A host must stand in front of it, as the client API does on Cloudflare.
+- It logs JSON lines. Mail goes to the log, including each sign-in code. The log keeps only the kind of mail and IDs, never addresses or message text. Every rate limit allows. File storage refuses with a defect, so uploads and stored files fail.
+- `coreHttpLayer` has no CORS, no path allowlist and no rate limit on the `mcp` door. Thus the Bun host serves every route of the core, also `/rpc/mcp`. Anyone who reaches its port can call the `mcp` door with an access token, with no rate limit. A host must stand in front of it and forward only the paths of the client API, as the client API does on Cloudflare.
 - Better Auth reads the client IP only from `cf-connecting-ip`. Without a proxy that sets it, sessions have no IP address.
-- [The process test](tests/bun-host.process.test.ts) boots it against the native PostgreSQL harness ([test support](../../docs/guides/testing.md#native-postgresql-concurrent-transactions)). It needs Docker. The `core-bun` job of [wire.yml](../../.github/workflows/wire.yml) runs it on each pull request.
+- [The process test](tests/bun-host.process.test.ts) boots it against the native PostgreSQL harness ([test support](../../docs/guides/testing.md#native-postgresql-concurrent-transactions)). It needs Docker. [core-bun.yml](../../.github/workflows/core-bun.yml) runs it on each pull request.

@@ -52,6 +52,7 @@ const startBunHost = Effect.gen(function* () {
     ],
     {
       env: {
+        RECOUNT_NON_PRODUCTION_HOST: "1",
         HOST: "127.0.0.1",
         PORT: "0",
         DATABASE_URL: Redacted.value(databaseUrl),
@@ -74,7 +75,10 @@ const startBunHost = Effect.gen(function* () {
   );
 
   /** Waits for the next log line of this shape. Earlier lines of other shapes are dropped. */
-  const nextLog = <S extends Schema.Decoder<unknown>>(schema: S) =>
+  const nextLog = <S extends Schema.Decoder<unknown>>(
+    schema: S,
+    expected: string
+  ) =>
     Stream.fromQueue(logs).pipe(
       Stream.filterMap(
         Schema.decodeUnknownResult(Schema.fromJsonString(schema))
@@ -82,13 +86,18 @@ const startBunHost = Effect.gen(function* () {
       Stream.runHead,
       Effect.flatMap(
         Effect.fromOption(
-          () => new Error("The Bun host exited before it logged the line.")
+          () => new Error(`The Bun host exited before it logged ${expected}.`)
         )
       ),
-      Effect.orDie
+      Effect.orDie,
+      Effect.timeoutOrElse({
+        duration: "20 seconds",
+        orElse: () =>
+          Effect.die(new Error(`The Bun host did not log ${expected}.`)),
+      })
     );
 
-  const { message } = yield* nextLog(ListenLog);
+  const { message } = yield* nextLog(ListenLog, "its listen address");
 
   return { url: message.slice("Listening on ".length), nextLog };
 });
@@ -151,7 +160,7 @@ describe("Bun host of the core", () => {
 
         const {
           message: [, { otp }],
-        } = yield* host.nextLog(SignInOtpLog);
+        } = yield* host.nextLog(SignInOtpLog, "the sign-in code");
 
         const signIn = yield* postJson("/api/auth/sign-in/email-otp", {
           email,
@@ -166,6 +175,7 @@ describe("Bun host of the core", () => {
       }).pipe(
         Effect.scoped,
         Effect.provide([NodeServices.layer, FetchHttpClient.layer])
-      )
+      ),
+    60_000
   );
 });

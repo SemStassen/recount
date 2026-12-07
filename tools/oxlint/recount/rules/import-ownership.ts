@@ -490,7 +490,7 @@ export const workspaceImports = new Map<string, ReadonlyArray<string>>(
       "protocol",
     ],
     "app-ui": ["kernel", "domain", "protocol", "ui"],
-    core: ["notifications-shared", "runtime-server", "deployment", "db"],
+    core: ["notifications-shared", "runtime-server", "deployment"],
     "client-api": ["deployment"],
     mcp: ["runtime-server", "deployment"],
     notifications: ["kernel", "notifications-shared", "deployment"],
@@ -498,6 +498,11 @@ export const workspaceImports = new Map<string, ReadonlyArray<string>>(
     desktop: ["kernel", "app-ui", "deployment"],
     landing: ["kernel", "ui", "deployment"],
   })
+);
+
+/** The packages that only the tests of a workspace import, as devDependencies. A production module of the workspace does not import them. */
+export const workspaceTestImports = new Map<string, ReadonlyArray<string>>(
+  Object.entries({ core: ["db"] })
 );
 
 /** Checks ownership for literal imports, including relative and package-alias imports. */
@@ -535,15 +540,21 @@ export function importOwnershipViolation(
     return "Apps do not import each other. Declarations that several apps share, such as Worker tags, live in @recount/deployment.";
   }
 
+  const isTestSource = testFile.test(source.file);
+
   if (
     target?.kind === "packages" &&
     target.name !== source.name &&
     workspaceImports.get(source.name)?.includes(target.name) !== true
   ) {
-    return `${source.name} does not import ${target.name}. The edges are listed in workspaceImports in tools/oxlint/recount/rules/import-ownership.ts.`;
-  }
+    if (workspaceTestImports.get(source.name)?.includes(target.name) !== true) {
+      return `${source.name} does not import ${target.name}. The edges are listed in workspaceImports in tools/oxlint/recount/rules/import-ownership.ts.`;
+    }
 
-  const isTestSource = testFile.test(source.file);
+    if (!isTestSource) {
+      return `Only the tests of ${source.name} import ${target.name}, because it is a test dependency. The edge is listed in workspaceTestImports in tools/oxlint/recount/rules/import-ownership.ts.`;
+    }
+  }
 
   if (!isTestSource && testFile.test(targetPath)) {
     return "Production modules cannot import test support.";

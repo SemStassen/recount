@@ -10,6 +10,7 @@ import {
   importOwnershipRule,
   importOwnershipViolation,
   workspaceImports,
+  workspaceTestImports,
 } from "../rules/import-ownership.ts";
 import { ruleTester } from "./rule-tester.ts";
 
@@ -20,6 +21,13 @@ const Dependencies = Schema.optional(
 const Manifest = Schema.fromJsonString(
   Schema.Struct({ dependencies: Dependencies, devDependencies: Dependencies })
 );
+
+const workspacesOf = (
+  dependencies: Readonly<Record<string, string>> | undefined
+) =>
+  Object.keys(dependencies ?? {})
+    .filter((dependency) => dependency.startsWith("@recount/"))
+    .map((dependency) => dependency.slice("@recount/".length));
 
 describe("import ownership", () => {
   ruleTester.run(
@@ -112,6 +120,10 @@ describe("import ownership", () => {
     ],
     ["packages/domain/src/project/project.test.ts", "@effect/vitest"],
     ["apps/core/src/worker.ts", "@recount/deployment/database"],
+    [
+      "apps/core/tests/bun-host.process.test.ts",
+      "@recount/db/tests/harness/postgres",
+    ],
     ["apps/core/src/worker.ts", "./adapters/rate-limits.cloudflare.ts"],
     ["apps/core/src/worker.ts", "@recount/runtime-server/http"],
     ["apps/client-api/src/worker.ts", "@recount/deployment/workers"],
@@ -382,6 +394,7 @@ describe("import ownership", () => {
     ],
     ["apps/web/worker.ts", "@recount/stacks"],
     ["apps/core/src/worker.ts", "@recount/protocol/rpc"],
+    ["apps/core/src/bun.ts", "@recount/db"],
     ["apps/core/src/worker.ts", "@recount/domain/project"],
     ["apps/client-api/src/worker.ts", "@recount/protocol/rpc"],
     [
@@ -574,14 +587,19 @@ describe("import ownership", () => {
         )
       );
 
-      const declared = Object.keys({
-        ...manifest.dependencies,
-        ...manifest.devDependencies,
-      })
-        .filter((dependency) => dependency.startsWith("@recount/"))
-        .map((dependency) => dependency.slice("@recount/".length));
+      const testImports = workspaceTestImports.get(name) ?? [];
 
-      expect(declared.toSorted()).toStrictEqual(imports.toSorted());
+      expect(
+        [
+          ...workspacesOf(manifest.dependencies),
+          ...workspacesOf(manifest.devDependencies),
+        ].toSorted()
+      ).toStrictEqual([...imports, ...testImports].toSorted());
+      expect(
+        testImports.filter((testImport) =>
+          workspacesOf(manifest.dependencies).includes(testImport)
+        )
+      ).toStrictEqual([]);
     }
   );
 });
