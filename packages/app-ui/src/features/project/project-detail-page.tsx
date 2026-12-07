@@ -34,7 +34,7 @@ import {
 } from "#components/app-page.tsx";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
-import { currentMonth } from "#lib/date-time-format.ts";
+import { currentMonth } from "#lib/date-time.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
@@ -48,10 +48,7 @@ import {
 import { ProjectRetainerHistory } from "./project-retainer-history.tsx";
 import { ProjectSpendSection } from "./project-spend-section.tsx";
 import { UpdateProjectForm } from "./update-project-form-schema.ts";
-import type {
-  BudgetRenewal,
-  UpdateProjectFormValues,
-} from "./update-project-form-schema.ts";
+import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
 
 const projectRoute = getRouteApi(
   "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/"
@@ -72,19 +69,6 @@ const styles = stylex.create({
     minWidth: 0,
   },
 });
-
-function projectBudgetRenewal(
-  budgetRenewal: BudgetRenewal,
-  budgetRetainerFirstDay: RetainerFirstDay
-): ProjectBudgetRenewal {
-  if (budgetRenewal === "monthly") {
-    return ProjectBudgetRenewal.cases.Monthly.make({
-      retainerFirstDay: budgetRetainerFirstDay,
-    });
-  }
-
-  return ProjectBudgetRenewal.cases.Never.make({});
-}
 
 export function ProjectDetailPage() {
   const { projectId } = projectRoute.useParams();
@@ -166,10 +150,12 @@ export function ProjectDetailPage() {
           ? null
           : {
               amount: budget,
-              renewal: projectBudgetRenewal(
-                budgetRenewal,
-                budgetRetainerFirstDay
-              ),
+              renewal:
+                budgetRenewal === "monthly"
+                  ? ProjectBudgetRenewal.cases.Monthly.make({
+                      retainerFirstDay: budgetRetainerFirstDay,
+                    })
+                  : ProjectBudgetRenewal.cases.Never.make({}),
             };
 
       const commands = [

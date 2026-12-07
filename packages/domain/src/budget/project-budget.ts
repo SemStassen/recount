@@ -18,9 +18,6 @@ export const ProjectBudgetAmountFromString = Schema.BigDecimalFromString.pipe(
 export const RetainerFirstDay = CalendarDate.check(
   Schema.makeFilter((day: string) => day.endsWith("-01"), {
     message: "Start on the first day of a month",
-  }),
-  Schema.makeFilter((day: string) => day >= "2000-01-01", {
-    message: "Start in 2000 or later",
   })
 ).pipe(Schema.brand("RetainerFirstDay"));
 

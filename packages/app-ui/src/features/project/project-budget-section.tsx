@@ -29,11 +29,8 @@ import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getViewableBudgetQuery } from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
-import {
-  currentDay,
-  formatDuration,
-  formatMonth,
-} from "#lib/date-time-format.ts";
+import { formatDuration, formatMonth } from "#lib/date-time-format.ts";
+import { currentDay } from "#lib/date-time.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
@@ -156,7 +153,7 @@ function BudgetBalance({
 
 interface BurnSummaryProps {
   readonly budget: ProjectBudgetAmount | null;
-  readonly burn: Pick<ProjectBurn, "time" | "spend">;
+  readonly burn: ProjectBurn | RetainerPeriod;
   readonly hourlyRate: HourlyRateAmount | null;
   readonly moneyFormat: MoneyFormat;
 }

@@ -19,7 +19,8 @@ import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getViewableBudgetQuery } from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
-import { currentDay, formatMonth } from "#lib/date-time-format.ts";
+import { formatMonth } from "#lib/date-time-format.ts";
+import { currentDay } from "#lib/date-time.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 const styles = stylex.create({
