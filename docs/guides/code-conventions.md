@@ -5,7 +5,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 ## Names and types
 
 - Name things for what they are, not their origin or a sample value. One function does one thing.
-- A Command is what a surface sends. A step that runs only inside another Command's Operation is not a Command. It takes the value it writes, such as a `ClientLink`, or a parameter type whose name does not end in `Command`, such as `WorkspaceMemberCreation`.
+- A Command is what a surface sends. A step that runs only inside another Command's Operation is not a Command. It takes the value it writes, such as a `ClientLink`, or a parameter type whose name does not end in `Command`, such as `NewWorkspaceMember`.
 - Use the terms of [CONTEXT.md](../../CONTEXT.md) in every name: modules, Commands, Operations, RPC paths, tables, errors, variables, comments and UI copy. A term in an _Avoid_ list does not appear in a name.
 - When the glossary has a verb for an action, use it for the Command, the Operation, the RPC path and the UI, such as `SuspendWorkspaceMember` or `integration/ConnectIntegration`. Use `create`, `update` and `delete` only where the domain has no other verb.
 - "Member" alone names the Workspace Role. Name the person `workspaceMember`, also in tests and comments. UI copy can say "member".
