@@ -39,11 +39,6 @@ export function roundToCurrency(
   });
 }
 
-/**
- * Splits an amount into one part for each weight. Each part is the running total rounded down to the
- * currency, minus the running total before it, so the parts add up to the amount and each is within
- * one minor unit of its exact part.
- */
 export function splitAmountByWeights(
   amount: BigDecimal.BigDecimal,
   weights: ReadonlyArray<number>,

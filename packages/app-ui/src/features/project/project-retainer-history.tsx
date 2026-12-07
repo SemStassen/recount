@@ -100,7 +100,6 @@ interface ProjectRetainerHistoryProps {
   readonly project: ProjectView;
 }
 
-/** The Retainer's finished months, newest first. This month shows in the budget section. */
 export function ProjectRetainerHistory({
   project,
 }: ProjectRetainerHistoryProps) {

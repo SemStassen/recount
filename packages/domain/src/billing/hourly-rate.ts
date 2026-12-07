@@ -95,7 +95,6 @@ export function amountAtHourlyRate(
   );
 }
 
-/** The time an amount pays for at an Hourly Rate. Without end for a rate of zero. */
 export function durationAtHourlyRate(
   amount: BigDecimal.BigDecimal,
   hourlyRate: HourlyRateAmount

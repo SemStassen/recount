@@ -98,7 +98,6 @@ describe("retainer periods", () => {
             end: DateTime.makeUnsafe("2026-12-07T12:00:00Z"),
           },
         });
-        // 61 days: 30 in November and 31 in December.
         yield* seedSpend({
           workspace,
           target: SpendTarget.cases.Project.make({
