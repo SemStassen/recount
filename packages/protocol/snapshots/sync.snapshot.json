@@ -271,10 +271,59 @@
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "format": "uuid"
                             },
-                            "amount": {
+                            "budget": {
                               "anyOf": [
                                 {
-                                  "type": "string"
+                                  "type": "object",
+                                  "properties": {
+                                    "amount": {
+                                      "type": "string"
+                                    },
+                                    "renewal": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "_tag": {
+                                              "type": "string",
+                                              "enum": [
+                                                "Never"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "_tag"
+                                          ],
+                                          "additionalProperties": true
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "_tag": {
+                                              "type": "string",
+                                              "enum": [
+                                                "Monthly"
+                                              ]
+                                            },
+                                            "firstDay": {
+                                              "type": "string",
+                                              "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+                                            }
+                                          },
+                                          "required": [
+                                            "_tag",
+                                            "firstDay"
+                                          ],
+                                          "additionalProperties": true
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "amount",
+                                    "renewal"
+                                  ],
+                                  "additionalProperties": true
                                 },
                                 {
                                   "type": "null"
@@ -285,7 +334,7 @@
                           "required": [
                             "_tag",
                             "projectId",
-                            "amount"
+                            "budget"
                           ],
                           "additionalProperties": true
                         },
@@ -1308,10 +1357,59 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                             "format": "uuid"
                           },
-                          "amount": {
+                          "budget": {
                             "anyOf": [
                               {
-                                "type": "string"
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string"
+                                  },
+                                  "renewal": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "_tag": {
+                                            "type": "string",
+                                            "enum": [
+                                              "Never"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "_tag"
+                                        ],
+                                        "additionalProperties": true
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "_tag": {
+                                            "type": "string",
+                                            "enum": [
+                                              "Monthly"
+                                            ]
+                                          },
+                                          "firstDay": {
+                                            "type": "string",
+                                            "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+                                          }
+                                        },
+                                        "required": [
+                                          "_tag",
+                                          "firstDay"
+                                        ],
+                                        "additionalProperties": true
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "renewal"
+                                ],
+                                "additionalProperties": true
                               },
                               {
                                 "type": "null"
@@ -1322,7 +1420,7 @@
                         "required": [
                           "_tag",
                           "projectId",
-                          "amount"
+                          "budget"
                         ],
                         "additionalProperties": true
                       },
@@ -2995,10 +3093,59 @@
                               "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                               "format": "uuid"
                             },
-                            "amount": {
+                            "budget": {
                               "anyOf": [
                                 {
-                                  "type": "string"
+                                  "type": "object",
+                                  "properties": {
+                                    "amount": {
+                                      "type": "string"
+                                    },
+                                    "renewal": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "_tag": {
+                                              "type": "string",
+                                              "enum": [
+                                                "Never"
+                                              ]
+                                            }
+                                          },
+                                          "required": [
+                                            "_tag"
+                                          ],
+                                          "additionalProperties": true
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "_tag": {
+                                              "type": "string",
+                                              "enum": [
+                                                "Monthly"
+                                              ]
+                                            },
+                                            "firstDay": {
+                                              "type": "string",
+                                              "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+                                            }
+                                          },
+                                          "required": [
+                                            "_tag",
+                                            "firstDay"
+                                          ],
+                                          "additionalProperties": true
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "amount",
+                                    "renewal"
+                                  ],
+                                  "additionalProperties": true
                                 },
                                 {
                                   "type": "null"
@@ -3009,7 +3156,7 @@
                           "required": [
                             "_tag",
                             "projectId",
-                            "amount"
+                            "budget"
                           ],
                           "additionalProperties": true
                         },
@@ -4058,10 +4205,59 @@
                             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                             "format": "uuid"
                           },
-                          "amount": {
+                          "budget": {
                             "anyOf": [
                               {
-                                "type": "string"
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string"
+                                  },
+                                  "renewal": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "_tag": {
+                                            "type": "string",
+                                            "enum": [
+                                              "Never"
+                                            ]
+                                          }
+                                        },
+                                        "required": [
+                                          "_tag"
+                                        ],
+                                        "additionalProperties": true
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "_tag": {
+                                            "type": "string",
+                                            "enum": [
+                                              "Monthly"
+                                            ]
+                                          },
+                                          "firstDay": {
+                                            "type": "string",
+                                            "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+                                          }
+                                        },
+                                        "required": [
+                                          "_tag",
+                                          "firstDay"
+                                        ],
+                                        "additionalProperties": true
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "renewal"
+                                ],
+                                "additionalProperties": true
                               },
                               {
                                 "type": "null"
@@ -4072,7 +4268,7 @@
                         "required": [
                           "_tag",
                           "projectId",
-                          "amount"
+                          "budget"
                         ],
                         "additionalProperties": true
                       },

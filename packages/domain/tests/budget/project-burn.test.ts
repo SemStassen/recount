@@ -86,7 +86,7 @@ describe(makeProjectBurns, () => {
         estimatedSpend: format(projectBurn.spend.estimated),
         spent: format(projectBurnSpent(projectBurn)),
         isOverspent: isProjectBudgetOverspent({
-          budget: projectBurn.budget,
+          budget: projectBurn.budget?.amount ?? null,
           spent: projectBurnSpent(projectBurn),
         }),
       }

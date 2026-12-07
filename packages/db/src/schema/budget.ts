@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { check, foreignKey, numeric, pgTable, uuid } from "drizzle-orm/pg-core";
+import {
+  check,
+  date,
+  foreignKey,
+  numeric,
+  pgTable,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 import { metadataColumns } from "../snippets.ts";
 import { projectsTable } from "./project.ts";
@@ -16,6 +23,7 @@ export const projectBudgetsTable = pgTable(
       })
       .notNull(),
     amount: numeric("amount").notNull(),
+    renewalFirstDay: date("renewal_first_day", { mode: "string" }),
     ...metadataColumns(),
   },
   (table) => [
@@ -25,5 +33,9 @@ export const projectBudgetsTable = pgTable(
       foreignColumns: [projectsTable.id, projectsTable.workspaceId],
     }).onDelete("cascade"),
     check("project_budgets_positive_amount_check", sql`${table.amount} > 0`),
+    check(
+      "project_budgets_renewal_first_day_of_month_check",
+      sql`extract(day from ${table.renewalFirstDay}) = 1`
+    ),
   ]
 );

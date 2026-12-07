@@ -6,8 +6,12 @@ import {
   workspacesTable,
   timeEntriesTable,
 } from "@recount/db";
-import { makeProjectBurns } from "@recount/domain/budget";
-import type { ProjectBurn } from "@recount/domain/budget";
+import { makeProjectBurns, makeRetainerPeriods } from "@recount/domain/budget";
+import type {
+  ProjectBurn,
+  ProjectBurnSources,
+  RetainerPeriod,
+} from "@recount/domain/budget";
 import {
   ClientId,
   ProjectId,
@@ -18,7 +22,7 @@ import {
 } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { and, eq, isNotNull } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
@@ -45,6 +49,10 @@ const ProjectRow = Schema.Struct({
 interface BudgetQueriesShape {
   readonly listProjectBurns: Effect.Effect<
     ReadonlyArray<ProjectBurn>,
+    AuthorizationError
+  >;
+  readonly listRetainerPeriods: Effect.Effect<
+    ReadonlyArray<RetainerPeriod>,
     AuthorizationError
   >;
 }
@@ -129,36 +137,52 @@ export class BudgetQueries extends Context.Service<
             .execute(),
       });
 
+      const loadProjectBurnSources: Effect.Effect<
+        ProjectBurnSources,
+        AuthorizationError
+      > = Effect.gen(function* () {
+        yield* requirePermission(workspaceActor, "budget:read");
+        yield* requirePermission(workspaceActor, "billing:read");
+        yield* requirePermission(workspaceActor, "spend:read");
+
+        const { settings, hourlyRates } = yield* billingQueries.get;
+
+        const [projects, projectBudgets, spends, timeEntries, { timeZone }] =
+          yield* Effect.all(
+            [
+              listProjects(),
+              listProjectBudgets(),
+              listSpends(),
+              listProjectTimeEntries(),
+              getWorkspaceTimeZone(),
+            ],
+            { concurrency: 1 }
+          ).pipe(Effect.orDie);
+
+        return {
+          currency: settings.currency,
+          hourlyRates,
+          projects,
+          projectBudgets,
+          spends,
+          timeEntries,
+          timeZone,
+        };
+      });
+
       return BudgetQueries.of({
-        listProjectBurns: Effect.gen(function* () {
-          yield* requirePermission(workspaceActor, "budget:read");
-          yield* requirePermission(workspaceActor, "billing:read");
-          yield* requirePermission(workspaceActor, "spend:read");
+        listProjectBurns: loadProjectBurnSources.pipe(
+          Effect.map(makeProjectBurns),
+          Effect.withSpan("BudgetQueries.listProjectBurns")
+        ),
+        listRetainerPeriods: Effect.gen(function* () {
+          const projectBurnSources = yield* loadProjectBurnSources;
 
-          const { settings, hourlyRates } = yield* billingQueries.get;
-
-          const [projects, projectBudgets, spends, timeEntries, { timeZone }] =
-            yield* Effect.all(
-              [
-                listProjects(),
-                listProjectBudgets(),
-                listSpends(),
-                listProjectTimeEntries(),
-                getWorkspaceTimeZone(),
-              ],
-              { concurrency: 1 }
-            ).pipe(Effect.orDie);
-
-          return makeProjectBurns({
-            currency: settings.currency,
-            hourlyRates,
-            projects,
-            projectBudgets,
-            spends,
-            timeEntries,
-            timeZone,
+          return makeRetainerPeriods({
+            ...projectBurnSources,
+            now: yield* DateTime.now,
           });
-        }).pipe(Effect.withSpan("BudgetQueries.listProjectBurns")),
+        }).pipe(Effect.withSpan("BudgetQueries.listRetainerPeriods")),
       });
     })
   );

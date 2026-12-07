@@ -2,6 +2,8 @@ export {
   ProjectBudget,
   ProjectBudgetAmount,
   ProjectBudgetAmountFromString,
+  ProjectBudgetRenewal,
+  RetainerFirstDay,
 } from "./project-budget.ts";
 
 export {
@@ -11,5 +13,9 @@ export {
   projectBudgetSpentRatio,
   projectBurnSpent,
 } from "./project-burn.ts";
+
+export type { ProjectBurnSources } from "./project-burn.ts";
+
+export { makeRetainerPeriods, RetainerPeriod } from "./retainer-period.ts";
 
 export { SetProjectBudgetCommand } from "./sync-commands.ts";

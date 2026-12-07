@@ -22,6 +22,7 @@ import { withForm } from "#components/app-form.tsx";
 import { AppPanel } from "#components/app-panel.tsx";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
+import { ProjectBudgetRenewalFields } from "./project-budget-renewal-fields.tsx";
 import {
   closeProjectPropertiesPanelAction,
   openProjectPropertiesPanelAction,
@@ -85,6 +86,11 @@ export const ProjectPropertiesPanel = withForm({
 
     const clientId = useSelector(form.store, (state) => state.values.clientId);
 
+    const hasBudget = useSelector(
+      form.store,
+      (state) => state.values.budget.trim() !== ""
+    );
+
     return (
       <AppPanel isOpen={isOpen}>
         <div {...stylex.props(styles.scroll)}>
@@ -142,6 +148,18 @@ export const ProjectPropertiesPanel = withForm({
                       />
                     )}
                   />
+                  {hasBudget && (
+                    <form.AppField
+                      name="budgetRenewal"
+                      children={(field) => (
+                        <ProjectBudgetRenewalFields
+                          value={field.state.value}
+                          onValueChange={field.handleChange}
+                          onBlur={field.handleBlur}
+                        />
+                      )}
+                    />
+                  )}
                 </>
               ),
             })}

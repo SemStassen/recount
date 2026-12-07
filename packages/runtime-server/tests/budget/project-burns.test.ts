@@ -175,7 +175,7 @@ describe("project burns", () => {
           .map((projectBurn) => ({
             projectId: projectBurn.projectId,
             isOverspent: isProjectBudgetOverspent({
-              budget: projectBurn.budget,
+              budget: projectBurn.budget?.amount ?? null,
               spent: projectBurnSpent(projectBurn),
             }),
             trackedDuration: projectBurn.time.duration,

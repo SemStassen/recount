@@ -42,10 +42,50 @@
             "error"
           ],
           "additionalProperties": true
+        },
+        "budget/list-retainer-periods": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "null"
+            },
+            "success": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RetainerPeriod"
+              }
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
         }
       },
       "required": [
-        "budget/list-project-burns"
+        "budget/list-project-burns",
+        "budget/list-retainer-periods"
       ],
       "additionalProperties": true
     },
@@ -61,7 +101,62 @@
           "budget": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "object",
+                "properties": {
+                  "projectId": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "amount": {
+                    "type": "string"
+                  },
+                  "renewal": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "_tag": {
+                            "type": "string",
+                            "enum": [
+                              "Never"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "_tag"
+                        ],
+                        "additionalProperties": true
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "_tag": {
+                            "type": "string",
+                            "enum": [
+                              "Monthly"
+                            ]
+                          },
+                          "firstDay": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+                          }
+                        },
+                        "required": [
+                          "_tag",
+                          "firstDay"
+                        ],
+                        "additionalProperties": true
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "projectId",
+                  "amount",
+                  "renewal"
+                ],
+                "additionalProperties": true
               },
               {
                 "type": "null"
@@ -287,6 +382,140 @@
         },
         "required": [
           "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "RetainerPeriod": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "firstDay": {
+            "type": "string",
+            "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+          },
+          "lastDay": {
+            "type": "string",
+            "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "time": {
+            "type": "object",
+            "properties": {
+              "duration": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Infinity"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "_tag"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "NegativeInfinity"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "_tag"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Nanos"
+                        ]
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^-?\\d+$"
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "value"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Millis"
+                        ]
+                      },
+                      "value": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "value"
+                    ],
+                    "additionalProperties": true
+                  }
+                ]
+              },
+              "atHourlyRate": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "duration",
+              "atHourlyRate"
+            ],
+            "additionalProperties": true
+          },
+          "spend": {
+            "type": "object",
+            "properties": {
+              "exact": {
+                "type": "string"
+              },
+              "estimated": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "exact",
+              "estimated"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "projectId",
+          "firstDay",
+          "lastDay",
+          "amount",
+          "time",
+          "spend"
         ],
         "additionalProperties": true
       }
@@ -335,10 +564,50 @@
             "error"
           ],
           "additionalProperties": true
+        },
+        "budget/list-retainer-periods": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "null"
+            },
+            "success": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/RetainerPeriod"
+              }
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
         }
       },
       "required": [
-        "budget/list-project-burns"
+        "budget/list-project-burns",
+        "budget/list-retainer-periods"
       ],
       "additionalProperties": true
     },
@@ -354,7 +623,62 @@
           "budget": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "object",
+                "properties": {
+                  "projectId": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "amount": {
+                    "type": "string"
+                  },
+                  "renewal": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "_tag": {
+                            "type": "string",
+                            "enum": [
+                              "Never"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "_tag"
+                        ],
+                        "additionalProperties": true
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "_tag": {
+                            "type": "string",
+                            "enum": [
+                              "Monthly"
+                            ]
+                          },
+                          "firstDay": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+                          }
+                        },
+                        "required": [
+                          "_tag",
+                          "firstDay"
+                        ],
+                        "additionalProperties": true
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "projectId",
+                  "amount",
+                  "renewal"
+                ],
+                "additionalProperties": true
               },
               {
                 "type": "null"
@@ -580,6 +904,140 @@
         },
         "required": [
           "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "RetainerPeriod": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "firstDay": {
+            "type": "string",
+            "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+          },
+          "lastDay": {
+            "type": "string",
+            "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "time": {
+            "type": "object",
+            "properties": {
+              "duration": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Infinity"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "_tag"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "NegativeInfinity"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "_tag"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Nanos"
+                        ]
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^-?\\d+$"
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "value"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Millis"
+                        ]
+                      },
+                      "value": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "value"
+                    ],
+                    "additionalProperties": true
+                  }
+                ]
+              },
+              "atHourlyRate": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "duration",
+              "atHourlyRate"
+            ],
+            "additionalProperties": true
+          },
+          "spend": {
+            "type": "object",
+            "properties": {
+              "exact": {
+                "type": "string"
+              },
+              "estimated": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "exact",
+              "estimated"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "projectId",
+          "firstDay",
+          "lastDay",
+          "amount",
+          "time",
+          "spend"
         ],
         "additionalProperties": true
       }

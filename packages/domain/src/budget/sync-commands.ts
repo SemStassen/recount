@@ -3,17 +3,19 @@ import {
   ProjectId,
   WorkspaceCommand,
 } from "@recount/kernel";
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { ProjectNotFoundError } from "#project";
 
-import { ProjectBudget, ProjectBudgetAmount } from "./project-budget.ts";
+import { ProjectBudget } from "./project-budget.ts";
 
 export const SetProjectBudgetCommand = WorkspaceCommand(
   "budget/SetProjectBudget",
   {
     projectId: ProjectId,
-    amount: Schema.NullOr(ProjectBudgetAmount),
+    budget: Schema.NullOr(
+      Schema.Struct(Struct.omit(ProjectBudget.fields, ["projectId"]))
+    ),
   },
   {
     lane: "sync",

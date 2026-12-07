@@ -1,4 +1,4 @@
-import { ProjectId } from "@recount/kernel";
+import { CalendarDate, ProjectId } from "@recount/kernel";
 import { BigDecimal, Schema } from "effect";
 
 import { MoneyAmount } from "#billing";
@@ -15,9 +15,27 @@ export const ProjectBudgetAmountFromString = Schema.BigDecimalFromString.pipe(
   Schema.decodeTo(ProjectBudgetAmount)
 );
 
+export const RetainerFirstDay = CalendarDate.check(
+  Schema.makeFilter((day: string) => day.endsWith("-01"), {
+    message: "Start on the first day of a month",
+  })
+).pipe(Schema.brand("RetainerFirstDay"));
+
+export type RetainerFirstDay = typeof RetainerFirstDay.Type;
+
+export const ProjectBudgetRenewal = Schema.TaggedUnion({
+  /** One total for the whole Project. */
+  Never: {},
+  /** A Retainer: every calendar month in the Workspace Time Zone starts again with the full amount. */
+  Monthly: { firstDay: RetainerFirstDay },
+});
+
+export type ProjectBudgetRenewal = typeof ProjectBudgetRenewal.Type;
+
 export const ProjectBudget = Schema.Struct({
   projectId: ProjectId,
   amount: ProjectBudgetAmount,
+  renewal: ProjectBudgetRenewal,
 });
 
 export type ProjectBudget = typeof ProjectBudget.Type;

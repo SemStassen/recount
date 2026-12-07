@@ -13,4 +13,12 @@ export const budgetRpcHandlersLayer = BudgetRpcs.toLayer({
     },
     withWorkspaceExecution
   ),
+  "budget/list-retainer-periods": Effect.fn("Rpc.Budget.listRetainerPeriods")(
+    function* () {
+      const budgetQueries = yield* BudgetQueries;
+
+      return yield* budgetQueries.listRetainerPeriods;
+    },
+    withWorkspaceExecution
+  ),
 });

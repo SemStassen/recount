@@ -1,21 +1,28 @@
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
 import {
+  ProjectBudgetRenewal,
   projectBudgetSpentRatio,
   projectBurnSpent,
 } from "@recount/domain/budget";
-import type { ProjectBurn } from "@recount/domain/budget";
+import type {
+  ProjectBudgetAmount,
+  ProjectBurn,
+  RetainerPeriod,
+} from "@recount/domain/budget";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { textStyles } from "@recount/ui/mixins.stylex";
-import { $spacing } from "@recount/ui/tokens.stylex";
+import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
-import { BigDecimal, Option } from "effect";
-import type { Array } from "effect";
+import { Array, BigDecimal, Option } from "effect";
 
 import { ActionMenu } from "#action/action-menu.tsx";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
+import {
+  listViewableProjectBurnsQuery,
+  listViewableRetainerPeriodsQuery,
+} from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
@@ -24,12 +31,44 @@ import { makeMoneyFormat } from "#lib/make-money-format.ts";
 import { projectActions } from "./project-actions.ts";
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
 
-const columnHelper = createAppColumnHelper<
-  ProjectView & {
-    hourlyRate: HourlyRateAmount | null;
-    projectBurn: ProjectBurn | null;
+interface ProjectRow extends ProjectView {
+  hourlyRate: HourlyRateAmount | null;
+  projectBurn: ProjectBurn | null;
+  /** Oldest first, so the last one is this month. Empty without a Retainer that has started. */
+  retainerPeriods: ReadonlyArray<RetainerPeriod>;
+}
+
+/** What the Budget column measures: all of a total's Project Burn, or this month of a Retainer. */
+function budgetAndSpent({ projectBurn, retainerPeriods }: ProjectRow): {
+  budget: ProjectBudgetAmount;
+  spent: BigDecimal.BigDecimal;
+  isRetainerPeriod: boolean;
+} | null {
+  if (projectBurn?.budget == null) {
+    return null;
   }
->();
+
+  const { amount, renewal } = projectBurn.budget;
+
+  return ProjectBudgetRenewal.match(renewal, {
+    Never: () => ({
+      budget: amount,
+      spent: projectBurnSpent(projectBurn),
+      isRetainerPeriod: false,
+    }),
+    Monthly: () =>
+      Array.last(retainerPeriods).pipe(
+        Option.map((currentRetainerPeriod) => ({
+          budget: currentRetainerPeriod.amount,
+          spent: projectBurnSpent(currentRetainerPeriod),
+          isRetainerPeriod: true,
+        })),
+        Option.getOrNull
+      ),
+  });
+}
+
+const columnHelper = createAppColumnHelper<ProjectRow>();
 
 interface ProjectsTableProps {
   projects: Array.NonEmptyReadonlyArray<ProjectView>;
@@ -41,11 +80,24 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
   },
+  budgetColumnCell: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
+  budgetRenewal: {
+    color: $color.mutedForeground,
+    whiteSpace: "nowrap",
+  },
 });
 
 export function ProjectsTable({ projects }: ProjectsTableProps) {
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
+
+  const retainerPeriods = useWorkspaceQuerySuspense(
+    listViewableRetainerPeriodsQuery
+  );
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {
@@ -88,15 +140,14 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
             }
           ),
           columnHelper.accessor(
-            ({ projectBurn }): number | undefined => {
-              if (projectBurn?.budget == null) {
+            (project): number | undefined => {
+              const measured = budgetAndSpent(project);
+
+              if (measured === null) {
                 return undefined;
               }
 
-              return projectBudgetSpentRatio({
-                budget: projectBurn.budget,
-                spent: projectBurnSpent(projectBurn),
-              });
+              return projectBudgetSpentRatio(measured);
             },
             {
               id: "budget",
@@ -104,18 +155,25 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               sortFn: "number",
               sortUndefined: "last",
               cell: ({ row }) => {
-                const { projectBurn } = row.original;
+                const measured = budgetAndSpent(row.original);
 
-                if (projectBurn?.budget == null) {
+                if (measured === null) {
                   return "—";
                 }
 
                 return (
-                  <ProjectBudgetMeter
-                    budget={projectBurn.budget}
-                    spent={projectBurnSpent(projectBurn)}
-                    size="small"
-                  />
+                  <div {...stylex.props(styles.budgetColumnCell)}>
+                    <ProjectBudgetMeter
+                      budget={measured.budget}
+                      spent={measured.spent}
+                      size="small"
+                    />
+                    {measured.isRetainerPeriod && (
+                      <span {...stylex.props(styles.budgetRenewal)}>
+                        / month
+                      </span>
+                    )}
+                  </div>
                 );
               },
             }
@@ -163,6 +221,11 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
           onNone: () => null,
           onSome: (projectBurnByProject) =>
             projectBurnByProject.get(project.id) ?? null,
+        }),
+        retainerPeriods: Option.match(retainerPeriods, {
+          onNone: () => [],
+          onSome: (retainerPeriodsByProject) =>
+            retainerPeriodsByProject[project.id] ?? [],
         }),
       })),
       getRowId: (project) => project.id,
