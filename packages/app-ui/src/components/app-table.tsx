@@ -198,7 +198,7 @@ function TableRow<TData extends RowData>({
   const table = appTableHook.useTableContext<TData>();
 
   return (
-    <ListRow variant="body" {...props}>
+    <ListRow {...props}>
       {row.getAllCells().map((cell) => (
         <table.AppCell key={cell.id} cell={cell}>
           {(appCell) => (
