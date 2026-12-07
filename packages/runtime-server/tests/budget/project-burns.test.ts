@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { HourlyRateTarget } from "@recount/domain/billing";
 import {
   isProjectBudgetOverspent,
+  ProjectBurn,
   projectBurnSpent,
 } from "@recount/domain/budget";
 import { SpendTarget, SpendVendor } from "@recount/domain/spend";
@@ -31,9 +32,7 @@ const november = {
 };
 
 const listProjectBurns = BudgetQueries.pipe(
-  Effect.flatMap((budgetQueries) =>
-    budgetQueries.get.pipe(Effect.map(({ projectBurns }) => projectBurns))
-  )
+  Effect.flatMap((budgetQueries) => budgetQueries.listProjectBurns)
 );
 
 describe("project burns", () => {
@@ -176,14 +175,26 @@ describe("project burns", () => {
         const summary = projectBurns
           .map((projectBurn) => ({
             projectId: projectBurn.projectId,
-            isOverspent: isProjectBudgetOverspent({
-              budget: projectBurn.budget?.amount ?? null,
-              spent: projectBurnSpent(projectBurn),
+            isOverspent: ProjectBurn.match(projectBurn, {
+              Unbudgeted: () => false,
+              UpcomingRetainer: () => false,
+              FixedBudget: ({ amount, total }) =>
+                isProjectBudgetOverspent({
+                  budget: amount,
+                  spent: projectBurnSpent(total),
+                }),
+              ActiveRetainer: ({ currentPeriod }) =>
+                isProjectBudgetOverspent({
+                  budget: currentPeriod.amount,
+                  spent: projectBurnSpent(currentPeriod.total),
+                }),
             }),
-            trackedDuration: projectBurn.time.duration,
-            time: BigDecimal.format(projectBurn.time.atHourlyRate),
-            exactSpend: BigDecimal.format(projectBurn.spend.exact),
-            estimatedSpend: BigDecimal.format(projectBurn.spend.estimated),
+            trackedDuration: projectBurn.total.time.duration,
+            time: BigDecimal.format(projectBurn.total.time.atHourlyRate),
+            exactSpend: BigDecimal.format(projectBurn.total.spend.exact),
+            estimatedSpend: BigDecimal.format(
+              projectBurn.total.spend.estimated
+            ),
           }))
           .toSorted((a, b) => a.projectId.localeCompare(b.projectId));
 

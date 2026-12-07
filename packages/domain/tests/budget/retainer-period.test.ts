@@ -1,21 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   CalendarDate,
+  CalendarMonth,
   generateUuid,
   ProjectId,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { BigDecimal, DateTime, Duration, Option } from "effect";
+import { BigDecimal, DateTime, Duration } from "effect";
 
 import { CurrencyCode, HourlyRateTarget } from "#billing";
-import {
-  finishedRetainerPeriods,
-  makeBudget,
-  ProjectBudgetRenewal,
-  projectBurnSpent,
-  RetainerFirstDay,
-  retainerPeriodOn,
-} from "#budget";
+import { makeProjectBurns, ProjectBurn, projectBurnSpent } from "#budget";
 import type { RetainerPeriod } from "#budget";
 import { SpendTarget } from "#spend";
 
@@ -43,13 +37,11 @@ const timeEntry = (
   });
 };
 
-const retainerFrom = (retainerFirstDay: string) =>
+const retainerFrom = (startMonth: string) =>
   makeProjectBudgetFixture({
     projectId: retainerProject,
     amount: "4000",
-    renewal: ProjectBudgetRenewal.cases.Monthly.make({
-      retainerFirstDay: RetainerFirstDay.make(retainerFirstDay),
-    }),
+    startMonth: CalendarMonth.make(startMonth),
   });
 
 const days = (firstDay: string, lastDay: string) => ({
@@ -57,7 +49,7 @@ const days = (firstDay: string, lastDay: string) => ({
   lastDay: CalendarDate.make(lastDay),
 });
 
-const sources: Omit<Parameters<typeof makeBudget>[0], "now"> = {
+const sources: Omit<Parameters<typeof makeProjectBurns>[0], "now"> = {
   currency: CurrencyCode.make("EUR"),
   hourlyRates: [
     makeHourlyRateFixture({
@@ -69,7 +61,7 @@ const sources: Omit<Parameters<typeof makeBudget>[0], "now"> = {
     { id: retainerProject, clientId: null },
     { id: otherProject, clientId: null },
   ],
-  projectBudgets: [retainerFrom("2026-11-01")],
+  projectBudgets: [retainerFrom("2026-11")],
   spends: [],
   timeEntries: [],
   timeZone: DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam"),
@@ -77,20 +69,29 @@ const sources: Omit<Parameters<typeof makeBudget>[0], "now"> = {
 
 const { format } = BigDecimal;
 
-const summarize = (retainerPeriods: ReadonlyArray<RetainerPeriod>) =>
-  retainerPeriods.map((retainerPeriod) => ({
-    firstDay: retainerPeriod.firstDay,
-    lastDay: retainerPeriod.lastDay,
-    trackedHours: Duration.toHours(retainerPeriod.time.duration),
-    time: format(retainerPeriod.time.atHourlyRate),
-    exactSpend: format(retainerPeriod.spend.exact),
-    estimatedSpend: format(retainerPeriod.spend.estimated),
-    spent: format(projectBurnSpent(retainerPeriod)),
-  }));
+const summarize = (retainerPeriod: RetainerPeriod) => ({
+  month: retainerPeriod.month,
+  period: retainerPeriod.period,
+  trackedHours: Duration.toHours(retainerPeriod.total.time.duration),
+  time: format(retainerPeriod.total.time.atHourlyRate),
+  exactSpend: format(retainerPeriod.total.spend.exact),
+  estimatedSpend: format(retainerPeriod.total.spend.estimated),
+  spent: format(projectBurnSpent(retainerPeriod.total)),
+});
+
+const activeRetainerFor = (projectBurns: ReadonlyArray<ProjectBurn>) => {
+  const burn = projectBurns.find(
+    (projectBurn) => projectBurn.projectId === retainerProject
+  );
+
+  return burn && ProjectBurn.isAnyOf(["ActiveRetainer"])(burn)
+    ? burn
+    : undefined;
+};
 
 describe("retainer periods", () => {
-  it("counts time in the month it starts in the Workspace Time Zone, from the first month to this month", () => {
-    const { retainerPeriods } = makeBudget({
+  it("counts time in the month it starts in the Workspace Time Zone, with currentPeriod and finishedPeriods newest first", () => {
+    const projectBurns = makeProjectBurns({
       ...sources,
       timeEntries: [
         // 23:30 UTC on October 31 is 00:30 on November 1 in Amsterdam.
@@ -105,88 +106,117 @@ describe("retainer periods", () => {
       now: DateTime.makeUnsafe("2026-12-31T23:30:00Z"),
     });
 
+    const retainer = activeRetainerFor(projectBurns);
+
     expect(
-      retainerPeriods.map((retainerPeriod) => ({
-        projectId: retainerPeriod.projectId,
-        amount: format(retainerPeriod.amount),
-        firstDay: retainerPeriod.firstDay,
-        lastDay: retainerPeriod.lastDay,
-        trackedHours: Duration.toHours(retainerPeriod.time.duration),
-        time: format(retainerPeriod.time.atHourlyRate),
-      }))
-    ).toStrictEqual([
-      {
-        projectId: retainerProject,
-        amount: "4000",
-        firstDay: "2026-11-01",
-        lastDay: "2026-11-30",
-        trackedHours: 5,
-        time: "500",
-      },
-      {
-        projectId: retainerProject,
-        amount: "4000",
-        firstDay: "2026-12-01",
-        lastDay: "2026-12-31",
+      retainer && {
+        amount: format(retainer.amount),
+        startMonth: retainer.startMonth,
+        currentPeriod: summarize(retainer.currentPeriod),
+        finishedPeriods: retainer.finishedPeriods.map(summarize),
+      }
+    ).toStrictEqual({
+      amount: "4000",
+      startMonth: "2026-11",
+      currentPeriod: {
+        month: "2027-01",
+        period: days("2027-01-01", "2027-01-31"),
         trackedHours: 0,
         time: "0",
+        exactSpend: "0",
+        estimatedSpend: "0",
+        spent: "0",
       },
-      {
-        projectId: retainerProject,
-        amount: "4000",
-        firstDay: "2027-01-01",
-        lastDay: "2027-01-31",
-        trackedHours: 0,
-        time: "0",
-      },
-    ]);
+      finishedPeriods: [
+        {
+          month: "2026-12",
+          period: days("2026-12-01", "2026-12-31"),
+          trackedHours: 0,
+          time: "0",
+          exactSpend: "0",
+          estimatedSpend: "0",
+          spent: "0",
+        },
+        {
+          month: "2026-11",
+          period: days("2026-11-01", "2026-11-30"),
+          trackedHours: 5,
+          time: "500",
+          exactSpend: "0",
+          estimatedSpend: "0",
+          spent: "500",
+        },
+      ],
+    });
   });
 
   it("rounds each Time Entry alone, as a Project Burn does", () => {
-    const {
-      retainerPeriods: [retainerPeriod],
-    } = makeBudget({
-      ...sources,
-      timeEntries: [
-        timeEntry(retainerProject, "2026-11-16T09:00:00Z", Duration.minutes(7)),
-        timeEntry(retainerProject, "2026-11-17T09:00:00Z", Duration.minutes(7)),
-        timeEntry(retainerProject, "2026-11-18T09:00:00Z", Duration.minutes(7)),
-      ],
-      now: DateTime.makeUnsafe("2026-11-20T12:00:00Z"),
-    });
-
-    expect(retainerPeriod && format(retainerPeriod.time.atHourlyRate)).toBe(
-      "35.01"
+    const retainer = activeRetainerFor(
+      makeProjectBurns({
+        ...sources,
+        timeEntries: [
+          timeEntry(
+            retainerProject,
+            "2026-11-16T09:00:00Z",
+            Duration.minutes(7)
+          ),
+          timeEntry(
+            retainerProject,
+            "2026-11-17T09:00:00Z",
+            Duration.minutes(7)
+          ),
+          timeEntry(
+            retainerProject,
+            "2026-11-18T09:00:00Z",
+            Duration.minutes(7)
+          ),
+        ],
+        now: DateTime.makeUnsafe("2026-11-20T12:00:00Z"),
+      })
     );
+
+    expect(
+      retainer && format(retainer.currentPeriod.total.time.atHourlyRate)
+    ).toBe("35.01");
   });
 
   it("splits Spend Shares over the months by days, and the parts add up to the share", () => {
-    const { retainerPeriods } = makeBudget({
-      ...sources,
-      spends: [
-        makeSpendFixture({
-          target: SpendTarget.cases.Project.make({
-            projectId: retainerProject,
+    const retainer = activeRetainerFor(
+      makeProjectBurns({
+        ...sources,
+        spends: [
+          makeSpendFixture({
+            target: SpendTarget.cases.Project.make({
+              projectId: retainerProject,
+            }),
+            period: days("2026-11-01", "2027-01-31"),
+            amount: "100",
           }),
-          period: days("2026-11-01", "2027-01-31"),
-          amount: "100",
-        }),
-        makeSpendFixture({
-          target: SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId }),
-          period: days("2026-10-22", "2026-11-30"),
-          amount: "80",
-        }),
-      ],
-      timeEntries: [
-        timeEntry(retainerProject, "2026-11-16T09:00:00Z", Duration.hours(3)),
-        timeEntry(otherProject, "2026-11-17T09:00:00Z", Duration.hours(1)),
-      ],
-      now: DateTime.makeUnsafe("2027-01-15T12:00:00Z"),
-    });
+          makeSpendFixture({
+            target: SpendTarget.cases.WorkspaceMember.make({
+              workspaceMemberId,
+            }),
+            period: days("2026-10-22", "2026-11-30"),
+            amount: "80",
+          }),
+        ],
+        timeEntries: [
+          timeEntry(retainerProject, "2026-11-16T09:00:00Z", Duration.hours(3)),
+          timeEntry(otherProject, "2026-11-17T09:00:00Z", Duration.hours(1)),
+        ],
+        now: DateTime.makeUnsafe("2027-01-15T12:00:00Z"),
+      })
+    );
 
-    expect(summarize(retainerPeriods)).toStrictEqual([
+    expect(
+      retainer && [
+        ...retainer.finishedPeriods.toReversed().map(summarize),
+        summarize(retainer.currentPeriod),
+      ]
+    ).toStrictEqual([
       {
-        ...days("2026-11-01", "2026-11-30"),
+        month: "2026-11",
+        period: days("2026-11-01", "2026-11-30"),
         trackedHours: 3,
         time: "300",
         exactSpend: "32.6",
@@ -194,7 +224,8 @@ describe("retainer periods", () => {
         spent: "377.6",
       },
       {
-        ...days("2026-12-01", "2026-12-31"),
+        month: "2026-12",
+        period: days("2026-12-01", "2026-12-31"),
         trackedHours: 0,
         time: "0",
         exactSpend: "33.7",
@@ -202,7 +233,8 @@ describe("retainer periods", () => {
         spent: "33.7",
       },
       {
-        ...days("2027-01-01", "2027-01-31"),
+        month: "2027-01",
+        period: days("2027-01-01", "2027-01-31"),
         trackedHours: 0,
         time: "0",
         exactSpend: "33.7",
@@ -212,11 +244,11 @@ describe("retainer periods", () => {
     ]);
   });
 
-  it("gives no Retainer Period to a Retainer that starts after this month, or to a budget of one total", () => {
-    const { retainerPeriods } = makeBudget({
+  it("marks a Retainer starting after this month as UpcomingRetainer, and a one-total budget as FixedBudget", () => {
+    const projectBurns = makeProjectBurns({
       ...sources,
       projectBudgets: [
-        retainerFrom("2026-12-01"),
+        retainerFrom("2026-12"),
         makeProjectBudgetFixture({ projectId: otherProject, amount: "4000" }),
       ],
       timeEntries: [
@@ -226,32 +258,14 @@ describe("retainer periods", () => {
       now: DateTime.makeUnsafe("2026-11-20T12:00:00Z"),
     });
 
-    expect(retainerPeriods).toStrictEqual([]);
-  });
-
-  it("finds the period containing a day and lists finished periods newest first", () => {
-    const { retainerPeriods } = makeBudget({
-      ...sources,
-      now: DateTime.makeUnsafe("2027-01-15T12:00:00Z"),
-    });
-
-    const day = CalendarDate.make("2027-01-15");
-
     expect(
-      Option.map(
-        retainerPeriodOn(retainerPeriods, day),
-        ({ firstDay }) => firstDay
-      )
-    ).toStrictEqual(Option.some("2027-01-01"));
-
-    expect(
-      finishedRetainerPeriods(retainerPeriods, day).map(
-        ({ firstDay }) => firstDay
-      )
-    ).toStrictEqual(["2026-12-01", "2026-11-01"]);
-
-    expect(
-      retainerPeriodOn(retainerPeriods, CalendarDate.make("2026-10-31"))
-    ).toStrictEqual(Option.none());
+      projectBurns.map((projectBurn) => ({
+        projectId: projectBurn.projectId,
+        kind: projectBurn._tag,
+      }))
+    ).toStrictEqual([
+      { projectId: retainerProject, kind: "UpcomingRetainer" },
+      { projectId: otherProject, kind: "FixedBudget" },
+    ]);
   });
 });

@@ -4,11 +4,12 @@ import {
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
 import {
-  ProjectBudgetRenewal,
-  RetainerFirstDay,
+  ProjectBudgetSpec,
+  ProjectBurn,
   SetProjectBudgetCommand,
 } from "@recount/domain/budget";
 import { UpdateProjectCommand } from "@recount/domain/project";
+import { calendarMonthFromDate } from "@recount/kernel";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -17,7 +18,7 @@ import { Array, Effect, Equal, Option, Schema } from "effect";
 
 import { RecordActions } from "#action/record-actions.tsx";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
-import { getViewableBudgetsQuery } from "#atoms/budget.ts";
+import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/project.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
@@ -90,27 +91,40 @@ export function ProjectDetailPage() {
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
 
-  const viewableBudget = useWorkspaceQuerySuspense(getViewableBudgetsQuery);
+  const viewableProjectBurns = useWorkspaceQuerySuspense(
+    listViewableProjectBurnsQuery
+  );
 
-  const projectBudget = Option.match(viewableBudget, {
+  const savedProjectBudget = Option.match(viewableProjectBurns, {
     onNone: () => null,
-    onSome: ({ projectBurns }) => projectBurns.get(project.id)?.budget ?? null,
+    onSome: (projectBurnByProject) => {
+      const projectBurn = projectBurnByProject.get(project.id);
+
+      if (projectBurn === undefined) {
+        return null;
+      }
+
+      return ProjectBurn.match(projectBurn, {
+        Unbudgeted: () => null,
+        FixedBudget: ({ amount }) =>
+          ProjectBudgetSpec.cases.Fixed.make({ amount }),
+        UpcomingRetainer: ({ amount, startMonth }) =>
+          ProjectBudgetSpec.cases.MonthlyRetainer.make({ amount, startMonth }),
+        ActiveRetainer: ({ amount, startMonth }) =>
+          ProjectBudgetSpec.cases.MonthlyRetainer.make({ amount, startMonth }),
+      });
+    },
   });
 
   const { timeZone } = useWorkspace();
 
-  const savedRetainerFirstDay =
-    projectBudget === null
+  const savedStartMonth =
+    savedProjectBudget === null
       ? null
-      : ProjectBudgetRenewal.match(projectBudget.renewal, {
-          Never: () => null,
-          Monthly: ({ retainerFirstDay }) => retainerFirstDay,
+      : ProjectBudgetSpec.match(savedProjectBudget, {
+          Fixed: () => null,
+          MonthlyRetainer: ({ startMonth }) => startMonth,
         });
-
-  const savedProjectBudget =
-    projectBudget === null
-      ? null
-      : { amount: projectBudget.amount, renewal: projectBudget.renewal };
 
   const defaultValues: UpdateProjectFormValues = {
     clientId: project.clientId,
@@ -118,12 +132,11 @@ export function ProjectDetailPage() {
     isBillable: project.isBillable,
     hourlyRate: Schema.encodeSync(HourlyRateInput)(projectHourlyRate),
     budget: Schema.encodeSync(ProjectBudgetInput)(
-      projectBudget?.amount ?? null
+      savedProjectBudget?.amount ?? null
     ),
-    budgetRenewal: savedRetainerFirstDay === null ? "Never" : "Monthly",
-    budgetRetainerFirstDay:
-      savedRetainerFirstDay ??
-      RetainerFirstDay.make(currentMonth(timeZone).firstDay),
+    budgetKind: savedStartMonth === null ? "Fixed" : "MonthlyRetainer",
+    budgetStartMonth:
+      savedStartMonth ?? calendarMonthFromDate(currentMonth(timeZone).firstDay),
     color: project.color,
     summary: project.summary,
   };
@@ -133,30 +146,27 @@ export function ProjectDetailPage() {
     schema: UpdateProjectForm,
     defaultValues,
     onSubmit: ({ value }) => {
-      const {
-        budget,
-        budgetRenewal,
-        budgetRetainerFirstDay,
-        ...projectValues
-      } = value;
+      const { budget, budgetKind, budgetStartMonth, ...projectValues } = value;
 
       const { hourlyRate, ...patch } = changedValues(
         { ...project, hourlyRate: projectHourlyRate },
         projectValues
       );
 
-      const nextProjectBudget =
-        budget === null
-          ? null
-          : {
-              amount: budget,
-              renewal:
-                budgetRenewal === "Monthly"
-                  ? ProjectBudgetRenewal.cases.Monthly.make({
-                      retainerFirstDay: budgetRetainerFirstDay,
-                    })
-                  : ProjectBudgetRenewal.cases.Never.make({}),
-            };
+      const nextProjectBudget = (() => {
+        if (budget === null) {
+          return null;
+        }
+
+        if (budgetKind === "MonthlyRetainer") {
+          return ProjectBudgetSpec.cases.MonthlyRetainer.make({
+            amount: budget,
+            startMonth: budgetStartMonth,
+          });
+        }
+
+        return ProjectBudgetSpec.cases.Fixed.make({ amount: budget });
+      })();
 
       const commands = [
         ...(Object.keys(patch).length === 0

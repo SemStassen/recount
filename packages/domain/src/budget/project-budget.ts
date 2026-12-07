@@ -1,4 +1,4 @@
-import { CalendarDate, ProjectId } from "@recount/kernel";
+import { CalendarMonth, ProjectId } from "@recount/kernel";
 import { BigDecimal, Schema } from "effect";
 
 import { MoneyAmount } from "#billing";
@@ -15,27 +15,28 @@ export const ProjectBudgetAmountFromString = Schema.BigDecimalFromString.pipe(
   Schema.decodeTo(ProjectBudgetAmount)
 );
 
-export const RetainerFirstDay = CalendarDate.check(
-  Schema.makeFilter((day: string) => day.endsWith("-01"), {
-    message: "Start on the first day of a month",
-  })
-).pipe(Schema.brand("RetainerFirstDay"));
+export const ProjectBudget = Schema.TaggedUnion({
+  Fixed: {
+    projectId: ProjectId,
+    amount: ProjectBudgetAmount,
+  },
+  MonthlyRetainer: {
+    projectId: ProjectId,
+    amount: ProjectBudgetAmount,
+    startMonth: CalendarMonth,
+  },
+}).annotate({ identifier: "ProjectBudget" });
 
-export type RetainerFirstDay = typeof RetainerFirstDay.Type;
+export type ProjectBudget = typeof ProjectBudget.Type;
 
-export const ProjectBudgetRenewal = Schema.TaggedUnion({
-  Never: {},
-  Monthly: {
-    retainerFirstDay: RetainerFirstDay,
+export const ProjectBudgetSpec = Schema.TaggedUnion({
+  Fixed: {
+    amount: ProjectBudgetAmount,
+  },
+  MonthlyRetainer: {
+    amount: ProjectBudgetAmount,
+    startMonth: CalendarMonth,
   },
 });
 
-export type ProjectBudgetRenewal = typeof ProjectBudgetRenewal.Type;
-
-export const ProjectBudget = Schema.Struct({
-  projectId: ProjectId,
-  amount: ProjectBudgetAmount,
-  renewal: ProjectBudgetRenewal,
-});
-
-export type ProjectBudget = typeof ProjectBudget.Type;
+export type ProjectBudgetSpec = typeof ProjectBudgetSpec.Type;

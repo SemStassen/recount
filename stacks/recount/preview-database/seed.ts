@@ -1,10 +1,14 @@
 import { previewViewers } from "@recount/deployment/preview-access";
 import type { Activity } from "@recount/domain/activity";
 import { HourlyRateTarget } from "@recount/domain/billing";
-import { ProjectBudgetRenewal, RetainerFirstDay } from "@recount/domain/budget";
 import type { Project } from "@recount/domain/project";
 import { SpendTarget, SpendVendor } from "@recount/domain/spend";
-import { CalendarDate, HexColor, Weekday } from "@recount/kernel";
+import {
+  CalendarDate,
+  CalendarMonth,
+  HexColor,
+  Weekday,
+} from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { seedActivity } from "@recount/runtime-server/seed/activity";
 import { seedClient } from "@recount/runtime-server/seed/client";
@@ -238,11 +242,9 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       workspace,
       projectId: mobileApp.id,
       amount: "6000",
-      renewal: ProjectBudgetRenewal.cases.Monthly.make({
-        retainerFirstDay: RetainerFirstDay.make(
-          DateTime.formatIsoDate(DateTime.startOf(firstDay, "month"))
-        ),
-      }),
+      startMonth: CalendarMonth.make(
+        DateTime.formatIsoDate(firstDay).slice(0, 7)
+      ),
     });
 
     const startOfMonth = DateTime.startOf(today, "month");

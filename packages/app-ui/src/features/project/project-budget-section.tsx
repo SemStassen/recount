@@ -5,15 +5,10 @@ import {
 import type { HourlyRateAmount } from "@recount/domain/billing";
 import {
   isProjectBudgetOverspent,
-  ProjectBudgetRenewal,
-  projectBurnSpent,
-  retainerPeriodOn,
-} from "@recount/domain/budget";
-import type {
-  ProjectBudgetAmount,
   ProjectBurn,
-  RetainerPeriod,
+  projectBurnSpent,
 } from "@recount/domain/budget";
+import type { BurnTotals, ProjectBudgetAmount } from "@recount/domain/budget";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import {
   $color,
@@ -26,11 +21,9 @@ import * as stylex from "@stylexjs/stylex";
 import { BigDecimal, Duration, Option } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { getViewableBudgetsQuery } from "#atoms/budget.ts";
+import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
-import { useWorkspace } from "#hooks/use-workspace.ts";
 import { formatDuration, formatMonth } from "#lib/date-time-format.ts";
-import { currentDay } from "#lib/date-time.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
@@ -153,18 +146,18 @@ function BudgetBalance({
 
 interface BurnSummaryProps {
   readonly budget: ProjectBudgetAmount | null;
-  readonly burn: ProjectBurn | RetainerPeriod;
+  readonly total: BurnTotals;
   readonly hourlyRate: HourlyRateAmount | null;
   readonly moneyFormat: MoneyFormat;
 }
 
 function BurnSummary({
   budget,
-  burn,
+  total,
   hourlyRate,
   moneyFormat,
 }: BurnSummaryProps) {
-  const spent = projectBurnSpent(burn);
+  const spent = projectBurnSpent(total);
 
   return (
     <>
@@ -188,51 +181,16 @@ function BurnSummary({
         <ProjectBudgetMeter budget={budget} spent={spent} size="large" />
       )}
       <p {...stylex.props(styles.breakdown)}>
-        {moneyFormat.format(burn.time.atHourlyRate)} ·{" "}
-        {formatDuration(burn.time.duration)} tracked
+        {moneyFormat.format(total.time.atHourlyRate)} ·{" "}
+        {formatDuration(total.time.duration)} tracked
       </p>
       <p {...stylex.props(styles.breakdown)}>
-        Spend {moneyFormat.format(burn.spend.exact)}
-        {!BigDecimal.isZero(burn.spend.estimated) &&
-          ` + ${moneyFormat.format(burn.spend.estimated)} estimated from hours`}
+        Spend {moneyFormat.format(total.spend.exact)}
+        {!BigDecimal.isZero(total.spend.estimated) &&
+          ` + ${moneyFormat.format(total.spend.estimated)} estimated from hours`}
       </p>
     </>
   );
-}
-
-interface CurrentRetainerPeriodProps {
-  readonly retainerFirstDay: string;
-  readonly currentRetainerPeriod: Option.Option<RetainerPeriod>;
-  readonly hourlyRate: HourlyRateAmount | null;
-  readonly moneyFormat: MoneyFormat;
-}
-
-function CurrentRetainerPeriod({
-  retainerFirstDay,
-  currentRetainerPeriod,
-  hourlyRate,
-  moneyFormat,
-}: CurrentRetainerPeriodProps) {
-  return Option.match(currentRetainerPeriod, {
-    onNone: () => (
-      <p {...stylex.props(styles.breakdown)}>
-        Starts in {formatMonth(retainerFirstDay)}
-      </p>
-    ),
-    onSome: (retainerPeriod) => (
-      <>
-        <h3 {...stylex.props(styles.periodTitle)}>
-          {formatMonth(retainerPeriod.firstDay)}
-        </h3>
-        <BurnSummary
-          budget={retainerPeriod.amount}
-          burn={retainerPeriod}
-          hourlyRate={hourlyRate}
-          moneyFormat={moneyFormat}
-        />
-      </>
-    ),
-  });
 }
 
 interface ProjectBudgetSectionProps {
@@ -240,20 +198,15 @@ interface ProjectBudgetSectionProps {
 }
 
 export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
-  const { timeZone } = useWorkspace();
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
-  const viewableBudget = useWorkspaceQuerySuspense(getViewableBudgetsQuery);
+  const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
 
   const maybeProjectBurn = Option.flatMapNullishOr(
-    viewableBudget,
-    ({ projectBurns }) => projectBurns.get(project.id)
+    projectBurns,
+    (projectBurnByProject) => projectBurnByProject.get(project.id)
   );
 
-  if (
-    Option.isNone(billing) ||
-    Option.isNone(viewableBudget) ||
-    Option.isNone(maybeProjectBurn)
-  ) {
+  if (Option.isNone(billing) || Option.isNone(maybeProjectBurn)) {
     return null;
   }
 
@@ -264,26 +217,19 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
     clientId: project.clientId,
   });
 
-  const projectBurn = maybeProjectBurn.value;
-
-  if (projectBurn.budget === null) {
-    return (
+  return ProjectBurn.match(maybeProjectBurn.value, {
+    Unbudgeted: ({ total }) => (
       <section {...stylex.props(styles.card)}>
         <h2 {...stylex.props(styles.title)}>Budget</h2>
         <BurnSummary
           budget={null}
-          burn={projectBurn}
+          total={total}
           hourlyRate={hourlyRate}
           moneyFormat={moneyFormat}
         />
       </section>
-    );
-  }
-
-  const { amount, renewal } = projectBurn.budget;
-
-  return ProjectBudgetRenewal.match(renewal, {
-    Never: () => (
+    ),
+    FixedBudget: ({ amount, total }) => (
       <section {...stylex.props(styles.card)}>
         <div {...stylex.props(styles.row)}>
           <h2 {...stylex.props(styles.title)}>Budget</h2>
@@ -293,13 +239,13 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
         </div>
         <BurnSummary
           budget={amount}
-          burn={projectBurn}
+          total={total}
           hourlyRate={hourlyRate}
           moneyFormat={moneyFormat}
         />
       </section>
     ),
-    Monthly: ({ retainerFirstDay }) => (
+    UpcomingRetainer: ({ amount, startMonth }) => (
       <section {...stylex.props(styles.card)}>
         <div {...stylex.props(styles.row)}>
           <h2 {...stylex.props(styles.title)}>Retainer</h2>
@@ -307,12 +253,25 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
             {formatAmountWithHours(amount, hourlyRate, moneyFormat)} every month
           </div>
         </div>
-        <CurrentRetainerPeriod
-          retainerFirstDay={retainerFirstDay}
-          currentRetainerPeriod={retainerPeriodOn(
-            viewableBudget.value.retainerPeriods[project.id] ?? [],
-            currentDay(timeZone)
-          )}
+        <p {...stylex.props(styles.breakdown)}>
+          Starts in {formatMonth(startMonth)}
+        </p>
+      </section>
+    ),
+    ActiveRetainer: ({ amount, currentPeriod }) => (
+      <section {...stylex.props(styles.card)}>
+        <div {...stylex.props(styles.row)}>
+          <h2 {...stylex.props(styles.title)}>Retainer</h2>
+          <div {...stylex.props(styles.budgetAmount)}>
+            {formatAmountWithHours(amount, hourlyRate, moneyFormat)} every month
+          </div>
+        </div>
+        <h3 {...stylex.props(styles.periodTitle)}>
+          {formatMonth(currentPeriod.month)}
+        </h3>
+        <BurnSummary
+          budget={currentPeriod.amount}
+          total={currentPeriod.total}
           hourlyRate={hourlyRate}
           moneyFormat={moneyFormat}
         />

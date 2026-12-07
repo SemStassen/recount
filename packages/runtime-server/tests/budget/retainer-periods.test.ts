@@ -1,12 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import { HourlyRateTarget } from "@recount/domain/billing";
-import {
-  ProjectBudgetRenewal,
-  projectBurnSpent,
-  RetainerFirstDay,
-} from "@recount/domain/budget";
+import { ProjectBurn, projectBurnSpent } from "@recount/domain/budget";
 import { SpendTarget } from "@recount/domain/spend";
-import { CalendarDate } from "@recount/kernel";
+import { CalendarDate, CalendarMonth } from "@recount/kernel";
 import { BigDecimal, DateTime, Duration, Effect } from "effect";
 import { TestClock } from "effect/testing";
 
@@ -24,14 +20,10 @@ import {
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
-const everyMonthFromNovember = ProjectBudgetRenewal.cases.Monthly.make({
-  retainerFirstDay: RetainerFirstDay.make("2026-11-01"),
-});
+const november = CalendarMonth.make("2026-11");
 
-const listRetainerPeriods = BudgetQueries.pipe(
-  Effect.flatMap((budgetQueries) =>
-    budgetQueries.get.pipe(Effect.map(({ retainerPeriods }) => retainerPeriods))
-  )
+const listProjectBurns = BudgetQueries.pipe(
+  Effect.flatMap((budgetQueries) => budgetQueries.listProjectBurns)
 );
 
 describe("retainer periods", () => {
@@ -61,7 +53,7 @@ describe("retainer periods", () => {
           workspace: otherWorkspace,
           projectId: otherWorkspaceProject.id,
           amount: "500",
-          renewal: everyMonthFromNovember,
+          startMonth: november,
         });
 
         yield* seedHourlyRate({
@@ -73,7 +65,7 @@ describe("retainer periods", () => {
           workspace,
           projectId: retainerProject.id,
           amount: "4000",
-          renewal: everyMonthFromNovember,
+          startMonth: november,
         });
         yield* seedProjectBudget({
           workspace,
@@ -115,43 +107,58 @@ describe("retainer periods", () => {
           DateTime.toEpochMillis(DateTime.makeUnsafe("2026-12-31T23:30:00Z"))
         );
 
-        const retainerPeriods = yield* listRetainerPeriods.pipe(
+        const projectBurns = yield* listProjectBurns.pipe(
           asWorkspaceMember(owner)
         );
 
+        const activeRetainers = projectBurns.filter(
+          ProjectBurn.isAnyOf(["ActiveRetainer"])
+        );
+
         expect(
-          retainerPeriods.map((retainerPeriod) => ({
-            projectId: retainerPeriod.projectId,
-            firstDay: retainerPeriod.firstDay,
-            lastDay: retainerPeriod.lastDay,
-            amount: BigDecimal.format(retainerPeriod.amount),
-            trackedDuration: retainerPeriod.time.duration,
-            spent: BigDecimal.format(projectBurnSpent(retainerPeriod)),
+          activeRetainers.map((retainer) => ({
+            projectId: retainer.projectId,
+            periods: [
+              ...retainer.finishedPeriods.toReversed(),
+              retainer.currentPeriod,
+            ].map((retainerPeriod) => ({
+              month: retainerPeriod.month,
+              firstDay: retainerPeriod.period.firstDay,
+              lastDay: retainerPeriod.period.lastDay,
+              amount: BigDecimal.format(retainerPeriod.amount),
+              trackedDuration: retainerPeriod.total.time.duration,
+              spent: BigDecimal.format(projectBurnSpent(retainerPeriod.total)),
+            })),
           }))
         ).toStrictEqual([
           {
             projectId: retainerProject.id,
-            firstDay: "2026-11-01",
-            lastDay: "2026-11-30",
-            amount: "4000",
-            trackedDuration: Duration.hours(2),
-            spent: "260",
-          },
-          {
-            projectId: retainerProject.id,
-            firstDay: "2026-12-01",
-            lastDay: "2026-12-31",
-            amount: "4000",
-            trackedDuration: Duration.hours(3),
-            spent: "362",
-          },
-          {
-            projectId: retainerProject.id,
-            firstDay: "2027-01-01",
-            lastDay: "2027-01-31",
-            amount: "4000",
-            trackedDuration: Duration.zero,
-            spent: "0",
+            periods: [
+              {
+                month: "2026-11",
+                firstDay: "2026-11-01",
+                lastDay: "2026-11-30",
+                amount: "4000",
+                trackedDuration: Duration.hours(2),
+                spent: "260",
+              },
+              {
+                month: "2026-12",
+                firstDay: "2026-12-01",
+                lastDay: "2026-12-31",
+                amount: "4000",
+                trackedDuration: Duration.hours(3),
+                spent: "362",
+              },
+              {
+                month: "2027-01",
+                firstDay: "2027-01-01",
+                lastDay: "2027-01-31",
+                amount: "4000",
+                trackedDuration: Duration.zero,
+                spent: "0",
+              },
+            ],
           },
         ]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -164,7 +171,7 @@ describe("retainer periods", () => {
         role: "member",
       });
 
-      const error = yield* listRetainerPeriods.pipe(
+      const error = yield* listProjectBurns.pipe(
         asWorkspaceMember(workspaceMember),
         Effect.flip
       );

@@ -5,7 +5,7 @@ import { Context, Effect, Layer } from "effect";
 import { ProjectLookupRepository } from "#project/operations";
 
 import { ProjectBudgetRepository } from "./project-budget-repository.ts";
-import { ProjectBudget } from "./project-budget.ts";
+import { ProjectBudget, ProjectBudgetSpec } from "./project-budget.ts";
 import * as syncCommands from "./sync-commands.ts";
 
 export class BudgetSyncOperations extends Context.Service<
@@ -31,7 +31,16 @@ export class BudgetSyncOperations extends Context.Service<
             }
 
             return yield* projectBudgetRepository.upsert(
-              ProjectBudget.make({ projectId, ...budget })
+              ProjectBudgetSpec.match(budget, {
+                Fixed: ({ amount }) =>
+                  ProjectBudget.cases.Fixed.make({ projectId, amount }),
+                MonthlyRetainer: ({ amount, startMonth }) =>
+                  ProjectBudget.cases.MonthlyRetainer.make({
+                    projectId,
+                    amount,
+                    startMonth,
+                  }),
+              })
             );
           }
         ),

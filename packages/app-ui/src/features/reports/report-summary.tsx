@@ -1,4 +1,4 @@
-import { ProjectBudgetRenewal, projectBurnSpent } from "@recount/domain/budget";
+import { ProjectBurn, projectBurnSpent } from "@recount/domain/budget";
 import type { TimeEntry } from "@recount/domain/time-entry";
 import {
   Meter,
@@ -17,7 +17,7 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { Array, BigDecimal, Duration, Option } from "effect";
 
-import { getViewableBudgetsQuery } from "#atoms/budget.ts";
+import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
@@ -76,7 +76,7 @@ export function ReportSummary({
   catalog,
 }: ReportSummaryProps) {
   const moneyFormat = Option.map(catalog.currency, makeMoneyFormat);
-  const viewableBudget = useWorkspaceQuerySuspense(getViewableBudgetsQuery);
+  const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
 
   const { groups, duration, billableDuration, billableAmount, timeEntryCount } =
     groupTimeEntries(timeEntries, grouping, catalog);
@@ -144,9 +144,9 @@ export function ReportSummary({
           </Meter>
         ),
     }),
-    ...Option.match(viewableBudget, {
+    ...Option.match(projectBurns, {
       onNone: () => [],
-      onSome: ({ projectBurns }) => [
+      onSome: (projectBurnByProject) => [
         columnHelper.display({
           id: "budget",
           header: "Project budget",
@@ -154,22 +154,22 @@ export function ReportSummary({
             const { projectId } = row.original;
 
             const projectBurn =
-              projectId === null ? undefined : projectBurns.get(projectId);
+              projectId === null
+                ? undefined
+                : projectBurnByProject.get(projectId);
 
             // A Retainer renews every month, so it has no meter against all of a Project's time.
             if (
-              projectBurn?.budget == null ||
-              !ProjectBudgetRenewal.isAnyOf(["Never"])(
-                projectBurn.budget.renewal
-              )
+              projectBurn === undefined ||
+              !ProjectBurn.isAnyOf(["FixedBudget"])(projectBurn)
             ) {
               return null;
             }
 
             return (
               <ProjectBudgetMeter
-                budget={projectBurn.budget.amount}
-                spent={projectBurnSpent(projectBurn)}
+                budget={projectBurn.amount}
+                spent={projectBurnSpent(projectBurn.total)}
                 size="small"
               />
             );

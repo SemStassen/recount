@@ -3,6 +3,7 @@ import { Schema } from "effect";
 
 import {
   CalendarDate,
+  CalendarMonth,
   EmailAddress,
   HttpUrlFromString,
   HttpUrlString,
@@ -92,4 +93,17 @@ describe("CalendarDate schema", () => {
   ])("rejects %s", (value) => {
     expect(Schema.is(CalendarDate)(value)).toBe(false);
   });
+});
+
+describe("CalendarMonth schema", () => {
+  it.each(["2026-11", "2024-02", "0999-01"])("accepts %s", (value) => {
+    expect(Schema.is(CalendarMonth)(value)).toBe(true);
+  });
+
+  it.each(["2026-00", "2026-13", "0000-01", "2026-11-01", "2026-1"])(
+    "rejects %s",
+    (value) => {
+      expect(Schema.is(CalendarMonth)(value)).toBe(false);
+    }
+  );
 });

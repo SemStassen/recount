@@ -1,4 +1,4 @@
-import type { ClockFormat } from "@recount/kernel";
+import type { CalendarMonth, ClockFormat } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
 import { dayToUtcDate } from "./date-time.ts";
@@ -128,6 +128,6 @@ const monthFormat = new Intl.DateTimeFormat(undefined, {
   timeZone: "UTC",
 });
 
-export function formatMonth(day: string) {
-  return monthFormat.format(dayToUtcDate(day));
+export function formatMonth(month: CalendarMonth) {
+  return monthFormat.format(dayToUtcDate(`${month}-01`));
 }

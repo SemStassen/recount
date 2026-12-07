@@ -1,7 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { effectiveHourlyRate } from "@recount/domain/billing";
-import { RetainerFirstDay } from "@recount/domain/budget";
 import { canAssignClient } from "@recount/domain/project";
+import { addCalendarMonths, calendarMonthFromDate } from "@recount/kernel";
+import type { CalendarMonth } from "@recount/kernel";
 import {
   $color,
   $fontSize,
@@ -11,7 +12,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useSelector } from "@tanstack/react-form";
-import { Array, DateTime, Option, Order } from "effect";
+import { Array, Option, Order } from "effect";
 
 import { ActionIconButton } from "#action/action-icon-button.tsx";
 import { useRegisterSectionAction } from "#action/registered-actions.ts";
@@ -31,39 +32,34 @@ import {
   openProjectPropertiesPanelAction,
 } from "./project-properties-panel-actions.ts";
 import {
-  BudgetRenewal,
+  BudgetKind,
   emptyUpdateProjectFormValues,
 } from "./update-project-form-schema.ts";
 
-const budgetRenewalLabels = {
-  Never: "One total",
-  Monthly: "Every month",
-} satisfies Record<BudgetRenewal, string>;
+const budgetKindLabels = {
+  Fixed: "One total",
+  MonthlyRetainer: "Every month",
+} satisfies Record<BudgetKind, string>;
 
-const budgetRenewalItems = BudgetRenewal.literals.map((value) => ({
+const budgetKindItems = BudgetKind.literals.map((value) => ({
   value,
-  label: budgetRenewalLabels[value],
+  label: budgetKindLabels[value],
 }));
 
-function budgetRetainerFirstDayItems(
-  currentRetainerFirstDay: RetainerFirstDay,
-  selectedRetainerFirstDay: RetainerFirstDay
+function budgetStartMonthItems(
+  current: CalendarMonth,
+  selected: CalendarMonth
 ) {
-  const retainerFirstDays = Array.range(-24, 12).map((months) =>
-    RetainerFirstDay.make(
-      DateTime.formatIsoDateUtc(
-        DateTime.add(DateTime.makeUnsafe(currentRetainerFirstDay), { months })
-      )
-    )
+  const months = Array.range(-24, 12).map((offset) =>
+    addCalendarMonths(current, offset)
   );
 
-  return Array.sort(
-    Array.dedupe([...retainerFirstDays, selectedRetainerFirstDay]),
-    Order.String
-  ).map((retainerFirstDay) => ({
-    label: formatMonth(retainerFirstDay),
-    value: retainerFirstDay,
-  }));
+  return Array.sort(Array.dedupe([...months, selected]), Order.String).map(
+    (month) => ({
+      label: formatMonth(month),
+      value: month,
+    })
+  );
 }
 
 const styles = stylex.create({
@@ -149,7 +145,7 @@ export const ProjectPropertiesCard = withForm({
 
     const isRetainer = useSelector(
       form.store,
-      (state) => state.values.budgetRenewal === "Monthly"
+      (state) => state.values.budgetKind === "MonthlyRetainer"
     );
 
     return (
@@ -209,24 +205,24 @@ export const ProjectPropertiesCard = withForm({
               />
               {hasBudget && (
                 <form.AppField
-                  name="budgetRenewal"
+                  name="budgetKind"
                   children={(field) => (
                     <field.Select
                       label={{ children: "Budget renews" }}
-                      select={{ items: budgetRenewalItems }}
+                      select={{ items: budgetKindItems }}
                     />
                   )}
                 />
               )}
               {hasBudget && isRetainer && (
                 <form.AppField
-                  name="budgetRetainerFirstDay"
+                  name="budgetStartMonth"
                   children={(field) => (
                     <field.Select
                       label={{ children: "First month" }}
                       select={{
-                        items: budgetRetainerFirstDayItems(
-                          RetainerFirstDay.make(
+                        items: budgetStartMonthItems(
+                          calendarMonthFromDate(
                             currentMonth(timeZone).firstDay
                           ),
                           field.state.value

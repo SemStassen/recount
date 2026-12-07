@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { getViewableBudgetsQuery } from "#atoms/budget.ts";
+import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { requireWorkspacePermission } from "#lib/require-workspace-permission.ts";
 import { preloadQueries } from "#runtime/preload-queries.ts";
 
@@ -9,6 +9,6 @@ export const Route = createFileRoute(
 )({
   beforeLoad: requireWorkspacePermission("/$workspaceSlug/projects"),
   loader: async ({ context: { workspaceId } }) => {
-    await preloadQueries(getViewableBudgetsQuery(workspaceId));
+    await preloadQueries(listViewableProjectBurnsQuery(workspaceId));
   },
 });

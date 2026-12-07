@@ -1,6 +1,6 @@
 import {
-  finishedRetainerPeriods,
   isProjectBudgetOverspent,
+  ProjectBurn,
   projectBurnSpent,
 } from "@recount/domain/budget";
 import type { RetainerPeriod } from "@recount/domain/budget";
@@ -16,11 +16,9 @@ import * as stylex from "@stylexjs/stylex";
 import { Array, BigDecimal, Option } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { getViewableBudgetsQuery } from "#atoms/budget.ts";
+import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
-import { useWorkspace } from "#hooks/use-workspace.ts";
 import { formatMonth } from "#lib/date-time-format.ts";
-import { currentDay } from "#lib/date-time.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 const styles = stylex.create({
@@ -76,12 +74,12 @@ function RetainerPeriodRow({
   moneyFormat,
 }: RetainerPeriodRowProps) {
   const budget = retainerPeriod.amount;
-  const spent = projectBurnSpent(retainerPeriod);
+  const spent = projectBurnSpent(retainerPeriod.total);
   const isOverspent = isProjectBudgetOverspent({ budget, spent });
 
   return (
     <li {...stylex.props(styles.retainerPeriod)}>
-      <span>{formatMonth(retainerPeriod.firstDay)}</span>
+      <span>{formatMonth(retainerPeriod.month)}</span>
       <span {...stylex.props(styles.spent)}>{moneyFormat.format(spent)}</span>
       <span
         {...stylex.props(
@@ -104,37 +102,43 @@ interface ProjectRetainerHistoryProps {
 export function ProjectRetainerHistory({
   project,
 }: ProjectRetainerHistoryProps) {
-  const { timeZone } = useWorkspace();
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
-  const viewableBudget = useWorkspaceQuerySuspense(getViewableBudgetsQuery);
+  const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
 
-  if (Option.isNone(billing) || Option.isNone(viewableBudget)) {
-    return null;
-  }
-
-  const finishedPeriods = finishedRetainerPeriods(
-    viewableBudget.value.retainerPeriods[project.id] ?? [],
-    currentDay(timeZone)
+  const maybeProjectBurn = Option.flatMapNullishOr(
+    projectBurns,
+    (projectBurnByProject) => projectBurnByProject.get(project.id)
   );
 
-  if (!Array.isReadonlyArrayNonEmpty(finishedPeriods)) {
+  if (Option.isNone(billing) || Option.isNone(maybeProjectBurn)) {
     return null;
   }
 
   const moneyFormat = makeMoneyFormat(billing.value.settings.currency);
 
-  return (
-    <section {...stylex.props(styles.card)}>
-      <h2 {...stylex.props(styles.title)}>History</h2>
-      <ul {...stylex.props(styles.retainerPeriods)}>
-        {finishedPeriods.map((retainerPeriod) => (
-          <RetainerPeriodRow
-            key={retainerPeriod.firstDay}
-            retainerPeriod={retainerPeriod}
-            moneyFormat={moneyFormat}
-          />
-        ))}
-      </ul>
-    </section>
-  );
+  return ProjectBurn.match(maybeProjectBurn.value, {
+    Unbudgeted: () => null,
+    FixedBudget: () => null,
+    UpcomingRetainer: () => null,
+    ActiveRetainer: ({ finishedPeriods }) => {
+      if (!Array.isReadonlyArrayNonEmpty(finishedPeriods)) {
+        return null;
+      }
+
+      return (
+        <section {...stylex.props(styles.card)}>
+          <h2 {...stylex.props(styles.title)}>History</h2>
+          <ul {...stylex.props(styles.retainerPeriods)}>
+            {finishedPeriods.map((retainerPeriod) => (
+              <RetainerPeriodRow
+                key={retainerPeriod.month}
+                retainerPeriod={retainerPeriod}
+                moneyFormat={moneyFormat}
+              />
+            ))}
+          </ul>
+        </section>
+      );
+    },
+  });
 }

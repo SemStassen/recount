@@ -144,12 +144,6 @@ export function utcDateToDay(date: Date): string {
   return DateTime.formatIsoDateUtc(DateTime.makeUnsafe(date));
 }
 
-export function currentDay(timeZone: DateTime.TimeZone): CalendarDate {
-  return CalendarDate.make(
-    DateTime.formatIsoDate(DateTime.setZone(DateTime.nowUnsafe(), timeZone))
-  );
-}
-
 export function currentMonth(timeZone: DateTime.TimeZone) {
   const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
 

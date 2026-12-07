@@ -5,9 +5,12 @@ import { BudgetQueries } from "#capabilities/budget";
 import { withWorkspaceExecution } from "#execution";
 
 export const budgetRpcHandlersLayer = BudgetRpcs.toLayer({
-  "budget/get": Effect.fn("Rpc.Budget.get")(function* () {
-    const budgetQueries = yield* BudgetQueries;
+  "budget/list-project-burns": Effect.fn("Rpc.Budget.listProjectBurns")(
+    function* () {
+      const budgetQueries = yield* BudgetQueries;
 
-    return yield* budgetQueries.get;
-  }, withWorkspaceExecution),
+      return yield* budgetQueries.listProjectBurns;
+    },
+    withWorkspaceExecution
+  ),
 });
