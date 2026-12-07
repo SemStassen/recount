@@ -3,7 +3,7 @@ import { analyticsBuildEnv } from "@recount/app-ui/analytics-build-env";
 import { webDomainForStage } from "@recount/deployment/domains";
 import { previewAccess } from "@recount/deployment/preview-access";
 import { isPreviewStage, productionStage } from "@recount/deployment/stage";
-import { ApiWorker, WebWorker } from "@recount/deployment/workers";
+import { ClientApiWorker, WebWorker } from "@recount/deployment/workers";
 import * as Alchemy from "alchemy";
 import { Effect } from "effect";
 
@@ -12,7 +12,7 @@ export default WebWorker.make(
   Effect.gen(function* () {
     const stack = yield* Alchemy.Stack;
     const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
-    const apiWorker = yield* ApiWorker;
+    const clientApiWorker = yield* ClientApiWorker;
     const domain = webDomainForStage(stack.stage);
 
     const analyticsEnv = yield* analyticsBuildEnv({
@@ -31,7 +31,7 @@ export default WebWorker.make(
         : { enabled: false, previewsEnabled: false },
       assets: { notFoundHandling: "single-page-application" },
       env: {
-        VITE_BACKEND_URL: apiWorker.url.as<string>(),
+        VITE_BACKEND_URL: clientApiWorker.url.as<string>(),
         ...analyticsEnv,
         VITE_DEVELOPER_TOOLS: isPreviewStage(stack.stage) ? "true" : "",
       },

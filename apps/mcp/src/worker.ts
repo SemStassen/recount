@@ -2,7 +2,7 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import { applicationHyperdrive } from "@recount/deployment/database";
 import { mcpDomainForStage } from "@recount/deployment/domains";
 import { workerPlacement } from "@recount/deployment/placement";
-import { ApiWorker, McpWorker } from "@recount/deployment/workers";
+import { ClientApiWorker, McpWorker } from "@recount/deployment/workers";
 import { mcpHttpLayer } from "@recount/runtime-server/mcp-http";
 import * as Alchemy from "alchemy";
 import * as Http from "alchemy/Http";
@@ -36,10 +36,10 @@ export default McpWorker.make(
       dev: { port: 8005, strictPort: true },
       env: {
         API_ORIGIN: Effect.gen(function* () {
-          const apiWorker = yield* ApiWorker;
+          const clientApiWorker = yield* ClientApiWorker;
 
           // Return the Output to keep the reverse URL dependency late-bound.
-          return apiWorker.url.as<string>();
+          return clientApiWorker.url.as<string>();
         }),
       },
     };

@@ -1,5 +1,5 @@
 import {
-  productionApiDomain,
+  productionClientApiDomain,
   productionWebDomain,
 } from "@recount/deployment/domains";
 
@@ -11,7 +11,7 @@ type RendererRequest = Request &
   Pick<Electron.ProtocolRequest, "initiatorOrigin">;
 
 export const isBundledBackendRequest = (request: RendererRequest): boolean =>
-  new URL(request.url).origin === `https://${productionApiDomain}` &&
+  new URL(request.url).origin === `https://${productionClientApiDomain}` &&
   request.initiatorOrigin === bundledRendererOrigin;
 
 /** Protocol interception happens before Chromium adds the CORS Origin header. */

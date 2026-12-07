@@ -22,8 +22,21 @@
         "vite-plus": "catalog:",
       },
     },
-    "apps/api": {
-      "name": "@recount/api",
+    "apps/client-api": {
+      "name": "@recount/client-api",
+      "dependencies": {
+        "@alchemy.run/cloudflare": "catalog:alchemy",
+        "@recount/deployment": "workspace:*",
+        "alchemy": "catalog:alchemy",
+        "effect": "catalog:effect",
+      },
+      "devDependencies": {
+        "@effect/vitest": "catalog:effect",
+        "@tools/tsconfig": "workspace:*",
+      },
+    },
+    "apps/core": {
+      "name": "@recount/core",
       "dependencies": {
         "@alchemy.run/cloudflare": "catalog:alchemy",
         "@recount/deployment": "workspace:*",
@@ -327,8 +340,9 @@
         "@effect/platform-bun": "catalog:effect",
         "@effect/platform-node": "catalog:effect",
         "@effect/sql-pg": "catalog:effect",
-        "@recount/api": "workspace:*",
         "@recount/app-ui": "workspace:*",
+        "@recount/client-api": "workspace:*",
+        "@recount/core": "workspace:*",
         "@recount/db": "workspace:*",
         "@recount/deployment": "workspace:*",
         "@recount/domain": "workspace:*",
@@ -1073,9 +1087,11 @@
 
     "@react-grab/cli": ["@react-grab/cli@0.2.0", "", { "dependencies": { "agent-install": "^0.0.6", "commander": "^14.0.3", "ignore": "^7.0.5", "ora": "^9.4.0", "package-manager-detector": "^1.6.0", "picocolors": "^1.1.1", "prompts": "^2.4.2", "tinyexec": "^1.1.2" }, "bin": { "react-grab": "bin/cli.js" } }, "sha512-LVfA+j5cFT0Szd958WRD8W/B8ucCtz4ViiveDKWLqAwBkZFW9VRW1ZvwOUhp/M3SmVPtjDaRkW12GvAuTArP+Q=="],
 
-    "@recount/api": ["@recount/api@workspace:apps/api"],
-
     "@recount/app-ui": ["@recount/app-ui@workspace:packages/app-ui"],
+
+    "@recount/client-api": ["@recount/client-api@workspace:apps/client-api"],
+
+    "@recount/core": ["@recount/core@workspace:apps/core"],
 
     "@recount/db": ["@recount/db@workspace:packages/db"],
 

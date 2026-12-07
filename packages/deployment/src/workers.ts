@@ -3,8 +3,13 @@ import type { MailerShape } from "@recount/notifications-shared";
 
 // Each tag keeps its existing Alchemy resource ID, so renaming a class does not replace a deployed Worker.
 
-export class ApiWorker extends Cloudflare.Worker<
-  ApiWorker,
+export class CoreWorker extends Cloudflare.Worker<
+  CoreWorker,
+  Cloudflare.WorkerShape
+>()("Core") {}
+
+export class ClientApiWorker extends Cloudflare.Worker<
+  ClientApiWorker,
   Cloudflare.WorkerShape
 >()("ClientApi") {}
 

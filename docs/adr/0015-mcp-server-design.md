@@ -10,14 +10,14 @@ An agent works through two tools: `search` and `execute`. Code that `execute` ru
 
 ## Host
 
-The MCP server runs in its own Worker on its own subdomain, `mcp.recount.dev` ([MCP Worker](../../apps/mcp/src/worker.ts)). The API Worker serves no MCP route. Better Auth on the API stays the authorization server. Reasons:
+The MCP server runs in its own Worker on its own subdomain, `mcp.recount.dev` ([MCP Worker](../../apps/mcp/src/worker.ts)). The client API serves no MCP route. Better Auth in the core stays the authorization server. Its routes are public through the client API. Reasons:
 
-- **Stable public URL.** A client stores the URL of the server and the resource that its tokens name. A subdomain of its own keeps both when the API moves or changes its routes.
-- **CORS and cookies apart.** Every MCP path takes open CORS without credentials. The API keeps cookie CORS on its trusted origins, and only its `/.well-known/*` paths are open. No path rule has to choose between the two.
+- **Stable public URL.** A client stores the URL of the server and the resource that its tokens name. A subdomain of its own keeps both when the client API or the core moves or changes its routes.
+- **CORS and cookies apart.** Every MCP path takes open CORS without credentials. The client API keeps cookie CORS on its trusted origins, and only its `/.well-known/*` paths are open. No path rule has to choose between the two.
 - **Scaling and limits apart.** Agent traffic and `execute` runs scale, fail and use limits apart from the apps. Only the MCP Worker has the Worker Loader and the MCP call rate limit.
 - **Least privilege.** The MCP Worker has no auth secret, no encryption key, no mail binding and no file storage.
 
-The MCP Worker is a resource server. It serves [OAuth 2.0 Protected Resource Metadata](https://datatracker.ietf.org/doc/html/rfc9728) for each MCP resource, because the [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) requires it. It verifies a token with the authorization server's keys, which it fetches from the API's public JWKS URL. A Worker can fetch a Custom Domain of another Worker on the same zone, so no service binding is necessary. The library caches the keys in the isolate, so a request reads no keys from the database. Each stage passes the MCP origin to the API, and the MCP resources (the token audiences) use it.
+The MCP Worker is a resource server. It serves [OAuth 2.0 Protected Resource Metadata](https://datatracker.ietf.org/doc/html/rfc9728) for each MCP resource, because the [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) requires it. It verifies a token with the authorization server's keys, which it fetches from the public JWKS URL of the client API. The client API forwards that request to the core. A Worker can fetch a Custom Domain of another Worker on the same zone, so the MCP Worker needs no service binding for this. The library caches the keys in the isolate, so a request reads no keys from the database. Each stage passes the MCP origin to the core, and the MCP resources (the token audiences) use it.
 
 ## Authorization
 
@@ -60,6 +60,7 @@ Composition is the benefit: code sums a week of Time Entries or chains a read an
 
 - The package entry of `@cloudflare/codemode` imports `cloudflare:workers`. The MCP edge and the MCP Worker's adapter load it at run time, so a deploy can load the Worker module. Tests replace that module.
 - The Worker Loader binding needs the Workers Paid plan.
-- The MCP Worker depends on the API at run time. An isolate without cached keys fetches the JWKS from the API, so it cannot verify a token while the API is down.
+- The MCP Worker depends on the client API and the core at run time. An isolate without cached keys fetches the JWKS from the public URL of the client API, so it cannot verify a token while either Worker is down.
+- The MCP Worker still builds its own MCP server with Hyperdrive and the placement hint, so it holds a database connection but no secret.
 - [DPoP](https://datatracker.ietf.org/doc/html/rfc9449) is on: a client that sends a DPoP proof to the token endpoint gets a token bound to its key, and the MCP server then requires a proof with each request. The resource server has no auth instance, so it remembers the proofs that it saw only in the isolate. Another isolate can accept a proof again while the proof is valid (300 seconds). A shared store in the database closes this.
 - Workspace execution builds every Operation, so it needs the Mailer, Encryption, FileStorage and API rate limit ports. The MCP server supplies ports that die. Before an MCP Operation uses one of them, the MCP Worker must supply its adapter.

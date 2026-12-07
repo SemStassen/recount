@@ -26,8 +26,11 @@
       "entry": ["*/alchemy.run.ts!"],
       "project": ["**/*.ts!"]
     },
-    "apps/api": {
+    "apps/core": {
       "project": ["src/**/*.ts!"]
+    },
+    "apps/client-api": {
+      "project": ["src/**/*.ts!", "tests/**/*.ts"]
     },
     "apps/mcp": {
       "project": ["src/**/*.ts!"]

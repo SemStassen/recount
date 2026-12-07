@@ -49,7 +49,7 @@
     "#workspace-transaction": "./src/execution/workspace-transaction.ts"
   },
   "exports": {
-    "./http": "./src/http/server-http-layer.ts",
+    "./http": "./src/http/core-http-layer.ts",
     "./mcp-http": "./src/http/mcp-http-layer.ts",
     "./ports": "./src/ports.ts",
     "./seed/*": "./seed/*.ts"

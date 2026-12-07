@@ -10,9 +10,9 @@ Follow the [root quick start](../../README.md) for installation and startup.
 
 1. Starts Docker PostgreSQL on `127.0.0.1:15432` ([connection](../../packages/db/src/local-database.ts), [container](../../packages/deployment/src/local-database.ts)).
 2. Applies the checked-in migrations.
-3. Starts the API Worker on `http://localhost:8004` and the MCP Worker on `http://localhost:8005`, with web, notifications and the landing page on `http://localhost:1339`.
+3. Starts the client API Worker on `http://localhost:8004`, the MCP Worker on `http://localhost:8005` and the core Worker on `http://localhost:8006`, with web, notifications and the landing page on `http://localhost:1339`. Apps call the client API. Only the client API calls the core, through a service binding.
 
-`vp run dev:all` also starts desktop on `http://localhost:3001`. Alchemy gives desktop the API URL.
+`vp run dev:all` also starts desktop on `http://localhost:3001`. Alchemy gives desktop the client API URL.
 
 Use the web URL that it prints. After you pull new migrations, run it again.
 

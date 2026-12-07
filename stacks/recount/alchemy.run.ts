@@ -2,11 +2,12 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Docker from "@alchemy.run/docker";
 import * as GitHub from "@alchemy.run/github";
 import * as Planetscale from "@alchemy.run/planetscale";
-import ApiWorkerLayer from "@recount/api/worker";
+import ClientApiWorkerLayer from "@recount/client-api/worker";
+import CoreWorkerLayer from "@recount/core/worker";
 import { previewComment } from "@recount/deployment/preview-comment";
 import { isPreviewStage, productionStage } from "@recount/deployment/stage";
 import {
-  ApiWorker,
+  ClientApiWorker,
   LandingWorker,
   McpWorker,
   WebWorker,
@@ -81,7 +82,7 @@ export default Alchemy.Stack(
     ),
   },
   Effect.gen(function* () {
-    const apiWorker = yield* ApiWorker;
+    const clientApiWorker = yield* ClientApiWorker;
     const mcpWorker = yield* McpWorker;
     const webWorker = yield* WebWorker;
     const landingWorker = yield* LandingWorker;
@@ -89,7 +90,7 @@ export default Alchemy.Stack(
     yield* previewComment({
       landingUrl: landingWorker.url,
       webUrl: webWorker.url,
-      apiUrl: apiWorker.url,
+      clientApiUrl: clientApiWorker.url,
       mcpUrl: mcpWorker.url,
     });
 
@@ -105,9 +106,7 @@ export default Alchemy.Stack(
     }
 
     return {
-      clientApi: {
-        url: apiWorker.url,
-      },
+      clientApi: { url: clientApiWorker.url },
       mcp: { url: mcpWorker.url },
       webApp: { url: webWorker.url },
       landing: { url: landingWorker.url },
@@ -115,7 +114,8 @@ export default Alchemy.Stack(
   }).pipe(
     Effect.provide(
       Layer.mergeAll(
-        ApiWorkerLayer,
+        CoreWorkerLayer,
+        ClientApiWorkerLayer,
         McpWorkerLayer,
         NotificationsWorkerLayer,
         WebWorkerLayer,

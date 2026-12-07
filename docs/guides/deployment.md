@@ -1,6 +1,6 @@
 # Deployment
 
-The [Alchemy stack](../../stacks/recount/alchemy.run.ts) deploys the API, MCP, web, notifications and landing Workers on Cloudflare. The API and MCP Workers use PlanetScale Postgres through one Hyperdrive configuration. The API stores uploads in one R2 bucket for each stage. The bucket serves them on its own domain, such as `uploads.recount.dev`. The MCP Worker runs the code of the MCP `execute` tool in Dynamic Workers through a Worker Loader binding. Worker Loader needs the Workers Paid plan and is in [open beta](https://developers.cloudflare.com/changelog/post/2026-03-24-dynamic-workers-open-beta).
+The [Alchemy stack](../../stacks/recount/alchemy.run.ts) deploys the core, client API, MCP, web, notifications and landing Workers on Cloudflare. The core has no route: only service bindings reach it, and the client API forwards the requests of the apps to it. The core and MCP Workers use PlanetScale Postgres through one Hyperdrive configuration. The core runs next to the database ([placement](../../packages/deployment/src/placement.ts)). The core stores uploads in one R2 bucket for each stage. The bucket serves them on its own domain, such as `uploads.recount.dev`. The MCP Worker runs the code of the MCP `execute` tool in Dynamic Workers through a Worker Loader binding. Worker Loader needs the Workers Paid plan and is in [open beta](https://developers.cloudflare.com/changelog/post/2026-03-24-dynamic-workers-open-beta).
 
 - Production is the `prod` stage at `recount.dev`, `app.recount.dev`, `client-api.recount.dev` and `mcp.recount.dev`. Deploy it manually with `vp run deploy:prod`. This command runs `vp run ready`, then asks you to approve the plan.
 - Each pull request gets a preview stage `pr-<n>`.
@@ -38,14 +38,14 @@ Keep a recovery copy of each secret:
 - A new auth secret makes all sessions invalid.
 - A new encryption key makes stored integration credentials unreadable.
 
-The [API bindings](../../apps/api/src/application-secrets.ts) read the secrets by name on each invocation. The MCP Worker reads no secret. Do not change the secrets that Alchemy creates for its own state store.
+The [core bindings](../../apps/core/src/application-secrets.ts) read the secrets by name on each invocation. No other Worker reads a secret. Do not change the secrets that Alchemy creates for its own state store.
 
 ## Migrations
 
 1. Generate a migration with `vp run @recount/db#db:generate`.
 2. Review the SQL and commit it.
 
-Alchemy applies migrations before it starts Hyperdrive and the API. The previous API serves requests while the migrations apply. A code rollback does not roll back SQL. While Recount is pre-release with no installed users, replace schema shapes cleanly in one migration and accept brief errors during the deploy window. Once users are onboarded, migrations must stay forward-compatible with the previous API.
+Alchemy applies migrations before it starts Hyperdrive and the core. The previous core serves requests while the migrations apply. A code rollback does not roll back SQL. While Recount is pre-release with no installed users, replace schema shapes cleanly in one migration and accept brief errors during the deploy window. Once users are onboarded, migrations must stay forward-compatible with the previous core.
 
 The database ([declaration](../../packages/deployment/src/planetscale-database.ts): `PS_5`, `eu-central`, deletion protection) stays when the stack is removed. Before you retry a failed deployment, examine the state and the next plan. Applied steps stay applied. `vp run deploy:plan` makes a plan without a deployment, but it can initialize the Alchemy state infrastructure.
 
@@ -58,11 +58,11 @@ The [preview workflow](../../.github/workflows/preview.yml) does these steps:
 - It deploys `pr-<n>` when the pull request opens or changes.
 - It destroys `pr-<n>` when the pull request closes.
 - It comments `pr-<n>-landing.recount.dev`, `pr-<n>-app.recount.dev`, `pr-<n>-api.recount.dev` and `pr-<n>-mcp.recount.dev/mcp`. The app and API are same-site, so auth cookies work.
-- Each preview has its own MCP Worker. The API of the preview takes the MCP origin from it, so the tokens of a preview are for `pr-<n>-mcp.recount.dev/mcp` and `/mcp/readonly`. A token of one stage does not open the MCP server of another.
+- Each preview has its own core and MCP Worker. The core of the preview takes the MCP origin from it, so the tokens of a preview are for `pr-<n>-mcp.recount.dev/mcp` and `/mcp/readonly`. A token of one stage does not open the MCP server of another.
 
 Alchemy cannot roll back a deploy. If one resource fails, the other resources stay deployed and the job fails. The comment waits for all resources, so a failed deploy does not post or edit it. Fix the cause and push again.
 
-Each preview gets a logical database `pr_<n>` on the production node ([declaration](../../packages/deployment/src/preview-database.ts)). The deploy that creates the database [seeds](../../stacks/recount/preview-database/seed.ts) it with a demo Workspace that the preview viewers own. Thus reviewers sign in to weeks of Time Entries. The database role inherits `postgres`, so a preview can access production data. We accept this for now. Cloudflare Access permits only the emails in [preview access](../../packages/deployment/src/preview-access.ts) to open preview web apps. Preview APIs and MCP servers stay public behind the Recount login.
+Each preview gets a logical database `pr_<n>` on the production node ([declaration](../../packages/deployment/src/preview-database.ts)). The deploy that creates the database [seeds](../../stacks/recount/preview-database/seed.ts) it with a demo Workspace that the preview viewers own. Thus reviewers sign in to weeks of Time Entries. The database role inherits `postgres`, so a preview can access production data. We accept this for now. Cloudflare Access permits only the emails in [preview access](../../packages/deployment/src/preview-access.ts) to open preview web apps. Preview client APIs and MCP servers stay public behind the Recount login.
 
 To run a preview locally, use `vp run deploy:preview pr-24` or `vp run destroy:preview pr-24` from the branch of the pull request. Local runs and workflow runs share state.
 
@@ -78,7 +78,7 @@ The [CI declarations](../../stacks/github/alchemy.run.ts) then write the five re
 
 ## Email
 
-The [email declarations](../../packages/deployment/src/email.ts) set up Cloudflare Email Sending for `recount.dev` (Workers Paid plan). They limit the [notifications Worker](../../apps/notifications/src/worker.ts) to `notifications@recount.dev`. The API calls the Worker through a service binding that implements `Mailer`.
+The [email declarations](../../packages/deployment/src/email.ts) set up Cloudflare Email Sending for `recount.dev` (Workers Paid plan). They limit the [notifications Worker](../../apps/notifications/src/worker.ts) to `notifications@recount.dev`. The core calls the Worker through a service binding that implements `Mailer`.
 
 - Before you approve the plan, review the existing SPF, DKIM and DMARC records.
 - Adopt existing sending domains explicitly.

@@ -5,7 +5,7 @@ import { statelessCapabilitiesLayer } from "#execution";
 
 import { serverErrorReporterLayer } from "./error-reporter.ts";
 
-/** Open CORS without credentials, for clients outside the trusted origins: MCP clients and OAuth discovery. */
+/** Open CORS without credentials, for MCP clients. */
 export const externalCors = HttpMiddleware.cors({
   allowedOrigins: ["*"],
   allowedMethods: ["GET", "HEAD", "POST", "OPTIONS"],

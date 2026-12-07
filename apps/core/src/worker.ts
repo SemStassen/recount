@@ -1,14 +1,19 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { applicationHyperdrive } from "@recount/deployment/database";
 import {
-  apiDomainForStage,
+  localDesktopOrigin,
   localUploadsPath,
   uploadsDomainForStage,
 } from "@recount/deployment/domains";
 import { workerPlacement } from "@recount/deployment/placement";
 import { uploadsBucket } from "@recount/deployment/storage";
-import { ApiWorker, McpWorker, WebWorker } from "@recount/deployment/workers";
-import { serverHttpLayer, UploadsHosting } from "@recount/runtime-server/http";
+import {
+  ClientApiWorker,
+  CoreWorker,
+  McpWorker,
+  WebWorker,
+} from "@recount/deployment/workers";
+import { coreHttpLayer, UploadsHosting } from "@recount/runtime-server/http";
 import * as Alchemy from "alchemy";
 import * as Http from "alchemy/Http";
 import { Config, Effect, Layer } from "effect";
@@ -19,7 +24,7 @@ import { mailerViaWorkerLayer } from "./adapters/mailer.via-worker.ts";
 import { rateLimitsCloudflareLayer } from "./adapters/rate-limits.cloudflare.ts";
 import { applicationSecrets } from "./application-secrets.ts";
 
-export default ApiWorker.make(
+export default CoreWorker.make(
   Effect.gen(function* () {
     // Props also run during Worker initialization. This guard lets the bundler
     // remove deployment-only configuration and its dependencies from runtime code.
@@ -29,24 +34,29 @@ export default ApiWorker.make(
 
     const stack = yield* Alchemy.Stack;
     const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
-    const domain = apiDomainForStage(stack.stage);
     const uploadsDomain = uploadsDomainForStage(stack.stage);
 
     return {
       main: import.meta.url,
-      name: `client-api-${stack.stage}`,
-      domain: domain === undefined ? null : { name: domain },
+      name: `core-${stack.stage}`,
+      // Only service bindings reach the core. Locally, presigned uploads go to the URL of the Worker that holds the bucket.
+      domain: null,
       workersDev: isLocalDev
         ? true
         : { enabled: false, previewsEnabled: false },
       compatibility: { date: "2026-10-09" },
       placement: workerPlacement,
-      dev: { port: 8004, strictPort: true },
+      dev: { port: 8006, strictPort: true },
       env: {
+        CLIENT_API_ORIGIN: Effect.gen(function* () {
+          const clientApiWorker = yield* ClientApiWorker;
+
+          // Return the Output to keep the reverse URL dependency late-bound.
+          return clientApiWorker.url.as<string>();
+        }),
         WEB_APP_ORIGIN: Effect.gen(function* () {
           const webWorker = yield* WebWorker;
 
-          // Return the Output to keep the reverse URL dependency late-bound.
           return webWorker.url.as<string>();
         }),
         MCP_ORIGIN: Effect.gen(function* () {
@@ -64,7 +74,6 @@ export default ApiWorker.make(
     const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
 
     const readApplicationSecrets = yield* applicationSecrets;
-    const workerUrl = yield* Cloudflare.Worker.URL;
 
     const hyperdrive = yield* Cloudflare.Hyperdrive.Connect(
       applicationHyperdrive
@@ -88,7 +97,10 @@ export default ApiWorker.make(
             const runtimeContext = yield* Alchemy.RuntimeContext;
 
             const connectionString = yield* hyperdrive.connectionString;
-            const url = yield* workerUrl;
+
+            const clientApiOrigin = yield* Config.String(
+              "CLIENT_API_ORIGIN"
+            ).pipe(Effect.orDie);
 
             const webAppOrigin = yield* Config.String("WEB_APP_ORIGIN").pipe(
               Effect.orDie
@@ -101,16 +113,16 @@ export default ApiWorker.make(
             const trustedOrigins = [webAppOrigin];
 
             if (isLocalDev) {
-              trustedOrigins.push("http://localhost:3001");
+              trustedOrigins.push(localDesktopOrigin);
             }
 
             const uploadsBinding = yield* uploads.raw;
 
-            return serverHttpLayer({
+            return coreHttpLayer({
               db: { connectionString },
               auth: {
                 secret: authSecret,
-                baseUrl: url,
+                baseUrl: clientApiOrigin,
                 webAppOrigin,
                 trustedOrigins,
                 mcpOrigin,

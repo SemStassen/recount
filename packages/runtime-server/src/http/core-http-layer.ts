@@ -5,13 +5,8 @@ import {
   transactionPgLayer,
   PgPool,
 } from "@recount/db";
-import { Effect, Layer, Option, Schema } from "effect";
-import {
-  FetchHttpClient,
-  HttpMiddleware,
-  HttpRouter,
-  HttpServerRequest,
-} from "effect/http";
+import { Layer, Schema } from "effect";
+import { FetchHttpClient } from "effect/http";
 
 import {
   BetterAuth,
@@ -32,7 +27,6 @@ import { rpcRouterLayer } from "./routes/rpc.ts";
 import { wellKnownRouterLayer } from "./routes/well-known.ts";
 import {
   applicationServicesLayer,
-  externalCors,
   runtimeServicesLayer,
 } from "./server-services.ts";
 
@@ -43,7 +37,7 @@ const httpRoutesLayer = Layer.mergeAll(
   healthRouterLayer
 );
 
-/** Where uploaded files are served: by the API itself at a path, or by a domain of the bucket. */
+/** Where uploaded files are served: by the core itself at a path, or by a domain of the bucket. */
 export const UploadsHosting = Schema.TaggedUnion({
   Local: { path: Schema.TemplateLiteral(["/", Schema.String]) },
   Domain: { url: Schema.String },
@@ -51,39 +45,15 @@ export const UploadsHosting = Schema.TaggedUnion({
 
 export type UploadsHosting = typeof UploadsHosting.Type;
 
-interface ServerHttpConfig {
+interface CoreHttpConfig {
   readonly db: DatabaseOptions;
   readonly auth: BetterAuthOptions;
   readonly encryption: EncryptionOptions;
   readonly uploads: UploadsHosting;
 }
 
-const pathAwareCorsLayer = (trustedOrigins: ReadonlyArray<string>) => {
-  const cookieAppCors = HttpMiddleware.cors({
-    allowedOrigins: trustedOrigins,
-    allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    credentials: true,
-  });
-
-  return HttpRouter.middleware(
-    (httpApp) => {
-      const externalApp = externalCors(httpApp);
-      const cookieApp = cookieAppCors(httpApp);
-
-      return Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) => {
-        const isDiscoveryRoute = HttpServerRequest.toURL(request).pipe(
-          Option.exists(({ pathname }) => pathname.startsWith("/.well-known/"))
-        );
-
-        return isDiscoveryRoute ? externalApp : cookieApp;
-      });
-    },
-    { global: true }
-  );
-};
-
-/** The whole HTTP server of the API. The host builds it for each invocation, so its pools live in that scope. */
-export const serverHttpLayer = (config: ServerHttpConfig) => {
+/** The whole HTTP server of the core. It applies no CORS, because only hosts call it. The host builds it for each invocation, so its pools live in that scope. */
+export const coreHttpLayer = (config: CoreHttpConfig) => {
   const uploadsUrl = UploadsHosting.match(config.uploads, {
     Local: ({ path }) => `${config.auth.baseUrl}${path}`,
     Domain: ({ url }) => url,
@@ -118,7 +88,6 @@ export const serverHttpLayer = (config: ServerHttpConfig) => {
 
   return routesLayer.pipe(
     Layer.provide(applicationServicesLayer),
-    Layer.provide(pathAwareCorsLayer(config.auth.trustedOrigins)),
     Layer.provide(runtimeServicesLayer),
     Layer.provide(configuredServicesLayer),
     Layer.provide(databaseServicesLayer),

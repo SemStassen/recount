@@ -1,0 +1,22 @@
+{
+  "name": "@recount/core",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./worker": "./src/worker.ts"
+  },
+  "scripts": {
+    "dev": "vp run -w dev --include Core"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "catalog:alchemy",
+    "@recount/deployment": "workspace:*",
+    "@recount/notifications-shared": "workspace:*",
+    "@recount/runtime-server": "workspace:*",
+    "alchemy": "catalog:alchemy",
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@tools/tsconfig": "workspace:*"
+  }
+}

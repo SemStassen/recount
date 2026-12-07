@@ -3,7 +3,7 @@ import {
   localUploadsPath,
   uploadsDomainForStage,
 } from "@recount/deployment/domains";
-import { ApiWorker } from "@recount/deployment/workers";
+import { ClientApiWorker } from "@recount/deployment/workers";
 import * as Alchemy from "alchemy";
 import * as Command from "alchemy/Command";
 import * as Output from "alchemy/Output";
@@ -17,20 +17,22 @@ const uploadsUrl = Effect.gen(function* () {
     return Output.asOutput(`https://${domain}`);
   }
 
-  const apiWorker = yield* ApiWorker;
+  const clientApiWorker = yield* ClientApiWorker;
 
-  return apiWorker.url.pipe(Output.map((url) => `${url}${localUploadsPath}`));
+  return clientApiWorker.url.pipe(
+    Output.map((url) => `${url}${localUploadsPath}`)
+  );
 });
 
 export const desktopDev = Effect.gen(function* () {
-  const apiWorker = yield* ApiWorker;
+  const clientApiWorker = yield* ClientApiWorker;
   const analyticsEnv = yield* analyticsBuildEnv({ isRelease: false });
 
   return yield* Command.Dev("Desktop", {
     command: "vp run dev",
     cwd: "apps/desktop",
     env: {
-      VITE_BACKEND_URL: apiWorker.url.as<string>(),
+      VITE_BACKEND_URL: clientApiWorker.url.as<string>(),
       VITE_UPLOADS_URL: yield* uploadsUrl,
       ...analyticsEnv,
     },

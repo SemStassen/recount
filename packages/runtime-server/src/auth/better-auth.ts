@@ -87,6 +87,8 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
             validateSchema: false,
           },
           cookiePrefix: "recount",
+          // Cloudflare sets cf-connecting-ip to the address that connects to it; a client sets the other forwarding headers: https://developers.cloudflare.com/fundamentals/reference/http-headers/
+          ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
         },
         emailAndPassword: {
           enabled: false,

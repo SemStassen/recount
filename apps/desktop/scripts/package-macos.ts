@@ -5,7 +5,7 @@ import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { analyticsBuildEnv } from "@recount/app-ui/analytics-build-env";
 import {
-  productionApiDomain,
+  productionClientApiDomain,
   productionUploadsDomain,
 } from "@recount/deployment/domains";
 import {
@@ -57,7 +57,7 @@ const program = Effect.gen(function* () {
 
   const require = createRequire(import.meta.url);
 
-  const backendUrl = new URL(`https://${productionApiDomain}`);
+  const backendUrl = new URL(`https://${productionClientApiDomain}`);
   const uploadsUrl = new URL(`https://${productionUploadsDomain}`);
 
   const run = (command: string, args: Array<string>, shouldCapture = false) =>
@@ -112,7 +112,7 @@ const program = Effect.gen(function* () {
     JSON.stringify({
       name: "recount-desktop",
       productName: "Recount",
-      // The renderer sends this version to the API, so the installed app reports the same one.
+      // The renderer sends this version to the core, so the installed app reports the same one.
       version: desktopPackage.version,
       type: "module",
       main: "dist/electron/index.js",

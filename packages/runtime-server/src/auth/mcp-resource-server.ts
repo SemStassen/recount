@@ -33,7 +33,7 @@ export class McpInsufficientScopeError extends Schema.TaggedError<McpInsufficien
   }
 ) {}
 
-/** The MCP server as an OAuth resource server. It verifies the access tokens that the API's authorization server issues. */
+/** The MCP server as an OAuth resource server. It verifies the access tokens that the core's authorization server issues. */
 export class McpResourceServer extends Context.Service<McpResourceServer>()(
   "@recount/runtime-server/McpResourceServer",
   {
