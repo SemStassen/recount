@@ -101,10 +101,18 @@ const ListTimeEntriesTool = Tool.make("list_time_entries", {
   .annotate(Tool.Readonly, true)
   .annotate(Tool.OpenWorld, false);
 
+const idempotencyKeyParameter = Schema.optionalKey(
+  IdempotencyKey.annotate({
+    description:
+      "A new UUIDv7 for each write. The server refuses other formats, such as a UUIDv4. If you do not know if a call applied, for example after a timeout, call the tool again with the same arguments and the same idempotencyKey. The server applies the write once and returns its first result. A reused key returns that first result and ignores changed arguments, so never reuse a key for a different write. Without a key, the server makes one, and a retry can apply the write twice.",
+  })
+);
+
 const CreateTimeEntryTool = Tool.make("create_time_entry", {
   description: "Create a Time Entry in the authorized Workspace.",
   parameters: Schema.Struct({
     ...Struct.omit(CreateTimeEntryCommand.fields, ["_tag", "timeEntryId"]),
+    idempotencyKey: idempotencyKeyParameter,
     workspaceMemberId: Schema.optionalKey(
       CreateTimeEntryCommand.fields.workspaceMemberId
     ),
@@ -121,9 +129,10 @@ const CreateTimeEntryTool = Tool.make("create_time_entry", {
 
 const UpdateTimeEntryTool = Tool.make("update_time_entry", {
   description: "Update a Time Entry in the authorized Workspace.",
-  parameters: Schema.Struct(
-    Struct.omit(UpdateTimeEntryCommand.fields, ["_tag"])
-  ),
+  parameters: Schema.Struct({
+    ...Struct.omit(UpdateTimeEntryCommand.fields, ["_tag"]),
+    idempotencyKey: idempotencyKeyParameter,
+  }),
   success: UpdateTimeEntryCommand.success,
   failure: McpToolError,
   dependencies: [WorkspaceActor],
@@ -216,29 +225,19 @@ const dispatchSingleSyncCommand = Effect.fnUntraced(function* <
     readonly rejection: Schema.Codec<Rejection, unknown>;
     readonly success: Success;
   },
-  command: CreateTimeEntryCommand | UpdateTimeEntryCommand
+  command: CreateTimeEntryCommand | UpdateTimeEntryCommand,
+  idempotencyKey: IdempotencyKey
 ) {
   const workspaceCommandDispatcher = yield* WorkspaceCommandDispatcher;
   const isRejection = Schema.is(commandDefinition.rejection);
 
   const results = yield* workspaceCommandDispatcher
-    .dispatchSyncGroup({
-      idempotencyKey: IdempotencyKey.make(generateUuid()),
-      commands: [command],
-    })
+    .dispatchSyncGroup({ idempotencyKey, commands: [command] })
     .pipe(
       Effect.catchTag("command/GroupNotAppliedError", (grouped) =>
         isRejection(grouped.error)
           ? Effect.fail(grouped.error)
           : Effect.die(grouped.error)
-      ),
-      // Each call generates a new IdempotencyKey, so no stored response can conflict or expire.
-      Effect.catchTag(
-        [
-          "idempotency/IdempotencyConflictError",
-          "idempotency/IdempotencyExpiredError",
-        ],
-        Effect.die
       )
     );
 
@@ -289,7 +288,7 @@ const mcpToolHandlersLayer = RecountMcpToolkit.toLayer(
           Effect.flatMap(TimeEntryQueries, (queries) => queries.list(range))
         ),
 
-      create_time_entry: (input) =>
+      create_time_entry: ({ idempotencyKey, ...input }) =>
         runTool(
           Effect.flatMap(WorkspaceActor, ({ workspaceMemberId }) =>
             dispatchSingleSyncCommand(
@@ -297,16 +296,18 @@ const mcpToolHandlersLayer = RecountMcpToolkit.toLayer(
               CreateTimeEntryCommand.make({
                 ...input,
                 workspaceMemberId: input.workspaceMemberId ?? workspaceMemberId,
-              })
+              }),
+              idempotencyKey ?? IdempotencyKey.make(generateUuid())
             )
           )
         ),
 
-      update_time_entry: (input) =>
+      update_time_entry: ({ idempotencyKey, ...input }) =>
         runTool(
           dispatchSingleSyncCommand(
             UpdateTimeEntryCommand,
-            UpdateTimeEntryCommand.make(input)
+            UpdateTimeEntryCommand.make(input),
+            idempotencyKey ?? IdempotencyKey.make(generateUuid())
           )
         ),
 

@@ -3,7 +3,16 @@ import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
 import { generateUuid, Transaction, WorkspaceActor } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
-import { DateTime, Effect, Layer, Redacted, Ref, Schema } from "effect";
+import {
+  DateTime,
+  Effect,
+  Layer,
+  Logger,
+  Redacted,
+  Ref,
+  References,
+  Schema,
+} from "effect";
 import { McpProtocol, McpServer, McpTest } from "effect/ai";
 import { HttpClient, HttpClientResponse, HttpRouter } from "effect/http";
 
@@ -588,6 +597,153 @@ describe("Recount MCP server", () => {
           Layer.merge(mcpCapabilitiesLayer, pgliteRuntimeTestLayer)
         )
       )
+  );
+
+  it.effect(
+    "applies a write once per member and idempotencyKey, refuses other key formats, and logs conflicts with the OAuth client",
+    () => {
+      const warningAnnotations: Array<
+        (typeof References.CurrentLogAnnotations)["Service"]
+      > = [];
+
+      return Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const member = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const client = yield* makeTestClient(
+          {
+            sub: member.user.id,
+            [oauthWorkspaceIdClaim]: workspace.id,
+            client_id: clientId,
+            scope: "write",
+          },
+          mcpResources.mcp
+        );
+
+        const idempotencyKey = generateUuid();
+
+        const createTimeEntry = (notes: string) =>
+          client.callTool({
+            name: "create_time_entry",
+            arguments: {
+              interval: {
+                start: "2026-10-09T09:00:00.000Z",
+                end: "2026-10-09T10:00:00.000Z",
+              },
+              notes,
+              idempotencyKey,
+            },
+          });
+
+        const created = yield* createTimeEntry("First delivery");
+        const retried = yield* createTimeEntry("First delivery");
+        const changedRetry = yield* createTimeEntry("Changed arguments");
+
+        expect(created.isError).toBe(false);
+        expect(retried.structuredContent).toStrictEqual(
+          created.structuredContent
+        );
+        expect(changedRetry.structuredContent).toStrictEqual(
+          created.structuredContent
+        );
+
+        const listed = yield* client.callTool({
+          name: "list_time_entries",
+          arguments: {
+            start: "2026-10-09T00:00:00.000Z",
+            end: "2026-10-10T00:00:00.000Z",
+          },
+        });
+
+        expect(listed.structuredContent).toHaveLength(1);
+
+        const conflicting = yield* client.callTool({
+          name: "update_time_entry",
+          arguments: {
+            timeEntryId: generateUuid(),
+            patch: {},
+            idempotencyKey,
+          },
+        });
+
+        expect(conflicting.isError).toBe(true);
+        expect(
+          yield* decodeToolErrorContent(conflicting.content)
+        ).toMatchObject({ code: "idempotency_key_reused" });
+
+        const otherMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const otherClient = yield* makeTestClient(
+          {
+            sub: otherMember.user.id,
+            [oauthWorkspaceIdClaim]: workspace.id,
+            client_id: clientId,
+            scope: "write",
+          },
+          mcpResources.mcp
+        );
+
+        const otherMemberCreated = yield* otherClient.callTool({
+          name: "create_time_entry",
+          arguments: {
+            interval: {
+              start: "2026-10-09T09:00:00.000Z",
+              end: "2026-10-09T10:00:00.000Z",
+            },
+            notes: "First delivery",
+            idempotencyKey,
+          },
+        });
+
+        expect(otherMemberCreated.isError).toBe(true);
+        expect(
+          yield* decodeToolErrorContent(otherMemberCreated.content)
+        ).toMatchObject({ code: "idempotency_key_reused" });
+
+        const uuidV4Key = yield* client.callTool({
+          name: "create_time_entry",
+          arguments: {
+            interval: {
+              start: "2026-10-09T09:00:00.000Z",
+              end: "2026-10-09T10:00:00.000Z",
+            },
+            idempotencyKey: "0b7e2f0e-4c1a-4f2b-9d3e-8a6b5c4d3e2f",
+          },
+        });
+
+        expect(uuidV4Key.isError).toBe(true);
+        expect(JSON.stringify(uuidV4Key.content)).toContain(
+          "Expected a UUID v7"
+        );
+        expect(warningAnnotations).toContainEqual(
+          expect.objectContaining({ idempotencyKey, oauthClientId: clientId })
+        );
+      }).pipe(
+        Effect.scoped,
+        Effect.provide([
+          Layer.merge(mcpCapabilitiesLayer, pgliteRuntimeTestLayer),
+          Logger.layer(
+            [
+              Logger.make(({ logLevel, fiber }) => {
+                if (logLevel === "Warn") {
+                  warningAnnotations.push(
+                    fiber.getRef(References.CurrentLogAnnotations)
+                  );
+                }
+              }),
+            ],
+            { mergeWithExisting: false }
+          ),
+        ])
+      );
+    }
   );
 
   it.effect(

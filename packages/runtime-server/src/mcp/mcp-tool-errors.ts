@@ -8,6 +8,8 @@ import type {
 import type { WorkspaceMemberNotFoundError } from "@recount/domain/workspace-member";
 import type {
   AuthorizationError,
+  IdempotencyConflictError,
+  IdempotencyExpiredError,
   WorkspaceAccessDeniedError,
   WorkspaceBusyError,
 } from "@recount/kernel";
@@ -18,6 +20,8 @@ export type McpToolDomainError =
   | AuthorizationError
   | WorkspaceAccessDeniedError
   | WorkspaceBusyError
+  | IdempotencyConflictError
+  | IdempotencyExpiredError
   | TimeEntryNotFoundError
   | ActivityNotFoundError
   | ActivityNotAssignableError
@@ -49,6 +53,17 @@ const mcpToolErrors: Record<
     code: "workspace_busy",
     message: "The Workspace is busy with another change.",
     hint: "Call the tool again.",
+  },
+  "idempotency/IdempotencyConflictError": {
+    code: "idempotency_key_reused",
+    message: "This idempotencyKey belongs to a different write.",
+    hint: "Send a new idempotencyKey for a new write. Reuse a key only to retry the same call.",
+  },
+  "idempotency/IdempotencyExpiredError": {
+    code: "idempotency_key_expired",
+    message:
+      "The result of this idempotencyKey has expired, so a retry with it cannot apply.",
+    hint: "Call list_time_entries to check if the write applied: a created Time Entry is in the list, and an updated one shows the new values. If the write did not apply, send it again with a new idempotencyKey.",
   },
   "time-entry/TimeEntryNotFoundError": {
     code: "time_entry_not_found",
