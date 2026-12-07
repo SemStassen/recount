@@ -168,9 +168,11 @@ describe("workspace invitation lifecycle", () => {
         });
         expect(existingPreview).not.toHaveProperty("userExists");
         expect(newPreview).not.toHaveProperty("userExists");
+
         const workspaceMembers = yield* workspaceMembersFor(
           seeded.invitedUser.id
         );
+
         expect(workspaceMembers).toStrictEqual([]);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
@@ -257,13 +259,13 @@ describe("workspace invitation lifecycle", () => {
           username: inactiveWorkspaceMember.username,
         });
 
-        const workspaceMembers = yield* database.drizzle
+        const allWorkspaceMembers = yield* database.drizzle
           .select()
           .from(workspaceMembersTable)
           .where(eq(workspaceMembersTable.workspaceId, seeded.workspace.id))
           .execute();
 
-        expect(workspaceMembers).toHaveLength(3);
+        expect(allWorkspaceMembers).toHaveLength(3);
         expect(
           (yield* invite(seeded.inviter, seeded.invitedUser.email).pipe(
             Effect.flip
