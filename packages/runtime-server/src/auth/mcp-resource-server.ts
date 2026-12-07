@@ -5,7 +5,12 @@ import { createInsufficientScopeError } from "better-auth/oauth2";
 import type { verifyAccessTokenRequest } from "better-auth/oauth2";
 import { Cause, Context, Effect, Exit, Layer, Option, Schema } from "effect";
 
-import { HttpOrigin, mcpResourceUrl, oauthIssuer } from "./better-auth.ts";
+import {
+  HttpOrigin,
+  mcpResourceUrl,
+  oauthIssuer,
+  oauthWorkspaceIdClaim,
+} from "./better-auth.ts";
 import type { McpResource } from "./better-auth.ts";
 
 const McpResourceServerOptions = Schema.Struct({
@@ -78,7 +83,14 @@ export class McpResourceServer extends Context.Service<McpResourceServer>()(
                 issuer,
                 audience: mcpResourceUrl(config.mcpOrigin, mcpResource),
                 jwksUrl: `${issuer}/jwks`,
-                jwtVerifyOptions: { requiredClaims: ["azp"] },
+                jwtVerifyOptions: {
+                  requiredClaims: [
+                    "azp",
+                    "sub",
+                    "client_id",
+                    oauthWorkspaceIdClaim,
+                  ],
+                },
                 challengeScopes: [...challengeScopes],
               },
               async (req, claims) => {

@@ -68,6 +68,11 @@ const provideMcpTestLayers = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
     Effect.provide(Layer.merge(mcpCapabilitiesLayer, pgliteRuntimeTestLayer))
   );
 
+const decodeJwtPayload = (jwt: string) =>
+  Schema.decodeSync(
+    Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json))
+  )(Buffer.from(jwt.split(".")[1] ?? "", "base64url").toString("utf-8"));
+
 const workspaceMemberClaims = (
   workspaceMember: SeededWorkspaceMember,
   scope: string
@@ -1263,12 +1268,35 @@ describe("Recount MCP server", () => {
           bearer(mcpToken)
         );
 
+        const claims = decodeJwtPayload(mcpToken);
+        const { client_id: _clientId, ...claimsWithoutClientId } = claims;
+
+        const withAllClaims = yield* server.postMcp(
+          mcpResources.mcp,
+          toolsList,
+          bearer(yield* server.signJwt(claims))
+        );
+
+        const withoutClientId = yield* server.postMcp(
+          mcpResources.mcp,
+          toolsList,
+          bearer(yield* server.signJwt(claimsWithoutClientId))
+        );
+
         expect(session.sessionToken).not.toBe("");
+        expect(withAllClaims.status).toBe(200);
+        expect(withAllClaims.headers.get("www-authenticate")).toBeNull();
         expect(
-          [...refused, otherStageAudience, otherIssuer].map(
+          [...refused, otherStageAudience, otherIssuer, withoutClientId].map(
             (response) => response.status
           )
-        ).toStrictEqual([401, 401, 401, 401, 401, 401]);
+        ).toStrictEqual([401, 401, 401, 401, 401, 401, 401]);
+        expect(withoutClientId.headers.get("www-authenticate")).toContain(
+          'error="invalid_token"'
+        );
+        expect(withoutClientId.headers.get("www-authenticate")).toContain(
+          `resource_metadata="${server.mcpOrigin}/.well-known/oauth-protected-resource/mcp"`
+        );
         expect(otherIssuer.headers.get("www-authenticate")).toContain(
           'error="invalid_token"'
         );

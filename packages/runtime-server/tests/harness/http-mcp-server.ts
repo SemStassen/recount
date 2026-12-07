@@ -341,6 +341,14 @@ export const makeHttpMcpServer = Effect.fnUntraced(function* () {
     );
   });
 
+  /** Signs claims with the authorization server's key, to send a token that it never mints. */
+  const signJwt = (payload: Schema.JsonObject) =>
+    betterAuth.use(async (client) => {
+      const signed = await client.api.signJWT({ body: { payload } });
+
+      return signed.token;
+    });
+
   const getDiscovery = (path: string) =>
     Effect.promise(
       async () => await web.handler(new Request(`${mcpOrigin}${path}`))
@@ -353,6 +361,7 @@ export const makeHttpMcpServer = Effect.fnUntraced(function* () {
     mintAccessToken,
     postMcp,
     postMcpToResourceServer,
+    signJwt,
     getDiscovery,
   };
 });
