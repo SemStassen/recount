@@ -19,7 +19,7 @@ import { SpendQueries } from "#capabilities/spend";
 
 import { seedProject } from "../../seed/project.ts";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asWorkspaceMember,
@@ -43,7 +43,7 @@ const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
   const project = yield* seedProject({ workspace });
 
-  const owner = yield* seedUserWithWorkspaceMembership({
+  const owner = yield* seedUserWithWorkspaceMember({
     workspace,
     role: "owner",
   });
@@ -132,7 +132,7 @@ describe("spend", () => {
         const { workspace, project, owner } = yield* setup;
         const otherProject = yield* seedProject({ workspace });
 
-        const spender = yield* seedUserWithWorkspaceMembership({
+        const spender = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
@@ -202,7 +202,7 @@ describe("spend", () => {
       const otherWorkspace = yield* seedWorkspace();
       const otherProject = yield* seedProject({ workspace: otherWorkspace });
 
-      const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
+      const otherWorkspaceMember = yield* seedUserWithWorkspaceMember({
         workspace: otherWorkspace,
         role: "member",
       });
@@ -288,7 +288,7 @@ describe("spend", () => {
     Effect.gen(function* () {
       const { workspace } = yield* setup;
 
-      const workspaceMember = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "member",
       });

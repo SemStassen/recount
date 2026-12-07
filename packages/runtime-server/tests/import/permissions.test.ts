@@ -4,7 +4,7 @@ import { ExternalScopeId } from "@recount/kernel";
 import { Effect, Layer, Redacted } from "effect";
 import { HttpClient } from "effect/http";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
@@ -30,7 +30,7 @@ const memberRefusal = Effect.fnUntraced(
   ) {
     const workspace = yield* seedWorkspace();
 
-    const workspaceMember = yield* seedUserWithWorkspaceMembership({
+    const workspaceMember = yield* seedUserWithWorkspaceMember({
       workspace,
       role: "member",
     });

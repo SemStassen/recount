@@ -22,7 +22,7 @@ import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-
 import { seedUser } from "../../seed/user.ts";
 import {
   seedInactiveWorkspaceMember,
-  seedUserWithWorkspaceMembership,
+  seedUserWithWorkspaceMember,
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
@@ -51,7 +51,7 @@ describe("Concurrent invitation acceptance", () => {
 
         const workspace = yield* seedWorkspace();
 
-        const admin = yield* seedUserWithWorkspaceMembership({
+        const admin = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "admin",
         });

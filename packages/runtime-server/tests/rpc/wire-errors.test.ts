@@ -39,7 +39,7 @@ import { FileStorage } from "#file-storage";
 import { RateLimits } from "#rate-limits";
 import { appRpcHandlersLayer } from "#rpc";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { serverErrorReporterLayer } from "../../src/http/error-reporter.ts";
 import { appRpcClientAs, inWorkspace } from "../harness/rpc.ts";
@@ -48,7 +48,7 @@ import { pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 const ownerClient = Effect.fnUntraced(function* () {
   const workspace = yield* seedWorkspace();
 
-  const { user } = yield* seedUserWithWorkspaceMembership({
+  const { user } = yield* seedUserWithWorkspaceMember({
     workspace,
     role: "owner",
   });
@@ -86,7 +86,7 @@ describe("errors on the wire", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const { user } = yield* seedUserWithWorkspaceMembership({
+        const { user } = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
@@ -179,7 +179,7 @@ describe("errors on the wire", () => {
       return Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });

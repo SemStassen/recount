@@ -23,7 +23,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { Encryption } from "#encryption";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { storedResponses } from "../harness/idempotent-responses.ts";
@@ -46,7 +46,7 @@ describe("Atomic imports", () => {
         const database = yield* Database;
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
@@ -152,7 +152,7 @@ describe("Atomic imports", () => {
         return yield* Effect.gen(function* () {
           const workspace = yield* seedWorkspace();
 
-          const owner = yield* seedUserWithWorkspaceMembership({
+          const owner = yield* seedUserWithWorkspaceMember({
             workspace,
             role: "owner",
           });

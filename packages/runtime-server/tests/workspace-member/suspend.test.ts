@@ -29,7 +29,7 @@ import { WorkspaceActorResolver } from "#auth";
 import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-invitation";
 
 import { seedTimeEntry } from "../../seed/time-entry.ts";
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/index.ts";
@@ -88,12 +88,12 @@ describe("suspending a Workspace Member", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const admin = yield* seedUserWithWorkspaceMembership({
+        const admin = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "admin",
         });
 
-        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
@@ -172,17 +172,17 @@ describe("suspending a Workspace Member", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const admin = yield* seedUserWithWorkspaceMembership({
+        const admin = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "admin",
         });
 
-        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
 
-        const suspended = yield* seedUserWithWorkspaceMembership({
+        const suspended = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
@@ -246,14 +246,14 @@ describe("suspending a Workspace Member", () => {
   it.effect("lets a Member leave but not suspend others", () =>
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
-      yield* seedUserWithWorkspaceMembership({ workspace, role: "owner" });
+      yield* seedUserWithWorkspaceMember({ workspace, role: "owner" });
 
-      const workspaceMember = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "member",
       });
 
-      const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
+      const otherWorkspaceMember = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "member",
       });
@@ -288,17 +288,17 @@ describe("suspending a Workspace Member", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
 
-        const admin = yield* seedUserWithWorkspaceMembership({
+        const admin = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "admin",
         });
 
-        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
@@ -327,7 +327,7 @@ describe("suspending a Workspace Member", () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 
-      const owner = yield* seedUserWithWorkspaceMembership({
+      const owner = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "owner",
       });
@@ -340,7 +340,7 @@ describe("suspending a Workspace Member", () => {
         })
       );
 
-      const secondOwner = yield* seedUserWithWorkspaceMembership({
+      const secondOwner = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "owner",
       });
@@ -366,12 +366,12 @@ describe("suspending a Workspace Member", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
 
-        const formerAdmin = yield* seedUserWithWorkspaceMembership({
+        const formerAdmin = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "admin",
         });
@@ -439,12 +439,12 @@ describe("suspending a Workspace Member", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
 
-        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });

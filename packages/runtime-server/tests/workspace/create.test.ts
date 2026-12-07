@@ -52,13 +52,13 @@ describe("creating a Workspace", () => {
 
         expect(rows).toStrictEqual(workspacesBefore);
 
-        const memberships = yield* database.drizzle
+        const workspaceMembers = yield* database.drizzle
           .select()
           .from(workspaceMembersTable)
           .where(eq(workspaceMembersTable.userId, creator.id))
           .execute();
 
-        expect(memberships).toStrictEqual([]);
+        expect(workspaceMembers).toStrictEqual([]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

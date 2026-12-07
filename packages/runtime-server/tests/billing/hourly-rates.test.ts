@@ -15,7 +15,7 @@ import { BillingQueries } from "#capabilities/billing";
 
 import { seedClient } from "../../seed/client.ts";
 import { seedProject } from "../../seed/project.ts";
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asWorkspaceMember,
@@ -35,7 +35,7 @@ describe("hourly rates", () => {
       const project = yield* seedProject({ workspace });
       const client = yield* seedClient({ workspace });
 
-      const owner = yield* seedUserWithWorkspaceMembership({
+      const owner = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "owner",
       });
@@ -97,7 +97,7 @@ describe("hourly rates", () => {
         workspace: yield* seedWorkspace(),
       });
 
-      const owner = yield* seedUserWithWorkspaceMembership({
+      const owner = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "owner",
       });
@@ -123,7 +123,7 @@ describe("hourly rates", () => {
         workspace: yield* seedWorkspace(),
       });
 
-      const owner = yield* seedUserWithWorkspaceMembership({
+      const owner = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "owner",
       });
@@ -147,7 +147,7 @@ describe("hourly rates", () => {
       const workspace = yield* seedWorkspace();
       const client = yield* seedClient({ workspace });
 
-      const owner = yield* seedUserWithWorkspaceMembership({
+      const owner = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "owner",
       });
@@ -177,7 +177,7 @@ describe("hourly rates", () => {
       const workspace = yield* seedWorkspace();
       const project = yield* seedProject({ workspace });
 
-      const owner = yield* seedUserWithWorkspaceMembership({
+      const owner = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "owner",
       });
@@ -210,12 +210,12 @@ describe("billing reads", () => {
       const workspace = yield* seedWorkspace();
       const otherWorkspace = yield* seedWorkspace();
 
-      const owner = yield* seedUserWithWorkspaceMembership({
+      const owner = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "owner",
       });
 
-      const otherOwner = yield* seedUserWithWorkspaceMembership({
+      const otherOwner = yield* seedUserWithWorkspaceMember({
         workspace: otherWorkspace,
         role: "owner",
       });
@@ -251,7 +251,7 @@ describe("billing settings", () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 
-      const owner = yield* seedUserWithWorkspaceMembership({
+      const owner = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "owner",
       });
@@ -280,7 +280,7 @@ describe("billing settings", () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 
-      const workspaceMember = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "member",
       });
