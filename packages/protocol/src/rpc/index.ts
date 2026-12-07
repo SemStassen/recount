@@ -9,7 +9,10 @@ import {
   IntegrationQueryRpcs,
   IntegrationServerOnlyCommandRpcs,
 } from "./integration.ts";
-import { RpcErrorBoundaryMiddleware } from "./middleware.ts";
+import {
+  OauthGrantRpcMiddleware,
+  RpcErrorBoundaryMiddleware,
+} from "./middleware.ts";
 import { ProjectRpcs } from "./project.ts";
 import { SpendRpcs } from "./spend.ts";
 import { SupportRpcs } from "./support.ts";
@@ -64,8 +67,14 @@ export class SyncClientRpcs extends SyncRpcs.middleware(
   RpcErrorBoundaryMiddleware
 ) {}
 
+const RawAppRpcs = RawQueryRpcs.merge(RawServerOnlyCommandRpcs, SyncRpcs);
+
 /** Every RPC served on `/rpc`. Kept at the server edge so clients stay split by lane. */
-export class AppRpcs extends RawQueryRpcs.merge(
-  RawServerOnlyCommandRpcs,
-  SyncRpcs
+export class AppRpcs extends RawAppRpcs.middleware(
+  RpcErrorBoundaryMiddleware
+) {}
+
+/** Every RPC served on `/rpc/mcp`, the server's door for OAuth grants. `OauthGrantRpcMiddleware` runs before the middleware of each group. */
+export class McpRpcs extends RawAppRpcs.middleware(
+  OauthGrantRpcMiddleware
 ).middleware(RpcErrorBoundaryMiddleware) {}

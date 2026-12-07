@@ -1,4 +1,7 @@
-import { WorkspaceAccessDeniedError } from "@recount/kernel";
+import {
+  AuthorizationError,
+  WorkspaceAccessDeniedError,
+} from "@recount/kernel";
 import type { UserActor, WorkspaceActor } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -24,5 +27,17 @@ export class WorkspaceRpcMiddleware extends RpcMiddleware.Service<
     HttpApiError.Unauthorized,
     HttpApiError.BadRequest,
     WorkspaceAccessDeniedError,
+  ]),
+}) {}
+
+/** Authenticates an OAuth access token on the server's `mcp` door. It refuses what the grant table does not list before a handler runs. */
+export class OauthGrantRpcMiddleware extends RpcMiddleware.Service<
+  OauthGrantRpcMiddleware,
+  { provides: WorkspaceActor }
+>()("@recount/protocol/OauthGrantRpcMiddleware", {
+  error: Schema.Union([
+    HttpApiError.Unauthorized,
+    WorkspaceAccessDeniedError,
+    AuthorizationError,
   ]),
 }) {}

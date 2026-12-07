@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { SyncCommand } from "@recount/domain/command";
 import { Schema } from "effect";
 
-import { AppRpcs } from "#rpc/index.ts";
+import { AppRpcs, McpRpcs } from "#rpc/index.ts";
 
 type RegisteredRpc =
   typeof AppRpcs.requests extends ReadonlyMap<string, infer V> ? V : never;
@@ -30,6 +30,18 @@ const groups = [...rpcsByGroup.entries()].toSorted(([left], [right]) =>
 
 const syncResultsSnapshotPath = "./snapshots/sync-results.snapshot.json";
 
+const mcpDoorSnapshotPath = "./snapshots/mcp-door.snapshot.json";
+
+// Middleware failures reach the client on the same channel as the RPC's own errors.
+const wireErrorOf = (
+  errorSchema: Schema.Top,
+  middlewares: Iterable<{ readonly error: Schema.Top }>
+) =>
+  Schema.Union([
+    errorSchema,
+    ...[...middlewares].map((middleware) => middleware.error),
+  ]);
+
 const committedSnapshots = Object.keys(
   import.meta.glob("./snapshots/*.snapshot.json")
 ).toSorted();
@@ -39,6 +51,7 @@ describe("wire contract", () => {
     const expectedFiles = [
       ...groups.map(([group]) => `./snapshots/${group}.snapshot.json`),
       syncResultsSnapshotPath,
+      mcpDoorSnapshotPath,
     ].toSorted();
 
     expect(committedSnapshots).toStrictEqual(expectedFiles);
@@ -52,11 +65,7 @@ describe("wire contract", () => {
           Schema.Struct({
             payload: rpc.payloadSchema,
             success: rpc.successSchema,
-            // Middleware failures reach the client on the same channel as the RPC's own errors.
-            error: Schema.Union([
-              rpc.errorSchema,
-              ...[...rpc.middlewares].map((middleware) => middleware.error),
-            ]),
+            error: wireErrorOf(rpc.errorSchema, rpc.middlewares),
           }),
         ])
       )
@@ -88,6 +97,43 @@ describe("wire contract", () => {
 
     await expect(`${JSON.stringify(snapshot, null, 2)}\n`).toMatchFileSnapshot(
       syncResultsSnapshotPath
+    );
+  });
+
+  it("serves the RPCs of the app door with the same payloads and successes on the mcp door", () => {
+    const mcpRpcs = [...McpRpcs.requests.values()];
+
+    expect(
+      mcpRpcs.map((rpc) => rpc._tag).toSorted((a, b) => a.localeCompare(b))
+    ).toStrictEqual(rpcs.map((rpc) => rpc._tag));
+
+    for (const rpc of mcpRpcs) {
+      const appRpc = AppRpcs.requests.get(rpc._tag);
+
+      expect(rpc.payloadSchema).toBe(appRpc?.payloadSchema);
+      expect(rpc.successSchema).toBe(appRpc?.successSchema);
+    }
+  });
+
+  it("matches committed snapshot for the errors of the mcp door", async () => {
+    const McpDoorErrors = Schema.Struct(
+      Object.fromEntries(
+        [...McpRpcs.requests.values()]
+          .toSorted((left, right) => left._tag.localeCompare(right._tag))
+          .map((rpc) => [
+            rpc._tag,
+            wireErrorOf(rpc.errorSchema, rpc.middlewares),
+          ])
+      )
+    );
+
+    const snapshot = {
+      wire: Schema.toJsonSchemaDocument(McpDoorErrors),
+      rules: Schema.toJsonSchemaDocument(Schema.toType(McpDoorErrors)),
+    };
+
+    await expect(`${JSON.stringify(snapshot, null, 2)}\n`).toMatchFileSnapshot(
+      mcpDoorSnapshotPath
     );
   });
 });

@@ -85,14 +85,16 @@ export type SyncPushOutcome = typeof SyncPushOutcome.Type;
 
 export const maxSyncPushCommands = 100;
 
+export const SyncPushPayload = Schema.Struct({
+  idempotencyKey: IdempotencyKey,
+  commands: Schema.NonEmptyArray(SyncCommand).check(
+    Schema.isMaxLength(maxSyncPushCommands)
+  ),
+});
+
 export class SyncRpcs extends RpcGroup.make(
   Rpc.make("sync/push", {
-    payload: Schema.Struct({
-      idempotencyKey: IdempotencyKey,
-      commands: Schema.NonEmptyArray(SyncCommand).check(
-        Schema.isMaxLength(maxSyncPushCommands)
-      ),
-    }),
+    payload: SyncPushPayload,
     success: SyncPushOutcome,
     error: Schema.Union([
       WorkspaceAccessDeniedError,

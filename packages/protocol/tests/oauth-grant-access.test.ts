@@ -3,7 +3,8 @@ import { SyncCommand } from "@recount/domain/command";
 import { requiredOauthScope } from "@recount/kernel";
 import { Option } from "effect";
 
-import { AppRpcs } from "#rpc/index.ts";
+import { AppRpcs, McpRpcs } from "#rpc/index.ts";
+import { SessionRpcMiddleware } from "#rpc/middleware.ts";
 import {
   oauthGrantQueryRpcPermissions,
   oauthGrantSyncCommand,
@@ -54,4 +55,32 @@ describe("OAuth grant access", () => {
       ).toBe(true);
     }
   );
+
+  it("answers each RPC of the mcp door as an RPC of a User, a granted RPC or a refused one", () => {
+    const userRpcTags = [...McpRpcs.requests.values()].flatMap((rpc) =>
+      new Set<unknown>(rpc.middlewares).has(SessionRpcMiddleware)
+        ? [rpc._tag]
+        : []
+    );
+
+    const grantedRpcTags = [
+      ...grantedQueryRpcs.map(([tag]) => tag),
+      "sync/push",
+    ];
+
+    expect(userRpcTags.toSorted()).toStrictEqual([
+      "identity/get-user-preferences",
+      "identity/set-last-active-workspace",
+      "identity/update-user-preferences",
+      "workspace-invitation/accept",
+      "workspace/create",
+      "workspace/list",
+    ]);
+    expect(
+      grantedRpcTags.filter((tag) => new Set<string>(userRpcTags).has(tag))
+    ).toStrictEqual([]);
+    expect(
+      grantedRpcTags.filter((tag) => !McpRpcs.requests.has(tag))
+    ).toStrictEqual([]);
+  });
 });
