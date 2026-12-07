@@ -78,10 +78,6 @@ function sumAmounts(
   return BigDecimal.sumAll(parts.map(({ amount }) => amount));
 }
 
-function periodKey(projectId: ProjectId, firstDay: string) {
-  return `${projectId}/${firstDay}`;
-}
-
 /**
  * The Retainer Periods of every Retainer, from its first month to the month of `now` in the Workspace
  * Time Zone, oldest first for each Project. A Retainer that starts after that month has none.
@@ -102,14 +98,14 @@ export function makeRetainerPeriods({
     DateTime.formatIsoDate(DateTime.setZone(now, timeZone))
   );
 
-  const durationsByPeriod = Array.groupBy(
+  const durationsByProject = Array.groupBy(
     timeEntries.flatMap(({ projectId, interval }) =>
       projectId === null
         ? []
         : [
             {
-              period: periodKey(
-                projectId,
+              projectId,
+              month: CalendarDate.make(
                 DateTime.formatIsoDate(
                   DateTime.startOf(
                     DateTime.setZone(interval.start, timeZone),
@@ -121,10 +117,10 @@ export function makeRetainerPeriods({
             },
           ]
     ),
-    ({ period }) => period
+    ({ projectId }) => projectId
   );
 
-  const spendSharePartsByPeriod = Array.groupBy(
+  const spendSharePartsByProject = Array.groupBy(
     allocateSpends({ spends, timeEntries, currency, timeZone }).flatMap(
       ({ spend, shares }) => {
         const months = monthsBetween(
@@ -134,22 +130,25 @@ export function makeRetainerPeriods({
 
         const days = months.map((month) => daysInMonth(month, spend.period));
 
+        const isEstimated = SpendTarget.isAnyOf(["WorkspaceMember"])(
+          spend.target
+        );
+
         return shares.flatMap((share) =>
           Array.zipWith(
             months,
             splitAmountByWeights(share.amount, days, currency),
             (month, amount) => ({
-              period: periodKey(share.projectId, month.firstDay),
-              isEstimated: SpendTarget.isAnyOf(["WorkspaceMember"])(
-                spend.target
-              ),
+              projectId: share.projectId,
+              month: month.firstDay,
+              isEstimated,
               amount,
             })
           )
         );
       }
     ),
-    ({ period }) => period
+    ({ projectId }) => projectId
   );
 
   const budgetByProject = new Map(
@@ -174,17 +173,27 @@ export function makeRetainerPeriods({
           clientId,
         });
 
-        return monthsBetween(renewal.firstDay, today).map((month) => {
-          const period = periodKey(projectId, month.firstDay);
+        const durationsByMonth = Array.groupBy(
+          durationsByProject[projectId] ?? [],
+          ({ month }) => month
+        );
 
-          const spendShareParts = spendSharePartsByPeriod[period] ?? [];
+        const spendSharePartsByMonth = Array.groupBy(
+          spendSharePartsByProject[projectId] ?? [],
+          ({ month }) => month
+        );
+
+        return monthsBetween(renewal.firstDay, today).map((month) => {
+          const spendShareParts = spendSharePartsByMonth[month.firstDay] ?? [];
 
           return {
             projectId,
             ...month,
             amount: projectBudget.amount,
             time: burnTime(
-              (durationsByPeriod[period] ?? []).map(({ duration }) => duration),
+              (durationsByMonth[month.firstDay] ?? []).map(
+                ({ duration }) => duration
+              ),
               hourlyRate,
               currency
             ),

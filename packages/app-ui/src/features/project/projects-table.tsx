@@ -8,6 +8,7 @@ import {
 import type {
   ProjectBudgetAmount,
   ProjectBurn,
+  RetainerFirstDay,
   RetainerPeriod,
 } from "@recount/domain/budget";
 import type { ProjectView } from "@recount/protocol/rpc/project";
@@ -15,7 +16,7 @@ import { textStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
-import { Array, BigDecimal, Option } from "effect";
+import { Array, BigDecimal, Data, Option } from "effect";
 
 import { ActionMenu } from "#action/action-menu.tsx";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
@@ -26,24 +27,34 @@ import {
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
+import { formatMonth } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { projectActions } from "./project-actions.ts";
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
 
+/** What the Budget column shows: all of a total's Project Burn, this month of a Retainer, or the month a Retainer starts. */
+type BudgetColumnValue = Data.TaggedEnum<{
+  Burning: {
+    readonly budget: ProjectBudgetAmount;
+    readonly spent: BigDecimal.BigDecimal;
+    readonly isRetainerPeriod: boolean;
+  };
+  RetainerNotStarted: { readonly firstDay: RetainerFirstDay };
+}>;
+
+const BudgetColumnValue = Data.taggedEnum<BudgetColumnValue>();
+
 interface ProjectRow extends ProjectView {
   hourlyRate: HourlyRateAmount | null;
-  projectBurn: ProjectBurn | null;
-  /** Oldest first, so the last one is this month. Empty without a Retainer that has started. */
-  retainerPeriods: ReadonlyArray<RetainerPeriod>;
+  budgetColumnValue: BudgetColumnValue | null;
 }
 
-/** What the Budget column measures: all of a total's Project Burn, or this month of a Retainer. */
-function budgetAndSpent({ projectBurn, retainerPeriods }: ProjectRow): {
-  budget: ProjectBudgetAmount;
-  spent: BigDecimal.BigDecimal;
-  isRetainerPeriod: boolean;
-} | null {
+/** `retainerPeriods` are oldest first, so the last one is this month. It is empty for a Retainer that has not started. */
+function budgetColumnValue(
+  projectBurn: ProjectBurn | null,
+  retainerPeriods: ReadonlyArray<RetainerPeriod>
+): BudgetColumnValue | null {
   if (projectBurn?.budget == null) {
     return null;
   }
@@ -51,20 +62,22 @@ function budgetAndSpent({ projectBurn, retainerPeriods }: ProjectRow): {
   const { amount, renewal } = projectBurn.budget;
 
   return ProjectBudgetRenewal.match(renewal, {
-    Never: () => ({
-      budget: amount,
-      spent: projectBurnSpent(projectBurn),
-      isRetainerPeriod: false,
-    }),
-    Monthly: () =>
-      Array.last(retainerPeriods).pipe(
-        Option.map((currentRetainerPeriod) => ({
-          budget: currentRetainerPeriod.amount,
-          spent: projectBurnSpent(currentRetainerPeriod),
-          isRetainerPeriod: true,
-        })),
-        Option.getOrNull
-      ),
+    Never: () =>
+      BudgetColumnValue.Burning({
+        budget: amount,
+        spent: projectBurnSpent(projectBurn),
+        isRetainerPeriod: false,
+      }),
+    Monthly: ({ firstDay }) =>
+      Option.match(Array.last(retainerPeriods), {
+        onNone: () => BudgetColumnValue.RetainerNotStarted({ firstDay }),
+        onSome: (currentRetainerPeriod) =>
+          BudgetColumnValue.Burning({
+            budget: currentRetainerPeriod.amount,
+            spent: projectBurnSpent(currentRetainerPeriod),
+            isRetainerPeriod: true,
+          }),
+      }),
   });
 }
 
@@ -85,7 +98,7 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
   },
-  budgetRenewal: {
+  budgetNote: {
     color: $color.mutedForeground,
     whiteSpace: "nowrap",
   },
@@ -140,14 +153,12 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
             }
           ),
           columnHelper.accessor(
-            (project): number | undefined => {
-              const measured = budgetAndSpent(project);
-
-              if (measured === null) {
-                return undefined;
+            ({ budgetColumnValue: value }): number | undefined => {
+              if (value !== null && BudgetColumnValue.$is("Burning")(value)) {
+                return projectBudgetSpentRatio(value);
               }
 
-              return projectBudgetSpentRatio(measured);
+              return undefined;
             },
             {
               id: "budget",
@@ -155,26 +166,33 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               sortFn: "number",
               sortUndefined: "last",
               cell: ({ row }) => {
-                const measured = budgetAndSpent(row.original);
+                const value = row.original.budgetColumnValue;
 
-                if (measured === null) {
+                if (value === null) {
                   return "—";
                 }
 
-                return (
-                  <div {...stylex.props(styles.budgetColumnCell)}>
-                    <ProjectBudgetMeter
-                      budget={measured.budget}
-                      spent={measured.spent}
-                      size="small"
-                    />
-                    {measured.isRetainerPeriod && (
-                      <span {...stylex.props(styles.budgetRenewal)}>
-                        / month
-                      </span>
-                    )}
-                  </div>
-                );
+                return BudgetColumnValue.$match(value, {
+                  RetainerNotStarted: ({ firstDay }) => (
+                    <span {...stylex.props(styles.budgetNote)}>
+                      Starts {formatMonth(firstDay)}
+                    </span>
+                  ),
+                  Burning: ({ budget, spent, isRetainerPeriod }) => (
+                    <div {...stylex.props(styles.budgetColumnCell)}>
+                      <ProjectBudgetMeter
+                        budget={budget}
+                        spent={spent}
+                        size="small"
+                      />
+                      {isRetainerPeriod && (
+                        <span {...stylex.props(styles.budgetNote)}>
+                          / month
+                        </span>
+                      )}
+                    </div>
+                  ),
+                });
               },
             }
           ),
@@ -217,16 +235,18 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               clientId: project.clientId,
             }),
         }),
-        projectBurn: Option.match(projectBurns, {
-          onNone: () => null,
-          onSome: (projectBurnByProject) =>
-            projectBurnByProject.get(project.id) ?? null,
-        }),
-        retainerPeriods: Option.match(retainerPeriods, {
-          onNone: () => [],
-          onSome: (retainerPeriodsByProject) =>
-            retainerPeriodsByProject[project.id] ?? [],
-        }),
+        budgetColumnValue: budgetColumnValue(
+          Option.match(projectBurns, {
+            onNone: () => null,
+            onSome: (projectBurnByProject) =>
+              projectBurnByProject.get(project.id) ?? null,
+          }),
+          Option.match(retainerPeriods, {
+            onNone: () => [],
+            onSome: (retainerPeriodsByProject) =>
+              retainerPeriodsByProject[project.id] ?? [],
+          })
+        ),
       })),
       getRowId: (project) => project.id,
     },

@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { effectiveHourlyRate } from "@recount/domain/billing";
+import { RetainerFirstDay } from "@recount/domain/budget";
 import { canAssignClient } from "@recount/domain/project";
 import {
   $color,
@@ -10,7 +11,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useSelector } from "@tanstack/react-form";
-import { Option } from "effect";
+import { Array, DateTime, Option, Order } from "effect";
 
 import { ActionIconButton } from "#action/action-icon-button.tsx";
 import { useRegisterSectionAction } from "#action/registered-actions.ts";
@@ -20,14 +21,46 @@ import { isProjectPropertiesPanelOpenAtom } from "#atoms/device-settings.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { withForm } from "#components/app-form.tsx";
 import { AppPanel } from "#components/app-panel.tsx";
+import { useWorkspace } from "#hooks/use-workspace.ts";
+import { currentMonth, formatMonth } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
-import { ProjectBudgetRenewalFields } from "./project-budget-renewal-fields.tsx";
 import {
   closeProjectPropertiesPanelAction,
   openProjectPropertiesPanelAction,
 } from "./project-properties-panel-actions.ts";
 import { emptyUpdateProjectFormValues } from "./update-project-form-schema.ts";
+import type { BudgetRenews } from "./update-project-form-schema.ts";
+
+const budgetRenewsItems: ReadonlyArray<{
+  label: string;
+  value: BudgetRenews;
+}> = [
+  { label: "One total", value: "never" },
+  { label: "Every month", value: "monthly" },
+];
+
+/** Two years back to one year ahead of this month, plus the selected month when it is outside them, oldest first. */
+function budgetFirstMonthItems(
+  currentRetainerFirstDay: RetainerFirstDay,
+  selectedRetainerFirstDay: RetainerFirstDay
+) {
+  const retainerFirstDays = Array.range(-24, 12).map((months) =>
+    RetainerFirstDay.make(
+      DateTime.formatIsoDateUtc(
+        DateTime.add(DateTime.makeUnsafe(currentRetainerFirstDay), { months })
+      )
+    )
+  );
+
+  return Array.sort(
+    Array.dedupe([...retainerFirstDays, selectedRetainerFirstDay]),
+    Order.String
+  ).map((retainerFirstDay) => ({
+    label: formatMonth(retainerFirstDay),
+    value: retainerFirstDay,
+  }));
+}
 
 const styles = stylex.create({
   scroll: {
@@ -79,6 +112,7 @@ export const ProjectPropertiesPanel = withForm({
   render: function Render({ form }) {
     const isOpen = useAtomValue(isProjectPropertiesPanelOpenAtom);
     const clients = useWorkspaceQuerySuspense(listClientsQuery);
+    const { timeZone } = useWorkspace();
 
     const manageableBilling = useWorkspaceQuerySuspense(
       getManageableBillingQuery
@@ -89,6 +123,11 @@ export const ProjectPropertiesPanel = withForm({
     const hasBudget = useSelector(
       form.store,
       (state) => state.values.budget.trim() !== ""
+    );
+
+    const isRetainer = useSelector(
+      form.store,
+      (state) => state.values.budgetRenews === "monthly"
     );
 
     return (
@@ -150,12 +189,29 @@ export const ProjectPropertiesPanel = withForm({
                   />
                   {hasBudget && (
                     <form.AppField
-                      name="budgetRenewal"
+                      name="budgetRenews"
                       children={(field) => (
-                        <ProjectBudgetRenewalFields
-                          value={field.state.value}
-                          onValueChange={field.handleChange}
-                          onBlur={field.handleBlur}
+                        <field.Select
+                          label={{ children: "Budget renews" }}
+                          select={{ items: budgetRenewsItems }}
+                        />
+                      )}
+                    />
+                  )}
+                  {hasBudget && isRetainer && (
+                    <form.AppField
+                      name="budgetFirstMonth"
+                      children={(field) => (
+                        <field.Select
+                          label={{ children: "First month" }}
+                          select={{
+                            items: budgetFirstMonthItems(
+                              RetainerFirstDay.make(
+                                currentMonth(timeZone).firstDay
+                              ),
+                              field.state.value
+                            ),
+                          }}
                         />
                       )}
                     />

@@ -5,6 +5,7 @@ import {
 } from "@recount/domain/billing";
 import {
   ProjectBudgetRenewal,
+  RetainerFirstDay,
   SetProjectBudgetCommand,
 } from "@recount/domain/budget";
 import { UpdateProjectCommand } from "@recount/domain/project";
@@ -12,7 +13,7 @@ import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
-import { Array, Option, Schema, Effect } from "effect";
+import { Array, Effect, Equal, Option, Schema } from "effect";
 
 import { RecordActions } from "#action/record-actions.tsx";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
@@ -31,7 +32,9 @@ import {
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
+import { useWorkspace } from "#hooks/use-workspace.ts";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
+import { currentMonth } from "#lib/date-time-format.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
@@ -43,7 +46,10 @@ import {
 } from "./project-properties-panel.tsx";
 import { ProjectSpendSection } from "./project-spend-section.tsx";
 import { UpdateProjectForm } from "./update-project-form-schema.ts";
-import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
+import type {
+  BudgetRenews,
+  UpdateProjectFormValues,
+} from "./update-project-form-schema.ts";
 
 const projectRoute = getRouteApi(
   "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/"
@@ -64,6 +70,19 @@ const styles = stylex.create({
     minWidth: 0,
   },
 });
+
+function projectBudgetRenewal(
+  budgetRenews: BudgetRenews,
+  budgetFirstMonth: RetainerFirstDay
+): ProjectBudgetRenewal {
+  if (budgetRenews === "monthly") {
+    return ProjectBudgetRenewal.cases.Monthly.make({
+      firstDay: budgetFirstMonth,
+    });
+  }
+
+  return ProjectBudgetRenewal.cases.Never.make({});
+}
 
 export function ProjectDetailPage() {
   const { projectId } = projectRoute.useParams();
@@ -95,8 +114,20 @@ export function ProjectDetailPage() {
       projectBurnByProject.get(project.id)?.budget ?? null,
   });
 
-  const projectBudgetRenewal =
-    projectBudget?.renewal ?? ProjectBudgetRenewal.cases.Never.make({});
+  const { timeZone } = useWorkspace();
+
+  const savedRetainerFirstDay =
+    projectBudget === null
+      ? null
+      : ProjectBudgetRenewal.match(projectBudget.renewal, {
+          Never: () => null,
+          Monthly: ({ firstDay }) => firstDay,
+        });
+
+  const savedProjectBudget =
+    projectBudget === null
+      ? null
+      : { amount: projectBudget.amount, renewal: projectBudget.renewal };
 
   const defaultValues: UpdateProjectFormValues = {
     clientId: project.clientId,
@@ -106,7 +137,10 @@ export function ProjectDetailPage() {
     budget: Schema.encodeSync(ProjectBudgetInput)(
       projectBudget?.amount ?? null
     ),
-    budgetRenewal: projectBudgetRenewal,
+    budgetRenews: savedRetainerFirstDay === null ? "never" : "monthly",
+    budgetFirstMonth:
+      savedRetainerFirstDay ??
+      RetainerFirstDay.make(currentMonth(timeZone).firstDay),
     color: project.color,
     summary: project.summary,
   };
@@ -116,15 +150,21 @@ export function ProjectDetailPage() {
     schema: UpdateProjectForm,
     defaultValues,
     onSubmit: ({ value }) => {
-      const { hourlyRate, budget, budgetRenewal, ...patch } = changedValues(
-        {
-          ...project,
-          hourlyRate: projectHourlyRate,
-          budget: projectBudget?.amount ?? null,
-          budgetRenewal: projectBudgetRenewal,
-        },
-        value
+      const { budget, budgetRenews, budgetFirstMonth, ...projectValues } =
+        value;
+
+      const { hourlyRate, ...patch } = changedValues(
+        { ...project, hourlyRate: projectHourlyRate },
+        projectValues
       );
+
+      const nextProjectBudget =
+        budget === null
+          ? null
+          : {
+              amount: budget,
+              renewal: projectBudgetRenewal(budgetRenews, budgetFirstMonth),
+            };
 
       const commands = [
         ...(Object.keys(patch).length === 0
@@ -138,15 +178,12 @@ export function ProjectDetailPage() {
                 amount: hourlyRate,
               }),
             ]),
-        ...(budget === undefined && budgetRenewal === undefined
+        ...(Equal.equals(savedProjectBudget, nextProjectBudget)
           ? []
           : [
               SetProjectBudgetCommand.make({
                 projectId: project.id,
-                budget:
-                  value.budget === null
-                    ? null
-                    : { amount: value.budget, renewal: value.budgetRenewal },
+                budget: nextProjectBudget,
               }),
             ]),
       ];

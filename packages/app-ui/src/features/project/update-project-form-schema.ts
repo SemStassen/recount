@@ -1,8 +1,12 @@
-import { ProjectBudgetRenewal } from "@recount/domain/budget";
+import { RetainerFirstDay } from "@recount/domain/budget";
 import { Project } from "@recount/domain/project";
 import { Schema } from "effect";
 
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
+
+export const BudgetRenews = Schema.Literals(["never", "monthly"]);
+
+export type BudgetRenews = typeof BudgetRenews.Type;
 
 export const UpdateProjectForm = Schema.Struct({
   clientId: Schema.toType(Project.fields.clientId),
@@ -10,7 +14,8 @@ export const UpdateProjectForm = Schema.Struct({
   isBillable: Project.fields.isBillable,
   hourlyRate: HourlyRateInput,
   budget: ProjectBudgetInput,
-  budgetRenewal: Schema.toType(ProjectBudgetRenewal),
+  budgetRenews: BudgetRenews,
+  budgetFirstMonth: Schema.toType(RetainerFirstDay),
   color: Project.fields.color,
   summary: Project.fields.summary,
 });
@@ -23,7 +28,8 @@ export const emptyUpdateProjectFormValues: UpdateProjectFormValues = {
   isBillable: false,
   hourlyRate: "",
   budget: "",
-  budgetRenewal: ProjectBudgetRenewal.cases.Never.make({}),
+  budgetRenews: "never",
+  budgetFirstMonth: RetainerFirstDay.make("1970-01-01"),
   color: "",
   summary: "",
 };
