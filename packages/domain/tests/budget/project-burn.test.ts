@@ -5,7 +5,7 @@ import { BigDecimal, DateTime, Duration } from "effect";
 import { CurrencyCode, HourlyRateTarget } from "#billing";
 import {
   isProjectBudgetOverspent,
-  makeProjectBurns,
+  makeBudget,
   projectBurnSpent,
 } from "#budget";
 import { SpendTarget } from "#spend";
@@ -40,7 +40,7 @@ const timeEntries = [
   timeEntry(unratedProject, Duration.hours(4)),
 ];
 
-const projectBurns = makeProjectBurns({
+const { projectBurns } = makeBudget({
   currency: euro,
   hourlyRates: [
     makeHourlyRateFixture({
@@ -68,6 +68,7 @@ const projectBurns = makeProjectBurns({
   ],
   timeEntries,
   timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
+  now: startedAt,
 });
 
 const { format } = BigDecimal;
@@ -75,7 +76,7 @@ const { format } = BigDecimal;
 const projectBurnFor = (projectId: ProjectId) =>
   projectBurns.find((projectBurn) => projectBurn.projectId === projectId);
 
-describe(makeProjectBurns, () => {
+describe("project burns", () => {
   it("burns a budget with time at the Hourly Rate plus Spend, and spending all of it is not overspent", () => {
     const projectBurn = projectBurnFor(ratedProject);
 
@@ -100,7 +101,9 @@ describe(makeProjectBurns, () => {
   });
 
   it("rounds each Time Entry alone, so what it spent equals a report's amount", () => {
-    const [projectBurn] = makeProjectBurns({
+    const {
+      projectBurns: [projectBurn],
+    } = makeBudget({
       currency: CurrencyCode.make("EUR"),
       hourlyRates: [
         makeHourlyRateFixture({
@@ -117,6 +120,7 @@ describe(makeProjectBurns, () => {
         timeEntry(ratedProject, Duration.minutes(7)),
       ],
       timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
+      now: startedAt,
     });
 
     // 7 minutes at 100 per hour is 11.666…, which rounds to 11.67 per entry.

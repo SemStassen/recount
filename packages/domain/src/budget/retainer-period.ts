@@ -6,11 +6,7 @@ import { allocateSpends, SpendTarget } from "#spend";
 import type { SpendAllocation } from "#spend";
 
 import { ProjectBudgetAmount, ProjectBudgetRenewal } from "./project-budget.ts";
-import {
-  burnTime,
-  makeProjectBurnsWithAllocations,
-  ProjectBurn,
-} from "./project-burn.ts";
+import { burnTime, makeProjectBurns, ProjectBurn } from "./project-burn.ts";
 import type { ProjectBurnSources } from "./project-burn.ts";
 
 export const RetainerPeriod = Schema.Struct({
@@ -92,15 +88,7 @@ export function finishedRetainerPeriods(
   return retainerPeriods.filter(({ lastDay }) => lastDay < day).toReversed();
 }
 
-function hasRetainerBudget(
-  projectBudgets: ProjectBurnSources["projectBudgets"]
-): boolean {
-  return projectBudgets.some(({ renewal }) =>
-    ProjectBudgetRenewal.isAnyOf(["Monthly"])(renewal)
-  );
-}
-
-function makeRetainerPeriodsWithAllocations(
+function makeRetainerPeriods(
   {
     currency,
     hourlyRates,
@@ -114,7 +102,11 @@ function makeRetainerPeriodsWithAllocations(
   },
   spendAllocations: ReadonlyArray<SpendAllocation>
 ): ReadonlyArray<RetainerPeriod> {
-  if (!hasRetainerBudget(projectBudgets)) {
+  const hasRetainer = projectBudgets.some(({ renewal }) =>
+    ProjectBudgetRenewal.isAnyOf(["Monthly"])(renewal)
+  );
+
+  if (!hasRetainer) {
     return [];
   }
 
@@ -234,18 +226,6 @@ function makeRetainerPeriodsWithAllocations(
   });
 }
 
-export function makeRetainerPeriods(
-  sources: ProjectBurnSources & {
-    readonly now: DateTime.Utc;
-  }
-): ReadonlyArray<RetainerPeriod> {
-  if (!hasRetainerBudget(sources.projectBudgets)) {
-    return [];
-  }
-
-  return makeRetainerPeriodsWithAllocations(sources, allocateSpends(sources));
-}
-
 export function makeBudget(
   sources: ProjectBurnSources & {
     readonly now: DateTime.Utc;
@@ -254,10 +234,7 @@ export function makeBudget(
   const spendAllocations = allocateSpends(sources);
 
   return {
-    projectBurns: makeProjectBurnsWithAllocations(sources, spendAllocations),
-    retainerPeriods: makeRetainerPeriodsWithAllocations(
-      sources,
-      spendAllocations
-    ),
+    projectBurns: makeProjectBurns(sources, spendAllocations),
+    retainerPeriods: makeRetainerPeriods(sources, spendAllocations),
   };
 }
