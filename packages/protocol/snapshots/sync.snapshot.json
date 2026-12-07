@@ -276,52 +276,43 @@
                                 {
                                   "type": "object",
                                   "properties": {
+                                    "_tag": {
+                                      "type": "string",
+                                      "enum": [
+                                        "Fixed"
+                                      ]
+                                    },
                                     "amount": {
                                       "type": "string"
-                                    },
-                                    "renewal": {
-                                      "anyOf": [
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "_tag": {
-                                              "type": "string",
-                                              "enum": [
-                                                "Never"
-                                              ]
-                                            }
-                                          },
-                                          "required": [
-                                            "_tag"
-                                          ],
-                                          "additionalProperties": true
-                                        },
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "_tag": {
-                                              "type": "string",
-                                              "enum": [
-                                                "Monthly"
-                                              ]
-                                            },
-                                            "retainerFirstDay": {
-                                              "type": "string",
-                                              "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
-                                            }
-                                          },
-                                          "required": [
-                                            "_tag",
-                                            "retainerFirstDay"
-                                          ],
-                                          "additionalProperties": true
-                                        }
-                                      ]
                                     }
                                   },
                                   "required": [
+                                    "_tag",
+                                    "amount"
+                                  ],
+                                  "additionalProperties": true
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "_tag": {
+                                      "type": "string",
+                                      "enum": [
+                                        "MonthlyRetainer"
+                                      ]
+                                    },
+                                    "amount": {
+                                      "type": "string"
+                                    },
+                                    "startMonth": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
+                                    }
+                                  },
+                                  "required": [
+                                    "_tag",
                                     "amount",
-                                    "renewal"
+                                    "startMonth"
                                   ],
                                   "additionalProperties": true
                                 },
@@ -1362,52 +1353,43 @@
                               {
                                 "type": "object",
                                 "properties": {
+                                  "_tag": {
+                                    "type": "string",
+                                    "enum": [
+                                      "Fixed"
+                                    ]
+                                  },
                                   "amount": {
                                     "type": "string"
-                                  },
-                                  "renewal": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "_tag": {
-                                            "type": "string",
-                                            "enum": [
-                                              "Never"
-                                            ]
-                                          }
-                                        },
-                                        "required": [
-                                          "_tag"
-                                        ],
-                                        "additionalProperties": true
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "_tag": {
-                                            "type": "string",
-                                            "enum": [
-                                              "Monthly"
-                                            ]
-                                          },
-                                          "retainerFirstDay": {
-                                            "type": "string",
-                                            "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
-                                          }
-                                        },
-                                        "required": [
-                                          "_tag",
-                                          "retainerFirstDay"
-                                        ],
-                                        "additionalProperties": true
-                                      }
-                                    ]
                                   }
                                 },
                                 "required": [
+                                  "_tag",
+                                  "amount"
+                                ],
+                                "additionalProperties": true
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "_tag": {
+                                    "type": "string",
+                                    "enum": [
+                                      "MonthlyRetainer"
+                                    ]
+                                  },
+                                  "amount": {
+                                    "type": "string"
+                                  },
+                                  "startMonth": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
+                                  }
+                                },
+                                "required": [
+                                  "_tag",
                                   "amount",
-                                  "renewal"
+                                  "startMonth"
                                 ],
                                 "additionalProperties": true
                               },
@@ -3098,52 +3080,43 @@
                                 {
                                   "type": "object",
                                   "properties": {
+                                    "_tag": {
+                                      "type": "string",
+                                      "enum": [
+                                        "Fixed"
+                                      ]
+                                    },
                                     "amount": {
                                       "type": "string"
-                                    },
-                                    "renewal": {
-                                      "anyOf": [
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "_tag": {
-                                              "type": "string",
-                                              "enum": [
-                                                "Never"
-                                              ]
-                                            }
-                                          },
-                                          "required": [
-                                            "_tag"
-                                          ],
-                                          "additionalProperties": true
-                                        },
-                                        {
-                                          "type": "object",
-                                          "properties": {
-                                            "_tag": {
-                                              "type": "string",
-                                              "enum": [
-                                                "Monthly"
-                                              ]
-                                            },
-                                            "retainerFirstDay": {
-                                              "type": "string",
-                                              "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
-                                            }
-                                          },
-                                          "required": [
-                                            "_tag",
-                                            "retainerFirstDay"
-                                          ],
-                                          "additionalProperties": true
-                                        }
-                                      ]
                                     }
                                   },
                                   "required": [
+                                    "_tag",
+                                    "amount"
+                                  ],
+                                  "additionalProperties": true
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "_tag": {
+                                      "type": "string",
+                                      "enum": [
+                                        "MonthlyRetainer"
+                                      ]
+                                    },
+                                    "amount": {
+                                      "type": "string"
+                                    },
+                                    "startMonth": {
+                                      "type": "string",
+                                      "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
+                                    }
+                                  },
+                                  "required": [
+                                    "_tag",
                                     "amount",
-                                    "renewal"
+                                    "startMonth"
                                   ],
                                   "additionalProperties": true
                                 },
@@ -4210,52 +4183,43 @@
                               {
                                 "type": "object",
                                 "properties": {
+                                  "_tag": {
+                                    "type": "string",
+                                    "enum": [
+                                      "Fixed"
+                                    ]
+                                  },
                                   "amount": {
                                     "type": "string"
-                                  },
-                                  "renewal": {
-                                    "anyOf": [
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "_tag": {
-                                            "type": "string",
-                                            "enum": [
-                                              "Never"
-                                            ]
-                                          }
-                                        },
-                                        "required": [
-                                          "_tag"
-                                        ],
-                                        "additionalProperties": true
-                                      },
-                                      {
-                                        "type": "object",
-                                        "properties": {
-                                          "_tag": {
-                                            "type": "string",
-                                            "enum": [
-                                              "Monthly"
-                                            ]
-                                          },
-                                          "retainerFirstDay": {
-                                            "type": "string",
-                                            "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
-                                          }
-                                        },
-                                        "required": [
-                                          "_tag",
-                                          "retainerFirstDay"
-                                        ],
-                                        "additionalProperties": true
-                                      }
-                                    ]
                                   }
                                 },
                                 "required": [
+                                  "_tag",
+                                  "amount"
+                                ],
+                                "additionalProperties": true
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "_tag": {
+                                    "type": "string",
+                                    "enum": [
+                                      "MonthlyRetainer"
+                                    ]
+                                  },
+                                  "amount": {
+                                    "type": "string"
+                                  },
+                                  "startMonth": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
+                                  }
+                                },
+                                "required": [
+                                  "_tag",
                                   "amount",
-                                  "renewal"
+                                  "startMonth"
                                 ],
                                 "additionalProperties": true
                               },

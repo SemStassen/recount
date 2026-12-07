@@ -1,60 +1,82 @@
 import {
   ProjectBudget,
   ProjectBudgetAmountFromString,
-  ProjectBudgetRenewal,
-  RetainerFirstDay,
 } from "@recount/domain/budget";
+import {
+  CalendarDate,
+  CalendarMonth,
+  calendarMonthFromDate,
+  ProjectId,
+} from "@recount/kernel";
 import { Schema, SchemaTransformation } from "effect";
 
 const ProjectBudgetRowFields = Schema.Struct({
-  projectId: ProjectBudget.fields.projectId,
+  projectId: ProjectId,
   amount: ProjectBudgetAmountFromString,
 });
 
-const NeverRenewingProjectBudgetRow = Schema.Struct({
+const FixedProjectBudgetRow = Schema.Struct({
   ...ProjectBudgetRowFields.fields,
   renewal: Schema.Literal("never"),
   retainerFirstDay: Schema.Null,
 });
 
-const MonthlyRenewingProjectBudgetRow = Schema.Struct({
+const RetainerFirstDayColumn = CalendarDate.check(
+  Schema.makeFilter((day: string) => day.endsWith("-01"))
+).pipe(
+  Schema.decodeTo(
+    Schema.toType(CalendarMonth),
+    SchemaTransformation.transform({
+      decode: calendarMonthFromDate,
+      encode: (month) => CalendarDate.make(`${month}-01`),
+    })
+  )
+);
+
+const MonthlyRetainerProjectBudgetRow = Schema.Struct({
   ...ProjectBudgetRowFields.fields,
   renewal: Schema.Literal("monthly"),
-  retainerFirstDay: RetainerFirstDay,
+  retainerFirstDay: RetainerFirstDayColumn,
 });
 
 export const ProjectBudgetRow = Schema.Union([
-  NeverRenewingProjectBudgetRow,
-  MonthlyRenewingProjectBudgetRow,
+  FixedProjectBudgetRow,
+  MonthlyRetainerProjectBudgetRow,
 ]).pipe(
   Schema.decodeTo(
     Schema.toType(ProjectBudget),
     SchemaTransformation.transform({
-      decode: (row): ProjectBudget => ({
-        projectId: row.projectId,
-        amount: row.amount,
-        renewal:
-          row.renewal === "never"
-            ? ProjectBudgetRenewal.cases.Never.make({})
-            : ProjectBudgetRenewal.cases.Monthly.make({
-                retainerFirstDay: row.retainerFirstDay,
-              }),
-      }),
-      encode: ({ projectId, amount, renewal }) =>
-        ProjectBudgetRenewal.match(renewal, {
-          Never: (): typeof NeverRenewingProjectBudgetRow.Type => ({
+      decode: (row): ProjectBudget =>
+        row.renewal === "never"
+          ? ProjectBudget.cases.Fixed.make({
+              projectId: row.projectId,
+              amount: row.amount,
+            })
+          : ProjectBudget.cases.MonthlyRetainer.make({
+              projectId: row.projectId,
+              amount: row.amount,
+              startMonth: row.retainerFirstDay,
+            }),
+      encode: (projectBudget) =>
+        ProjectBudget.match(projectBudget, {
+          Fixed: ({
+            projectId,
+            amount,
+          }): typeof FixedProjectBudgetRow.Type => ({
             projectId,
             amount,
             renewal: "never",
             retainerFirstDay: null,
           }),
-          Monthly: ({
-            retainerFirstDay,
-          }): typeof MonthlyRenewingProjectBudgetRow.Type => ({
+          MonthlyRetainer: ({
+            projectId,
+            amount,
+            startMonth,
+          }): typeof MonthlyRetainerProjectBudgetRow.Type => ({
             projectId,
             amount,
             renewal: "monthly",
-            retainerFirstDay,
+            retainerFirstDay: startMonth,
           }),
         }),
     })

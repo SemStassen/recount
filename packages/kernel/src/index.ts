@@ -45,6 +45,7 @@ export * from "./ids.ts";
 
 export {
   CalendarDate,
+  CalendarMonth,
   EmailAddress,
   Slug,
   HexColor,
@@ -54,6 +55,15 @@ export {
   HttpUrlString,
   HttpUrlFromString,
 } from "./primitives.ts";
+
+export {
+  addCalendarMonths,
+  calendarDateRangeOverlapDays,
+  CalendarDateRange,
+  calendarMonthFromDate,
+  calendarMonthsBetween,
+  calendarMonthToDateRange,
+} from "./calendar-date-range.ts";
 
 export {
   subtractTimeRanges,

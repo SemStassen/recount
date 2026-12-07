@@ -6,8 +6,8 @@ import {
   workspacesTable,
   timeEntriesTable,
 } from "@recount/db";
-import { makeBudget } from "@recount/domain/budget";
-import type { ProjectBurn, RetainerPeriod } from "@recount/domain/budget";
+import { makeProjectBurns } from "@recount/domain/budget";
+import type { ProjectBurn } from "@recount/domain/budget";
 import {
   ClientId,
   ProjectId,
@@ -43,11 +43,8 @@ const ProjectRow = Schema.Struct({
 });
 
 interface BudgetQueriesShape {
-  readonly get: Effect.Effect<
-    {
-      readonly projectBurns: ReadonlyArray<ProjectBurn>;
-      readonly retainerPeriods: ReadonlyArray<RetainerPeriod>;
-    },
+  readonly listProjectBurns: Effect.Effect<
+    ReadonlyArray<ProjectBurn>,
     AuthorizationError
   >;
 }
@@ -133,7 +130,7 @@ export class BudgetQueries extends Context.Service<
       });
 
       return BudgetQueries.of({
-        get: Effect.gen(function* () {
+        listProjectBurns: Effect.gen(function* () {
           yield* requirePermission(workspaceActor, "budget:read");
           yield* requirePermission(workspaceActor, "billing:read");
           yield* requirePermission(workspaceActor, "spend:read");
@@ -152,7 +149,7 @@ export class BudgetQueries extends Context.Service<
               { concurrency: 1 }
             ).pipe(Effect.orDie);
 
-          return makeBudget({
+          return makeProjectBurns({
             currency: settings.currency,
             hourlyRates,
             projects,
@@ -162,7 +159,7 @@ export class BudgetQueries extends Context.Service<
             timeZone,
             now: yield* DateTime.now,
           });
-        }).pipe(Effect.withSpan("BudgetQueries.get")),
+        }).pipe(Effect.withSpan("BudgetQueries.listProjectBurns")),
       });
     })
   );

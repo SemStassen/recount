@@ -35,62 +35,7 @@
         "budget/SetProjectBudget": {
           "anyOf": [
             {
-              "type": "object",
-              "properties": {
-                "projectId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "amount": {
-                  "type": "string"
-                },
-                "renewal": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "_tag": {
-                          "type": "string",
-                          "enum": [
-                            "Never"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "_tag"
-                      ],
-                      "additionalProperties": true
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "_tag": {
-                          "type": "string",
-                          "enum": [
-                            "Monthly"
-                          ]
-                        },
-                        "retainerFirstDay": {
-                          "type": "string",
-                          "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
-                        }
-                      },
-                      "required": [
-                        "_tag",
-                        "retainerFirstDay"
-                      ],
-                      "additionalProperties": true
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "projectId",
-                "amount",
-                "renewal"
-              ],
-              "additionalProperties": true
+              "$ref": "#/$defs/ProjectBudget"
             },
             {
               "type": "null"
@@ -348,6 +293,65 @@
           "currency"
         ],
         "additionalProperties": true
+      },
+      "ProjectBudget": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": [
+                  "Fixed"
+                ]
+              },
+              "projectId": {
+                "type": "string",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "format": "uuid"
+              },
+              "amount": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "_tag",
+              "projectId",
+              "amount"
+            ],
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": [
+                  "MonthlyRetainer"
+                ]
+              },
+              "projectId": {
+                "type": "string",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "format": "uuid"
+              },
+              "amount": {
+                "type": "string"
+              },
+              "startMonth": {
+                "type": "string",
+                "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
+              }
+            },
+            "required": [
+              "_tag",
+              "projectId",
+              "amount",
+              "startMonth"
+            ],
+            "additionalProperties": true
+          }
+        ]
       },
       "Client": {
         "type": "object",
@@ -673,62 +677,7 @@
         "budget/SetProjectBudget": {
           "anyOf": [
             {
-              "type": "object",
-              "properties": {
-                "projectId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "amount": {
-                  "type": "string"
-                },
-                "renewal": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "_tag": {
-                          "type": "string",
-                          "enum": [
-                            "Never"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "_tag"
-                      ],
-                      "additionalProperties": true
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "_tag": {
-                          "type": "string",
-                          "enum": [
-                            "Monthly"
-                          ]
-                        },
-                        "retainerFirstDay": {
-                          "type": "string",
-                          "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
-                        }
-                      },
-                      "required": [
-                        "_tag",
-                        "retainerFirstDay"
-                      ],
-                      "additionalProperties": true
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "projectId",
-                "amount",
-                "renewal"
-              ],
-              "additionalProperties": true
+              "$ref": "#/$defs/ProjectBudget"
             },
             {
               "type": "null"
@@ -990,6 +939,65 @@
           "currency"
         ],
         "additionalProperties": true
+      },
+      "ProjectBudget": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": [
+                  "Fixed"
+                ]
+              },
+              "projectId": {
+                "type": "string",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "format": "uuid"
+              },
+              "amount": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "_tag",
+              "projectId",
+              "amount"
+            ],
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": [
+                  "MonthlyRetainer"
+                ]
+              },
+              "projectId": {
+                "type": "string",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "format": "uuid"
+              },
+              "amount": {
+                "type": "string"
+              },
+              "startMonth": {
+                "type": "string",
+                "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
+              }
+            },
+            "required": [
+              "_tag",
+              "projectId",
+              "amount",
+              "startMonth"
+            ],
+            "additionalProperties": true
+          }
+        ]
       },
       "Client": {
         "type": "object",
