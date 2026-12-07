@@ -3,7 +3,7 @@ import { TimeRange } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+import { WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export class TimeEntryRpcs extends RpcGroup.make(
   /** Lists the Time Entries that overlap [start, end). */
@@ -11,6 +11,4 @@ export class TimeEntryRpcs extends RpcGroup.make(
     payload: TimeRange,
     success: Schema.Array(TimeEntry),
   })
-)
-  .middleware(WorkspaceRpcMiddleware)
-  .middleware(SessionRpcMiddleware) {}
+).middleware(WorkspaceRpcMiddleware) {}

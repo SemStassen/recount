@@ -24,7 +24,7 @@ import { FileUrls } from "#capabilities/file";
 import { Encryption } from "#encryption";
 import type { EncryptionOptions } from "#encryption";
 import { appRpcHandlersLayer } from "#rpc";
-import { sessionRpcMiddlewareLayer } from "#rpc/session";
+import { SessionAuthentication } from "#rpc/session-authentication";
 
 import { desktopVersionMiddleware } from "./desktop-version-middleware.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
@@ -50,7 +50,9 @@ const rpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
 }).pipe(
   Layer.provide(desktopVersionMiddleware(minimumDesktopVersion).layer),
   Layer.provide(RpcSerialization.layerNdjson),
-  Layer.provide(Layer.merge(appRpcHandlersLayer, sessionRpcMiddlewareLayer))
+  Layer.provide(
+    appRpcHandlersLayer.pipe(Layer.provide(SessionAuthentication.layer))
+  )
 );
 
 const httpRoutesLayer = Layer.mergeAll(

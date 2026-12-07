@@ -19,13 +19,13 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -196,6 +196,21 @@
         ],
         "additionalProperties": true
       },
+      "effect/HttpApiError/UnauthorizedEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Unauthorized"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
       "effect/HttpApiError/BadRequestEncoded": {
         "type": "object",
         "properties": {
@@ -229,21 +244,6 @@
         "required": [
           "_tag",
           "workspaceId"
-        ],
-        "additionalProperties": true
-      },
-      "effect/HttpApiError/UnauthorizedEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "Unauthorized"
-            ]
-          }
-        },
-        "required": [
-          "_tag"
         ],
         "additionalProperties": true
       },
@@ -284,13 +284,13 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -461,6 +461,21 @@
         ],
         "additionalProperties": true
       },
+      "effect/HttpApiError/UnauthorizedEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Unauthorized"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
       "effect/HttpApiError/BadRequestEncoded": {
         "type": "object",
         "properties": {
@@ -494,21 +509,6 @@
         "required": [
           "_tag",
           "workspaceId"
-        ],
-        "additionalProperties": true
-      },
-      "effect/HttpApiError/UnauthorizedEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "Unauthorized"
-            ]
-          }
-        },
-        "required": [
-          "_tag"
         ],
         "additionalProperties": true
       },

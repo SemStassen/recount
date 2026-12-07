@@ -133,13 +133,13 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -220,13 +220,13 @@
                   "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -307,13 +307,13 @@
                   "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -395,13 +395,13 @@
                   "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -995,13 +995,13 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -1082,13 +1082,13 @@
                   "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -1169,13 +1169,13 @@
                   "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -1263,13 +1263,13 @@
                   "$ref": "#/$defs/idempotency~1IdempotencyExpiredErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"

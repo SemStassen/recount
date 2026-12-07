@@ -1,5 +1,4 @@
 import {
-  UserActor,
   WorkspaceActor,
   WorkspaceActorAuthorization,
   WorkspaceId,
@@ -11,9 +10,12 @@ import { HttpApiError } from "effect/http-api";
 
 import { WorkspaceMemberResolver } from "#auth";
 
+import { SessionAuthentication } from "./session-authentication.ts";
+
 export const workspaceRpcMiddlewareLayer = Layer.effect(
   WorkspaceRpcMiddleware,
   Effect.gen(function* () {
+    const sessionAuthentication = yield* SessionAuthentication;
     const workspaceMemberResolver = yield* WorkspaceMemberResolver;
 
     return WorkspaceRpcMiddleware.of(
@@ -21,7 +23,7 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
         effect,
         { headers }
       ) {
-        const userActor = yield* UserActor;
+        const userActor = yield* sessionAuthentication.authenticate(headers);
 
         const workspaceId = yield* Schema.decodeUnknownEffect(WorkspaceId)(
           headers[workspaceIdHeader]

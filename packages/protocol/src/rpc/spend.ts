@@ -3,7 +3,7 @@ import { AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+import { WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export class SpendRpcs extends RpcGroup.make(
   Rpc.make("spend/list", {
@@ -11,6 +11,4 @@ export class SpendRpcs extends RpcGroup.make(
     success: Schema.Array(SpendAllocation),
     error: AuthorizationError,
   })
-)
-  .middleware(WorkspaceRpcMiddleware)
-  .middleware(SessionRpcMiddleware) {}
+).middleware(WorkspaceRpcMiddleware) {}

@@ -43,7 +43,7 @@
     "#rate-limits": "./src/rate-limits/rate-limits.ts",
     "#rate-limits/mcp-call-rate-limit": "./src/rate-limits/mcp-call-rate-limit.ts",
     "#rpc": "./src/rpc/app-rpc-handlers.ts",
-    "#rpc/session": "./src/rpc/middleware/session.ts",
+    "#rpc/session-authentication": "./src/rpc/middleware/session-authentication.ts",
     "#workspace-transaction": "./src/execution/workspace-transaction.ts"
   },
   "exports": {

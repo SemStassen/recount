@@ -4,7 +4,7 @@ import { ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+import { WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export const ProjectView = Schema.Struct({
   ...Project.fields,
@@ -27,6 +27,4 @@ export class ProjectRpcs extends RpcGroup.make(
     payload: Schema.Void,
     success: Schema.Array(ProjectView),
   })
-)
-  .middleware(WorkspaceRpcMiddleware)
-  .middleware(SessionRpcMiddleware) {}
+).middleware(WorkspaceRpcMiddleware) {}

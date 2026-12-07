@@ -7,7 +7,7 @@ import { AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+import { WorkspaceRpcMiddleware } from "./middleware.ts";
 import { serverOnlyCommandRpc } from "./server-only-command-rpc.ts";
 
 export class IntegrationQueryRpcs extends RpcGroup.make(
@@ -16,13 +16,9 @@ export class IntegrationQueryRpcs extends RpcGroup.make(
     success: Schema.Array(IntegrationSummary),
     error: AuthorizationError,
   })
-)
-  .middleware(WorkspaceRpcMiddleware)
-  .middleware(SessionRpcMiddleware) {}
+).middleware(WorkspaceRpcMiddleware) {}
 
 export class IntegrationServerOnlyCommandRpcs extends RpcGroup.make(
   serverOnlyCommandRpc(ConnectIntegrationCommand),
   serverOnlyCommandRpc(DisconnectIntegrationCommand)
-)
-  .middleware(WorkspaceRpcMiddleware)
-  .middleware(SessionRpcMiddleware) {}
+).middleware(WorkspaceRpcMiddleware) {}

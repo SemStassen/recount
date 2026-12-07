@@ -18,10 +18,11 @@ export class SessionRpcMiddleware extends RpcMiddleware.Service<
 
 export class WorkspaceRpcMiddleware extends RpcMiddleware.Service<
   WorkspaceRpcMiddleware,
-  {
-    provides: WorkspaceActor;
-    requires: UserActor;
-  }
+  { provides: WorkspaceActor }
 >()("@recount/protocol/WorkspaceRpcMiddleware", {
-  error: Schema.Union([HttpApiError.BadRequest, WorkspaceAccessDeniedError]),
+  error: Schema.Union([
+    HttpApiError.Unauthorized,
+    HttpApiError.BadRequest,
+    WorkspaceAccessDeniedError,
+  ]),
 }) {}

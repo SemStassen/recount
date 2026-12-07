@@ -14,7 +14,7 @@ import { AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+import { WorkspaceRpcMiddleware } from "./middleware.ts";
 import { serverOnlyCommandRpc } from "./server-only-command-rpc.ts";
 
 export class ImportQueryRpcs extends RpcGroup.make(
@@ -40,13 +40,9 @@ export class ImportQueryRpcs extends RpcGroup.make(
       AuthorizationError,
     ]),
   })
-)
-  .middleware(WorkspaceRpcMiddleware)
-  .middleware(SessionRpcMiddleware) {}
+).middleware(WorkspaceRpcMiddleware) {}
 
 export class ImportServerOnlyCommandRpcs extends RpcGroup.make(
   serverOnlyCommandRpc(ApplyIntegrationImportCommand),
   serverOnlyCommandRpc(ApplyImportCommand)
-)
-  .middleware(WorkspaceRpcMiddleware)
-  .middleware(SessionRpcMiddleware) {}
+).middleware(WorkspaceRpcMiddleware) {}

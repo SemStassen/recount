@@ -9,6 +9,7 @@ import { identityRpcHandlersLayer } from "./identity.ts";
 import { importRpcHandlersLayer } from "./import.ts";
 import { integrationRpcHandlersLayer } from "./integration.ts";
 import { errorBoundaryRpcMiddlewareLayer } from "./middleware/error-boundary.ts";
+import { sessionRpcMiddlewareLayer } from "./middleware/session.ts";
 import { workspaceRpcMiddlewareLayer } from "./middleware/workspace.ts";
 import { projectRpcHandlersLayer } from "./project.ts";
 import { spendRpcHandlersLayer } from "./spend.ts";
@@ -21,7 +22,7 @@ import { workspaceInvitationRecipientRpcHandlersLayer } from "./workspace-invita
 import { workspaceMemberRpcHandlersLayer } from "./workspace-member.ts";
 import { workspaceRpcHandlersLayer } from "./workspace.ts";
 
-/** Every AppRpcs handler with the middleware they share, except the session middleware: `serverHttpLayer` adds Better Auth's, tests add a fixed user. */
+/** Every AppRpcs handler with its middleware. The middleware authenticates through `SessionAuthentication`. `serverHttpLayer` provides the Better Auth implementation, and tests provide a fixed user. */
 export const appRpcHandlersLayer = Layer.mergeAll(
   activityRpcHandlersLayer,
   billingRpcHandlersLayer,
@@ -42,5 +43,6 @@ export const appRpcHandlersLayer = Layer.mergeAll(
   workspaceInvitationRecipientRpcHandlersLayer,
   workspaceInvitationPublicRpcHandlersLayer,
   errorBoundaryRpcMiddlewareLayer,
+  sessionRpcMiddlewareLayer,
   workspaceRpcMiddlewareLayer
 );

@@ -9,7 +9,7 @@ import {
 import { Schema, SchemaTransformation } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+import { WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export class UnknownRejection extends Schema.TaggedError<UnknownRejection>()(
   "sync/UnknownRejection",
@@ -101,6 +101,4 @@ export class SyncRpcs extends RpcGroup.make(
       IdempotencyExpiredError,
     ]),
   })
-)
-  .middleware(WorkspaceRpcMiddleware)
-  .middleware(SessionRpcMiddleware) {}
+).middleware(WorkspaceRpcMiddleware) {}

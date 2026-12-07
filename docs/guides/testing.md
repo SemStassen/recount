@@ -72,7 +72,7 @@ A test runs a Command of either lane through `dispatchAsWorkspaceMember(member)(
 
 A test about a substituted dependency assembles that graph itself. For example, the invitation rollback test does this with a failing repository. To expect or fail `Mailer`, `Encryption` or `RateLimits`, provide it before `Effect.provide(pgliteRuntimeTestLayer)`. `asWorkspaceMember` selects authority. It does not authenticate. Request-composition tests use the real backend wrapper ([example](../../packages/runtime-server/tests/execution/request-execution.test.ts)).
 
-A test of what an RPC answers with calls `appRpcClientAs(user)`. It runs the production handlers and middleware with only the session replaced, so Workspace access, returned domain errors and the error boundary behave as they do behind HTTP. Pass `inWorkspace(workspaceId)` to a Workspace RPC. Refer to [the wire error tests](../../packages/runtime-server/tests/rpc/wire-errors.test.ts).
+A test of what an RPC answers with calls `appRpcClientAs(user)`. It runs the production handlers and middleware with only `SessionAuthentication` replaced, so Workspace access, returned domain errors and the error boundary behave as they do behind HTTP. Pass `inWorkspace(workspaceId)` to a Workspace RPC. Refer to [the wire error tests](../../packages/runtime-server/tests/rpc/wire-errors.test.ts).
 
 A Map repository or an identity `Transaction` stub proves nothing about Workspace predicates, constraints or rollback. Use the real adapters.
 

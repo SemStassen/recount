@@ -3,7 +3,7 @@ import { ClientId } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+import { WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export class ClientRpcs extends RpcGroup.make(
   Rpc.make("client/get", {
@@ -15,6 +15,4 @@ export class ClientRpcs extends RpcGroup.make(
     payload: Schema.Void,
     success: Schema.Array(Client),
   })
-)
-  .middleware(WorkspaceRpcMiddleware)
-  .middleware(SessionRpcMiddleware) {}
+).middleware(WorkspaceRpcMiddleware) {}

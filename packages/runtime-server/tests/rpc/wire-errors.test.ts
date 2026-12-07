@@ -8,7 +8,6 @@ import {
   TooManyRequestsError,
 } from "@recount/kernel";
 import { AppRpcs } from "@recount/protocol/rpc";
-import { SessionRpcMiddleware } from "@recount/protocol/rpc/middleware";
 import {
   Cause,
   Effect,
@@ -38,6 +37,7 @@ import { statelessCapabilitiesLayer } from "#execution";
 import { FileStorage } from "#file-storage";
 import { RateLimits } from "#rate-limits";
 import { appRpcHandlersLayer } from "#rpc";
+import { SessionAuthentication } from "#rpc/session-authentication";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -269,7 +269,7 @@ describe("errors on the wire", () => {
   it.effect(
     "rejects a malformed RPC payload before authentication as an unlogged defect, not retryable InternalServerError",
     () => {
-      let didRunSessionMiddleware = false;
+      let didAuthenticate = false;
       const errorMessages: Array<unknown> = [];
 
       class MalformedSyncPushRpcs extends RpcGroup.make(
@@ -289,21 +289,22 @@ describe("errors on the wire", () => {
       }).pipe(
         Layer.provide(RpcSerialization.layerNdjson),
         Layer.provide(
-          Layer.merge(
-            appRpcHandlersLayer,
-            Layer.succeed(
-              SessionRpcMiddleware,
-              SessionRpcMiddleware.of(() =>
-                Effect.sync(() => {
-                  didRunSessionMiddleware = true;
-                }).pipe(
-                  Effect.andThen(Effect.die(new Error("Unreachable auth")))
-                )
-              )
-            )
-          ).pipe(
+          appRpcHandlersLayer.pipe(
             Layer.provide(
               Layer.mergeAll(
+                Layer.succeed(
+                  SessionAuthentication,
+                  SessionAuthentication.of({
+                    authenticate: () =>
+                      Effect.sync(() => {
+                        didAuthenticate = true;
+                      }).pipe(
+                        Effect.andThen(
+                          Effect.die(new Error("Unreachable auth"))
+                        )
+                      ),
+                  })
+                ),
                 WorkspaceMemberResolver.layer,
                 FileUrls.layer({ baseUrl: "https://uploads.test" }),
                 statelessCapabilitiesLayer
@@ -360,7 +361,7 @@ describe("errors on the wire", () => {
               commands: "not-an-array",
             }).pipe(Effect.exit);
 
-            expect(didRunSessionMiddleware).toBe(false);
+            expect(didAuthenticate).toBe(false);
             expect(errorMessages).toStrictEqual([]);
             expect(Exit.hasDies(exit)).toBe(true);
             expect(Exit.findErrorOption(exit)).toStrictEqual(Option.none());

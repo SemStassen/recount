@@ -3,7 +3,7 @@ import { AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
+import { WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export const BillingView = Schema.Struct({
   settings: BillingSettings,
@@ -18,6 +18,4 @@ export class BillingRpcs extends RpcGroup.make(
     success: BillingView,
     error: AuthorizationError,
   })
-)
-  .middleware(WorkspaceRpcMiddleware)
-  .middleware(SessionRpcMiddleware) {}
+).middleware(WorkspaceRpcMiddleware) {}
