@@ -94,3 +94,13 @@ export function amountAtHourlyRate(
     currency
   );
 }
+
+/** The time an amount pays for at an Hourly Rate. Without end for a rate of zero. */
+export function durationAtHourlyRate(
+  amount: BigDecimal.BigDecimal,
+  hourlyRate: HourlyRateAmount
+): Duration.Duration {
+  return Duration.hours(
+    BigDecimal.toNumberUnsafe(amount) / BigDecimal.toNumberUnsafe(hourlyRate)
+  );
+}

@@ -1,4 +1,4 @@
-import { BigDecimal, Schema } from "effect";
+import { Array, BigDecimal, Number, Schema } from "effect";
 
 /** An ISO 4217 currency code, such as `EUR`. */
 export const CurrencyCode = Schema.String.check(
@@ -37,4 +37,47 @@ export function roundToCurrency(
     scale: currencyMinorUnits(currency),
     mode: "half-from-zero",
   });
+}
+
+/**
+ * Splits an amount into one part for each weight. Each part is the running total rounded down to the
+ * currency, minus the running total before it, so the parts add up to the amount and each is within
+ * one minor unit of its exact part.
+ */
+export function splitAmountByWeights(
+  amount: BigDecimal.BigDecimal,
+  weights: ReadonlyArray<number>,
+  currency: CurrencyCode
+): ReadonlyArray<BigDecimal.BigDecimal> {
+  const totalWeight = Number.sumAll(weights);
+
+  const [, parts] = Array.mapAccum(
+    weights,
+    { weight: 0, allocated: BigDecimal.fromBigInt(0n) },
+    (soFar, weight) => {
+      const weightSoFar = soFar.weight + weight;
+
+      // The last part takes the rest exactly, also when the amount is finer than the currency.
+      const allocated =
+        weightSoFar === totalWeight
+          ? amount
+          : BigDecimal.round(
+              BigDecimal.divideUnsafe(
+                BigDecimal.multiply(
+                  amount,
+                  BigDecimal.fromNumberUnsafe(weightSoFar)
+                ),
+                BigDecimal.fromNumberUnsafe(totalWeight)
+              ),
+              { scale: currencyMinorUnits(currency), mode: "floor" }
+            );
+
+      return [
+        { weight: weightSoFar, allocated },
+        BigDecimal.subtract(allocated, soFar.allocated),
+      ];
+    }
+  );
+
+  return parts;
 }
