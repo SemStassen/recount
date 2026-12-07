@@ -22,7 +22,7 @@ import { DateTime, Effect } from "effect";
 import { seedClient } from "../../seed/client.ts";
 import { seedProject } from "../../seed/project.ts";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
@@ -46,7 +46,7 @@ const setup = Effect.gen(function* () {
 
   return {
     workspace,
-    workspaceMember: yield* seedUserWithWorkspaceMembership({
+    workspaceMember: yield* seedUserWithWorkspaceMember({
       workspace,
       role: "owner",
     }),
@@ -212,7 +212,7 @@ describe("project archive and delete", () => {
 
         const database = yield* Database;
 
-        const otherWorkspaceOwner = yield* seedUserWithWorkspaceMembership({
+        const otherWorkspaceOwner = yield* seedUserWithWorkspaceMember({
           workspace: yield* seedWorkspace(),
           role: "owner",
         });

@@ -9,7 +9,7 @@ import {
 import { Effect, Fiber, Latch, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
@@ -50,7 +50,7 @@ describe("Concurrent Float imports", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const ownerWorkspaceMember = yield* seedUserWithWorkspaceMembership({
+        const ownerWorkspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });

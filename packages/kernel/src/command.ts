@@ -41,7 +41,7 @@ export class IdempotencyExpiredError extends Schema.TaggedError<IdempotencyExpir
  * changes after a release. `lane` says whether it is a Sync Command or a Server-only Command. `access` says
  * who may run the Command; `rejects` lists every error the owning Operation can refuse it with.
  * `rejection` is both, and is what a Sync Command's Rejected outcome carries. `error` adds the
- * refusals of the dispatcher, a lost membership, a busy Workspace, a conflicting idempotency key
+ * refusals of the dispatcher, an inactive Workspace Member, a busy Workspace, a conflicting idempotency key
  * or an expired idempotency key, and is what a caller of the Command can get, so its RPC declares
  * exactly these. `success` is what the Operation returns when the Command applies.
  */

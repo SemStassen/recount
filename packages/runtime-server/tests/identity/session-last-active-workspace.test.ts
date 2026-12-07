@@ -14,7 +14,7 @@ import { DateTime, Effect } from "effect";
 import { SessionOperations } from "#capabilities/identity";
 
 import {
-  seedUserWithWorkspaceMembership,
+  seedUserWithWorkspaceMember,
   seedWorkspaceMember,
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -26,7 +26,7 @@ const setupSessionContext = Effect.fnUntraced(function* () {
   const database = yield* Database;
   const activeWorkspace = yield* seedWorkspace();
 
-  const activeMember = yield* seedUserWithWorkspaceMembership({
+  const activeMember = yield* seedUserWithWorkspaceMember({
     workspace: activeWorkspace,
     role: "member",
   });
