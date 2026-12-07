@@ -27,6 +27,7 @@ import {
   UnarchiveClientCommand,
   UpdateClientCommand,
 } from "@recount/domain/client";
+import { IntegrationProvider } from "@recount/domain/connector";
 import {
   ArchiveProjectCommand,
   CreateProjectCommand,
@@ -58,15 +59,14 @@ import {
   ClientId,
   EmailAddress,
   ProjectId,
+  requiredOauthScope,
   SpendId,
   TimeEntryId,
   TimeRange,
   WorkspaceActor,
-  WorkspaceMemberId,
 } from "@recount/kernel";
 import type { OauthScope, WorkspacePermission } from "@recount/kernel";
-import { ProjectView } from "@recount/protocol/rpc/project";
-import { Effect, Schema, Struct } from "effect";
+import { Effect, Option, Schema, Struct } from "effect";
 import { Tool } from "effect/ai";
 
 import { ActivityQueries } from "#capabilities/activity";
@@ -94,6 +94,15 @@ const DeletedResult = Schema.Struct({
 const BillingOverview = Schema.Struct({
   settings: BillingSettings,
   hourlyRates: Schema.Array(HourlyRate),
+});
+
+const McpProject = Schema.Struct({
+  ...Project.fields,
+  externalProject: Schema.NullOr(
+    Schema.Struct({
+      provider: IntegrationProvider,
+    })
+  ),
 });
 
 const McpActiveWorkspaceMember = Schema.Struct({
@@ -135,7 +144,6 @@ interface McpOperationDefinition<
   readonly name: Name;
   readonly title: string;
   readonly description: string;
-  readonly scope: OauthScope;
   readonly permissions: ReadonlyArray<WorkspacePermission>;
   readonly annotations: McpOperationAnnotations;
   readonly parameters: Parameters;
@@ -153,6 +161,14 @@ const makeMcpOperation = <
 >(
   definition: McpOperationDefinition<Name, Parameters, Success, R>
 ) => {
+  const scope = Option.getOrThrowWith(
+    requiredOauthScope(definition.permissions),
+    () =>
+      new Error(
+        `No OAuth scope grants ${definition.permissions.join(", ")} for MCP tool ${definition.name}`
+      )
+  );
+
   const tool = Tool.make(definition.name, {
     description: definition.description,
     parameters: definition.parameters,
@@ -168,6 +184,7 @@ const makeMcpOperation = <
 
   return {
     ...definition,
+    scope,
     tool,
   };
 };
@@ -202,7 +219,6 @@ export const mcpOperations = {
     title: "List Time Entries",
     description:
       "List your Time Entries overlapping the given UTC time range [start, end).",
-    scope: "read",
     permissions: ["time-entry:read-own"],
     annotations: readAnnotations,
     parameters: TimeRange,
@@ -218,9 +234,7 @@ export const mcpOperations = {
   create_time_entry: makeMcpOperation({
     name: "create_time_entry",
     title: "Create Time Entry",
-    description:
-      "Create a Time Entry. Omit workspaceMemberId to create it for yourself.",
-    scope: "write",
+    description: "Create a Time Entry for yourself.",
     permissions: ["time-entry:write-own"],
     annotations: createAnnotations,
     parameters: Schema.Struct({
@@ -228,7 +242,6 @@ export const mcpOperations = {
       projectId: Schema.optionalKey(TimeEntry.fields.projectId),
       activityId: Schema.optionalKey(TimeEntry.fields.activityId),
       notes: Schema.optionalKey(TimeEntry.fields.notes),
-      workspaceMemberId: Schema.optionalKey(WorkspaceMemberId),
       idempotencyKey: idempotencyKeyParameter,
     }),
     success: TimeEntry,
@@ -237,8 +250,7 @@ export const mcpOperations = {
 
       const command = yield* CreateTimeEntryCommand.makeEffect({
         ...Struct.omit(params, ["idempotencyKey"]),
-        workspaceMemberId:
-          params.workspaceMemberId ?? workspaceActor.workspaceMemberId,
+        workspaceMemberId: workspaceActor.workspaceMemberId,
       }).pipe(Effect.orDie);
 
       return yield* dispatchSingleSyncCommand(
@@ -253,7 +265,6 @@ export const mcpOperations = {
     name: "update_time_entry",
     title: "Update Time Entry",
     description: "Update fields on an existing Time Entry.",
-    scope: "write",
     permissions: ["time-entry:write-own"],
     annotations: updateAnnotations,
     parameters: Schema.Struct({
@@ -277,7 +288,6 @@ export const mcpOperations = {
     name: "delete_time_entry",
     title: "Delete Time Entry",
     description: "Permanently delete a Time Entry.",
-    scope: "write",
     permissions: ["time-entry:write-own"],
     annotations: deleteAnnotations,
     parameters: Schema.Struct({
@@ -297,11 +307,10 @@ export const mcpOperations = {
     name: "list_projects",
     title: "List Projects",
     description: "List all Projects in the Workspace.",
-    scope: "read",
     permissions: ["project:read"],
     annotations: readAnnotations,
     parameters: EmptyParameters,
-    success: Schema.Struct({ projects: Schema.Array(ProjectView) }),
+    success: Schema.Struct({ projects: Schema.Array(McpProject) }),
     run: Effect.fnUntraced(function* () {
       const projectQueries = yield* ProjectQueries;
       const projects = yield* projectQueries.list;
@@ -314,11 +323,10 @@ export const mcpOperations = {
     name: "get_project",
     title: "Get Project",
     description: "Get a single Project by its projectId.",
-    scope: "read",
     permissions: ["project:read"],
     annotations: readAnnotations,
     parameters: Schema.Struct({ projectId: ProjectId }),
-    success: ProjectView,
+    success: McpProject,
     run: Effect.fnUntraced(function* ({ projectId }) {
       const projectQueries = yield* ProjectQueries;
 
@@ -330,7 +338,6 @@ export const mcpOperations = {
     name: "create_project",
     title: "Create Project",
     description: "Create a new Project in the Workspace (Admin or Owner).",
-    scope: "write",
     permissions: ["project:write"],
     annotations: createAnnotations,
     parameters: Schema.Struct({
@@ -359,7 +366,6 @@ export const mcpOperations = {
     name: "update_project",
     title: "Update Project",
     description: "Update fields on an existing Project (Admin or Owner).",
-    scope: "write",
     permissions: ["project:write"],
     annotations: updateAnnotations,
     parameters: Schema.Struct({
@@ -384,7 +390,6 @@ export const mcpOperations = {
     title: "Archive Project",
     description:
       "Archive a Project so no new Time Entries can be assigned to it (Admin or Owner).",
-    scope: "write",
     permissions: ["project:write"],
     annotations: updateAnnotations,
     parameters: Schema.Struct({
@@ -409,7 +414,6 @@ export const mcpOperations = {
     name: "unarchive_project",
     title: "Unarchive Project",
     description: "Unarchive a previously archived Project (Admin or Owner).",
-    scope: "write",
     permissions: ["project:write"],
     annotations: updateAnnotations,
     parameters: Schema.Struct({
@@ -430,7 +434,6 @@ export const mcpOperations = {
     title: "Delete Project",
     description:
       "Permanently delete a Project that has no Time Entries or Spend (Admin or Owner).",
-    scope: "write",
     permissions: ["project:write"],
     annotations: deleteAnnotations,
     parameters: Schema.Struct({
@@ -450,7 +453,6 @@ export const mcpOperations = {
     name: "list_clients",
     title: "List Clients",
     description: "List all Clients in the Workspace.",
-    scope: "read",
     permissions: ["client:read"],
     annotations: readAnnotations,
     parameters: EmptyParameters,
@@ -467,7 +469,6 @@ export const mcpOperations = {
     name: "get_client",
     title: "Get Client",
     description: "Get a single Client by its clientId.",
-    scope: "read",
     permissions: ["client:read"],
     annotations: readAnnotations,
     parameters: Schema.Struct({ clientId: ClientId }),
@@ -483,7 +484,6 @@ export const mcpOperations = {
     name: "create_client",
     title: "Create Client",
     description: "Create a new Client in the Workspace (Admin or Owner).",
-    scope: "write",
     permissions: ["client:write"],
     annotations: createAnnotations,
     parameters: Schema.Struct({
@@ -508,7 +508,6 @@ export const mcpOperations = {
     name: "update_client",
     title: "Update Client",
     description: "Update fields on an existing Client (Admin or Owner).",
-    scope: "write",
     permissions: ["client:write"],
     annotations: updateAnnotations,
     parameters: Schema.Struct({
@@ -533,7 +532,6 @@ export const mcpOperations = {
     title: "Archive Client",
     description:
       "Archive a Client so no new Projects can be assigned to it (Admin or Owner).",
-    scope: "write",
     permissions: ["client:write"],
     annotations: updateAnnotations,
     parameters: Schema.Struct({
@@ -558,7 +556,6 @@ export const mcpOperations = {
     name: "unarchive_client",
     title: "Unarchive Client",
     description: "Unarchive a previously archived Client (Admin or Owner).",
-    scope: "write",
     permissions: ["client:write"],
     annotations: updateAnnotations,
     parameters: Schema.Struct({
@@ -579,7 +576,6 @@ export const mcpOperations = {
     title: "Delete Client",
     description:
       "Permanently delete a Client that has no Projects (Admin or Owner).",
-    scope: "write",
     permissions: ["client:write"],
     annotations: deleteAnnotations,
     parameters: Schema.Struct({
@@ -599,7 +595,6 @@ export const mcpOperations = {
     name: "list_activities",
     title: "List Activities",
     description: "List all Activities in the Workspace.",
-    scope: "read",
     permissions: ["activity:read"],
     annotations: readAnnotations,
     parameters: EmptyParameters,
@@ -616,7 +611,6 @@ export const mcpOperations = {
     name: "get_activity",
     title: "Get Activity",
     description: "Get a single Activity by its activityId.",
-    scope: "read",
     permissions: ["activity:read"],
     annotations: readAnnotations,
     parameters: Schema.Struct({ activityId: ActivityId }),
@@ -632,7 +626,6 @@ export const mcpOperations = {
     name: "create_activity",
     title: "Create Activity",
     description: "Create a new Activity in the Workspace (Admin or Owner).",
-    scope: "write",
     permissions: ["activity:write"],
     annotations: createAnnotations,
     parameters: Schema.Struct({
@@ -657,7 +650,6 @@ export const mcpOperations = {
     name: "update_activity",
     title: "Update Activity",
     description: "Update fields on an existing Activity (Admin or Owner).",
-    scope: "write",
     permissions: ["activity:write"],
     annotations: updateAnnotations,
     parameters: Schema.Struct({
@@ -682,7 +674,6 @@ export const mcpOperations = {
     title: "Archive Activity",
     description:
       "Archive an Activity so no new Time Entries can use it (Admin or Owner).",
-    scope: "write",
     permissions: ["activity:write"],
     annotations: updateAnnotations,
     parameters: Schema.Struct({
@@ -707,7 +698,6 @@ export const mcpOperations = {
     name: "unarchive_activity",
     title: "Unarchive Activity",
     description: "Unarchive a previously archived Activity (Admin or Owner).",
-    scope: "write",
     permissions: ["activity:write"],
     annotations: updateAnnotations,
     parameters: Schema.Struct({
@@ -728,7 +718,6 @@ export const mcpOperations = {
     title: "Delete Activity",
     description:
       "Permanently delete an Activity that has no Time Entries (Admin or Owner).",
-    scope: "write",
     permissions: ["activity:write"],
     annotations: deleteAnnotations,
     parameters: Schema.Struct({
@@ -749,7 +738,6 @@ export const mcpOperations = {
     title: "Get Billing",
     description:
       "Get the Workspace Billing Settings and Hourly Rates (Admin or Owner).",
-    scope: "read",
     permissions: ["billing:read"],
     annotations: readAnnotations,
     parameters: EmptyParameters,
@@ -766,7 +754,6 @@ export const mcpOperations = {
     title: "Set Hourly Rate",
     description:
       "Set or clear (null) the Hourly Rate for the Workspace, a Client, or a Project (Admin or Owner).",
-    scope: "write",
     permissions: ["billing:write"],
     annotations: updateAnnotations,
     parameters: Schema.Struct({
@@ -791,7 +778,6 @@ export const mcpOperations = {
     title: "List Project Burns",
     description:
       "List Project Burn (tracked time value, Spend, Project Budget, and overspent status) for every Project (Admin or Owner).",
-    scope: "read",
     permissions: ["budget:read", "billing:read", "spend:read"],
     annotations: readAnnotations,
     parameters: EmptyParameters,
@@ -809,7 +795,6 @@ export const mcpOperations = {
     title: "Set Project Budget",
     description:
       "Set or clear (null) the Project Budget for a Project (Admin or Owner).",
-    scope: "write",
     permissions: ["budget:write"],
     annotations: updateAnnotations,
     parameters: Schema.Struct({
@@ -834,7 +819,6 @@ export const mcpOperations = {
     title: "List Spends",
     description:
       "List all Spend records and their Project Spend Shares (Admin or Owner).",
-    scope: "read",
     permissions: ["spend:read", "billing:read"],
     annotations: readAnnotations,
     parameters: EmptyParameters,
@@ -852,7 +836,6 @@ export const mcpOperations = {
     title: "Create Spend",
     description:
       "Record a Spend entry for a Project or Workspace Member (Admin or Owner).",
-    scope: "write",
     permissions: ["spend:write"],
     annotations: createAnnotations,
     parameters: Schema.Struct({
@@ -881,7 +864,6 @@ export const mcpOperations = {
     name: "update_spend",
     title: "Update Spend",
     description: "Update an existing Spend entry (Admin or Owner).",
-    scope: "write",
     permissions: ["spend:write"],
     annotations: updateAnnotations,
     parameters: Schema.Struct({
@@ -905,7 +887,6 @@ export const mcpOperations = {
     name: "delete_spend",
     title: "Delete Spend",
     description: "Permanently delete a Spend entry (Admin or Owner).",
-    scope: "write",
     permissions: ["spend:write"],
     annotations: deleteAnnotations,
     parameters: Schema.Struct({
@@ -925,7 +906,6 @@ export const mcpOperations = {
     name: "get_self_workspace_member",
     title: "Get Current Workspace Member",
     description: "Get the authenticated Workspace Member for this Workspace.",
-    scope: "read",
     permissions: ["workspace-member:read"],
     annotations: readAnnotations,
     parameters: EmptyParameters,
@@ -941,7 +921,6 @@ export const mcpOperations = {
     name: "list_workspace_members",
     title: "List Workspace Members",
     description: "List all Workspace Members in the Workspace.",
-    scope: "read",
     permissions: ["workspace-member:read"],
     annotations: readAnnotations,
     parameters: EmptyParameters,

@@ -27,6 +27,9 @@
             "error": {
               "anyOf": [
                 {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/activity~1ActivityNotFoundErrorEncoded"
                 },
                 {
@@ -66,7 +69,7 @@
             "error": {
               "anyOf": [
                 {
-                  "not": {}
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -124,6 +127,49 @@
           "id",
           "name",
           "archivedAt"
+        ],
+        "additionalProperties": true
+      },
+      "authorization/AuthorizationErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "authorization/AuthorizationError"
+            ]
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "activity:read",
+              "activity:write",
+              "billing:read",
+              "billing:write",
+              "budget:read",
+              "budget:write",
+              "client:read",
+              "client:write",
+              "import:read",
+              "import:write",
+              "integration:read",
+              "integration:write",
+              "project:read",
+              "project:write",
+              "spend:read",
+              "spend:write",
+              "time-entry:read-own",
+              "time-entry:write-own",
+              "time-entry:read-all",
+              "time-entry:write-all",
+              "workspace:write",
+              "workspace-member:read",
+              "workspace-member:write"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
         ],
         "additionalProperties": true
       },
@@ -244,6 +290,9 @@
             "error": {
               "anyOf": [
                 {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/activity~1ActivityNotFoundErrorEncoded"
                 },
                 {
@@ -283,7 +332,7 @@
             "error": {
               "anyOf": [
                 {
-                  "not": {}
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -343,6 +392,49 @@
           "id",
           "name",
           "archivedAt"
+        ],
+        "additionalProperties": true
+      },
+      "authorization/AuthorizationErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "authorization/AuthorizationError"
+            ]
+          },
+          "permission": {
+            "type": "string",
+            "enum": [
+              "activity:read",
+              "activity:write",
+              "billing:read",
+              "billing:write",
+              "budget:read",
+              "budget:write",
+              "client:read",
+              "client:write",
+              "import:read",
+              "import:write",
+              "integration:read",
+              "integration:write",
+              "project:read",
+              "project:write",
+              "spend:read",
+              "spend:write",
+              "time-entry:read-own",
+              "time-entry:write-own",
+              "time-entry:read-all",
+              "time-entry:write-all",
+              "workspace:write",
+              "workspace-member:read",
+              "workspace-member:write"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
         ],
         "additionalProperties": true
       },

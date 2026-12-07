@@ -1,6 +1,7 @@
 import type { requireMcpAuth } from "@better-auth/mcp";
 import {
   AuthorizationError,
+  oauthScopesSatisfy,
   parseOauthScopes,
   resolveOauthPermissions,
   UserId,
@@ -59,7 +60,7 @@ const resolveAuthenticatedMcpActor = Effect.fn(
       ...workspaceMember,
       grantedPermissions: resolveOauthPermissions(rawScopes),
     } satisfies WorkspaceActorShape,
-    grantedScopes: new Set(parseOauthScopes(rawScopes)),
+    grantedScopes: parseOauthScopes(rawScopes),
   };
 });
 
@@ -148,7 +149,7 @@ export const mcpAuthMiddleware = HttpRouter.middleware<{
 
               if (
                 requiredScope !== undefined &&
-                !grantedScopes.has(requiredScope)
+                !oauthScopesSatisfy(grantedScopes, requiredScope)
               ) {
                 throw createInsufficientScopeError([requiredScope]);
               }

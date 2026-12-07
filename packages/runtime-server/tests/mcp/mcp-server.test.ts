@@ -14,7 +14,7 @@ import {
 
 import { BetterAuth, WorkspaceActorResolver } from "#auth";
 import { statelessCapabilitiesLayer } from "#execution";
-import { mcpRouterLayer } from "#mcp";
+import { makeMcpRouterLayer } from "#mcp";
 import { RateLimits } from "#rate-limits";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -181,7 +181,9 @@ const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
   );
 
   const { handler: webHandler, dispose } = HttpRouter.toWebHandler(
-    mcpRouterLayer.pipe(Layer.provide(Layer.succeedContext(sharedContext)))
+    makeMcpRouterLayer({ allowedOrigins: [webAppOrigin] }).pipe(
+      Layer.provide(Layer.succeedContext(sharedContext))
+    )
   );
 
   yield* Effect.addFinalizer(() => Effect.promise(dispose));
@@ -208,8 +210,10 @@ const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
       );
 
       if (sendOtpRes.status !== 200) {
-        throw new Error(
-          `Expected 200 from send-verification-otp, got ${sendOtpRes.status}`
+        return yield* Effect.die(
+          new Error(
+            `Expected 200 from send-verification-otp, got ${sendOtpRes.status}`
+          )
         );
       }
 
@@ -230,8 +234,10 @@ const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
       );
 
       if (signInRes.status !== 200) {
-        throw new Error(
-          `Expected 200 from sign-in/email-otp, got ${signInRes.status}`
+        return yield* Effect.die(
+          new Error(
+            `Expected 200 from sign-in/email-otp, got ${signInRes.status}`
+          )
         );
       }
 
@@ -271,8 +277,10 @@ const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
       if (authRes.status !== 302) {
         const body = yield* Effect.promise(async () => await authRes.text());
 
-        throw new Error(
-          `Expected 302 from /oauth2/authorize, got ${authRes.status}: ${body}`
+        return yield* Effect.die(
+          new Error(
+            `Expected 302 from /oauth2/authorize, got ${authRes.status}: ${body}`
+          )
         );
       }
 
@@ -296,8 +304,10 @@ const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
       );
 
       if (consentRes.status !== 200) {
-        throw new Error(
-          `Expected 200 from /oauth2/consent, got ${consentRes.status}`
+        return yield* Effect.die(
+          new Error(
+            `Expected 200 from /oauth2/consent, got ${consentRes.status}`
+          )
         );
       }
 
@@ -324,8 +334,8 @@ const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
       );
 
       if (tokenRes.status !== 200) {
-        throw new Error(
-          `Expected 200 from /oauth2/token, got ${tokenRes.status}`
+        return yield* Effect.die(
+          new Error(`Expected 200 from /oauth2/token, got ${tokenRes.status}`)
         );
       }
 
@@ -348,7 +358,8 @@ const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
             readonly arguments: Record<string, Schema.Json>;
           };
         },
-    accessToken?: string
+    accessToken?: string,
+    origin?: string
   ): Effect.Effect<globalThis.Response> =>
     Effect.promise(async () => {
       const toolName =
@@ -366,6 +377,7 @@ const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
             ...(accessToken !== undefined && {
               authorization: `Bearer ${accessToken}`,
             }),
+            ...(origin !== undefined && { origin }),
           },
           body: JSON.stringify({
             jsonrpc: "2.0",
@@ -394,7 +406,7 @@ const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
 
 describe("MCP server", () => {
   it.effect(
-    "challenges unauthenticated requests with 401 and lists annotated tools for valid tokens",
+    "challenges unauthenticated requests with 401, checks Origin, and lists annotated tools for valid tokens",
     () =>
       Effect.gen(function* () {
         const { baseUrl, mintAccessToken, postMcp } =
@@ -411,9 +423,18 @@ describe("MCP server", () => {
 
         const token = yield* mintAccessToken("openid read");
 
+        const badOriginRes = yield* postMcp(
+          { method: "tools/list", params: {} },
+          token,
+          "https://evil.example"
+        );
+
+        expect(badOriginRes.status).toBe(403);
+
         const listRes = yield* postMcp(
           { method: "tools/list", params: {} },
-          token
+          token,
+          webAppOrigin
         );
 
         expect(listRes.status).toBe(200);
@@ -427,6 +448,7 @@ describe("MCP server", () => {
           listBody.result.tools.map((tool) => [tool.name, tool])
         );
 
+        expect(byName.has("get_billing")).toBe(true);
         expect(byName.get("list_projects")?.annotations?.readOnlyHint).toBe(
           true
         );
@@ -502,8 +524,19 @@ describe("MCP server", () => {
         expect(stepUpHeader).toContain('error="insufficient_scope"');
         expect(stepUpHeader).toContain('scope="write"');
 
-        // With read + write token, idempotent write applies once
-        const writeToken = yield* mintAccessToken("openid read write");
+        // With write scope (which implies read), reads and idempotent writes both succeed
+        const writeToken = yield* mintAccessToken("openid write");
+
+        const writeReadsProjectsRes = yield* postMcp(
+          {
+            method: "tools/call",
+            params: { name: "list_projects", arguments: {} },
+          },
+          writeToken
+        );
+
+        expect(writeReadsProjectsRes.status).toBe(200);
+
         const idempotencyKey = IdempotencyKey.make(generateUuid());
 
         const createArgs = {
@@ -553,7 +586,7 @@ describe("MCP server", () => {
   );
 
   it.effect(
-    "enforces Workspace Role permissions, maps domain errors, enforces rate limits, and blocks deactivated members",
+    "hides admin tools from member roles, maps domain errors, and blocks deactivated members",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -564,7 +597,27 @@ describe("MCP server", () => {
 
         const token = yield* mintAccessToken("openid read write");
 
-        // Member lacks billing:read even with read+write OAuth scopes
+        const memberListRes = yield* postMcp(
+          { method: "tools/list", params: {} },
+          token
+        );
+
+        expect(memberListRes.status).toBe(200);
+
+        const memberListBody = yield* decodeJsonResponse(
+          memberListRes,
+          JsonRpcToolListResponse
+        );
+
+        const memberToolNames = new Set(
+          memberListBody.result.tools.map((tool) => tool.name)
+        );
+
+        expect(memberToolNames.has("list_projects")).toBe(true);
+        expect(memberToolNames.has("create_time_entry")).toBe(true);
+        expect(memberToolNames.has("get_billing")).toBe(false);
+        expect(memberToolNames.has("create_project")).toBe(false);
+
         const billingRes = yield* postMcp(
           {
             method: "tools/call",
@@ -573,20 +626,11 @@ describe("MCP server", () => {
           token
         );
 
-        expect(billingRes.status).toBe(200);
-
-        const billingBody = yield* decodeJsonResponse(
-          billingRes,
-          JsonRpcToolCallResponse
+        const billingText = yield* Effect.promise(
+          async () => await billingRes.text()
         );
 
-        expect(billingBody.result.isError).toBe(true);
-
-        const billingError = yield* Schema.decodeEffect(
-          Schema.fromJsonString(McpErrorPayload)
-        )(billingBody.result.content[0]?.text ?? "");
-
-        expect(billingError.code).toBe("not_allowed");
+        expect(billingText).toContain('"error"');
 
         // Domain error maps to structured McpToolError
         const missingProjectRes = yield* postMcp(

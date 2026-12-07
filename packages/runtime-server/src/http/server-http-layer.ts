@@ -24,7 +24,7 @@ import { FileUrls } from "#capabilities/file";
 import { Encryption } from "#encryption";
 import type { EncryptionOptions } from "#encryption";
 import { statelessCapabilitiesLayer } from "#execution";
-import { mcpRouterLayer } from "#mcp";
+import { makeMcpRouterLayer } from "#mcp";
 import { appRpcHandlersLayer } from "#rpc";
 import { sessionRpcMiddlewareLayer } from "#rpc/session";
 
@@ -51,13 +51,14 @@ const rpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
   Layer.provide(Layer.merge(appRpcHandlersLayer, sessionRpcMiddlewareLayer))
 );
 
-const httpRoutesLayer = Layer.mergeAll(
-  rpcRoutesLayer,
-  mcpRouterLayer,
-  betterAuthRouterLayer,
-  wellKnownRouterLayer,
-  healthRouterLayer
-);
+const httpRoutesLayer = (allowedOrigins: ReadonlyArray<string>) =>
+  Layer.mergeAll(
+    rpcRoutesLayer,
+    makeMcpRouterLayer({ allowedOrigins }),
+    betterAuthRouterLayer,
+    wellKnownRouterLayer,
+    healthRouterLayer
+  );
 
 const runtimeServicesLayer = Layer.succeed(
   HttpMiddleware.TracerDisabledWhen,
@@ -85,8 +86,14 @@ interface ServerHttpConfig {
 }
 
 const pathAwareCorsLayer = (trustedOrigins: ReadonlyArray<string>) => {
-  const externalCors = HttpMiddleware.cors({
+  const discoveryCors = HttpMiddleware.cors({
     allowedOrigins: ["*"],
+    allowedMethods: ["GET", "HEAD", "OPTIONS"],
+    credentials: false,
+  });
+
+  const mcpCors = HttpMiddleware.cors({
+    allowedOrigins: trustedOrigins,
     allowedMethods: ["GET", "HEAD", "POST", "OPTIONS"],
     exposedHeaders: ["WWW-Authenticate"],
     credentials: false,
@@ -100,18 +107,25 @@ const pathAwareCorsLayer = (trustedOrigins: ReadonlyArray<string>) => {
 
   return HttpRouter.middleware(
     (httpApp) => {
-      const externalApp = externalCors(httpApp);
+      const discoveryApp = discoveryCors(httpApp);
+      const mcpApp = mcpCors(httpApp);
       const cookieApp = cookieAppCors(httpApp);
 
       return Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) => {
-        const isExternalRoute = HttpServerRequest.toURL(request).pipe(
-          Option.exists(
-            ({ pathname }) =>
-              pathname === "/mcp" || pathname.startsWith("/.well-known/")
-          )
+        const pathname = HttpServerRequest.toURL(request).pipe(
+          Option.map((url) => url.pathname),
+          Option.getOrElse(() => "")
         );
 
-        return isExternalRoute ? externalApp : cookieApp;
+        if (pathname.startsWith("/.well-known/")) {
+          return discoveryApp;
+        }
+
+        if (pathname === "/mcp") {
+          return mcpApp;
+        }
+
+        return cookieApp;
       });
     },
     { global: true }
@@ -143,10 +157,12 @@ export const serverHttpLayer = (config: ServerHttpConfig) => {
     LinearApiClient.layer
   ).pipe(Layer.provideMerge(FetchHttpClient.layer));
 
+  const baseRoutesLayer = httpRoutesLayer(config.auth.trustedOrigins);
+
   const routesLayer = FilesHosting.match(config.files, {
     Local: ({ path }) =>
-      Layer.merge(httpRoutesLayer, localFilesRouterLayer(path)),
-    Domain: () => httpRoutesLayer,
+      Layer.merge(baseRoutesLayer, localFilesRouterLayer(path)),
+    Domain: () => baseRoutesLayer,
   });
 
   return routesLayer.pipe(

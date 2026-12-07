@@ -5,7 +5,11 @@ import {
   LeaveWorkspaceCommand,
   SuspendWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
-import { EmailAddress, HttpUrlString } from "@recount/kernel";
+import {
+  AuthorizationError,
+  EmailAddress,
+  HttpUrlString,
+} from "@recount/kernel";
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -47,10 +51,12 @@ export class WorkspaceMemberQueryRpcs extends RpcGroup.make(
   Rpc.make("workspace-member/get-self", {
     payload: Schema.Void,
     success: ActiveWorkspaceMemberView,
+    error: AuthorizationError,
   }),
   Rpc.make("workspace-member/list", {
     payload: Schema.Void,
     success: Schema.Array(WorkspaceMemberView),
+    error: AuthorizationError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

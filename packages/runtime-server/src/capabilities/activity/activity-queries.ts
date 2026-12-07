@@ -1,7 +1,8 @@
 import { Database, activitiesTable } from "@recount/db";
 import type { Activity } from "@recount/domain/activity";
 import { ActivityNotFoundError } from "@recount/domain/activity";
-import { ActivityId, WorkspaceActor } from "@recount/kernel";
+import { ActivityId, requirePermission, WorkspaceActor } from "@recount/kernel";
+import type { AuthorizationError } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -11,8 +12,8 @@ import { ActivityRow } from "./activity-row.ts";
 interface ActivityQueriesShape {
   readonly getById: (
     id: ActivityId
-  ) => Effect.Effect<Activity, ActivityNotFoundError>;
-  readonly list: Effect.Effect<ReadonlyArray<Activity>>;
+  ) => Effect.Effect<Activity, AuthorizationError | ActivityNotFoundError>;
+  readonly list: Effect.Effect<ReadonlyArray<Activity>, AuthorizationError>;
 }
 
 export class ActivityQueries extends Context.Service<
@@ -56,6 +57,8 @@ export class ActivityQueries extends Context.Service<
 
       return ActivityQueries.of({
         getById: Effect.fn("ActivityQueries.getById")(function* (id) {
+          yield* requirePermission(workspaceActor, "activity:read");
+
           return yield* getActivity(id).pipe(
             Effect.orDie,
             Effect.flatMap(
@@ -65,10 +68,11 @@ export class ActivityQueries extends Context.Service<
             )
           );
         }),
-        list: listActivities().pipe(
-          Effect.orDie,
-          Effect.withSpan("ActivityQueries.list")
-        ),
+        list: Effect.gen(function* () {
+          yield* requirePermission(workspaceActor, "activity:read");
+
+          return yield* listActivities().pipe(Effect.orDie);
+        }).pipe(Effect.withSpan("ActivityQueries.list")),
       });
     })
   );

@@ -1,5 +1,5 @@
 import { TimeEntry } from "@recount/domain/time-entry";
-import { TimeRange } from "@recount/kernel";
+import { AuthorizationError, TimeRange } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -10,6 +10,7 @@ export class TimeEntryRpcs extends RpcGroup.make(
   Rpc.make("time-entry/list", {
     payload: TimeRange,
     success: Schema.Array(TimeEntry),
+    error: AuthorizationError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

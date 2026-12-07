@@ -4,10 +4,14 @@ import { McpProtocol, McpServer } from "effect/ai";
 import { mcpAuthMiddleware } from "./mcp-auth.ts";
 import { mcpToolsRegistrationsLayer } from "./mcp-tools.ts";
 
-export const mcpRouterLayer = McpServer.layerHttpRequestScoped({
-  name: "recount",
-  version: "0.1.0",
-  path: "/mcp",
-  protocols: [McpProtocol.v2026_07_28],
-  registrations: mcpToolsRegistrationsLayer,
-}).pipe(Layer.provide(mcpAuthMiddleware.layer));
+export const makeMcpRouterLayer = (options?: {
+  readonly allowedOrigins?: ReadonlyArray<string>;
+}) =>
+  McpServer.layerHttpRequestScoped({
+    name: "recount",
+    version: "0.1.0",
+    path: "/mcp",
+    protocols: [McpProtocol.v2026_07_28],
+    allowedOrigins: options?.allowedOrigins,
+    registrations: mcpToolsRegistrationsLayer,
+  }).pipe(Layer.provide(mcpAuthMiddleware.layer));

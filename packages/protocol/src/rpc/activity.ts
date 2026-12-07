@@ -1,5 +1,5 @@
 import { Activity, ActivityNotFoundError } from "@recount/domain/activity";
-import { ActivityId } from "@recount/kernel";
+import { ActivityId, AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -9,11 +9,12 @@ export class ActivityRpcs extends RpcGroup.make(
   Rpc.make("activity/get", {
     payload: Schema.Struct({ id: ActivityId }),
     success: Activity,
-    error: ActivityNotFoundError,
+    error: Schema.Union([AuthorizationError, ActivityNotFoundError]),
   }),
   Rpc.make("activity/list", {
     payload: Schema.Void,
     success: Schema.Array(Activity),
+    error: AuthorizationError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)
