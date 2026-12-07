@@ -2,18 +2,18 @@ import { ProjectId } from "@recount/kernel";
 import { Array, BigDecimal, DateTime, Duration, Schema } from "effect";
 
 import { amountAtHourlyRate, effectiveHourlyRate } from "#billing";
-import type { CurrencyCode, HourlyRate } from "#billing";
+import type { CurrencyCode, HourlyRate, HourlyRateAmount } from "#billing";
 import type { Project } from "#project";
 import { allocateSpends, SpendTarget } from "#spend";
 import type { Spend, SpendAllocation, SpendShare } from "#spend";
 import type { TimeEntry } from "#time-entry";
 
-import { ProjectBudgetAmount } from "./project-budget.ts";
-import type { ProjectBudget } from "./project-budget.ts";
+import { ProjectBudget } from "./project-budget.ts";
+import type { ProjectBudgetAmount } from "./project-budget.ts";
 
 export const ProjectBurn = Schema.Struct({
   projectId: ProjectId,
-  budget: Schema.NullOr(ProjectBudgetAmount),
+  budget: Schema.NullOr(ProjectBudget),
   time: Schema.Struct({
     duration: Schema.Duration,
     /** Billable or not, at the Project's effective Hourly Rate. Zero without a rate. */
@@ -31,7 +31,7 @@ export type ProjectBurn = typeof ProjectBurn.Type;
 export function projectBurnSpent({
   time,
   spend,
-}: ProjectBurn): BigDecimal.BigDecimal {
+}: Pick<ProjectBurn, "time" | "spend">): BigDecimal.BigDecimal {
   return BigDecimal.sumAll([time.atHourlyRate, spend.exact, spend.estimated]);
 }
 
@@ -70,15 +70,28 @@ function sumSpendShares(
   return BigDecimal.sumAll(spendShares.map(({ amount }) => amount));
 }
 
-export function makeProjectBurns({
-  currency,
-  hourlyRates,
-  projects,
-  projectBudgets,
-  spends,
-  timeEntries,
-  timeZone,
-}: {
+/** Each Time Entry rounds alone, as in a report, so both show the same amount. */
+export function burnTime(
+  durations: ReadonlyArray<Duration.Duration>,
+  hourlyRate: HourlyRateAmount | null,
+  currency: CurrencyCode
+): ProjectBurn["time"] {
+  return {
+    duration: Array.reduce(durations, Duration.zero, (total, duration) =>
+      Duration.sum(total, duration)
+    ),
+    atHourlyRate:
+      hourlyRate === null
+        ? BigDecimal.fromBigInt(0n)
+        : BigDecimal.sumAll(
+            durations.map((duration) =>
+              amountAtHourlyRate(duration, hourlyRate, currency)
+            )
+          ),
+  };
+}
+
+export interface ProjectBurnSources {
   readonly currency: CurrencyCode;
   readonly hourlyRates: ReadonlyArray<HourlyRate>;
   readonly projects: ReadonlyArray<Pick<Project, "id" | "clientId">>;
@@ -88,9 +101,22 @@ export function makeProjectBurns({
     Pick<TimeEntry, "workspaceMemberId" | "projectId" | "interval">
   >;
   readonly timeZone: DateTime.TimeZone;
-}): ReadonlyArray<ProjectBurn> {
+}
+
+export function makeProjectBurns({
+  currency,
+  hourlyRates,
+  projects,
+  projectBudgets,
+  spends,
+  timeEntries,
+  timeZone,
+}: ProjectBurnSources): ReadonlyArray<ProjectBurn> {
   const budgetByProject = new Map(
-    projectBudgets.map(({ projectId, amount }) => [projectId, amount])
+    projectBudgets.map((projectBudget) => [
+      projectBudget.projectId,
+      projectBudget,
+    ])
   );
 
   const durationsByProject = Array.groupBy(
@@ -126,37 +152,17 @@ export function makeProjectBurns({
     )
   );
 
-  return projects.map(({ id: projectId, clientId }) => {
-    const durations = (durationsByProject[projectId] ?? []).map(
-      ({ duration }) => duration
-    );
-
-    const hourlyRate = effectiveHourlyRate(hourlyRates, {
-      projectId,
-      clientId,
-    });
-
-    return {
-      projectId,
-      budget: budgetByProject.get(projectId) ?? null,
-      time: {
-        duration: Array.reduce(durations, Duration.zero, (total, duration) =>
-          Duration.sum(total, duration)
-        ),
-        // Each Time Entry rounds alone, as in a report, so both show the same amount.
-        atHourlyRate:
-          hourlyRate === null
-            ? BigDecimal.fromBigInt(0n)
-            : BigDecimal.sumAll(
-                durations.map((duration) =>
-                  amountAtHourlyRate(duration, hourlyRate, currency)
-                )
-              ),
-      },
-      spend: {
-        exact: sumSpendShares(exactSpendSharesByProject[projectId]),
-        estimated: sumSpendShares(estimatedSpendSharesByProject[projectId]),
-      },
-    };
-  });
+  return projects.map(({ id: projectId, clientId }) => ({
+    projectId,
+    budget: budgetByProject.get(projectId) ?? null,
+    time: burnTime(
+      (durationsByProject[projectId] ?? []).map(({ duration }) => duration),
+      effectiveHourlyRate(hourlyRates, { projectId, clientId }),
+      currency
+    ),
+    spend: {
+      exact: sumSpendShares(exactSpendSharesByProject[projectId]),
+      estimated: sumSpendShares(estimatedSpendSharesByProject[projectId]),
+    },
+  }));
 }

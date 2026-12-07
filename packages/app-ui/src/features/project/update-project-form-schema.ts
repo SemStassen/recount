@@ -1,3 +1,4 @@
+import { ProjectBudgetRenewal } from "@recount/domain/budget";
 import { Project } from "@recount/domain/project";
 import { Schema } from "effect";
 
@@ -9,6 +10,7 @@ export const UpdateProjectForm = Schema.Struct({
   isBillable: Project.fields.isBillable,
   hourlyRate: HourlyRateInput,
   budget: ProjectBudgetInput,
+  budgetRenewal: Schema.toType(ProjectBudgetRenewal),
   color: Project.fields.color,
   summary: Project.fields.summary,
 });
@@ -21,6 +23,7 @@ export const emptyUpdateProjectFormValues: UpdateProjectFormValues = {
   isBillable: false,
   hourlyRate: "",
   budget: "",
+  budgetRenewal: ProjectBudgetRenewal.cases.Never.make({}),
   color: "",
   summary: "",
 };

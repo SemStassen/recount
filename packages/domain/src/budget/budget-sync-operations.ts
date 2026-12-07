@@ -21,17 +21,17 @@ export class BudgetSyncOperations extends Context.Service<
       return BudgetSyncOperations.of({
         "budget/SetProjectBudget": yield* makeWorkspaceSyncOperation(
           syncCommands.SetProjectBudgetCommand,
-          function* ({ projectId, amount }) {
+          function* ({ projectId, budget }) {
             yield* projectLookupRepository.getById(projectId);
 
-            if (amount === null) {
+            if (budget === null) {
               yield* projectBudgetRepository.delete(projectId);
 
               return null;
             }
 
             return yield* projectBudgetRepository.upsert(
-              ProjectBudget.make({ projectId, amount })
+              ProjectBudget.make({ projectId, ...budget })
             );
           }
         ),

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   ProjectBudgetAmountFromString,
+  ProjectBudgetRenewal,
+  RetainerFirstDay,
   SetProjectBudgetCommand,
 } from "@recount/domain/budget";
 import { ProjectNotFoundError } from "@recount/domain/project";
@@ -17,18 +19,25 @@ import {
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
-const budget = (value: string) =>
+const amount = (value: string) =>
   Schema.decodeSync(ProjectBudgetAmountFromString)(value);
+
+const oneTotal = ProjectBudgetRenewal.cases.Never.make({});
+
+const everyMonthFromNovember = ProjectBudgetRenewal.cases.Monthly.make({
+  firstDay: RetainerFirstDay.make("2026-11-01"),
+});
 
 const listProjectBurns = BudgetQueries.pipe(
   Effect.flatMap((budgetQueries) => budgetQueries.listProjectBurns)
 );
 
 describe("project budgets", () => {
-  it.effect("are set, replaced and removed", () =>
+  it.effect("are set, replaced with their renewal and removed", () =>
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
       const project = yield* seedProject({ workspace });
+      const retainerProject = yield* seedProject({ workspace });
       const otherProject = yield* seedProject({ workspace });
 
       const owner = yield* seedUserWithWorkspaceMembership({
@@ -41,25 +50,37 @@ describe("project budgets", () => {
       yield* dispatch(
         SetProjectBudgetCommand.make({
           projectId: project.id,
-          amount: budget("5000"),
+          budget: { amount: amount("5000"), renewal: everyMonthFromNovember },
         })
       );
       yield* dispatch(
         SetProjectBudgetCommand.make({
           projectId: project.id,
-          amount: budget("7500.5"),
+          budget: { amount: amount("7500.5"), renewal: oneTotal },
+        })
+      );
+      yield* dispatch(
+        SetProjectBudgetCommand.make({
+          projectId: retainerProject.id,
+          budget: { amount: amount("4000"), renewal: oneTotal },
+        })
+      );
+      yield* dispatch(
+        SetProjectBudgetCommand.make({
+          projectId: retainerProject.id,
+          budget: { amount: amount("4000"), renewal: everyMonthFromNovember },
         })
       );
       yield* dispatch(
         SetProjectBudgetCommand.make({
           projectId: otherProject.id,
-          amount: budget("100"),
+          budget: { amount: amount("100"), renewal: oneTotal },
         })
       );
       yield* dispatch(
         SetProjectBudgetCommand.make({
           projectId: otherProject.id,
-          amount: null,
+          budget: null,
         })
       );
 
@@ -76,7 +97,22 @@ describe("project budgets", () => {
 
       expect(budgetByProject).toStrictEqual(
         new Map([
-          [project.id, budget("7500.5")],
+          [
+            project.id,
+            {
+              projectId: project.id,
+              amount: amount("7500.5"),
+              renewal: oneTotal,
+            },
+          ],
+          [
+            retainerProject.id,
+            {
+              projectId: retainerProject.id,
+              amount: amount("4000"),
+              renewal: everyMonthFromNovember,
+            },
+          ],
           [otherProject.id, null],
         ])
       );
@@ -99,7 +135,7 @@ describe("project budgets", () => {
       const error = yield* dispatchAsWorkspaceMember(owner)(
         SetProjectBudgetCommand.make({
           projectId: otherProject.id,
-          amount: budget("100"),
+          budget: { amount: amount("100"), renewal: oneTotal },
         })
       ).pipe(Effect.flip);
 

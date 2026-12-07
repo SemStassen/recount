@@ -107,6 +107,16 @@ export interface DayRange {
   readonly lastDay: string;
 }
 
+/** The month of now in the zone. */
+export function currentMonth(timeZone: DateTime.TimeZone): DayRange {
+  const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
+
+  return {
+    firstDay: DateTime.formatIsoDate(DateTime.startOf(today, "month")),
+    lastDay: DateTime.formatIsoDate(DateTime.endOf(today, "month")),
+  };
+}
+
 const dayRangeFormat = new Intl.DateTimeFormat(undefined, {
   day: "numeric",
   month: "short",
@@ -120,4 +130,15 @@ export function formatDayRange({ firstDay, lastDay }: DayRange) {
     dayToUtcDate(firstDay),
     dayToUtcDate(lastDay)
   );
+}
+
+const monthFormat = new Intl.DateTimeFormat(undefined, {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** The month of a day, such as "November 2026". */
+export function formatMonth(day: string) {
+  return monthFormat.format(dayToUtcDate(day));
 }

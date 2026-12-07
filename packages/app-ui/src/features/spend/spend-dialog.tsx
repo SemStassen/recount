@@ -16,7 +16,7 @@ import {
 } from "@recount/ui/dialog";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Array, DateTime, Effect, Equal, Option, Schema } from "effect";
+import { Array, Effect, Equal, Option, Schema } from "effect";
 import { Suspense } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
@@ -36,7 +36,7 @@ import {
 import { useIsMounted } from "#hooks/use-is-mounted.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { SpendAmountInput } from "#lib/amount-input.ts";
-import type { DayRange } from "#lib/date-time-format.ts";
+import { currentMonth } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
@@ -70,15 +70,6 @@ const styles = stylex.create({
     gridTemplateColumns: "1fr 1fr",
   },
 });
-
-function currentMonth(timeZone: DateTime.TimeZone): DayRange {
-  const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
-
-  return {
-    firstDay: DateTime.formatIsoDate(DateTime.startOf(today, "month")),
-    lastDay: DateTime.formatIsoDate(DateTime.endOf(today, "month")),
-  };
-}
 
 interface SpendDialogFormProps {
   readonly payload: SpendDialogPayload;

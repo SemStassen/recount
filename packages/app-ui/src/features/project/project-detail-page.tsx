@@ -3,7 +3,10 @@ import {
   ownHourlyRate,
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
-import { SetProjectBudgetCommand } from "@recount/domain/budget";
+import {
+  ProjectBudgetRenewal,
+  SetProjectBudgetCommand,
+} from "@recount/domain/budget";
 import { UpdateProjectCommand } from "@recount/domain/project";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
@@ -92,12 +95,18 @@ export function ProjectDetailPage() {
       projectBurnByProject.get(project.id)?.budget ?? null,
   });
 
+  const projectBudgetRenewal =
+    projectBudget?.renewal ?? ProjectBudgetRenewal.cases.Never.make({});
+
   const defaultValues: UpdateProjectFormValues = {
     clientId: project.clientId,
     name: project.name,
     isBillable: project.isBillable,
     hourlyRate: Schema.encodeSync(HourlyRateInput)(projectHourlyRate),
-    budget: Schema.encodeSync(ProjectBudgetInput)(projectBudget),
+    budget: Schema.encodeSync(ProjectBudgetInput)(
+      projectBudget?.amount ?? null
+    ),
+    budgetRenewal: projectBudgetRenewal,
     color: project.color,
     summary: project.summary,
   };
@@ -107,8 +116,13 @@ export function ProjectDetailPage() {
     schema: UpdateProjectForm,
     defaultValues,
     onSubmit: ({ value }) => {
-      const { hourlyRate, budget, ...patch } = changedValues(
-        { ...project, hourlyRate: projectHourlyRate, budget: projectBudget },
+      const { hourlyRate, budget, budgetRenewal, ...patch } = changedValues(
+        {
+          ...project,
+          hourlyRate: projectHourlyRate,
+          budget: projectBudget?.amount ?? null,
+          budgetRenewal: projectBudgetRenewal,
+        },
         value
       );
 
@@ -124,12 +138,15 @@ export function ProjectDetailPage() {
                 amount: hourlyRate,
               }),
             ]),
-        ...(budget === undefined
+        ...(budget === undefined && budgetRenewal === undefined
           ? []
           : [
               SetProjectBudgetCommand.make({
                 projectId: project.id,
-                amount: budget,
+                budget:
+                  value.budget === null
+                    ? null
+                    : { amount: value.budget, renewal: value.budgetRenewal },
               }),
             ]),
       ];
@@ -231,7 +248,7 @@ export function ProjectDetailPage() {
                   />
                 )}
               />
-              <ProjectBudgetSection projectId={project.id} />
+              <ProjectBudgetSection project={project} />
               <ProjectSpendSection projectId={project.id} />
             </div>
           </AppPageContent>

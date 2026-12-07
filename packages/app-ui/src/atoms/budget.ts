@@ -1,5 +1,5 @@
 import type { WorkspaceId } from "@recount/kernel";
-import { Effect, Option } from "effect";
+import { Array, Effect, Option } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { getViewableBillingQuery } from "./billing.ts";
@@ -31,6 +31,35 @@ export const listViewableProjectBurnsQuery = Atom.family(
               projectBurn,
             ])
           )
+        );
+      })
+    )
+);
+
+const listRetainerPeriodsQuery = workspaceQuery(
+  "budget/list-retainer-periods",
+  {
+    reactivityKeys: workspaceReactivityKeys("billing", "spends", "timeEntries"),
+  }
+);
+
+/** The Retainer Periods of each Retainer by its Project, oldest first, so the last one is this month. */
+export const listViewableRetainerPeriodsQuery = Atom.family(
+  (workspaceId: WorkspaceId) =>
+    Atom.make(
+      Effect.fnUntraced(function* (get) {
+        const billing = yield* get.result(getViewableBillingQuery(workspaceId));
+
+        if (Option.isNone(billing)) {
+          return Option.none();
+        }
+
+        const retainerPeriods = yield* get.result(
+          listRetainerPeriodsQuery(workspaceId)
+        );
+
+        return Option.some(
+          Array.groupBy(retainerPeriods, ({ projectId }) => projectId)
         );
       })
     )
