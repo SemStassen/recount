@@ -65,7 +65,7 @@ Send one push at a time per Workspace, in order. The client sends the Commands o
 
 A plain RPC that writes has no `idempotencyKey`, so the server cannot tell a retry from a new write. The client sends it again only after `WorkspaceBusyError`, which the server answers before it applies anything (`rpcMutation`).
 
-An MCP write tool dispatches one Sync Command as a push of one. Its `idempotencyKey` argument is optional. The MCP client makes the key and sends it again to retry a call with an unknown outcome. When the client omits the key, the server makes one, so the server cannot tell a retry of that call from a new write. The tool returns a conflict as the error code `idempotency_key_reused` and an expired key as `idempotency_key_expired`.
+An MCP write, an MCP Operation that `execute` code calls, dispatches one Sync Command as a push of one. Its `idempotencyKey` argument is optional. The MCP client makes the key and sends it again to retry a call with an unknown outcome. When the client omits the key, the server makes one, so the server cannot tell a retry of that call from a new write. It returns a conflict as the error code `idempotency_key_reused` and an expired key as `idempotency_key_expired`.
 
 The current outbox holds Commands in memory with timeout and retry limits, so bounded retries cannot guarantee recovery after failure or restart. After retries are exhausted, another user submission creates a new Command.
 

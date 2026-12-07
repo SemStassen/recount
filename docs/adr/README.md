@@ -18,3 +18,4 @@ Do not reuse numbers. When a decision is replaced, delete its record. Git histor
 | [0012: Two write lanes and idempotent responses](0012-two-write-lanes-and-idempotent-responses.md) | Sync Commands vs Server-only Commands, per-request idempotency keys, idempotent responses, saves across owners, split RPC groups |
 | [0013: Workspace Permissions](0013-workspace-permissions.md) | Roles, what each role may do, hiding UI by role |
 | [0014: Invariants live on values](0014-invariants-live-on-values.md) | Field checks, value objects, typed refusals, row codecs, Struct over Class |
+| [0015: MCP server design](0015-mcp-server-design.md) | MCP tools, operations, scopes and step-up, code mode, the code executor |

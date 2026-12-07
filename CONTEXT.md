@@ -92,6 +92,8 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Server-only Command**: A Workspace Command that only the server can apply because it needs server resources or authority. Examples include importing Projects from an external provider, creating a File with a signed upload URL, and suspending a Workspace Member. A client delivers it through its dedicated RPC in an Envelope.
 
+**MCP Operation**: A Query or Command that the MCP server offers to agents. Code that an agent sends to the `execute` tool calls it. It is not a Command Operation.
+
 **Command Operation**: The implementation that runs a Command. The dispatcher selects it by the Command's tag. A Sync Command Operation is runtime-agnostic so a client can also run it when local apply exists. A Server-only Command Operation runs only on the server. Code also uses `*Operations` for named writes that do not run Commands.
 
 **Idempotency Key**: A client-generated identifier carried on one write request (a Server-only Command Envelope or a `sync/push` request). A retry uses the same key.

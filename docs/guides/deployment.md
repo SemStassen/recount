@@ -1,6 +1,6 @@
 # Deployment
 
-The [Alchemy stack](../../stacks/recount/alchemy.run.ts) deploys the API, web, notifications and landing Workers on Cloudflare. The API uses PlanetScale Postgres through Hyperdrive and stores uploads in one R2 bucket for each stage. The bucket serves them on its own domain, such as `uploads.recount.dev`.
+The [Alchemy stack](../../stacks/recount/alchemy.run.ts) deploys the API, web, notifications and landing Workers on Cloudflare. The API uses PlanetScale Postgres through Hyperdrive and stores uploads in one R2 bucket for each stage. The bucket serves them on its own domain, such as `uploads.recount.dev`. The API runs the code of the MCP `execute` tool in Dynamic Workers through a Worker Loader binding. Worker Loader needs the Workers Paid plan and is in [open beta](https://developers.cloudflare.com/changelog/post/2026-03-24-dynamic-workers-open-beta).
 
 - Production is the `prod` stage at `recount.dev`, `app.recount.dev` and `client-api.recount.dev`. Deploy it manually with `vp run deploy:prod`. This command runs `vp run ready`, then asks you to approve the plan.
 - Each pull request gets a preview stage `pr-<n>`.

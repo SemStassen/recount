@@ -1,0 +1,51 @@
+---
+status: accepted
+---
+
+# MCP server design
+
+The MCP server is a thin edge in [`src/mcp`](../../packages/runtime-server/src/mcp). It turns an OAuth access token into a `WorkspaceActor` and calls the same Queries and Commands as the apps. It has no permission system of its own.
+
+An agent works through two tools: `search` and `execute`. Code that `execute` runs calls MCP Operations ([glossary](../../CONTEXT.md)): the Queries and Commands that the server offers to agents, listed once in [`mcpOperations`](../../packages/runtime-server/src/mcp/mcp-operations.ts).
+
+## Authorization
+
+- Each MCP resource (`/mcp`, `/mcp/readonly`) is a separate OAuth audience. A resource caps the scopes of every grant, so `/mcp/readonly` acts only with `read`. A separate resource, not a flag, means that a client that connects there cannot get `write`, whatever the user consents to.
+- The actor carries one set of effective permissions: the permissions of the live Workspace Role that the granted scopes also grant ([ADR-0013](0013-workspace-permissions.md)). The core checks only this set, so a new code path cannot forget the role or the grant.
+- The actor also keeps its role and its granted scopes. The edge uses them to tell "the role refuses", which is final, from "the grant refuses", which asks the user to grant more.
+- The OAuth scope of a tool or an MCP Operation comes from its permissions. There is no second list of scopes.
+
+## Visibility and step-up
+
+- The live role and the resource decide what the client sees. The grant hides nothing, so a client sees what the user can do, and a missing scope leads to a step-up instead of not found. A tool or MCP Operation that the role or the resource refuses is absent. A call to it fails as not found, which leaks nothing and cannot loop.
+- For a tool that the grant refuses, the router answers `403 insufficient_scope` with the scope that the tool needs. A grant without a Recount scope gets a step-up to `read`.
+- The router reads only the tool name, not the code. So each MCP Operation checks the grant itself and fails with the tool error `insufficient_scope`, whose hint names the scope. An `execute` run checks the grant too, but over HTTP the router answers first.
+- Recount has two scopes, and `write` includes `read`. If an MCP Operation fails for lack of `write`, no earlier write in that run applied, and a retry after the step-up repeats only reads. Finer scopes break this property, so a change to the scope table must revisit it.
+
+## No deletes
+
+The server offers no delete. A destructive action needs the user's approval for each action. A client asks for approval per tool call, and one `execute` run can make many calls, so code mode cannot give that approval yet.
+
+## Errors
+
+Every failure that a client or code can read is `{ code, message, hint? }`: a tool failure, the error of an MCP Operation, and the error of an `execute` run. [`mcp-tool-errors.ts`](../../packages/runtime-server/src/mcp/mcp-tool-errors.ts) holds every code. An MCP Operation whose domain error the table does not map does not compile. A defect becomes `internal_error` with a fixed message, and the server logs and reports it, as the RPC edge does.
+
+## Idempotency keys
+
+A write takes an optional client `idempotencyKey`. [ADR-0012](0012-two-write-lanes-and-idempotent-responses.md#delivery) owns the rule.
+
+## Code mode
+
+Composition is the benefit: code sums a week of Time Entries or chains a read and a write without sending the data through the model.
+
+- **Declarations.** `search` returns TypeScript declarations of the MCP Operations that the actor sees. The server makes them from the Effect Schemas through JSON Schema with `jsonSchemaToType` of `@cloudflare/codemode`. Effect's own code generator drops field descriptions and fails on custom checks, so the MCP edge uses the vendor function. A hash of all declarations versions them. Recount is pre-release, so a renamed MCP Operation gets no alias.
+- **Host binding.** Each call from the code returns to the host, which checks the grant and the rate limit, decodes the input, and runs the MCP Operation in the request's Workspace execution. The isolate gets no token and no network.
+- **Outcomes.** A thrown error keeps only its message across the isolate boundary, so an MCP Operation returns its outcome as JSON, and the sandbox turns a failure back into an error that code can catch by `code`. `execute` returns the result and a log of each MCP Operation, so the model can recover after a partial failure.
+- **End of a run.** Code can return before an MCP Operation that it did not await finishes. When the code returns or the run stops, the run ends: the host refuses new calls and waits a short time for the ones that started. One that still runs shows as pending, because it can still apply. The first call past the operation limit also ends the run, so a loop that catches the refusal cannot keep the host busy or grow the log.
+- **Limits.** [`mcp-execute.ts`](../../packages/runtime-server/src/mcp/mcp-execute.ts) sets the operation limit and the run time. The host passes the run time to the executor, and it also stops its own wait, because a timer inside the isolate cannot stop a loop that never yields. Each run and each MCP Operation counts against one rate limit of the Workspace Member, which also bounds how many isolates a member starts.
+- **Executor port.** Recount owns the [`CodeExecutor`](../../packages/runtime-server/src/code-executor/code-executor.ts) port. Its shape follows the `Executor` interface of `@cloudflare/codemode`, but runtime-server does not depend on that type. The API Worker adapts `DynamicWorkerExecutor`, with a Worker Loader binding and no outbound network. Tests use a local executor, and another sandbox can replace the Dynamic Worker.
+
+## Consequences
+
+- The package entry of `@cloudflare/codemode` imports `cloudflare:workers`. The MCP edge and the API adapter load it at run time, so a deploy can load the Worker module. Tests replace that module.
+- The Worker Loader binding needs the Workers Paid plan.
