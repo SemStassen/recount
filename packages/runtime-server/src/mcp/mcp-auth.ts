@@ -1,19 +1,30 @@
 import {
   AuthorizationError,
+  hasPermission,
   parseOauthScopes,
   permissionsOfOauthScopes,
+  requiredOauthScope,
+  TooManyRequestsError,
   UserId,
+  WorkspaceActor,
   WorkspaceId,
 } from "@recount/kernel";
 import type {
   OauthScope,
   WorkspaceAccessDeniedError,
   WorkspaceActorShape,
+  WorkspacePermission,
 } from "@recount/kernel";
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 
 import { oauthWorkspaceIdClaim, WorkspaceActorResolver } from "#auth";
 import type { McpResource, McpVerifiedClaims } from "#auth";
+import { RateLimits } from "#rate-limits";
+
+import {
+  insufficientScopeToolError,
+  toMcpToolError,
+} from "./mcp-tool-errors.ts";
 
 const McpAccessTokenClaims = Schema.Struct({
   sub: UserId,
@@ -64,4 +75,54 @@ export const resolveAuthenticatedMcpActor = Effect.fn(
     ),
     oauthClientId: claims.client_id,
   });
+});
+
+export const oauthScopeOf = (permissions: ReadonlyArray<WorkspacePermission>) =>
+  Option.getOrThrowWith(
+    requiredOauthScope(permissions),
+    () => new Error(`No OAuth scope grants ${permissions.join(", ")}`)
+  );
+
+/**
+ * A tool or MCP Operation is offered when the live Workspace Role and the resource allow its
+ * permissions. The grant does not hide it, so a grant that lacks the scope gets a step-up instead
+ * of not found.
+ */
+export const isOffered = (
+  permissions: ReadonlyArray<WorkspacePermission>,
+  actor: WorkspaceActorShape,
+  mcpResource: McpResource
+) => {
+  const resourcePermissions = permissionsOfOauthScopes(mcpResource.oauthScopes);
+
+  return permissions.every(
+    (permission) =>
+      hasPermission(actor.role, permission) &&
+      resourcePermissions.has(permission)
+  );
+};
+
+export const hasOauthScope = (
+  actor: WorkspaceActorShape,
+  oauthScope: OauthScope
+) => actor.grantedOauthScopes?.includes(oauthScope) === true;
+
+export const checkMcpCall = Effect.fn("McpAuth.checkMcpCall")(function* (
+  oauthScope: OauthScope
+) {
+  const workspaceActor = yield* WorkspaceActor;
+  const rateLimits = yield* RateLimits;
+
+  if (!hasOauthScope(workspaceActor, oauthScope)) {
+    return yield* Effect.fail(insufficientScopeToolError(oauthScope));
+  }
+
+  const isAllowed = yield* rateLimits.allows(
+    "mcpCall",
+    workspaceActor.workspaceMemberId
+  );
+
+  return yield* isAllowed
+    ? Effect.void
+    : Effect.fail(toMcpToolError(new TooManyRequestsError()));
 });

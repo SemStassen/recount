@@ -1,6 +1,6 @@
-import { actorHasPermission, WorkspaceActor } from "@recount/kernel";
+import { WorkspaceActor } from "@recount/kernel";
 import type { WorkspaceActorShape } from "@recount/kernel";
-import { Effect, Layer, Option, Ref, Result, Schema, Struct } from "effect";
+import { Effect, Layer, Option, Ref, Result, Schema } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
 import {
   HttpRouter,
@@ -17,9 +17,10 @@ import {
 } from "#auth";
 import type { McpResource } from "#auth";
 
-import { resolveAuthenticatedMcpActor } from "./mcp-auth.ts";
+import { hasOauthScope, resolveAuthenticatedMcpActor } from "./mcp-auth.ts";
 import {
   isMcpToolOffered,
+  McpToolName,
   mcpToolRequirements,
   mcpToolsRegistrationsLayer,
 } from "./mcp-tools.ts";
@@ -28,7 +29,7 @@ import { RequestedMcpResource } from "./requested-mcp-resource.ts";
 const ToolCallBody = Schema.Struct({
   method: Schema.Literal("tools/call"),
   params: Schema.Struct({
-    name: Schema.Literals(Struct.keys(mcpToolRequirements)),
+    name: McpToolName,
   }),
 });
 
@@ -104,14 +105,11 @@ const makeMcpAuthMiddleware = (mcpResource: McpResource) =>
               if (Option.isSome(maybeToolCall)) {
                 const toolName = maybeToolCall.value.params.name;
 
-                const { oauthScope, permissions } =
-                  mcpToolRequirements[toolName];
+                const { oauthScope } = mcpToolRequirements[toolName];
 
                 if (
                   isMcpToolOffered(toolName, actor, mcpResource) &&
-                  permissions.some(
-                    (permission) => !actorHasPermission(actor, permission)
-                  )
+                  !hasOauthScope(actor, oauthScope)
                 ) {
                   return yield* new McpInsufficientScopeError({
                     requiredScopes: [oauthScope],

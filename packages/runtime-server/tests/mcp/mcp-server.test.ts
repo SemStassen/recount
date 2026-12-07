@@ -1,64 +1,88 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
+import { Database, workspaceMembersTable } from "@recount/db";
 import { generateUuid, Transaction, WorkspaceActor } from "@recount/kernel";
-import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import {
   DateTime,
+  Deferred,
   Effect,
+  Fiber,
   Layer,
   Logger,
-  Redacted,
   Ref,
   References,
   Schema,
 } from "effect";
 import { McpProtocol, McpServer, McpTest } from "effect/ai";
-import { HttpClient, HttpClientResponse, HttpRouter } from "effect/http";
+import { TestClock } from "effect/testing";
 
 import {
-  BetterAuth,
   mcpResources,
   oauthWorkspaceIdClaim,
   WorkspaceActorResolver,
 } from "#auth";
 import type { McpResource } from "#auth";
+import { CodeExecutor } from "#code-executor";
 import { statelessCapabilitiesLayer } from "#execution";
-import type { WorkspaceExecutionDependencies } from "#execution";
+import { RateLimits } from "#rate-limits";
 
+import { seedProject } from "../../seed/project.ts";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { wellKnownRouterLayer } from "../../src/http/routes/well-known.ts";
 import { resolveAuthenticatedMcpActor } from "../../src/mcp/mcp-auth.ts";
-import { mcpRouterLayer } from "../../src/mcp/mcp-router.ts";
+import { mcpOperations } from "../../src/mcp/mcp-operations.ts";
 import {
   mcpToolRequirements,
   mcpToolsRegistrationsLayer,
 } from "../../src/mcp/mcp-tools.ts";
 import { RequestedMcpResource } from "../../src/mcp/requested-mcp-resource.ts";
 import {
-  pgliteRuntimeTestLayer,
-  unexpectedMailer,
-} from "../harness/runtime.ts";
+  makeHttpMcpServer,
+  mcpClientId,
+  readJson,
+} from "../harness/http-mcp-server.ts";
+import { codeExecutorLocalLayer } from "../harness/local-code-executor.ts";
+import { pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const mcpCapabilitiesLayer = statelessCapabilitiesLayer.pipe(
   Layer.provide(pgliteRuntimeTestLayer)
 );
 
+const allowingRateLimits = RateLimits.of({
+  allows: () => Effect.succeed(true),
+});
+
+/** The host ports of an MCP request: a local executor and rate limits that allow every call. */
+const provideMcpTestLayers = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  effect.pipe(
+    Effect.provide([
+      codeExecutorLocalLayer,
+      Layer.succeed(RateLimits, allowingRateLimits),
+    ]),
+    Effect.provide(Layer.merge(mcpCapabilitiesLayer, pgliteRuntimeTestLayer))
+  );
+
+const workspaceMemberClaims = (
+  workspaceMember: SeededWorkspaceMember,
+  scope: string
+) => ({
+  sub: workspaceMember.user.id,
+  [oauthWorkspaceIdClaim]: workspaceMember.actor.workspaceId,
+  client_id: mcpClientId,
+  scope,
+});
+
 const makeTestClient = Effect.fnUntraced(function* (
-  payload: {
-    readonly sub: string;
-    readonly [oauthWorkspaceIdClaim]: string;
-    readonly client_id: string;
-    readonly scope: string;
-  },
+  workspaceMember: SeededWorkspaceMember,
+  scope: string,
   mcpResource: McpResource
 ) {
-  const actor = yield* resolveAuthenticatedMcpActor(payload, mcpResource).pipe(
-    Effect.provide(WorkspaceActorResolver.layer)
-  );
+  const actor = yield* resolveAuthenticatedMcpActor(
+    workspaceMemberClaims(workspaceMember, scope),
+    mcpResource
+  ).pipe(Effect.provide(WorkspaceActorResolver.layer));
 
   const actorMiddleware = McpServer.middleware<{
     provides: WorkspaceActor | RequestedMcpResource;
@@ -71,11 +95,16 @@ const makeTestClient = Effect.fnUntraced(function* (
 
   return yield* McpTest.makeClient(
     mcpToolsRegistrationsLayer.pipe(Layer.provide(actorMiddleware.layer)),
-    {
-      protocols: [McpProtocol.v2026_07_28],
-    }
+    { protocols: [McpProtocol.v2026_07_28] }
   );
 });
+
+type TestClient = Effect.Success<ReturnType<typeof makeTestClient>>;
+
+const declaredMcpOperations = (declarations: string) =>
+  [...declarations.matchAll(/^function (?<name>\w+)\(/gmu)].map(
+    (match) => match.groups?.name
+  );
 
 const McpToolErrorContent = Schema.Struct({
   code: Schema.String,
@@ -93,250 +122,37 @@ const decodeToolErrorContent = (content: ReadonlyArray<unknown>) =>
     ])
   )(content).pipe(Effect.map(([part]) => part.text));
 
-const webAppOrigin = "https://app.recount.test";
-const clientId = "https://client.example/oauth-client.json";
-const redirectUri = "https://client.example/callback";
-
-const RedirectBody = Schema.Struct({ url: Schema.NonEmptyString });
-
-const AccessTokenBody = Schema.Struct({ access_token: Schema.NonEmptyString });
-
-const readJson = <A>(
-  response: globalThis.Response,
-  schema: Schema.Codec<A, unknown>
-) =>
-  Effect.promise(async () => await response.text()).pipe(
-    Effect.flatMap(Schema.decodeEffect(Schema.fromJsonString(schema)))
-  );
-
-/** Serves `/mcp`, `/mcp/readonly` and discovery through a real Better Auth on the test database. */
-const makeHttpMcpServer = Effect.fnUntraced(function* () {
-  // Better Auth seeds its OAuth resources once per process and base URL, but each test has a new database.
-  const baseUrl = `https://${generateUuid()}.recount.test`;
-  const database = yield* Database;
-  const otpRef = yield* Ref.make("");
-
-  const testMailer = Mailer.of({
-    ...unexpectedMailer,
-    sendSignInOtp: ({ otp }) => Ref.set(otpRef, otp),
-  });
-
-  const cimdHttpClient = HttpClient.make((request) =>
-    Effect.succeed(
-      HttpClientResponse.fromWeb(
-        request,
-        Response.json({
-          client_id: clientId,
-          client_name: "Example MCP Client",
-          redirect_uris: [redirectUri],
-          grant_types: ["authorization_code", "refresh_token"],
-          response_types: ["code"],
-          token_endpoint_auth_method: "none",
-        })
-      )
-    )
-  );
-
-  const authLayer = BetterAuth.layer({
-    secret: Redacted.make("0123456789abcdef0123456789abcdef"),
-    baseUrl,
-    webAppOrigin,
-    trustedOrigins: [webAppOrigin],
-  }).pipe(
-    Layer.provide(Layer.succeed(Mailer, testMailer)),
-    Layer.provide(Layer.succeed(HttpClient.HttpClient, cimdHttpClient)),
-    Layer.provide(WorkspaceActorResolver.layer)
-  );
-
-  const runtimeContext = yield* Effect.context<
-    WorkspaceExecutionDependencies | WorkspaceActorResolver
-  >().pipe(Effect.provide(WorkspaceActorResolver.layer));
-
-  const betterAuth = yield* BetterAuth.pipe(Effect.provide(authLayer));
-
-  const authHandle = (request: Request) =>
-    betterAuth.use(async (client) => await client.handler(request));
-
-  const web = yield* Effect.acquireRelease(
-    Effect.sync(() =>
-      HttpRouter.toWebHandler(
-        Layer.merge(mcpRouterLayer, wellKnownRouterLayer).pipe(
-          Layer.provide(Layer.succeed(BetterAuth, betterAuth)),
-          Layer.provide(Layer.succeedContext(runtimeContext))
-        ),
-        { disableLogger: true }
-      )
-    ),
-    ({ dispose }) =>
-      Effect.promise(async () => {
-        await dispose();
-      })
-  );
-
-  const signIn = Effect.fnUntraced(function* (member: SeededWorkspaceMember) {
-    yield* authHandle(
-      new Request(`${baseUrl}/api/auth/email-otp/send-verification-otp`, {
-        method: "POST",
-        headers: { "content-type": "application/json", origin: webAppOrigin },
-        body: JSON.stringify({ email: member.user.email, type: "sign-in" }),
-      })
-    );
-
-    const signInResponse = yield* authHandle(
-      new Request(`${baseUrl}/api/auth/sign-in/email-otp`, {
-        method: "POST",
-        headers: { "content-type": "application/json", origin: webAppOrigin },
-        body: JSON.stringify({
-          email: member.user.email,
-          otp: yield* Ref.get(otpRef),
-        }),
-      })
-    );
-
-    yield* database.drizzle
-      .update(sessionsTable)
-      .set({ lastActiveWorkspaceId: member.actor.workspaceId })
-      .where(eq(sessionsTable.userId, member.user.id))
-      .execute();
-
-    return {
-      cookie: signInResponse.headers
-        .getSetCookie()
-        .map((part) => part.split(";")[0])
-        .join("; "),
-      sessionToken: signInResponse.headers.get("set-auth-token") ?? "",
-    };
-  });
-
-  /** Runs authorization code with PKCE. A consent the user already gave skips the consent step. */
-  const mintAccessToken = Effect.fnUntraced(function* ({
-    cookie,
-    scope,
-    resource,
-  }: {
-    readonly cookie: string;
-    readonly scope: string;
-    readonly resource: string;
-  }) {
-    const codeVerifier = "0123456789abcdef0123456789abcdef0123456789abc";
-
-    const digest = yield* Effect.promise(
-      async () =>
-        await globalThis.crypto.subtle.digest(
-          "SHA-256",
-          new TextEncoder().encode(codeVerifier)
-        )
-    );
-
-    const authUrl = new URL(`${baseUrl}/api/auth/oauth2/authorize`);
-    authUrl.searchParams.set("response_type", "code");
-    authUrl.searchParams.set("client_id", clientId);
-    authUrl.searchParams.set("redirect_uri", redirectUri);
-    authUrl.searchParams.set("scope", scope);
-    authUrl.searchParams.set("resource", resource);
-    authUrl.searchParams.set(
-      "code_challenge",
-      Buffer.from(digest).toString("base64url")
-    );
-    authUrl.searchParams.set("code_challenge_method", "S256");
-
-    const authorizeResponse = yield* authHandle(
-      new Request(authUrl, { headers: { cookie } })
-    );
-
-    const location = new URL(authorizeResponse.headers.get("location") ?? "");
-
-    const codeUrl =
-      location.origin === webAppOrigin
-        ? new URL(
-            (yield* readJson(
-              yield* authHandle(
-                new Request(`${baseUrl}/api/auth/oauth2/consent`, {
-                  method: "POST",
-                  headers: {
-                    "content-type": "application/json",
-                    cookie,
-                    origin: webAppOrigin,
-                  },
-                  body: JSON.stringify({
-                    accept: true,
-                    scope,
-                    oauth_query: location.search.slice(1),
-                  }),
-                })
-              ),
-              RedirectBody
-            )).url
-          )
-        : location;
-
-    const tokenResponse = yield* authHandle(
-      new Request(`${baseUrl}/api/auth/oauth2/token`, {
-        method: "POST",
-        headers: { "content-type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          grant_type: "authorization_code",
-          code: codeUrl.searchParams.get("code") ?? "",
-          redirect_uri: redirectUri,
-          client_id: clientId,
-          code_verifier: codeVerifier,
-          resource,
-        }),
-      })
-    );
-
-    return (yield* readJson(tokenResponse, AccessTokenBody)).access_token;
-  });
-
-  const postMcp = (
-    mcpResource: McpResource,
-    body: {
-      readonly id: number;
-      readonly method: string;
-      readonly params?: {
-        readonly name: string;
-        readonly arguments: Record<string, never>;
-      };
-    },
-    headers: Record<string, string>
-  ) =>
-    Effect.promise(
-      async () =>
-        await web.handler(
-          new Request(`${baseUrl}${mcpResource.path}`, {
-            method: "POST",
-            headers: {
-              "content-type": "application/json",
-              accept: "application/json, text/event-stream",
-              "mcp-protocol-version": "2026-07-28",
-              "mcp-method": body.method,
-              ...(body.params !== undefined && {
-                "mcp-name": body.params.name,
-              }),
-              ...headers,
-            },
-            body: JSON.stringify({
-              jsonrpc: "2.0",
-              ...body,
-              params: {
-                ...body.params,
-                _meta: {
-                  "io.modelcontextprotocol/protocolVersion": "2026-07-28",
-                  "io.modelcontextprotocol/clientCapabilities": {},
-                },
-              },
-            }),
-          })
-        )
-    );
-
-  const getDiscovery = (path: string) =>
-    Effect.promise(
-      async () => await web.handler(new Request(`${baseUrl}${path}`))
-    );
-
-  return { baseUrl, signIn, mintAccessToken, postMcp, getDiscovery };
+const SearchOutput = Schema.Struct({
+  declarationsVersion: Schema.String,
+  declarations: Schema.String,
 });
+
+const ExecuteOutput = Schema.Struct({
+  result: Schema.optionalKey(Schema.Json),
+  error: Schema.optionalKey(McpToolErrorContent),
+  operations: Schema.Array(
+    Schema.Struct({
+      operation: Schema.String,
+      status: Schema.String,
+      code: Schema.optionalKey(Schema.String),
+    })
+  ),
+});
+
+const execute = (client: TestClient, code: string) =>
+  client
+    .callTool({ name: "execute", arguments: { code } })
+    .pipe(
+      Effect.flatMap(({ structuredContent }) =>
+        Schema.decodeUnknownEffect(ExecuteOutput)(structuredContent)
+      )
+    );
+
+const listTimeEntryNotes = (client: TestClient) =>
+  execute(
+    client,
+    `async () => (await recount.listTimeEntries({ start: "2026-10-01T00:00:00.000Z", end: "2026-11-01T00:00:00.000Z" })).map((entry) => entry.notes)`
+  ).pipe(Effect.map(({ result }) => result));
 
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
@@ -344,9 +160,11 @@ const responseText = (response: globalThis.Response) =>
   Effect.promise(async () => await response.text());
 
 describe("Recount MCP server", () => {
-  it("derives the smallest OAuth scope for each tool", () => {
-    expect(mcpToolRequirements.list_project_burns.oauthScope).toBe("read");
-    expect(mcpToolRequirements.create_time_entry.oauthScope).toBe("write");
+  it("derives the smallest OAuth scope for each tool and MCP Operation", () => {
+    expect(mcpToolRequirements.search.oauthScope).toBe("read");
+    expect(mcpToolRequirements.execute.oauthScope).toBe("read");
+    expect(mcpOperations.listProjectBurns.oauthScope).toBe("read");
+    expect(mcpOperations.createTimeEntry.oauthScope).toBe("write");
   });
 
   it.effect("grants no permissions to a token without a scope claim", () =>
@@ -362,7 +180,7 @@ describe("Recount MCP server", () => {
         {
           sub: owner.user.id,
           [oauthWorkspaceIdClaim]: workspace.id,
-          client_id: clientId,
+          client_id: mcpClientId,
         },
         mcpResources.mcp
       ).pipe(Effect.provide(WorkspaceActorResolver.layer));
@@ -375,14 +193,14 @@ describe("Recount MCP server", () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 
-      const member = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "member",
       });
 
       const error = yield* resolveAuthenticatedMcpActor(
         {
-          sub: member.user.id,
+          sub: workspaceMember.user.id,
           [oauthWorkspaceIdClaim]: workspace.id,
           scope: "read",
         },
@@ -397,210 +215,677 @@ describe("Recount MCP server", () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 
-      const member = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "member",
       });
 
       const actor = yield* resolveAuthenticatedMcpActor(
-        {
-          sub: member.user.id,
-          [oauthWorkspaceIdClaim]: workspace.id,
-          client_id: clientId,
-          scope: "openid read write",
-        },
+        workspaceMemberClaims(workspaceMember, "openid read write"),
         mcpResources.readonlyMcp
       ).pipe(Effect.provide(WorkspaceActorResolver.layer));
 
       expect(actor.grantedOauthScopes).toStrictEqual(["read"]);
-      expect(actor.oauthClientId).toBe(clientId);
+      expect(actor.oauthClientId).toBe(mcpClientId);
       expect(actor.permissions.has("time-entry:read-own")).toBe(true);
       expect(actor.permissions.has("time-entry:write-own")).toBe(false);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
+  it.effect("lists only search and execute at both resources", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
+
+      const workspaceMember = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
+
+      for (const mcpResource of [mcpResources.mcp, mcpResources.readonlyMcp]) {
+        const client = yield* makeTestClient(
+          workspaceMember,
+          "read",
+          mcpResource
+        );
+
+        const { tools } = yield* client.listTools();
+
+        expect(tools.map((tool) => tool.name)).toStrictEqual([
+          "search",
+          "execute",
+        ]);
+      }
+    }).pipe(Effect.scoped, provideMcpTestLayers)
+  );
+
   it.effect(
-    "lists the tools that the live Workspace Role and the resource allow, whatever the grant",
+    "searches only the MCP Operations that the live Workspace Role and the resource allow, whatever the grant",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const adminMember = yield* seedUserWithWorkspaceMembership({
+        const adminWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "admin",
         });
 
-        const regularMember = yield* seedUserWithWorkspaceMembership({
+        const regularWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
 
-        const listToolNames = Effect.fnUntraced(function* (
-          member: SeededWorkspaceMember,
-          scope: string,
-          mcpResource: McpResource
+        const searchDeclarations = Effect.fnUntraced(function* (
+          workspaceMember: SeededWorkspaceMember,
+          mcpResource: McpResource,
+          query: string
         ) {
           const client = yield* makeTestClient(
-            {
-              sub: member.user.id,
-              [oauthWorkspaceIdClaim]: workspace.id,
-              client_id: clientId,
-              scope,
-            },
+            workspaceMember,
+            "read",
             mcpResource
           );
 
-          const { tools } = yield* client.listTools();
+          const searched = yield* client.callTool({
+            name: "search",
+            arguments: { query },
+          });
 
-          return tools.map((tool) => tool.name);
+          return yield* Schema.decodeUnknownEffect(SearchOutput)(
+            searched.structuredContent
+          );
         });
 
-        expect(
-          yield* listToolNames(adminMember, "read", mcpResources.mcp)
-        ).toStrictEqual([
-          "list_projects",
-          "list_clients",
-          "list_activities",
-          "list_workspace_members",
-          "list_time_entries",
-          "create_time_entry",
-          "update_time_entry",
-          "list_spends",
-          "list_project_burns",
+        const adminSearch = yield* searchDeclarations(
+          adminWorkspaceMember,
+          mcpResources.mcp,
+          ""
+        );
+
+        expect(declaredMcpOperations(adminSearch.declarations)).toStrictEqual([
+          "listProjects",
+          "listClients",
+          "listActivities",
+          "listWorkspaceMembers",
+          "listTimeEntries",
+          "createTimeEntry",
+          "updateTimeEntry",
+          "listSpends",
+          "listProjectBurns",
         ]);
+        expect(adminSearch.declarations).toContain(
+          "listTimeEntries(input: ListTimeEntriesInput): Promise<ListTimeEntriesOutput>"
+        );
+        expect(adminSearch.declarations).toContain(
+          "Needs the write OAuth scope."
+        );
+
+        const regularSearch = yield* searchDeclarations(
+          regularWorkspaceMember,
+          mcpResources.mcp,
+          ""
+        );
+
+        expect(declaredMcpOperations(regularSearch.declarations)).toStrictEqual(
+          [
+            "listProjects",
+            "listClients",
+            "listActivities",
+            "listWorkspaceMembers",
+            "listTimeEntries",
+            "createTimeEntry",
+            "updateTimeEntry",
+          ]
+        );
+        expect(regularSearch.declarationsVersion).toBe(
+          adminSearch.declarationsVersion
+        );
+
+        const readonlySearch = yield* searchDeclarations(
+          adminWorkspaceMember,
+          mcpResources.readonlyMcp,
+          "time entries"
+        );
 
         expect(
-          yield* listToolNames(regularMember, "read", mcpResources.mcp)
-        ).toStrictEqual([
-          "list_projects",
-          "list_clients",
-          "list_activities",
-          "list_workspace_members",
-          "list_time_entries",
-          "create_time_entry",
-          "update_time_entry",
-        ]);
-
-        expect(
-          yield* listToolNames(
-            adminMember,
-            "read write",
-            mcpResources.readonlyMcp
-          )
-        ).toStrictEqual([
-          "list_projects",
-          "list_clients",
-          "list_activities",
-          "list_workspace_members",
-          "list_time_entries",
-          "list_spends",
-          "list_project_burns",
-        ]);
-      }).pipe(
-        Effect.scoped,
-        Effect.provide(
-          Layer.merge(mcpCapabilitiesLayer, pgliteRuntimeTestLayer)
-        )
-      )
+          declaredMcpOperations(readonlySearch.declarations)
+        ).toStrictEqual(["listTimeEntries"]);
+      }).pipe(Effect.scoped, provideMcpTestLayers)
   );
 
   it.effect(
-    "decodes ISO 8601 time arguments, returns typed Time Entries, and returns rejections as tool errors with a code and a hint",
+    "composes MCP Operations in one run and returns domain failures with their code and hint",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const member = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const project = yield* seedProject({ workspace });
+
+        const client = yield* makeTestClient(
+          workspaceMember,
+          "write",
+          mcpResources.mcp
+        );
+
+        const composed = yield* execute(
+          client,
+          `async () => {
+            const [project] = await recount.listProjects();
+            const created = await recount.createTimeEntry({
+              interval: { start: "2026-10-09T09:00:00.000Z", end: "2026-10-09T10:00:00.000Z" },
+              projectId: project.id,
+              notes: "MCP integration test",
+            });
+            const listed = await recount.listTimeEntries({
+              start: "2026-10-09T00:00:00.000Z",
+              end: "2026-10-10T00:00:00.000Z",
+            });
+            return { createdProjectId: created.projectId, listedNotes: listed.map((entry) => entry.notes) };
+          }`
+        );
+
+        expect(composed).toStrictEqual({
+          result: {
+            createdProjectId: project.id,
+            listedNotes: ["MCP integration test"],
+          },
+          operations: [
+            { operation: "listProjects", status: "ok" },
+            { operation: "createTimeEntry", status: "ok" },
+            { operation: "listTimeEntries", status: "ok" },
+          ],
+        });
+
+        const failures = yield* execute(
+          client,
+          `async () => {
+            const codes = [];
+            for (const call of [
+              () => recount.createTimeEntry({
+                interval: { start: "2026-10-09T11:00:00.000Z", end: "2026-10-09T12:00:00.000Z" },
+                projectId: "${generateUuid()}",
+              }),
+              () => recount.updateTimeEntry({ timeEntryId: "${generateUuid()}", patch: {} }),
+            ]) {
+              await call().catch((error) => codes.push({ code: error.code, hint: error.hint }));
+            }
+            return codes;
+          }`
+        );
+
+        expect(failures).toStrictEqual({
+          result: [
+            {
+              code: "project_not_found",
+              hint: "Use listProjects to find the projectId.",
+            },
+            {
+              code: "time_entry_not_found",
+              hint: "Use listTimeEntries with a range that contains the Time Entry to find its timeEntryId.",
+            },
+          ],
+          operations: [
+            {
+              operation: "createTimeEntry",
+              status: "failed",
+              code: "project_not_found",
+            },
+            {
+              operation: "updateTimeEntry",
+              status: "failed",
+              code: "time_entry_not_found",
+            },
+          ],
+        });
+      }).pipe(Effect.scoped, provideMcpTestLayers)
+  );
+
+  it.effect(
+    "answers an MCP Operation that the role allows and the grant refuses with insufficient_scope",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
 
         const client = yield* makeTestClient(
-          {
-            sub: member.user.id,
-            [oauthWorkspaceIdClaim]: workspace.id,
-            client_id: clientId,
-            scope: "write",
-          },
+          workspaceMember,
+          "read",
           mcpResources.mcp
         );
 
-        const created = yield* client.callTool({
-          name: "create_time_entry",
-          arguments: {
-            interval: {
-              start: "2026-10-09T09:00:00.000Z",
-              end: "2026-10-09T10:00:00.000Z",
+        const refused = yield* execute(
+          client,
+          `async () => {
+            await recount.listProjects();
+            return await recount.createTimeEntry({
+              interval: { start: "2026-10-09T09:00:00.000Z", end: "2026-10-09T10:00:00.000Z" },
+            }).catch((error) => ({ code: error.code, hint: error.hint }));
+          }`
+        );
+
+        expect(refused).toStrictEqual({
+          result: {
+            code: "insufficient_scope",
+            hint: "Ask the user to connect again and grant the write scope. Do not retry before that.",
+          },
+          operations: [
+            { operation: "listProjects", status: "ok" },
+            {
+              operation: "createTimeEntry",
+              status: "failed",
+              code: "insufficient_scope",
             },
-            notes: "MCP integration test",
-          },
+          ],
         });
-
-        expect(created.isError).toBe(false);
-        expect(created.structuredContent).toMatchObject({
-          notes: "MCP integration test",
-        });
-
-        const listed = yield* client.callTool({
-          name: "list_time_entries",
-          arguments: {
-            start: "2026-10-09T00:00:00.000Z",
-            end: "2026-10-10T00:00:00.000Z",
-          },
-        });
-
-        expect(listed.isError).toBe(false);
-        expect(listed.structuredContent).toMatchObject([
-          {
-            notes: "MCP integration test",
-          },
-        ]);
-
-        const missingUpdate = yield* client.callTool({
-          name: "update_time_entry",
-          arguments: {
-            timeEntryId: generateUuid(),
-            patch: {},
-          },
-        });
-
-        expect(missingUpdate.isError).toBe(true);
         expect(
-          yield* decodeToolErrorContent(missingUpdate.content)
-        ).toStrictEqual({
-          code: "time_entry_not_found",
-          message: "None of your Time Entries has this timeEntryId.",
-          hint: "Call list_time_entries with a range that contains the Time Entry to find its timeEntryId.",
-        });
-
-        const missingProject = yield* client.callTool({
-          name: "create_time_entry",
-          arguments: {
-            interval: {
-              start: "2026-10-09T11:00:00.000Z",
-              end: "2026-10-09T12:00:00.000Z",
-            },
-            projectId: generateUuid(),
-          },
-        });
-
-        expect(missingProject.isError).toBe(true);
-        expect(
-          yield* decodeToolErrorContent(missingProject.content)
-        ).toMatchObject({
-          code: "project_not_found",
-          hint: "Call list_projects to find the projectId.",
-        });
-      }).pipe(
-        Effect.scoped,
-        Effect.provide(
-          Layer.merge(mcpCapabilitiesLayer, pgliteRuntimeTestLayer)
-        )
-      )
+          yield* listTimeEntryNotes(
+            yield* makeTestClient(workspaceMember, "read", mcpResources.mcp)
+          )
+        ).toStrictEqual([]);
+      }).pipe(Effect.scoped, provideMcpTestLayers)
   );
 
   it.effect(
-    "applies a write once per member and idempotencyKey, refuses other key formats, and logs conflicts with the OAuth client",
+    "ends a run at the first call past the operation limit, also when the code catches the refusal, and stops a hanging run",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const client = yield* makeTestClient(
+          workspaceMember,
+          "read",
+          mcpResources.mcp
+        );
+
+        const operationLimitEntry = {
+          operation: "listClients",
+          status: "failed",
+          code: "operation_limit_reached",
+        };
+
+        const runaway = yield* execute(
+          client,
+          `async () => { while (true) await recount.listClients(); }`
+        );
+
+        expect(runaway.error?.code).toBe("code_failed");
+        expect(runaway.operations).toHaveLength(51);
+        expect(runaway.operations.at(-1)).toStrictEqual(operationLimitEntry);
+
+        const catching = yield* execute(
+          client,
+          `async () => {
+            while (true) {
+              try {
+                await recount.listClients();
+              } catch (error) {
+                if (error.code === "run_ended") return "ended";
+              }
+            }
+          }`
+        );
+
+        expect(catching.result).toBe("ended");
+        expect(catching.operations).toHaveLength(51);
+        expect(catching.operations.at(-1)).toStrictEqual(operationLimitEntry);
+
+        const hanging = yield* execute(
+          client,
+          `async () => { await new Promise(() => {}); }`
+        ).pipe(Effect.forkChild);
+
+        yield* TestClock.adjust("30 seconds");
+
+        expect(yield* Fiber.join(hanging)).toStrictEqual({
+          error: {
+            code: "run_timed_out",
+            message: "The run stopped after 30 seconds.",
+            hint: "Check the operations of the run. Send a write again only with its same idempotencyKey.",
+          },
+          operations: [],
+        });
+      }).pipe(Effect.scoped, provideMcpTestLayers)
+  );
+
+  it.effect(
+    "waits for an MCP Operation that the code did not await, logs it, and applies none after the run ends",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const client = yield* makeTestClient(
+          workspaceMember,
+          "write",
+          mcpResources.mcp
+        );
+
+        const unawaited = yield* execute(
+          client,
+          `async () => {
+            recount
+              .createTimeEntry({
+                interval: { start: "2026-10-09T09:00:00.000Z", end: "2026-10-09T10:00:00.000Z" },
+                notes: "Not awaited",
+              })
+              .then(() =>
+                recount.createTimeEntry({
+                  interval: { start: "2026-10-09T11:00:00.000Z", end: "2026-10-09T12:00:00.000Z" },
+                  notes: "After the end",
+                })
+              )
+              .catch(() => {});
+            return "returned";
+          }`
+        );
+
+        expect(unawaited).toStrictEqual({
+          result: "returned",
+          operations: [{ operation: "createTimeEntry", status: "ok" }],
+        });
+        expect(yield* listTimeEntryNotes(client)).toStrictEqual([
+          "Not awaited",
+        ]);
+      }).pipe(Effect.scoped, provideMcpTestLayers)
+  );
+
+  it.effect(
+    "logs an MCP Operation that is still running after the wait as pending, then interrupts it",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const interrupted = yield* Deferred.make<boolean>();
+        const rateLimitCallCount = yield* Ref.make(0);
+
+        const client = yield* makeTestClient(
+          workspaceMember,
+          "read",
+          mcpResources.mcp
+        ).pipe(
+          Effect.provideService(
+            RateLimits,
+            RateLimits.of({
+              allows: () =>
+                Ref.getAndUpdate(rateLimitCallCount, (count) => count + 1).pipe(
+                  Effect.flatMap((count) =>
+                    count === 0
+                      ? Effect.succeed(true)
+                      : Effect.never.pipe(
+                          Effect.onInterrupt(() =>
+                            Deferred.succeed(interrupted, true)
+                          )
+                        )
+                  )
+                ),
+            })
+          )
+        );
+
+        const run = yield* execute(
+          client,
+          `async () => { recount.listClients(); return "returned"; }`
+        ).pipe(Effect.forkChild);
+
+        yield* TestClock.adjust("10 seconds");
+
+        expect(yield* Fiber.join(run)).toStrictEqual({
+          result: "returned",
+          operations: [{ operation: "listClients", status: "pending" }],
+        });
+        expect(yield* Deferred.isDone(interrupted)).toBe(true);
+      }).pipe(Effect.scoped, provideMcpTestLayers)
+  );
+
+  it.effect(
+    "refuses a run or an MCP Operation that the rate limit refuses, before it starts",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const refusedRunClient = yield* makeTestClient(
+          workspaceMember,
+          "write",
+          mcpResources.mcp
+        ).pipe(
+          Effect.provideService(
+            RateLimits,
+            RateLimits.of({ allows: () => Effect.succeed(false) })
+          ),
+          Effect.provideService(
+            CodeExecutor,
+            CodeExecutor.of({
+              run: () => Effect.die(new Error("Unexpected code run")),
+            })
+          )
+        );
+
+        const refusedRun = yield* refusedRunClient.callTool({
+          name: "execute",
+          arguments: { code: "async () => 1" },
+        });
+
+        expect(refusedRun.isError).toBe(true);
+        expect(yield* decodeToolErrorContent(refusedRun.content)).toMatchObject(
+          { code: "rate_limited" }
+        );
+
+        const allowances = [true, false];
+
+        const refusedOperationClient = yield* makeTestClient(
+          workspaceMember,
+          "write",
+          mcpResources.mcp
+        ).pipe(
+          Effect.provideService(
+            RateLimits,
+            RateLimits.of({
+              allows: () => Effect.succeed(allowances.shift() ?? false),
+            })
+          )
+        );
+
+        const refusedOperation = yield* execute(
+          refusedOperationClient,
+          `async () => recount.createTimeEntry({
+            interval: { start: "2026-10-09T09:00:00.000Z", end: "2026-10-09T10:00:00.000Z" },
+          }).catch((error) => error.code)`
+        );
+
+        expect(refusedOperation).toStrictEqual({
+          result: "rate_limited",
+          operations: [
+            {
+              operation: "createTimeEntry",
+              status: "failed",
+              code: "rate_limited",
+            },
+          ],
+        });
+        expect(
+          yield* listTimeEntryNotes(
+            yield* makeTestClient(workspaceMember, "read", mcpResources.mcp)
+          )
+        ).toStrictEqual([]);
+      }).pipe(Effect.scoped, provideMcpTestLayers)
+  );
+
+  it.effect(
+    "returns defects sanitized and a result that JSON cannot hold as an error",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const allowances = [true];
+
+        const operationDefectClient = yield* makeTestClient(
+          workspaceMember,
+          "read",
+          mcpResources.mcp
+        ).pipe(
+          Effect.provideService(
+            RateLimits,
+            RateLimits.of({
+              allows: () =>
+                allowances.shift() === true
+                  ? Effect.succeed(true)
+                  : Effect.die(new Error("Rate limit store is down")),
+            })
+          )
+        );
+
+        expect(
+          yield* execute(
+            operationDefectClient,
+            `async () => recount.listClients().catch((error) => ({ code: error.code, message: error.message }))`
+          )
+        ).toStrictEqual({
+          result: {
+            code: "internal_error",
+            message: "The operation failed on the server.",
+          },
+          operations: [
+            {
+              operation: "listClients",
+              status: "failed",
+              code: "internal_error",
+            },
+          ],
+        });
+
+        const executorDefectClient = yield* makeTestClient(
+          workspaceMember,
+          "read",
+          mcpResources.mcp
+        ).pipe(
+          Effect.provideService(
+            CodeExecutor,
+            CodeExecutor.of({
+              run: () => Effect.die(new Error("Worker Loader is down")),
+            })
+          )
+        );
+
+        const executorDefect = yield* executorDefectClient.callTool({
+          name: "execute",
+          arguments: { code: "async () => 1" },
+        });
+
+        expect(executorDefect.isError).toBe(true);
+        expect(JSON.stringify(executorDefect.content)).not.toContain(
+          "Worker Loader is down"
+        );
+
+        const client = yield* makeTestClient(
+          workspaceMember,
+          "read",
+          mcpResources.mcp
+        );
+
+        expect(
+          yield* execute(client, `async () => ({ total: 10n })`)
+        ).toStrictEqual({
+          error: {
+            code: "result_not_json",
+            message:
+              "The code returned a value that JSON cannot hold, such as a BigInt or a cycle.",
+            hint: "Return plain objects, arrays, strings, numbers, booleans or null.",
+          },
+          operations: [],
+        });
+      }).pipe(Effect.scoped, provideMcpTestLayers)
+  );
+
+  it.effect(
+    "offers no delete in execute and applies a write once when one run reuses its idempotencyKey",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const timeEntry = yield* seedTimeEntry({
+          member: workspaceMember,
+          interval: {
+            start: DateTime.makeUnsafe("2026-10-08T09:00:00Z"),
+            end: DateTime.makeUnsafe("2026-10-08T10:00:00Z"),
+          },
+          notes: "Seeded",
+        });
+
+        const client = yield* makeTestClient(
+          workspaceMember,
+          "write",
+          mcpResources.mcp
+        );
+
+        const deleteAttempt = yield* execute(
+          client,
+          `async () => recount.deleteTimeEntry({ timeEntryId: "${timeEntry.id}" })`
+        );
+
+        expect(deleteAttempt.error?.message).toContain("deleteTimeEntry");
+        expect(deleteAttempt.operations).toStrictEqual([]);
+
+        const reused = yield* execute(
+          client,
+          `async () => {
+            const input = {
+              interval: { start: "2026-10-09T09:00:00.000Z", end: "2026-10-09T10:00:00.000Z" },
+              notes: "Created once",
+              idempotencyKey: "${generateUuid()}",
+            };
+            const first = await recount.createTimeEntry(input);
+            const second = await recount.createTimeEntry(input);
+            return first.id === second.id;
+          }`
+        );
+
+        expect(reused.result).toBe(true);
+        expect(yield* listTimeEntryNotes(client)).toStrictEqual([
+          "Seeded",
+          "Created once",
+        ]);
+      }).pipe(Effect.scoped, provideMcpTestLayers)
+  );
+
+  it.effect(
+    "applies a write once per Workspace Member and idempotencyKey, refuses other key formats, and logs conflicts with the OAuth client",
     () => {
       const warningAnnotations: Array<
         (typeof References.CurrentLogAnnotations)["Service"]
@@ -609,126 +894,95 @@ describe("Recount MCP server", () => {
       return Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const member = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
 
         const client = yield* makeTestClient(
-          {
-            sub: member.user.id,
-            [oauthWorkspaceIdClaim]: workspace.id,
-            client_id: clientId,
-            scope: "write",
-          },
+          workspaceMember,
+          "write",
           mcpResources.mcp
         );
 
         const idempotencyKey = generateUuid();
 
-        const createTimeEntry = (notes: string) =>
-          client.callTool({
-            name: "create_time_entry",
-            arguments: {
-              interval: {
-                start: "2026-10-09T09:00:00.000Z",
-                end: "2026-10-09T10:00:00.000Z",
-              },
-              notes,
-              idempotencyKey,
-            },
-          });
+        const createTimeEntry = (
+          executingClient: TestClient,
+          notes: string,
+          key: string
+        ) =>
+          execute(
+            executingClient,
+            `async () => recount.createTimeEntry({
+              interval: { start: "2026-10-09T09:00:00.000Z", end: "2026-10-09T10:00:00.000Z" },
+              notes: "${notes}",
+              idempotencyKey: "${key}",
+            }).catch((error) => error.code + ": " + error.message)`
+          ).pipe(Effect.map(({ result }) => result));
 
-        const created = yield* createTimeEntry("First delivery");
-        const retried = yield* createTimeEntry("First delivery");
-        const changedRetry = yield* createTimeEntry("Changed arguments");
-
-        expect(created.isError).toBe(false);
-        expect(retried.structuredContent).toStrictEqual(
-          created.structuredContent
-        );
-        expect(changedRetry.structuredContent).toStrictEqual(
-          created.structuredContent
+        const created = yield* createTimeEntry(
+          client,
+          "First delivery",
+          idempotencyKey
         );
 
-        const listed = yield* client.callTool({
-          name: "list_time_entries",
-          arguments: {
-            start: "2026-10-09T00:00:00.000Z",
-            end: "2026-10-10T00:00:00.000Z",
-          },
-        });
-
-        expect(listed.structuredContent).toHaveLength(1);
-
-        const conflicting = yield* client.callTool({
-          name: "update_time_entry",
-          arguments: {
-            timeEntryId: generateUuid(),
-            patch: {},
-            idempotencyKey,
-          },
-        });
-
-        expect(conflicting.isError).toBe(true);
+        expect(created).toMatchObject({ notes: "First delivery" });
         expect(
-          yield* decodeToolErrorContent(conflicting.content)
-        ).toMatchObject({ code: "idempotency_key_reused" });
+          yield* createTimeEntry(client, "First delivery", idempotencyKey)
+        ).toStrictEqual(created);
+        expect(
+          yield* createTimeEntry(client, "Changed arguments", idempotencyKey)
+        ).toStrictEqual(created);
+        expect(yield* listTimeEntryNotes(client)).toStrictEqual([
+          "First delivery",
+        ]);
 
-        const otherMember = yield* seedUserWithWorkspaceMembership({
+        const conflicting = yield* execute(
+          client,
+          `async () => recount.updateTimeEntry({
+            timeEntryId: "${generateUuid()}",
+            patch: {},
+            idempotencyKey: "${idempotencyKey}",
+          }).catch((error) => error.code)`
+        );
+
+        expect(conflicting.result).toBe("idempotency_key_reused");
+
+        const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
 
-        const otherClient = yield* makeTestClient(
-          {
-            sub: otherMember.user.id,
-            [oauthWorkspaceIdClaim]: workspace.id,
-            client_id: clientId,
-            scope: "write",
-          },
-          mcpResources.mcp
-        );
-
-        const otherMemberCreated = yield* otherClient.callTool({
-          name: "create_time_entry",
-          arguments: {
-            interval: {
-              start: "2026-10-09T09:00:00.000Z",
-              end: "2026-10-09T10:00:00.000Z",
-            },
-            notes: "First delivery",
-            idempotencyKey,
-          },
-        });
-
-        expect(otherMemberCreated.isError).toBe(true);
         expect(
-          yield* decodeToolErrorContent(otherMemberCreated.content)
-        ).toMatchObject({ code: "idempotency_key_reused" });
+          yield* createTimeEntry(
+            yield* makeTestClient(
+              otherWorkspaceMember,
+              "write",
+              mcpResources.mcp
+            ),
+            "First delivery",
+            idempotencyKey
+          )
+        ).toMatch(/^idempotency_key_reused/u);
 
-        const uuidV4Key = yield* client.callTool({
-          name: "create_time_entry",
-          arguments: {
-            interval: {
-              start: "2026-10-09T09:00:00.000Z",
-              end: "2026-10-09T10:00:00.000Z",
-            },
-            idempotencyKey: "0b7e2f0e-4c1a-4f2b-9d3e-8a6b5c4d3e2f",
-          },
-        });
-
-        expect(uuidV4Key.isError).toBe(true);
-        expect(JSON.stringify(uuidV4Key.content)).toContain(
-          "Expected a UUID v7"
+        const uuidV4Key = yield* createTimeEntry(
+          client,
+          "Version 4 key",
+          "0b7e2f0e-4c1a-4f2b-9d3e-8a6b5c4d3e2f"
         );
+
+        expect(uuidV4Key).toMatch(/^invalid_input: .*Expected a UUID v7/su);
         expect(warningAnnotations).toContainEqual(
-          expect.objectContaining({ idempotencyKey, oauthClientId: clientId })
+          expect.objectContaining({
+            idempotencyKey,
+            oauthClientId: mcpClientId,
+          })
         );
       }).pipe(
         Effect.scoped,
-        Effect.provide([
-          Layer.merge(mcpCapabilitiesLayer, pgliteRuntimeTestLayer),
+        provideMcpTestLayers,
+        Effect.provide(
           Logger.layer(
             [
               Logger.make(({ logLevel, fiber }) => {
@@ -740,30 +994,30 @@ describe("Recount MCP server", () => {
               }),
             ],
             { mergeWithExisting: false }
-          ),
-        ])
+          )
+        )
       );
     }
   );
 
   it.effect(
-    "prevents an Admin with the write OAuth scope from editing another member's Time Entry",
+    "prevents an Admin with the write OAuth scope from editing another Workspace Member's Time Entry",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const adminMember = yield* seedUserWithWorkspaceMembership({
+        const adminWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "admin",
         });
 
-        const otherMember = yield* seedUserWithWorkspaceMembership({
+        const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
 
-        const otherEntry = yield* seedTimeEntry({
-          member: otherMember,
+        const otherTimeEntry = yield* seedTimeEntry({
+          member: otherWorkspaceMember,
           interval: {
             start: DateTime.makeUnsafe("2026-10-09T09:00:00Z"),
             end: DateTime.makeUnsafe("2026-10-09T10:00:00Z"),
@@ -771,55 +1025,46 @@ describe("Recount MCP server", () => {
         });
 
         const client = yield* makeTestClient(
-          {
-            sub: adminMember.user.id,
-            [oauthWorkspaceIdClaim]: workspace.id,
-            client_id: clientId,
-            scope: "read write",
-          },
+          adminWorkspaceMember,
+          "read write",
           mcpResources.mcp
         );
 
-        const updateResult = yield* client.callTool({
-          name: "update_time_entry",
-          arguments: {
-            timeEntryId: otherEntry.id,
-            patch: { notes: "Should be refused" },
-          },
-        });
+        const updated = yield* execute(
+          client,
+          `async () => recount.updateTimeEntry({ timeEntryId: "${otherTimeEntry.id}", patch: { notes: "Should be refused" } })`
+        );
 
-        expect(updateResult.isError).toBe(true);
-        expect(
-          yield* decodeToolErrorContent(updateResult.content)
-        ).toMatchObject({ code: "time_entry_not_found" });
-      }).pipe(
-        Effect.scoped,
-        Effect.provide(
-          Layer.merge(mcpCapabilitiesLayer, pgliteRuntimeTestLayer)
-        )
-      )
+        expect(updated.operations).toStrictEqual([
+          {
+            operation: "updateTimeEntry",
+            status: "failed",
+            code: "time_entry_not_found",
+          },
+        ]);
+      }).pipe(Effect.scoped, provideMcpTestLayers)
   );
 
   it.effect(
-    "answers /mcp with RFC 9728 challenges, step-up only for grant denials, and live deactivation checks",
+    "answers /mcp with RFC 9728 challenges, a read step-up for a grant without a Recount scope, and live deactivation checks",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
         const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
 
-        const admin = yield* seedUserWithWorkspaceMembership({
+        const adminWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "admin",
         });
 
-        const regularMember = yield* seedUserWithWorkspaceMembership({
+        const regularWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
 
         const server = yield* makeHttpMcpServer();
-        const adminSession = yield* server.signIn(admin);
+        const adminSession = yield* server.signIn(adminWorkspaceMember);
 
         const readToken = yield* server.mintAccessToken({
           cookie: adminSession.cookie,
@@ -845,30 +1090,36 @@ describe("Recount MCP server", () => {
         );
 
         expect(listed.status).toBe(200);
-        expect(yield* responseText(listed)).toContain("create_time_entry");
+        expect(yield* responseText(listed)).toContain('"name":"execute"');
+
+        const regularSession = yield* server.signIn(regularWorkspaceMember);
+
+        const openidToken = yield* server.mintAccessToken({
+          cookie: regularSession.cookie,
+          scope: "openid",
+          resource: `${server.baseUrl}/mcp`,
+        });
 
         const stepUp = yield* server.postMcp(
           mcpResources.mcp,
           {
             id: 3,
             method: "tools/call",
-            params: { name: "create_time_entry", arguments: {} },
+            params: { name: "search", arguments: { query: "" } },
           },
-          bearer(readToken)
+          bearer(openidToken)
         );
 
         expect(stepUp.status).toBe(403);
         const stepUpHeader = stepUp.headers.get("www-authenticate") ?? "";
         expect(stepUpHeader).toContain('error="insufficient_scope"');
-        expect(stepUpHeader).toContain('scope="write"');
+        expect(stepUpHeader).toContain('scope="read"');
         expect(stepUpHeader).toContain(
           `resource_metadata="${server.baseUrl}/.well-known/oauth-protected-resource/mcp"`
         );
 
-        const memberSession = yield* server.signIn(regularMember);
-
-        const memberWriteToken = yield* server.mintAccessToken({
-          cookie: memberSession.cookie,
+        const writeToken = yield* server.mintAccessToken({
+          cookie: regularSession.cookie,
           scope: "openid write",
           resource: `${server.baseUrl}/mcp`,
         });
@@ -878,9 +1129,9 @@ describe("Recount MCP server", () => {
           {
             id: 4,
             method: "tools/call",
-            params: { name: "list_projects", arguments: {} },
+            params: { name: "search", arguments: { query: "" } },
           },
-          bearer(memberWriteToken)
+          bearer(writeToken)
         );
 
         expect(writeCoversRead.status).toBe(200);
@@ -888,42 +1139,28 @@ describe("Recount MCP server", () => {
           '"isError":false'
         );
 
-        const roleDenied = yield* server.postMcp(
-          mcpResources.mcp,
-          {
-            id: 5,
-            method: "tools/call",
-            params: { name: "list_spends", arguments: {} },
-          },
-          bearer(memberWriteToken)
-        );
-
-        expect(roleDenied.status).toBe(200);
-        expect(roleDenied.headers.get("www-authenticate")).toBeNull();
-        expect(yield* responseText(roleDenied)).toContain("not found");
-
         yield* transaction.withTransaction(workspace.id)(
           database.drizzle
             .update(workspaceMembersTable)
             .set({ status: "inactive", role: null })
-            .where(eq(workspaceMembersTable.id, admin.activeWorkspaceMember.id))
+            .where(
+              eq(
+                workspaceMembersTable.id,
+                adminWorkspaceMember.activeWorkspaceMember.id
+              )
+            )
             .execute()
         );
 
         const deactivated = yield* server.postMcp(
           mcpResources.mcp,
-          { id: 6, method: "tools/list" },
+          { id: 5, method: "tools/list" },
           bearer(readToken)
         );
 
         expect(deactivated.status).toBe(403);
         expect(yield* responseText(deactivated)).toContain("-32001");
-      }).pipe(
-        Effect.scoped,
-        Effect.provide(
-          Layer.merge(mcpCapabilitiesLayer, pgliteRuntimeTestLayer)
-        )
-      )
+      }).pipe(Effect.scoped, provideMcpTestLayers)
   );
 
   it.effect(
@@ -932,13 +1169,13 @@ describe("Recount MCP server", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const admin = yield* seedUserWithWorkspaceMembership({
+        const adminWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "admin",
         });
 
         const server = yield* makeHttpMcpServer();
-        const session = yield* server.signIn(admin);
+        const session = yield* server.signIn(adminWorkspaceMember);
 
         const readonlyToken = yield* server.mintAccessToken({
           cookie: session.cookie,
@@ -982,12 +1219,7 @@ describe("Recount MCP server", () => {
         expect(refused[1]?.headers.get("www-authenticate")).toContain(
           `resource_metadata="${server.baseUrl}/.well-known/oauth-protected-resource/mcp/readonly"`
         );
-      }).pipe(
-        Effect.scoped,
-        Effect.provide(
-          Layer.merge(mcpCapabilitiesLayer, pgliteRuntimeTestLayer)
-        )
-      )
+      }).pipe(Effect.scoped, provideMcpTestLayers)
   );
 
   it.effect(
@@ -996,13 +1228,13 @@ describe("Recount MCP server", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const admin = yield* seedUserWithWorkspaceMembership({
+        const adminWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "admin",
         });
 
         const server = yield* makeHttpMcpServer();
-        const session = yield* server.signIn(admin);
+        const session = yield* server.signIn(adminWorkspaceMember);
 
         const metadata = yield* server.getDiscovery(
           "/.well-known/oauth-protected-resource/mcp/readonly"
@@ -1028,35 +1260,26 @@ describe("Recount MCP server", () => {
           resource: `${server.baseUrl}/mcp/readonly`,
         });
 
-        const listed = yield* server.postMcp(
-          mcpResources.readonlyMcp,
-          { id: 1, method: "tools/list" },
-          bearer(writeToken)
-        );
-
-        const listedText = yield* responseText(listed);
-
-        expect(listed.status).toBe(200);
-        expect(listedText).toContain("list_project_burns");
-        expect(listedText).not.toContain("create_time_entry");
-
         const writeCall = yield* server.postMcp(
           mcpResources.readonlyMcp,
           {
-            id: 2,
+            id: 1,
             method: "tools/call",
-            params: { name: "create_time_entry", arguments: {} },
+            params: {
+              name: "execute",
+              arguments: {
+                code: `async () => recount.createTimeEntry({ interval: { start: "2026-10-09T09:00:00.000Z", end: "2026-10-09T10:00:00.000Z" } })`,
+              },
+            },
           },
           bearer(writeToken)
         );
 
+        const writeCallText = yield* responseText(writeCall);
+
         expect(writeCall.status).toBe(200);
-        expect(yield* responseText(writeCall)).toContain("not found");
-      }).pipe(
-        Effect.scoped,
-        Effect.provide(
-          Layer.merge(mcpCapabilitiesLayer, pgliteRuntimeTestLayer)
-        )
-      )
+        expect(writeCallText).toContain("createTimeEntry");
+        expect(writeCallText).toContain('"operations":[]');
+      }).pipe(Effect.scoped, provideMcpTestLayers)
   );
 });

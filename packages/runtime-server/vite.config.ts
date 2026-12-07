@@ -10,5 +10,13 @@ export default defineConfig({
       "@recount/db/tests/harness/pglite-setup",
       "@recount/db/tests/harness/postgres-setup",
     ],
+    alias: {
+      "cloudflare:workers": new URL(
+        "tests/harness/cloudflare-workers.ts",
+        import.meta.url
+      ).pathname,
+    },
+    // Node loads an external package without the alias above, so Vite transforms this one.
+    server: { deps: { inline: ["@cloudflare/codemode"] } },
   },
 });
