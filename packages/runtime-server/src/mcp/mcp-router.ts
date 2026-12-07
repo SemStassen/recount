@@ -19,9 +19,8 @@ import type { McpResource } from "#auth";
 
 import { hasOauthScope, resolveAuthenticatedMcpActor } from "./mcp-auth.ts";
 import {
-  isMcpToolOffered,
   McpToolName,
-  mcpToolRequirements,
+  mcpToolOauthScope,
   mcpToolsRegistrationsLayer,
 } from "./mcp-tools.ts";
 import { RequestedMcpResource } from "./requested-mcp-resource.ts";
@@ -102,19 +101,13 @@ const makeMcpAuthMiddleware = (mcpResource: McpResource) =>
                 )
               );
 
-              if (Option.isSome(maybeToolCall)) {
-                const toolName = maybeToolCall.value.params.name;
-
-                const { oauthScope } = mcpToolRequirements[toolName];
-
-                if (
-                  isMcpToolOffered(toolName, actor, mcpResource) &&
-                  !hasOauthScope(actor, oauthScope)
-                ) {
-                  return yield* new McpInsufficientScopeError({
-                    requiredScopes: [oauthScope],
-                  });
-                }
+              if (
+                Option.isSome(maybeToolCall) &&
+                !hasOauthScope(actor, mcpToolOauthScope)
+              ) {
+                return yield* new McpInsufficientScopeError({
+                  requiredScopes: [mcpToolOauthScope],
+                });
               }
 
               yield* Ref.set(actorRef, Option.some(actor));

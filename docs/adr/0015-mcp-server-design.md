@@ -13,12 +13,12 @@ An agent works through two tools: `search` and `execute`. Code that `execute` ru
 - Each MCP resource (`/mcp`, `/mcp/readonly`) is a separate OAuth audience. A resource caps the scopes of every grant, so `/mcp/readonly` acts only with `read`. A separate resource, not a flag, means that a client that connects there cannot get `write`, whatever the user consents to.
 - The actor carries one set of effective permissions: the permissions of the live Workspace Role that the granted scopes also grant ([ADR-0013](0013-workspace-permissions.md)). The core checks only this set, so a new code path cannot forget the role or the grant.
 - The actor also keeps its role and its granted scopes. The edge uses them to tell "the role refuses", which is final, from "the grant refuses", which asks the user to grant more.
-- The OAuth scope of a tool or an MCP Operation comes from its permissions. There is no second list of scopes.
+- The OAuth scope of an MCP Operation comes from its permissions. There is no second list of scopes. The two tools need only `read`, because each MCP Operation inside `execute` checks its own scope.
 
 ## Visibility and step-up
 
-- The live role and the resource decide what the client sees. The grant hides nothing, so a client sees what the user can do, and a missing scope leads to a step-up instead of not found. A tool or MCP Operation that the role or the resource refuses is absent. A call to it fails as not found, which leaks nothing and cannot loop.
-- For a tool that the grant refuses, the router answers `403 insufficient_scope` with the scope that the tool needs. A grant without a Recount scope gets a step-up to `read`.
+- The live role and the resource decide what the client sees. The grant hides nothing, so a client sees what the user can do, and a missing scope leads to a step-up instead of not found. An MCP Operation that the role or the resource refuses is absent from `search`. A call to it fails as not found, which leaks nothing and cannot loop. Every client sees both tools.
+- For a tool call from a grant without `read`, the router answers `403 insufficient_scope`, a step-up to `read`.
 - The router reads only the tool name, not the code. So each MCP Operation checks the grant itself and fails with the tool error `insufficient_scope`, whose hint names the scope. An `execute` run checks the grant too, but over HTTP the router answers first.
 - Recount has two scopes, and `write` includes `read`. If an MCP Operation fails for lack of `write`, no earlier write in that run applied, and a retry after the step-up repeats only reads. Finer scopes break this property, so a change to the scope table must revisit it.
 

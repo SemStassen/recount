@@ -84,7 +84,7 @@ export const oauthScopeOf = (permissions: ReadonlyArray<WorkspacePermission>) =>
   );
 
 /**
- * A tool or MCP Operation is offered when the live Workspace Role and the resource allow its
+ * An MCP Operation is offered when the live Workspace Role and the resource allow its
  * permissions. The grant does not hide it, so a grant that lacks the scope gets a step-up instead
  * of not found.
  */

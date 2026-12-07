@@ -33,10 +33,7 @@ import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { resolveAuthenticatedMcpActor } from "../../src/mcp/mcp-auth.ts";
 import { mcpOperations } from "../../src/mcp/mcp-operations.ts";
-import {
-  mcpToolRequirements,
-  mcpToolsRegistrationsLayer,
-} from "../../src/mcp/mcp-tools.ts";
+import { mcpToolsRegistrationsLayer } from "../../src/mcp/mcp-tools.ts";
 import { RequestedMcpResource } from "../../src/mcp/requested-mcp-resource.ts";
 import {
   makeHttpMcpServer,
@@ -160,9 +157,7 @@ const responseText = (response: globalThis.Response) =>
   Effect.promise(async () => await response.text());
 
 describe("Recount MCP server", () => {
-  it("derives the smallest OAuth scope for each tool and MCP Operation", () => {
-    expect(mcpToolRequirements.search.oauthScope).toBe("read");
-    expect(mcpToolRequirements.execute.oauthScope).toBe("read");
+  it("derives the smallest OAuth scope for each MCP Operation", () => {
     expect(mcpOperations.listProjectBurns.oauthScope).toBe("read");
     expect(mcpOperations.createTimeEntry.oauthScope).toBe("write");
   });
@@ -528,13 +523,14 @@ describe("Recount MCP server", () => {
         const catching = yield* execute(
           client,
           `async () => {
-            while (true) {
+            for (let turn = 0; turn < 200; turn++) {
               try {
                 await recount.listClients();
               } catch (error) {
                 if (error.code === "run_ended") return "ended";
               }
             }
+            return "not ended";
           }`
         );
 

@@ -43,7 +43,7 @@ const oauthScopeDescriptors = {
   write: {
     label: "Write",
     description:
-      "Everything in Read, plus create, update, and delete your own time entries.",
+      "Everything in Read, plus create and update your own time entries.",
   },
 } satisfies Record<
   OauthScope,

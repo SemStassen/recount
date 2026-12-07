@@ -1,14 +1,13 @@
 import { WorkspaceActor } from "@recount/kernel";
-import type { WorkspaceActorShape, WorkspacePermission } from "@recount/kernel";
-import { Duration, Effect, Layer, Record, Schema, Struct } from "effect";
+import type { OauthScope } from "@recount/kernel";
+import { Duration, Effect, Layer, Schema, Struct } from "effect";
 import { McpServer, Tool, Toolkit } from "effect/ai";
 
-import type { McpResource } from "#auth";
 import type { CodeExecutor } from "#code-executor";
 import type { WorkspaceExecutionDependencies } from "#execution";
 import type { RateLimits } from "#rate-limits";
 
-import { checkMcpCall, isOffered, oauthScopeOf } from "./mcp-auth.ts";
+import { checkMcpCall } from "./mcp-auth.ts";
 import {
   ExecuteInput,
   ExecuteOutput,
@@ -46,29 +45,12 @@ const ExecuteTool = Tool.make("execute", {
 
 const RecountMcpToolkit = Toolkit.make(SearchTool, ExecuteTool);
 
-type RecountMcpToolName = keyof typeof RecountMcpToolkit.tools;
+/** The tools need only `read`. Each MCP Operation inside `execute` checks its own scope. */
+export const mcpToolOauthScope = "read" satisfies OauthScope;
 
-/** The tools need no permission themselves. Each MCP Operation inside `execute` checks its own. */
-const mcpToolPermissions: Record<
-  RecountMcpToolName,
-  ReadonlyArray<WorkspacePermission>
-> = {
-  search: [],
-  execute: [],
-};
-
-export const mcpToolRequirements = Record.map(
-  mcpToolPermissions,
-  (permissions) => ({ permissions, oauthScope: oauthScopeOf(permissions) })
+export const McpToolName = Schema.Literals(
+  Struct.keys(RecountMcpToolkit.tools)
 );
-
-export const McpToolName = Schema.Literals(Struct.keys(mcpToolRequirements));
-
-export const isMcpToolOffered = (
-  toolName: RecountMcpToolName,
-  actor: WorkspaceActorShape,
-  mcpResource: McpResource
-) => isOffered(mcpToolPermissions[toolName], actor, mcpResource);
 
 const mcpToolHandlersLayer = RecountMcpToolkit.toLayer(
   Effect.gen(function* () {
@@ -80,7 +62,7 @@ const mcpToolHandlersLayer = RecountMcpToolkit.toLayer(
       search: (input) => searchMcpOperations(input),
 
       execute: (input) =>
-        checkMcpCall(mcpToolRequirements.execute.oauthScope).pipe(
+        checkMcpCall(mcpToolOauthScope).pipe(
           Effect.andThen(executeCode(input)),
           Effect.provide(executionServices)
         ),
@@ -88,23 +70,6 @@ const mcpToolHandlersLayer = RecountMcpToolkit.toLayer(
   })
 );
 
-const isMcpToolName = Schema.is(McpToolName);
-
-const toolVisibility = McpServer.visibility(({ target }) =>
-  Effect.gen(function* () {
-    const workspaceActor = yield* WorkspaceActor;
-    const requestedMcpResource = yield* RequestedMcpResource;
-
-    return (
-      isMcpToolName(target) &&
-      isMcpToolOffered(target, workspaceActor, requestedMcpResource)
-    );
-  })
-);
-
 export const mcpToolsRegistrationsLayer = McpServer.toolkit(
   RecountMcpToolkit
-).pipe(
-  Layer.provide(toolVisibility.layer),
-  Layer.provide(mcpToolHandlersLayer)
-);
+).pipe(Layer.provide(mcpToolHandlersLayer));
