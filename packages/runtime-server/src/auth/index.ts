@@ -1,14 +1,20 @@
 export {
   BetterAuth,
-  McpInsufficientScopeError,
+  betterAuthBasePath,
   mcpResources,
   oauthWorkspaceIdClaim,
 } from "./better-auth.ts";
 
+export type { BetterAuthOptions, McpResource } from "./better-auth.ts";
+
+export {
+  McpInsufficientScopeError,
+  McpResourceServer,
+} from "./mcp-resource-server.ts";
+
 export type {
-  BetterAuthOptions,
-  McpResource,
+  McpResourceServerOptions,
   McpVerifiedClaims,
-} from "./better-auth.ts";
+} from "./mcp-resource-server.ts";
 
 export { WorkspaceActorResolver } from "./workspace-actor-resolver.ts";

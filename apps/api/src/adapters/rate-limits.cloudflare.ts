@@ -13,10 +13,6 @@ export const rateLimitsCloudflareLayer = Effect.gen(function* () {
       namespaceId: 1001,
       simple: { limit: 5, period: 60 },
     }),
-    mcpCall: yield* Cloudflare.RateLimit("MCP_CALL_RATE_LIMIT", {
-      namespaceId: 1003,
-      simple: { limit: 120, period: 60 },
-    }),
     supportMessage: yield* Cloudflare.RateLimit("SUPPORT_MESSAGE_RATE_LIMIT", {
       namespaceId: 1002,
       simple: { limit: 3, period: 60 },

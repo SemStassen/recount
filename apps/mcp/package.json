@@ -1,0 +1,23 @@
+{
+  "name": "@recount/mcp",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./worker": "./src/worker.ts"
+  },
+  "scripts": {
+    "dev": "vp run -w dev --include Mcp"
+  },
+  "dependencies": {
+    "@alchemy.run/cloudflare": "catalog:alchemy",
+    "@cloudflare/codemode": "catalog:",
+    "@recount/deployment": "workspace:*",
+    "@recount/runtime-server": "workspace:*",
+    "alchemy": "catalog:alchemy",
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261102.1",
+    "@tools/tsconfig": "workspace:*"
+  }
+}

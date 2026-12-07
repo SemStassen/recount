@@ -8,9 +8,11 @@ import { isPreviewStage, productionStage } from "@recount/deployment/stage";
 import {
   ApiWorker,
   LandingWorker,
+  McpWorker,
   WebWorker,
 } from "@recount/deployment/workers";
 import LandingWorkerLayer from "@recount/landing/worker";
+import McpWorkerLayer from "@recount/mcp/worker";
 import NotificationsWorkerLayer from "@recount/notifications/worker";
 import WebWorkerLayer from "@recount/web/worker";
 import * as Alchemy from "alchemy";
@@ -80,6 +82,7 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     const apiWorker = yield* ApiWorker;
+    const mcpWorker = yield* McpWorker;
     const webWorker = yield* WebWorker;
     const landingWorker = yield* LandingWorker;
 
@@ -87,6 +90,7 @@ export default Alchemy.Stack(
       landingUrl: landingWorker.url,
       webUrl: webWorker.url,
       apiUrl: apiWorker.url,
+      mcpUrl: mcpWorker.url,
     });
 
     // Desktop starts only on request. Web-only work and hosts without a display can then run the local stack.
@@ -104,6 +108,7 @@ export default Alchemy.Stack(
       clientApi: {
         url: apiWorker.url,
       },
+      mcp: { url: mcpWorker.url },
       webApp: { url: webWorker.url },
       landing: { url: landingWorker.url },
     };
@@ -111,6 +116,7 @@ export default Alchemy.Stack(
     Effect.provide(
       Layer.mergeAll(
         ApiWorkerLayer,
+        McpWorkerLayer,
         NotificationsWorkerLayer,
         WebWorkerLayer,
         LandingWorkerLayer

@@ -1,6 +1,5 @@
 import { cimd } from "@better-auth/cimd";
-import { mcp, requireMcpAuth } from "@better-auth/mcp";
-import { oauthProviderResourceClient } from "@better-auth/oauth-provider/resource-client";
+import { mcp } from "@better-auth/mcp";
 import { PgPool } from "@recount/db";
 import {
   EmailAddress,
@@ -12,14 +11,10 @@ import {
 import { Mailer } from "@recount/notifications-shared";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
-import { createInsufficientScopeError } from "better-auth/oauth2";
-import type { verifyAccessTokenRequest } from "better-auth/oauth2";
 import { bearer, emailOTP, jwt } from "better-auth/plugins";
 import {
-  Cause,
   Context,
   Effect,
-  Exit,
   Layer,
   Option,
   Redacted,
@@ -31,7 +26,7 @@ import type { HttpClient } from "effect/http";
 import { fetchClientMetadataResource } from "./cimd-transport.ts";
 import { WorkspaceActorResolver } from "./workspace-actor-resolver.ts";
 
-const HttpOrigin = HttpUrlString.check(
+export const HttpOrigin = HttpUrlString.check(
   Schema.makeFilter((value) => URL.parse(value)?.origin === value, {
     message: "Expected an HTTP(S) origin without a path or trailing slash",
   })
@@ -42,15 +37,19 @@ const BetterAuthOptions = Schema.Struct({
   baseUrl: HttpUrlString,
   webAppOrigin: HttpOrigin,
   trustedOrigins: Schema.Array(HttpOrigin),
+  /** The origin of the MCP server, the resource server that the access tokens are for. */
+  mcpOrigin: HttpOrigin,
 });
 
 export type BetterAuthOptions = typeof BetterAuthOptions.Encoded;
 
-export const oauthWorkspaceIdClaim = "urn:recount:workspace_id" as const;
+export const betterAuthBasePath = "/api/auth";
 
-export type McpVerifiedClaims = Awaited<
-  ReturnType<typeof verifyAccessTokenRequest>
->;
+/** The issuer of the access tokens. Better Auth issues them at its base path. */
+export const oauthIssuer = (baseUrl: string) =>
+  `${baseUrl}${betterAuthBasePath}`;
+
+export const oauthWorkspaceIdClaim = "urn:recount:workspace_id" as const;
 
 /** An MCP endpoint. Its `oauthScopes` cap every grant that reaches it. */
 export interface McpResource {
@@ -63,12 +62,9 @@ export const mcpResources = {
   readonlyMcp: { path: "/mcp/readonly", oauthScopes: ["read"] },
 } as const satisfies Record<string, McpResource>;
 
-export class McpInsufficientScopeError extends Schema.TaggedError<McpInsufficientScopeError>()(
-  "mcp/InsufficientScopeError",
-  {
-    requiredScopes: Schema.Array(OauthScope),
-  }
-) {}
+/** The resource identifier of an MCP endpoint: the audience of its access tokens. */
+export const mcpResourceUrl = (mcpOrigin: string, mcpResource: McpResource) =>
+  `${mcpOrigin}${mcpResource.path}`;
 
 export class BetterAuth extends Context.Service<BetterAuth>()(
   "@recount/runtime-server/BetterAuth",
@@ -92,6 +88,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         appName: "Recount",
         secret: Redacted.value(config.secret),
         baseURL: config.baseUrl,
+        basePath: betterAuthBasePath,
         database: pgPool,
         trustedOrigins: [...config.trustedOrigins],
         // Session JWTs share the signing key with OAuth access tokens, so disable /token.
@@ -157,8 +154,6 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         },
         verification: {
           modelName: "verifications",
-          // Required by @better-auth/mcp's requireMcpAuth() BetterAuthOptions type.
-          storeInDatabase: true,
           fields: {
             expiresAt: "expires_at",
             createdAt: "created_at",
@@ -238,10 +233,12 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           mcp({
             loginPage: `${config.webAppOrigin}/login`,
             consentPage: `${config.webAppOrigin}/oauth/consent`,
-            resource: `${config.baseUrl}${mcpResources.mcp.path}`,
-            resources: [`${config.baseUrl}${mcpResources.readonlyMcp.path}`],
+            resource: mcpResourceUrl(config.mcpOrigin, mcpResources.mcp),
+            resources: [
+              mcpResourceUrl(config.mcpOrigin, mcpResources.readonlyMcp),
+            ],
             clientRegistrationDefaultResources: [
-              `${config.baseUrl}${mcpResources.readonlyMcp.path}`,
+              mcpResourceUrl(config.mcpOrigin, mcpResources.readonlyMcp),
             ],
             scopes: [
               "openid",
@@ -420,9 +417,6 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         ],
       });
 
-      const resourceClient =
-        oauthProviderResourceClient(betterAuthClient).getActions();
-
       return {
         use: Effect.fn("BetterAuth.use")(
           <A>(
@@ -430,62 +424,6 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           ): Effect.Effect<A> =>
             Effect.promise(async () => await fn(betterAuthClient))
         ),
-        protectedResourceMetadata: Effect.fn(
-          "BetterAuth.protectedResourceMetadata"
-        )(function* (mcpResource: McpResource) {
-          return yield* Effect.promise(
-            async () =>
-              await resourceClient.getProtectedResourceMetadata({
-                resource: `${config.baseUrl}${mcpResource.path}`,
-                bearer_methods_supported: ["header"],
-                scopes_supported: [...mcpResource.oauthScopes],
-              })
-          );
-        }),
-        protectMcpRequest: Effect.fn("BetterAuth.protectMcpRequest")(function* <
-          R,
-        >(
-          request: globalThis.Request,
-          mcpResource: McpResource,
-          handler: (
-            req: globalThis.Request,
-            claims: McpVerifiedClaims
-          ) => Effect.Effect<globalThis.Response, McpInsufficientScopeError, R>,
-          challengeScopes: ReadonlyArray<OauthScope>
-        ): Effect.fn.Return<globalThis.Response, never, R> {
-          const handlerServices = yield* Effect.context<R>();
-          const runHandlerExit = Effect.runPromiseExitWith(handlerServices);
-
-          const protectedHandler = requireMcpAuth(
-            betterAuthClient,
-            async (req, claims) => {
-              const exit = await runHandlerExit(handler(req, claims));
-
-              return Exit.match(exit, {
-                onSuccess: (response) => response,
-                onFailure: (cause) =>
-                  Option.match(Cause.findErrorOption(cause), {
-                    onSome: (scopeError) => {
-                      throw createInsufficientScopeError(
-                        scopeError.requiredScopes
-                      );
-                    },
-                    onNone: () => {
-                      throw Cause.squash(cause);
-                    },
-                  }),
-              });
-            },
-            {
-              resource: `${config.baseUrl}${mcpResource.path}`,
-              challengeScopes: [...challengeScopes],
-            }
-          );
-
-          return yield* Effect.promise(
-            async () => await protectedHandler(request)
-          );
-        }),
       };
     }),
   }

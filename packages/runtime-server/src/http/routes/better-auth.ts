@@ -6,7 +6,7 @@ import {
   HttpServerResponse,
 } from "effect/http";
 
-import { BetterAuth } from "#auth";
+import { BetterAuth, betterAuthBasePath } from "#auth";
 import { RateLimits } from "#rate-limits";
 
 export const betterAuthRouterLayer = HttpRouter.use((router) =>
@@ -14,7 +14,7 @@ export const betterAuthRouterLayer = HttpRouter.use((router) =>
     const betterAuth = yield* BetterAuth;
     const rateLimits = yield* RateLimits;
 
-    yield* router.add("*", "/api/auth/*", (request) =>
+    yield* router.add("*", `${betterAuthBasePath}/*`, (request) =>
       Effect.gen(function* () {
         const webRequest = yield* HttpServerRequest.toWeb(request).pipe(
           Effect.mapError(

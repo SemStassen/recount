@@ -8,6 +8,7 @@ interface PreviewUrls {
   readonly landingUrl: Output.Output<string | undefined>;
   readonly webUrl: Output.Output<string | undefined>;
   readonly apiUrl: Output.Output<string | undefined>;
+  readonly mcpUrl: Output.Output<string | undefined>;
 }
 
 /**
@@ -25,6 +26,7 @@ export const previewComment = Effect.fn(function* ({
   landingUrl,
   webUrl,
   apiUrl,
+  mcpUrl,
 }: PreviewUrls) {
   const gitHubEnv = yield* GitHub.GitHubEnv;
 
@@ -46,6 +48,7 @@ export const previewComment = Effect.fn(function* ({
       | Landing page | ${landingUrl} |
       | Web app | ${Output.all(webUrl, access.applicationId).pipe(Output.map(([url]) => url))} |
       | Client API | ${apiUrl} |
+      | MCP server | ${mcpUrl}/mcp |
 
       Deployed from ${gitHubEnv.sha.slice(0, 7)} with its own empty database; this pull request's migrations apply to that database only.
     `,

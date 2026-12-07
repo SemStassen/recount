@@ -7,14 +7,13 @@ import {
 } from "@recount/deployment/domains";
 import { workerPlacement } from "@recount/deployment/placement";
 import { uploadsBucket } from "@recount/deployment/storage";
-import { ApiWorker, WebWorker } from "@recount/deployment/workers";
+import { ApiWorker, McpWorker, WebWorker } from "@recount/deployment/workers";
 import { serverHttpLayer, UploadsHosting } from "@recount/runtime-server/http";
 import * as Alchemy from "alchemy";
 import * as Http from "alchemy/Http";
 import { Config, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 
-import { codeExecutorDynamicWorkerLayer } from "./adapters/code-executor.dynamic-worker.ts";
 import { fileStorageR2Layer } from "./adapters/file-storage.r2.ts";
 import { mailerViaWorkerLayer } from "./adapters/mailer.via-worker.ts";
 import { rateLimitsCloudflareLayer } from "./adapters/rate-limits.cloudflare.ts";
@@ -50,6 +49,11 @@ export default ApiWorker.make(
           // Return the Output to keep the reverse URL dependency late-bound.
           return webWorker.url.as<string>();
         }),
+        MCP_ORIGIN: Effect.gen(function* () {
+          const mcpWorker = yield* McpWorker;
+
+          return mcpWorker.url.as<string>();
+        }),
         ...(uploadsDomain !== undefined && {
           UPLOADS_URL: `https://${uploadsDomain}`,
         }),
@@ -69,8 +73,6 @@ export default ApiWorker.make(
     const mailerLayer = yield* mailerViaWorkerLayer;
 
     const rateLimitsLayer = yield* rateLimitsCloudflareLayer;
-
-    const codeExecutorLayer = yield* codeExecutorDynamicWorkerLayer;
 
     const uploads = yield* Cloudflare.R2.ReadBucket(uploadsBucket);
 
@@ -92,6 +94,10 @@ export default ApiWorker.make(
               Effect.orDie
             );
 
+            const mcpOrigin = yield* Config.String("MCP_ORIGIN").pipe(
+              Effect.orDie
+            );
+
             const trustedOrigins = [webAppOrigin];
 
             if (isLocalDev) {
@@ -107,6 +113,7 @@ export default ApiWorker.make(
                 baseUrl: url,
                 webAppOrigin,
                 trustedOrigins,
+                mcpOrigin,
               },
               encryption: {
                 key: encryptionKey,
@@ -119,7 +126,6 @@ export default ApiWorker.make(
             }).pipe(
               Layer.provide(mailerLayer),
               Layer.provide(rateLimitsLayer),
-              Layer.provide(codeExecutorLayer),
               Layer.provide(
                 fileStorageR2Layer(uploadsBinding, (request) =>
                   presignPutObject(request).pipe(

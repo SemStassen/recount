@@ -10,7 +10,6 @@
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:alchemy",
-    "@cloudflare/codemode": "catalog:",
     "@recount/deployment": "workspace:*",
     "@recount/notifications-shared": "workspace:*",
     "@recount/runtime-server": "workspace:*",
@@ -18,7 +17,6 @@
     "effect": "catalog:effect"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261102.1",
     "@tools/tsconfig": "workspace:*"
   }
 }

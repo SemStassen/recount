@@ -8,6 +8,11 @@ export class ApiWorker extends Cloudflare.Worker<
   Cloudflare.WorkerShape
 >()("ClientApi") {}
 
+export class McpWorker extends Cloudflare.Worker<
+  McpWorker,
+  Cloudflare.WorkerShape
+>()("Mcp") {}
+
 export class WebWorker extends Cloudflare.Worker<
   WebWorker,
   Cloudflare.WorkerShape

@@ -10,8 +10,8 @@ import {
 } from "effect/http";
 
 import {
-  BetterAuth,
   McpInsufficientScopeError,
+  McpResourceServer,
   mcpResources,
   WorkspaceActorResolver,
 } from "#auth";
@@ -37,7 +37,7 @@ const makeMcpAuthMiddleware = (mcpResource: McpResource) =>
     provides: WorkspaceActor | RequestedMcpResource;
   }>()(
     Effect.gen(function* () {
-      const betterAuth = yield* BetterAuth;
+      const mcpResourceServer = yield* McpResourceServer;
       const workspaceActorResolver = yield* WorkspaceActorResolver;
 
       return (httpEffect) =>
@@ -56,7 +56,7 @@ const makeMcpAuthMiddleware = (mcpResource: McpResource) =>
             Option.none()
           );
 
-          const authGateResponse = yield* betterAuth.protectMcpRequest(
+          const authGateResponse = yield* mcpResourceServer.protectMcpRequest(
             webRequest,
             mcpResource,
             Effect.fnUntraced(function* (req, accessTokenClaims) {

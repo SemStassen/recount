@@ -18,6 +18,7 @@
     "@recount/domain": "workspace:*",
     "@recount/kernel": "workspace:*",
     "@recount/landing": "workspace:*",
+    "@recount/mcp": "workspace:*",
     "@recount/notifications": "workspace:*",
     "@recount/runtime-server": "workspace:*",
     "@recount/web": "workspace:*",

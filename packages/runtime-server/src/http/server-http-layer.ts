@@ -17,23 +17,25 @@ import {
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
 
-import { BetterAuth, mcpResources, WorkspaceActorResolver } from "#auth";
+import { BetterAuth, WorkspaceActorResolver } from "#auth";
 import type { BetterAuthOptions } from "#auth";
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { FileUrls } from "#capabilities/file";
 import { Encryption } from "#encryption";
 import type { EncryptionOptions } from "#encryption";
-import { statelessCapabilitiesLayer } from "#execution";
 import { appRpcHandlersLayer } from "#rpc";
 import { sessionRpcMiddlewareLayer } from "#rpc/session";
 
-import { mcpRouterLayer } from "../mcp/mcp-router.ts";
 import { desktopVersionMiddleware } from "./desktop-version-middleware.ts";
-import { serverErrorReporterLayer } from "./error-reporter.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
 import { healthRouterLayer } from "./routes/health.ts";
 import { localUploadsRouterLayer } from "./routes/local-uploads.ts";
 import { wellKnownRouterLayer } from "./routes/well-known.ts";
+import {
+  applicationServicesLayer,
+  externalCors,
+  runtimeServicesLayer,
+} from "./server-services.ts";
 
 /**
  * The oldest desktop build the server serves. Raise it after a release that older builds cannot
@@ -53,20 +55,9 @@ const rpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
 
 const httpRoutesLayer = Layer.mergeAll(
   rpcRoutesLayer,
-  mcpRouterLayer,
   betterAuthRouterLayer,
   wellKnownRouterLayer,
   healthRouterLayer
-);
-
-const runtimeServicesLayer = Layer.succeed(
-  HttpMiddleware.TracerDisabledWhen,
-  (request) => request.method === "OPTIONS"
-);
-
-const applicationServicesLayer = Layer.mergeAll(
-  serverErrorReporterLayer,
-  statelessCapabilitiesLayer
 );
 
 /** Where uploaded files are served: by the API itself at a path, or by a domain of the bucket. */
@@ -85,13 +76,6 @@ interface ServerHttpConfig {
 }
 
 const pathAwareCorsLayer = (trustedOrigins: ReadonlyArray<string>) => {
-  const externalCors = HttpMiddleware.cors({
-    allowedOrigins: ["*"],
-    allowedMethods: ["GET", "HEAD", "POST", "OPTIONS"],
-    exposedHeaders: ["WWW-Authenticate"],
-    credentials: false,
-  });
-
   const cookieAppCors = HttpMiddleware.cors({
     allowedOrigins: trustedOrigins,
     allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
@@ -104,23 +88,18 @@ const pathAwareCorsLayer = (trustedOrigins: ReadonlyArray<string>) => {
       const cookieApp = cookieAppCors(httpApp);
 
       return Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) => {
-        const isExternalRoute = HttpServerRequest.toURL(request).pipe(
-          Option.exists(
-            ({ pathname }) =>
-              Object.values(mcpResources).some(
-                ({ path }) => path === pathname
-              ) || pathname.startsWith("/.well-known/")
-          )
+        const isDiscoveryRoute = HttpServerRequest.toURL(request).pipe(
+          Option.exists(({ pathname }) => pathname.startsWith("/.well-known/"))
         );
 
-        return isExternalRoute ? externalApp : cookieApp;
+        return isDiscoveryRoute ? externalApp : cookieApp;
       });
     },
     { global: true }
   );
 };
 
-/** The whole HTTP server. The host builds it for each invocation, so its pools live in that scope. */
+/** The whole HTTP server of the API. The host builds it for each invocation, so its pools live in that scope. */
 export const serverHttpLayer = (config: ServerHttpConfig) => {
   const uploadsUrl = UploadsHosting.match(config.uploads, {
     Local: ({ path }) => `${config.auth.baseUrl}${path}`,

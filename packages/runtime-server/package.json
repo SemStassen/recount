@@ -41,12 +41,14 @@
     "#execution": "./src/execution/request-execution.ts",
     "#file-storage": "./src/file-storage/file-storage.ts",
     "#rate-limits": "./src/rate-limits/rate-limits.ts",
+    "#rate-limits/mcp-call-rate-limit": "./src/rate-limits/mcp-call-rate-limit.ts",
     "#rpc": "./src/rpc/app-rpc-handlers.ts",
     "#rpc/session": "./src/rpc/middleware/session.ts",
     "#workspace-transaction": "./src/execution/workspace-transaction.ts"
   },
   "exports": {
     "./http": "./src/http/server-http-layer.ts",
+    "./mcp-http": "./src/http/mcp-http-layer.ts",
     "./ports": "./src/ports.ts",
     "./seed/*": "./seed/*.ts"
   },
@@ -69,6 +71,7 @@
     "effect": "catalog:effect"
   },
   "devDependencies": {
+    "@effect/platform-node": "catalog:effect",
     "@effect/vitest": "catalog:effect",
     "@tools/tsconfig": "workspace:*"
   }

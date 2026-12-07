@@ -29,6 +29,9 @@
     "apps/api": {
       "project": ["src/**/*.ts!"]
     },
+    "apps/mcp": {
+      "project": ["src/**/*.ts!"]
+    },
     "apps/desktop": {
       "entry": ["src/main/index.ts!", "src/preload/main.ts!"],
       "project": [

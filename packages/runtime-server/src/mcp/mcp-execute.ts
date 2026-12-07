@@ -13,7 +13,7 @@ import {
 import { CodeExecutor } from "#code-executor";
 import type { HostFunction } from "#code-executor";
 import type { WorkspaceExecutionDependencies } from "#execution";
-import type { RateLimits } from "#rate-limits";
+import type { McpCallRateLimit } from "#rate-limits/mcp-call-rate-limit";
 
 import { checkMcpCall, isOffered } from "./mcp-auth.ts";
 import { mcpOperationNames, mcpOperations } from "./mcp-operations.ts";
@@ -186,7 +186,7 @@ export const executeCode = Effect.fn("McpExecute.executeCode")(function* ({
   const mcpOperationFibers = yield* FiberSet.make<McpOperationOutcome>();
 
   const runPromise = yield* FiberSet.runtimePromise(mcpOperationFibers)<
-    WorkspaceExecutionDependencies | WorkspaceActor | RateLimits
+    WorkspaceExecutionDependencies | WorkspaceActor | McpCallRateLimit
   >();
 
   const offeredNames = mcpOperationNames.filter((name) =>

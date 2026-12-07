@@ -6,20 +6,11 @@ import {
   HttpServerResponse,
 } from "effect/http";
 
-import { BetterAuth, mcpResources } from "#auth";
+import { BetterAuth } from "#auth";
 
 export const wellKnownRouterLayer = HttpRouter.use((router) =>
   Effect.gen(function* () {
     const betterAuth = yield* BetterAuth;
-
-    yield* router.add(
-      "GET",
-      `/.well-known/oauth-protected-resource${mcpResources.readonlyMcp.path}`,
-      Effect.map(
-        betterAuth.protectedResourceMetadata(mcpResources.readonlyMcp),
-        (metadata) => HttpServerResponse.jsonUnsafe(metadata)
-      )
-    );
 
     yield* router.add("GET", "/.well-known/*", (request) =>
       Effect.gen(function* () {

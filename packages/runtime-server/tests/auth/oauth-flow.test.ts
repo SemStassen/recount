@@ -19,10 +19,6 @@ const AuthorizationServerMetadata = Schema.Struct({
   client_id_metadata_document_supported: Schema.Boolean,
 });
 
-const ProtectedResourceMetadata = Schema.Struct({
-  resource: Schema.NonEmptyString,
-});
-
 const ConsentResponse = Schema.Struct({
   redirect: Schema.Literal(true),
   url: Schema.NonEmptyString,
@@ -89,6 +85,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
         const clientId = "https://client.example/oauth-client.json";
         const redirectUri = "https://client.example/callback";
         const baseUrl = "https://api.recount.test";
+        const mcpOrigin = "https://mcp.recount.test";
         const webAppOrigin = "https://app.recount.test";
         const secret = "0123456789abcdef0123456789abcdef";
 
@@ -124,6 +121,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
           baseUrl,
           webAppOrigin,
           trustedOrigins: [webAppOrigin],
+          mcpOrigin,
         }).pipe(
           Layer.provide(Layer.succeed(Mailer, testMailer)),
           Layer.provide(Layer.succeed(HttpClient.HttpClient, cimdHttpClient)),
@@ -182,7 +180,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
             .where(eq(sessionsTable.userId, member.user.id))
             .execute();
 
-          // 1. Authorization server & protected resource discovery metadata
+          // 1. Authorization server discovery metadata
           const asMetaRes = yield* handle(
             new Request(
               `${baseUrl}/.well-known/oauth-authorization-server/api/auth`
@@ -198,19 +196,6 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
 
           expect(asMeta.client_id_metadata_document_supported).toBe(true);
 
-          const prMetaRes = yield* handle(
-            new Request(`${baseUrl}/.well-known/oauth-protected-resource/mcp`)
-          );
-
-          expect(prMetaRes.status).toBe(200);
-
-          const prMeta = yield* decodeJsonResponse(
-            prMetaRes,
-            ProtectedResourceMetadata
-          );
-
-          expect(prMeta.resource).toBe(`${baseUrl}/mcp`);
-
           // 2. Authorize with CIMD client_id + PKCE S256
           const codeVerifier =
             "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk-extra-entropy-12345";
@@ -222,7 +207,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
           authUrl.searchParams.set("client_id", clientId);
           authUrl.searchParams.set("redirect_uri", redirectUri);
           authUrl.searchParams.set("scope", "openid offline_access read");
-          authUrl.searchParams.set("resource", `${baseUrl}/mcp`);
+          authUrl.searchParams.set("resource", `${mcpOrigin}/mcp`);
           authUrl.searchParams.set("state", "test-state-123");
           authUrl.searchParams.set("code_challenge", codeChallenge);
           authUrl.searchParams.set("code_challenge_method", "S256");
@@ -279,7 +264,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
                 redirect_uri: redirectUri,
                 client_id: clientId,
                 code_verifier: codeVerifier,
-                resource: `${baseUrl}/mcp`,
+                resource: `${mcpOrigin}/mcp`,
               }).toString(),
             })
           );
@@ -291,6 +276,10 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
           const initialClaims = yield* decodeJwtClaims(tokenBody.access_token);
           expect(initialClaims["urn:recount:workspace_id"]).toBe(workspace.id);
           expect(initialClaims.scope).toContain("read");
+          expect(initialClaims.aud).toStrictEqual([
+            `${mcpOrigin}/mcp`,
+            `${baseUrl}/api/auth/oauth2/userinfo`,
+          ]);
 
           // 5. Refresh token succeeds for active Workspace Member
           const refreshRes = yield* handle(
@@ -301,7 +290,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
                 grant_type: "refresh_token",
                 refresh_token: tokenBody.refresh_token,
                 client_id: clientId,
-                resource: `${baseUrl}/mcp`,
+                resource: `${mcpOrigin}/mcp`,
               }).toString(),
             })
           );
@@ -342,7 +331,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
                 grant_type: "refresh_token",
                 refresh_token: refreshedBody.refresh_token,
                 client_id: clientId,
-                resource: `${baseUrl}/mcp`,
+                resource: `${mcpOrigin}/mcp`,
               }).toString(),
             })
           );

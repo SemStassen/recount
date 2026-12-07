@@ -24,7 +24,7 @@ import {
 import type { McpResource } from "#auth";
 import { CodeExecutor } from "#code-executor";
 import { statelessCapabilitiesLayer } from "#execution";
-import { RateLimits } from "#rate-limits";
+import { McpCallRateLimit } from "#rate-limits/mcp-call-rate-limit";
 
 import { seedProject } from "../../seed/project.ts";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
@@ -47,16 +47,16 @@ const mcpCapabilitiesLayer = statelessCapabilitiesLayer.pipe(
   Layer.provide(pgliteRuntimeTestLayer)
 );
 
-const allowingRateLimits = RateLimits.of({
+const allowingMcpCallRateLimit = McpCallRateLimit.of({
   allows: () => Effect.succeed(true),
 });
 
-/** The host ports of an MCP request: a local executor and rate limits that allow every call. */
+/** The host ports of an MCP request: a local executor and an MCP call rate limit that allows every call. */
 const provideMcpTestLayers = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   effect.pipe(
     Effect.provide([
       codeExecutorLocalLayer,
-      Layer.succeed(RateLimits, allowingRateLimits),
+      Layer.succeed(McpCallRateLimit, allowingMcpCallRateLimit),
     ]),
     Effect.provide(Layer.merge(mcpCapabilitiesLayer, pgliteRuntimeTestLayer))
   );
@@ -622,8 +622,8 @@ describe("Recount MCP server", () => {
           mcpResources.mcp
         ).pipe(
           Effect.provideService(
-            RateLimits,
-            RateLimits.of({
+            McpCallRateLimit,
+            McpCallRateLimit.of({
               allows: () =>
                 Ref.getAndUpdate(rateLimitCallCount, (count) => count + 1).pipe(
                   Effect.flatMap((count) =>
@@ -672,8 +672,8 @@ describe("Recount MCP server", () => {
           mcpResources.mcp
         ).pipe(
           Effect.provideService(
-            RateLimits,
-            RateLimits.of({ allows: () => Effect.succeed(false) })
+            McpCallRateLimit,
+            McpCallRateLimit.of({ allows: () => Effect.succeed(false) })
           ),
           Effect.provideService(
             CodeExecutor,
@@ -701,8 +701,8 @@ describe("Recount MCP server", () => {
           mcpResources.mcp
         ).pipe(
           Effect.provideService(
-            RateLimits,
-            RateLimits.of({
+            McpCallRateLimit,
+            McpCallRateLimit.of({
               allows: () => Effect.succeed(allowances.shift() ?? false),
             })
           )
@@ -752,8 +752,8 @@ describe("Recount MCP server", () => {
           mcpResources.mcp
         ).pipe(
           Effect.provideService(
-            RateLimits,
-            RateLimits.of({
+            McpCallRateLimit,
+            McpCallRateLimit.of({
               allows: () =>
                 allowances.shift() === true
                   ? Effect.succeed(true)
@@ -1065,7 +1065,7 @@ describe("Recount MCP server", () => {
         const readToken = yield* server.mintAccessToken({
           cookie: adminSession.cookie,
           scope: "openid read",
-          resource: `${server.baseUrl}/mcp`,
+          resource: `${server.mcpOrigin}/mcp`,
         });
 
         const unauthenticated = yield* server.postMcp(
@@ -1076,8 +1076,25 @@ describe("Recount MCP server", () => {
 
         expect(unauthenticated.status).toBe(401);
         expect(unauthenticated.headers.get("www-authenticate")).toContain(
-          `resource_metadata="${server.baseUrl}/.well-known/oauth-protected-resource/mcp"`
+          `resource_metadata="${server.mcpOrigin}/.well-known/oauth-protected-resource/mcp"`
         );
+
+        const metadata = yield* server.getDiscovery(
+          "/.well-known/oauth-protected-resource/mcp"
+        );
+
+        expect(
+          yield* readJson(
+            metadata,
+            Schema.Struct({
+              resource: Schema.String,
+              authorization_servers: Schema.Array(Schema.String),
+            })
+          )
+        ).toStrictEqual({
+          resource: `${server.mcpOrigin}/mcp`,
+          authorization_servers: [`${server.apiOrigin}/api/auth`],
+        });
 
         const listed = yield* server.postMcp(
           mcpResources.mcp,
@@ -1093,7 +1110,7 @@ describe("Recount MCP server", () => {
         const openidToken = yield* server.mintAccessToken({
           cookie: regularSession.cookie,
           scope: "openid",
-          resource: `${server.baseUrl}/mcp`,
+          resource: `${server.mcpOrigin}/mcp`,
         });
 
         const stepUp = yield* server.postMcp(
@@ -1111,13 +1128,13 @@ describe("Recount MCP server", () => {
         expect(stepUpHeader).toContain('error="insufficient_scope"');
         expect(stepUpHeader).toContain('scope="read"');
         expect(stepUpHeader).toContain(
-          `resource_metadata="${server.baseUrl}/.well-known/oauth-protected-resource/mcp"`
+          `resource_metadata="${server.mcpOrigin}/.well-known/oauth-protected-resource/mcp"`
         );
 
         const writeToken = yield* server.mintAccessToken({
           cookie: regularSession.cookie,
           scope: "openid write",
-          resource: `${server.baseUrl}/mcp`,
+          resource: `${server.mcpOrigin}/mcp`,
         });
 
         const writeCoversRead = yield* server.postMcp(
@@ -1176,13 +1193,13 @@ describe("Recount MCP server", () => {
         const readonlyToken = yield* server.mintAccessToken({
           cookie: session.cookie,
           scope: "openid read",
-          resource: `${server.baseUrl}/mcp/readonly`,
+          resource: `${server.mcpOrigin}/mcp/readonly`,
         });
 
         const mcpToken = yield* server.mintAccessToken({
           cookie: session.cookie,
           scope: "openid read",
-          resource: `${server.baseUrl}/mcp`,
+          resource: `${server.mcpOrigin}/mcp`,
         });
 
         const toolsList = { id: 1, method: "tools/list" };
@@ -1208,12 +1225,38 @@ describe("Recount MCP server", () => {
           ),
         ];
 
+        const otherStageAudience = yield* server.postMcpToResourceServer(
+          {
+            mcpOrigin: "https://other-stage-mcp.recount.test",
+            apiOrigin: server.apiOrigin,
+          },
+          mcpResources.mcp,
+          toolsList,
+          bearer(mcpToken)
+        );
+
+        // The same authorization server under another origin, so the keys match and only the issuer differs.
+        const otherIssuer = yield* server.postMcpToResourceServer(
+          {
+            mcpOrigin: server.mcpOrigin,
+            apiOrigin: server.apiOrigin.replace("127.0.0.1", "localhost"),
+          },
+          mcpResources.mcp,
+          toolsList,
+          bearer(mcpToken)
+        );
+
         expect(session.sessionToken).not.toBe("");
-        expect(refused.map((response) => response.status)).toStrictEqual([
-          401, 401, 401, 401,
-        ]);
+        expect(
+          [...refused, otherStageAudience, otherIssuer].map(
+            (response) => response.status
+          )
+        ).toStrictEqual([401, 401, 401, 401, 401, 401]);
+        expect(otherIssuer.headers.get("www-authenticate")).toContain(
+          'error="invalid_token"'
+        );
         expect(refused[1]?.headers.get("www-authenticate")).toContain(
-          `resource_metadata="${server.baseUrl}/.well-known/oauth-protected-resource/mcp/readonly"`
+          `resource_metadata="${server.mcpOrigin}/.well-known/oauth-protected-resource/mcp/readonly"`
         );
       }).pipe(Effect.scoped, provideMcpTestLayers)
   );
@@ -1242,18 +1285,20 @@ describe("Recount MCP server", () => {
             metadata,
             Schema.Struct({
               resource: Schema.String,
+              authorization_servers: Schema.Array(Schema.String),
               scopes_supported: Schema.Array(Schema.String),
             })
           )
         ).toStrictEqual({
-          resource: `${server.baseUrl}/mcp/readonly`,
+          resource: `${server.mcpOrigin}/mcp/readonly`,
+          authorization_servers: [`${server.apiOrigin}/api/auth`],
           scopes_supported: ["read"],
         });
 
         const writeToken = yield* server.mintAccessToken({
           cookie: session.cookie,
           scope: "openid read write",
-          resource: `${server.baseUrl}/mcp/readonly`,
+          resource: `${server.mcpOrigin}/mcp/readonly`,
         });
 
         const writeCall = yield* server.postMcp(

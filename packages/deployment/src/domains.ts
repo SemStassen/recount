@@ -8,6 +8,8 @@ export const productionWebDomain = `app.${zone}`;
 
 export const productionApiDomain = `client-api.${zone}`;
 
+const productionMcpDomain = `mcp.${zone}`;
+
 export const productionEmailDomain = zone;
 
 export const productionUploadsDomain = `uploads.${zone}`;
@@ -31,6 +33,14 @@ export const apiDomainForStage = (stage: string) => {
   }
 
   return isPreviewStage(stage) ? previewDomain(stage, "api") : undefined;
+};
+
+export const mcpDomainForStage = (stage: string) => {
+  if (stage === productionStage) {
+    return productionMcpDomain;
+  }
+
+  return isPreviewStage(stage) ? previewDomain(stage, "mcp") : undefined;
 };
 
 export const landingDomainForStage = (stage: string) => {

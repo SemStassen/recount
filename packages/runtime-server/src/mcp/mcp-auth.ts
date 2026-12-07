@@ -19,7 +19,7 @@ import { Effect, Option, Schema } from "effect";
 
 import { oauthWorkspaceIdClaim, WorkspaceActorResolver } from "#auth";
 import type { McpResource, McpVerifiedClaims } from "#auth";
-import { RateLimits } from "#rate-limits";
+import { McpCallRateLimit } from "#rate-limits/mcp-call-rate-limit";
 
 import {
   insufficientScopeToolError,
@@ -111,14 +111,13 @@ export const checkMcpCall = Effect.fn("McpAuth.checkMcpCall")(function* (
   oauthScope: OauthScope
 ) {
   const workspaceActor = yield* WorkspaceActor;
-  const rateLimits = yield* RateLimits;
+  const mcpCallRateLimit = yield* McpCallRateLimit;
 
   if (!hasOauthScope(workspaceActor, oauthScope)) {
     return yield* Effect.fail(insufficientScopeToolError(oauthScope));
   }
 
-  const isAllowed = yield* rateLimits.allows(
-    "mcpCall",
+  const isAllowed = yield* mcpCallRateLimit.allows(
     workspaceActor.workspaceMemberId
   );
 

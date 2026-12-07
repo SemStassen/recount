@@ -5,7 +5,7 @@ import { McpServer, Tool, Toolkit } from "effect/ai";
 
 import type { CodeExecutor } from "#code-executor";
 import type { WorkspaceExecutionDependencies } from "#execution";
-import type { RateLimits } from "#rate-limits";
+import type { McpCallRateLimit } from "#rate-limits/mcp-call-rate-limit";
 
 import { checkMcpCall } from "./mcp-auth.ts";
 import {
@@ -55,7 +55,7 @@ export const McpToolName = Schema.Literals(
 const mcpToolHandlersLayer = RecountMcpToolkit.toLayer(
   Effect.gen(function* () {
     const executionServices = yield* Effect.context<
-      WorkspaceExecutionDependencies | CodeExecutor | RateLimits
+      WorkspaceExecutionDependencies | CodeExecutor | McpCallRateLimit
     >();
 
     return {
