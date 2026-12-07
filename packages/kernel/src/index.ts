@@ -1,6 +1,10 @@
 export type { WorkspaceActorShape } from "./actors.ts";
 
-export { makeWorkspaceActor, UserActor, WorkspaceActor } from "./actors.ts";
+export {
+  UserActor,
+  WorkspaceActor,
+  WorkspaceActorAuthorization,
+} from "./actors.ts";
 
 export { AfterCommit, Transaction, WorkspaceBusyError } from "./transaction.ts";
 

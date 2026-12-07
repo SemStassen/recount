@@ -17,7 +17,7 @@ import {
 } from "effect/http";
 import { NetAddress } from "effect/net";
 
-import { BetterAuth, McpResourceServer, WorkspaceActorResolver } from "#auth";
+import { BetterAuth, McpResourceServer, WorkspaceMemberResolver } from "#auth";
 import type { McpResource, McpResourceServerOptions } from "#auth";
 import type { CodeExecutor } from "#code-executor";
 import type { WorkspaceExecutionDependencies } from "#execution";
@@ -146,15 +146,15 @@ export const makeHttpMcpServer = Effect.fnUntraced(function* () {
   }).pipe(
     Layer.provide(Layer.succeed(Mailer, testMailer)),
     Layer.provide(Layer.succeed(HttpClient.HttpClient, cimdHttpClient)),
-    Layer.provide(WorkspaceActorResolver.layer)
+    Layer.provide(WorkspaceMemberResolver.layer)
   );
 
   const runtimeContext = yield* Effect.context<
     | WorkspaceExecutionDependencies
-    | WorkspaceActorResolver
+    | WorkspaceMemberResolver
     | CodeExecutor
     | McpCallRateLimit
-  >().pipe(Effect.provide(WorkspaceActorResolver.layer));
+  >().pipe(Effect.provide(WorkspaceMemberResolver.layer));
 
   const betterAuth = yield* BetterAuth.pipe(Effect.provide(authLayer));
 

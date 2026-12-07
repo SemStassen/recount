@@ -1,7 +1,9 @@
 import { Effect, Schema } from "effect";
 
+import { WorkspaceActorAuthorization } from "./actors.ts";
 import type { WorkspaceActorShape } from "./actors.ts";
 import { WorkspaceId } from "./ids.ts";
+import { permissionsOfOauthScopes } from "./oauth-scope.ts";
 import type { WorkspaceRole } from "./primitives.ts";
 
 /**
@@ -88,9 +90,15 @@ export const hasPermission = (
 ) => hasRoleAtLeast(role, minimumRole[permission]);
 
 export const actorHasPermission = (
-  actor: Pick<WorkspaceActorShape, "permissions">,
+  actor: Pick<WorkspaceActorShape, "role" | "authorization">,
   permission: WorkspacePermission
-) => actor.permissions.has(permission);
+) =>
+  WorkspaceActorAuthorization.match(actor.authorization, {
+    Session: () => hasPermission(actor.role, permission),
+    OauthGrant: ({ scopes }) =>
+      hasPermission(actor.role, permission) &&
+      permissionsOfOauthScopes(scopes).has(permission),
+  });
 
 export const requirePermission = (
   actor: WorkspaceActorShape,

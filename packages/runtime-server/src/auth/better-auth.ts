@@ -24,7 +24,7 @@ import {
 import type { HttpClient } from "effect/http";
 
 import { fetchClientMetadataResource } from "./cimd-transport.ts";
-import { WorkspaceActorResolver } from "./workspace-actor-resolver.ts";
+import { WorkspaceMemberResolver } from "./workspace-member-resolver.ts";
 
 export const HttpOrigin = HttpUrlString.check(
   Schema.makeFilter((value) => URL.parse(value)?.origin === value, {
@@ -76,10 +76,10 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
 
       const pgPool = yield* PgPool;
       const mailer = yield* Mailer;
-      const workspaceActorResolver = yield* WorkspaceActorResolver;
+      const workspaceMemberResolver = yield* WorkspaceMemberResolver;
 
       const services = yield* Effect.context<
-        HttpClient.HttpClient | Mailer | WorkspaceActorResolver
+        HttpClient.HttpClient | Mailer | WorkspaceMemberResolver
       >();
 
       const runPromise = Effect.runPromiseWith(services);
@@ -382,12 +382,13 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
                       workspaceId: referenceId,
                     }).pipe(Effect.orDie);
 
-                  const workspaceActor = yield* workspaceActorResolver.resolve({
-                    userId,
-                    workspaceId,
-                  });
+                  const workspaceMember =
+                    yield* workspaceMemberResolver.resolve({
+                      userId,
+                      workspaceId,
+                    });
 
-                  return workspaceActor.workspaceId;
+                  return workspaceMember.workspaceId;
                 }).pipe(Effect.result)
               );
 

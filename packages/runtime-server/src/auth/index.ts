@@ -17,4 +17,4 @@ export type {
   McpVerifiedClaims,
 } from "./mcp-resource-server.ts";
 
-export { WorkspaceActorResolver } from "./workspace-actor-resolver.ts";
+export { WorkspaceMemberResolver } from "./workspace-member-resolver.ts";

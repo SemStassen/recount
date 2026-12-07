@@ -1,15 +1,20 @@
-import { UserActor, WorkspaceActor, WorkspaceId } from "@recount/kernel";
+import {
+  UserActor,
+  WorkspaceActor,
+  WorkspaceActorAuthorization,
+  WorkspaceId,
+} from "@recount/kernel";
 import { WorkspaceRpcMiddleware } from "@recount/protocol/rpc/middleware";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect, Layer, Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 
-import { WorkspaceActorResolver } from "#auth";
+import { WorkspaceMemberResolver } from "#auth";
 
 export const workspaceRpcMiddlewareLayer = Layer.effect(
   WorkspaceRpcMiddleware,
   Effect.gen(function* () {
-    const workspaceActorResolver = yield* WorkspaceActorResolver;
+    const workspaceMemberResolver = yield* WorkspaceMemberResolver;
 
     return WorkspaceRpcMiddleware.of(
       Effect.fn("WorkspaceRpcMiddleware.provideWorkspaceActor")(function* (
@@ -25,7 +30,7 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
           Effect.mapError(() => new HttpApiError.BadRequest())
         );
 
-        const resolvedWorkspaceActor = yield* workspaceActorResolver.resolve({
+        const workspaceMember = yield* workspaceMemberResolver.resolve({
           userId: userActor.userId,
           workspaceId,
         });
@@ -33,7 +38,11 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
         return yield* Effect.provideService(
           effect,
           WorkspaceActor,
-          WorkspaceActor.of(resolvedWorkspaceActor)
+          WorkspaceActor.of({
+            ...workspaceMember,
+            authorization: WorkspaceActorAuthorization.cases.Session.make({}),
+            surface: "app",
+          })
         );
       })
     );

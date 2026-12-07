@@ -13,7 +13,7 @@ import {
   McpInsufficientScopeError,
   McpResourceServer,
   mcpResources,
-  WorkspaceActorResolver,
+  WorkspaceMemberResolver,
 } from "#auth";
 import type { McpResource } from "#auth";
 
@@ -38,7 +38,7 @@ const makeMcpAuthMiddleware = (mcpResource: McpResource) =>
   }>()(
     Effect.gen(function* () {
       const mcpResourceServer = yield* McpResourceServer;
-      const workspaceActorResolver = yield* WorkspaceActorResolver;
+      const workspaceMemberResolver = yield* WorkspaceMemberResolver;
 
       return (httpEffect) =>
         Effect.gen(function* () {
@@ -65,8 +65,8 @@ const makeMcpAuthMiddleware = (mcpResource: McpResource) =>
                 mcpResource
               ).pipe(
                 Effect.provideService(
-                  WorkspaceActorResolver,
-                  workspaceActorResolver
+                  WorkspaceMemberResolver,
+                  workspaceMemberResolver
                 ),
                 Effect.result
               );

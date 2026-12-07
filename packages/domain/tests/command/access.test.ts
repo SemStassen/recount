@@ -1,21 +1,23 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   generateUuid,
-  makeWorkspaceActor,
+  WorkspaceActorAuthorization,
   WorkspaceId,
   WorkspaceMemberId,
   WorkspaceRole,
 } from "@recount/kernel";
+import type { WorkspaceActorShape } from "@recount/kernel";
 import { Effect } from "effect";
 
 import { workspaceCommandsByTag } from "#command/workspace-command.ts";
 
-const actorWithRole = (role: WorkspaceRole) =>
-  makeWorkspaceActor({
-    workspaceId: WorkspaceId.make(generateUuid()),
-    workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
-    role,
-  });
+const actorWithRole = (role: WorkspaceRole): WorkspaceActorShape => ({
+  workspaceId: WorkspaceId.make(generateUuid()),
+  workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
+  role,
+  authorization: WorkspaceActorAuthorization.cases.Session.make({}),
+  surface: "app",
+});
 
 describe("Command access", () => {
   it.effect(

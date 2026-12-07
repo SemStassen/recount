@@ -7,7 +7,7 @@ import { workspaceHeaders } from "@recount/protocol/workspace";
 import { Effect, Layer } from "effect";
 import { RpcTest } from "effect/rpc";
 
-import { WorkspaceActorResolver } from "#auth";
+import { WorkspaceMemberResolver } from "#auth";
 import { FileUrls } from "#capabilities/file";
 import { statelessCapabilitiesLayer } from "#execution";
 import { appRpcHandlersLayer } from "#rpc";
@@ -33,7 +33,7 @@ export const appRpcClientAs = (user: User) =>
       ).pipe(
         Layer.provide(
           Layer.mergeAll(
-            WorkspaceActorResolver.layer,
+            WorkspaceMemberResolver.layer,
             FileUrls.layer({ baseUrl: "https://uploads.test" }),
             statelessCapabilitiesLayer
           )

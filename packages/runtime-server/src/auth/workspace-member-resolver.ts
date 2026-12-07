@@ -1,7 +1,6 @@
 import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
 import type { WorkspaceActorShape } from "@recount/kernel";
 import {
-  makeWorkspaceActor,
   UserId,
   WorkspaceAccessDeniedError,
   WorkspaceId,
@@ -12,21 +11,22 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-interface WorkspaceActorResolverShape {
-  readonly resolve: (
-    params: {
-      readonly userId: UserId;
-      readonly workspaceId: WorkspaceId;
-    } & Pick<WorkspaceActorShape, "grantedOauthScopes" | "oauthClientId">
-  ) => Effect.Effect<WorkspaceActorShape, WorkspaceAccessDeniedError>;
+interface WorkspaceMemberResolverShape {
+  readonly resolve: (params: {
+    readonly userId: UserId;
+    readonly workspaceId: WorkspaceId;
+  }) => Effect.Effect<
+    Pick<WorkspaceActorShape, "workspaceId" | "workspaceMemberId" | "role">,
+    WorkspaceAccessDeniedError
+  >;
 }
 
-export class WorkspaceActorResolver extends Context.Service<
-  WorkspaceActorResolver,
-  WorkspaceActorResolverShape
->()("@recount/runtime-server/WorkspaceActorResolver") {
+export class WorkspaceMemberResolver extends Context.Service<
+  WorkspaceMemberResolver,
+  WorkspaceMemberResolverShape
+>()("@recount/runtime-server/WorkspaceMemberResolver") {
   static readonly layer = Layer.effect(
-    WorkspaceActorResolver,
+    WorkspaceMemberResolver,
     Effect.gen(function* () {
       const database = yield* Database;
 
@@ -63,11 +63,10 @@ export class WorkspaceActorResolver extends Context.Service<
             .execute(),
       });
 
-      return WorkspaceActorResolver.of({
-        resolve: Effect.fn("WorkspaceActorResolver.resolve")(function* ({
+      return WorkspaceMemberResolver.of({
+        resolve: Effect.fn("WorkspaceMemberResolver.resolve")(function* ({
           userId,
           workspaceId,
-          ...grant
         }) {
           const maybeResolved = yield* findWorkspaceActor({
             userId,
@@ -78,7 +77,7 @@ export class WorkspaceActorResolver extends Context.Service<
             return yield* new WorkspaceAccessDeniedError({ workspaceId });
           }
 
-          return makeWorkspaceActor({ ...maybeResolved.value, ...grant });
+          return maybeResolved.value;
         }),
       });
     })

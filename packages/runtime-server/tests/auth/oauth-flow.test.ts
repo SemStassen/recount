@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { Effect, Layer, Redacted, Ref, Schema } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
-import { BetterAuth, WorkspaceActorResolver } from "#auth";
+import { BetterAuth, WorkspaceMemberResolver } from "#auth";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -125,7 +125,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
         }).pipe(
           Layer.provide(Layer.succeed(Mailer, testMailer)),
           Layer.provide(Layer.succeed(HttpClient.HttpClient, cimdHttpClient)),
-          Layer.provide(WorkspaceActorResolver.layer)
+          Layer.provide(WorkspaceMemberResolver.layer)
         );
 
         yield* Effect.gen(function* () {
@@ -281,7 +281,30 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
             `${baseUrl}/api/auth/oauth2/userinfo`,
           ]);
 
-          // 5. Refresh token succeeds for active Workspace Member
+          // 5. The session middleware of the RPC edge gets no session from an OAuth access token
+          const sessionFromAccessToken = yield* betterAuth.use(
+            async (client) =>
+              await client.api.getSession({
+                headers: new Headers({
+                  authorization: `Bearer ${tokenBody.access_token}`,
+                }),
+              })
+          );
+
+          expect(sessionFromAccessToken).toBeNull();
+
+          const sessionFromSessionToken = yield* betterAuth.use(
+            async (client) =>
+              await client.api.getSession({
+                headers: new Headers({
+                  authorization: `Bearer ${signInRes.headers.get("set-auth-token") ?? ""}`,
+                }),
+              })
+          );
+
+          expect(sessionFromSessionToken?.user.id).toBe(member.user.id);
+
+          // 6. Refresh token succeeds for active Workspace Member
           const refreshRes = yield* handle(
             new Request(`${baseUrl}/api/auth/oauth2/token`, {
               method: "POST",
@@ -312,7 +335,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
             workspace.id
           );
 
-          // 6. Deactivate Workspace Member -> refresh must fail with 403
+          // 7. Deactivate Workspace Member -> refresh must fail with 403
           yield* transaction.withTransaction(workspace.id)(
             database.drizzle
               .update(workspaceMembersTable)

@@ -13,11 +13,11 @@ import {
 import {
   EmailAddress,
   generateUuid,
-  makeWorkspaceActor,
+  WorkspaceActorAuthorization,
   WorkspaceMemberId,
   Transaction,
 } from "@recount/kernel";
-import type { WorkspaceRole } from "@recount/kernel";
+import type { WorkspaceActorShape, WorkspaceRole } from "@recount/kernel";
 import { Effect } from "effect";
 
 import { seedUser } from "./user.ts";
@@ -52,15 +52,15 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
       .execute()
   );
 
-  return {
-    user,
-    activeWorkspaceMember,
-    actor: makeWorkspaceActor({
-      workspaceId: workspace.id,
-      workspaceMemberId: activeWorkspaceMember.id,
-      role,
-    }),
+  const actor: WorkspaceActorShape = {
+    workspaceId: workspace.id,
+    workspaceMemberId: activeWorkspaceMember.id,
+    role,
+    authorization: WorkspaceActorAuthorization.cases.Session.make({}),
+    surface: "app",
   };
+
+  return { user, activeWorkspaceMember, actor };
 });
 
 export type SeededWorkspaceMember = Effect.Success<

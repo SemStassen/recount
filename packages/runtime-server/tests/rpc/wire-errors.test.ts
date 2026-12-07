@@ -30,7 +30,7 @@ import {
 } from "effect/rpc";
 import type { RpcGroup as RpcGroupNamespace } from "effect/rpc";
 
-import { WorkspaceActorResolver } from "#auth";
+import { WorkspaceMemberResolver } from "#auth";
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { FileUrls } from "#capabilities/file";
 import { Encryption } from "#encryption";
@@ -304,7 +304,7 @@ describe("errors on the wire", () => {
           ).pipe(
             Layer.provide(
               Layer.mergeAll(
-                WorkspaceActorResolver.layer,
+                WorkspaceMemberResolver.layer,
                 FileUrls.layer({ baseUrl: "https://uploads.test" }),
                 statelessCapabilitiesLayer
               )

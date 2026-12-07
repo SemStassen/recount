@@ -4,7 +4,7 @@ import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient, HttpRouter } from "effect/http";
 
-import { McpResourceServer, WorkspaceActorResolver } from "#auth";
+import { McpResourceServer, WorkspaceMemberResolver } from "#auth";
 import type { McpResourceServerOptions } from "#auth";
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { Encryption } from "#encryption";
@@ -67,7 +67,7 @@ export const mcpHttpLayer = (config: McpHttpConfig) => {
   const databaseServicesLayer = Layer.mergeAll(
     transactionPgLayer,
     afterCommitPgLayer,
-    WorkspaceActorResolver.layer
+    WorkspaceMemberResolver.layer
   ).pipe(Layer.provideMerge(Database.layer(config.db)));
 
   return Layer.merge(mcpRouterLayer, oauthProtectedResourceRouterLayer).pipe(

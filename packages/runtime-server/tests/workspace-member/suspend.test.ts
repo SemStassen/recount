@@ -25,7 +25,7 @@ import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Ref } from "effect";
 
-import { WorkspaceActorResolver } from "#auth";
+import { WorkspaceMemberResolver } from "#auth";
 import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-invitation";
 
 import { seedTimeEntry } from "../../seed/time-entry.ts";
@@ -137,14 +137,14 @@ describe("suspending a Workspace Member", () => {
 
       expect(entries.map(({ id }) => id)).toStrictEqual([timeEntry.id]);
 
-      const resolution = yield* WorkspaceActorResolver.pipe(
-        Effect.flatMap((workspaceActorResolver) =>
-          workspaceActorResolver.resolve({
+      const resolution = yield* WorkspaceMemberResolver.pipe(
+        Effect.flatMap((workspaceMemberResolver) =>
+          workspaceMemberResolver.resolve({
             userId: member.user.id,
             workspaceId: workspace.id,
           })
         ),
-        Effect.provide(WorkspaceActorResolver.layer),
+        Effect.provide(WorkspaceMemberResolver.layer),
         Effect.flip
       );
 

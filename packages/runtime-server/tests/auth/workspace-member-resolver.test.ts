@@ -4,7 +4,7 @@ import { Transaction, WorkspaceAccessDeniedError } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
 
-import { WorkspaceActorResolver } from "#auth";
+import { WorkspaceMemberResolver } from "#auth";
 
 import {
   seedUserWithWorkspaceMembership,
@@ -13,7 +13,7 @@ import {
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
-describe(WorkspaceActorResolver, () => {
+describe(WorkspaceMemberResolver, () => {
   it.effect("resolves an active Workspace Member", () =>
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
@@ -23,14 +23,14 @@ describe(WorkspaceActorResolver, () => {
         role: "admin",
       });
 
-      const actor = yield* WorkspaceActorResolver.pipe(
+      const actor = yield* WorkspaceMemberResolver.pipe(
         Effect.flatMap((resolver) =>
           resolver.resolve({
             userId: activeMember.user.id,
             workspaceId: workspace.id,
           })
         ),
-        Effect.provide(WorkspaceActorResolver.layer)
+        Effect.provide(WorkspaceMemberResolver.layer)
       );
 
       expect(actor.workspaceId).toBe(workspace.id);
@@ -70,14 +70,14 @@ describe(WorkspaceActorResolver, () => {
           .execute()
       );
 
-      const nonMemberError = yield* WorkspaceActorResolver.pipe(
+      const nonMemberError = yield* WorkspaceMemberResolver.pipe(
         Effect.flatMap((resolver) =>
           resolver.resolve({
             userId: activeMember.user.id,
             workspaceId: otherWorkspace.id,
           })
         ),
-        Effect.provide(WorkspaceActorResolver.layer),
+        Effect.provide(WorkspaceMemberResolver.layer),
         Effect.flip
       );
 
@@ -85,14 +85,14 @@ describe(WorkspaceActorResolver, () => {
         new WorkspaceAccessDeniedError({ workspaceId: otherWorkspace.id })
       );
 
-      const inactiveError = yield* WorkspaceActorResolver.pipe(
+      const inactiveError = yield* WorkspaceMemberResolver.pipe(
         Effect.flatMap((resolver) =>
           resolver.resolve({
             userId: activeMember.user.id,
             workspaceId: inactiveWorkspace.id,
           })
         ),
-        Effect.provide(WorkspaceActorResolver.layer),
+        Effect.provide(WorkspaceMemberResolver.layer),
         Effect.flip
       );
 

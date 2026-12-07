@@ -9,7 +9,7 @@ import type {
   WorkspaceCommand,
 } from "@recount/domain/command";
 import { SyncCommandOperations } from "@recount/domain/command/operations";
-import { WorkspaceActor } from "@recount/kernel";
+import { WorkspaceActor, WorkspaceActorAuthorization } from "@recount/kernel";
 import type {
   IdempotencyConflictError,
   IdempotencyExpiredError,
@@ -106,10 +106,12 @@ export class WorkspaceCommandDispatcher extends Context.Service<
       const idempotentResponses = yield* IdempotentResponses;
       const syncCommandOperations = yield* SyncCommandOperations;
       const workspaceTransaction = yield* WorkspaceTransaction;
-      const { oauthClientId } = yield* WorkspaceActor;
+      const { authorization, surface } = yield* WorkspaceActor;
 
-      const commandOrigin =
-        oauthClientId === undefined ? {} : { oauthClientId };
+      const commandOrigin = WorkspaceActorAuthorization.match(authorization, {
+        Session: () => ({ surface }),
+        OauthGrant: ({ clientId }) => ({ surface, oauthClientId: clientId }),
+      });
 
       const serverOnlyOperations: WorkspaceServerOnlyOperationsByTag = {
         ...(yield* FileServerOnlyOperations),

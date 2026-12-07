@@ -17,7 +17,7 @@ import {
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
 
-import { BetterAuth, WorkspaceActorResolver } from "#auth";
+import { BetterAuth, WorkspaceMemberResolver } from "#auth";
 import type { BetterAuthOptions } from "#auth";
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { FileUrls } from "#capabilities/file";
@@ -114,7 +114,7 @@ export const serverHttpLayer = (config: ServerHttpConfig) => {
   const databaseServicesLayer = Layer.mergeAll(
     transactionPgLayer,
     afterCommitPgLayer,
-    WorkspaceActorResolver.layer
+    WorkspaceMemberResolver.layer
   ).pipe(Layer.provideMerge(databaseLayer));
 
   const configuredServicesLayer = Layer.mergeAll(

@@ -1,6 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
-import { generateUuid, Transaction, WorkspaceActor } from "@recount/kernel";
+import {
+  actorHasPermission,
+  generateUuid,
+  Transaction,
+  WorkspaceActor,
+  WorkspaceActorAuthorization,
+  WorkspacePermission,
+} from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import {
   DateTime,
@@ -19,7 +26,7 @@ import { TestClock } from "effect/testing";
 import {
   mcpResources,
   oauthWorkspaceIdClaim,
-  WorkspaceActorResolver,
+  WorkspaceMemberResolver,
 } from "#auth";
 import type { McpResource } from "#auth";
 import { CodeExecutor } from "#code-executor";
@@ -79,7 +86,7 @@ const makeTestClient = Effect.fnUntraced(function* (
   const actor = yield* resolveAuthenticatedMcpActor(
     workspaceMemberClaims(workspaceMember, scope),
     mcpResource
-  ).pipe(Effect.provide(WorkspaceActorResolver.layer));
+  ).pipe(Effect.provide(WorkspaceMemberResolver.layer));
 
   const actorMiddleware = McpServer.middleware<{
     provides: WorkspaceActor | RequestedMcpResource;
@@ -178,9 +185,13 @@ describe("Recount MCP server", () => {
           client_id: mcpClientId,
         },
         mcpResources.mcp
-      ).pipe(Effect.provide(WorkspaceActorResolver.layer));
+      ).pipe(Effect.provide(WorkspaceMemberResolver.layer));
 
-      expect(actor.permissions.size).toBe(0);
+      expect(
+        WorkspacePermission.literals.filter((permission) =>
+          actorHasPermission(actor, permission)
+        )
+      ).toStrictEqual([]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -200,7 +211,7 @@ describe("Recount MCP server", () => {
           scope: "read",
         },
         mcpResources.mcp
-      ).pipe(Effect.provide(WorkspaceActorResolver.layer), Effect.flip);
+      ).pipe(Effect.provide(WorkspaceMemberResolver.layer), Effect.flip);
 
       expect(error._tag).toBe("authorization/AuthorizationError");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -218,12 +229,17 @@ describe("Recount MCP server", () => {
       const actor = yield* resolveAuthenticatedMcpActor(
         workspaceMemberClaims(workspaceMember, "openid read write"),
         mcpResources.readonlyMcp
-      ).pipe(Effect.provide(WorkspaceActorResolver.layer));
+      ).pipe(Effect.provide(WorkspaceMemberResolver.layer));
 
-      expect(actor.grantedOauthScopes).toStrictEqual(["read"]);
-      expect(actor.oauthClientId).toBe(mcpClientId);
-      expect(actor.permissions.has("time-entry:read-own")).toBe(true);
-      expect(actor.permissions.has("time-entry:write-own")).toBe(false);
+      expect(actor.authorization).toStrictEqual(
+        WorkspaceActorAuthorization.cases.OauthGrant.make({
+          scopes: ["read"],
+          clientId: mcpClientId,
+        })
+      );
+      expect(actor.surface).toBe("mcp");
+      expect(actorHasPermission(actor, "time-entry:read-own")).toBe(true);
+      expect(actorHasPermission(actor, "time-entry:write-own")).toBe(false);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -972,6 +988,7 @@ describe("Recount MCP server", () => {
         expect(warningAnnotations).toContainEqual(
           expect.objectContaining({
             idempotencyKey,
+            surface: "mcp",
             oauthClientId: mcpClientId,
           })
         );

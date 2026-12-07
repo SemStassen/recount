@@ -22,8 +22,8 @@ The MCP Worker is a resource server. It verifies a token with the authorization 
 ## Authorization
 
 - Each MCP resource (`/mcp`, `/mcp/readonly`) is a separate OAuth audience. A resource caps the scopes of every grant, so `/mcp/readonly` acts only with `read`. A separate resource, not a flag, means that a client that connects there cannot get `write`, whatever the user consents to.
-- The actor carries one set of effective permissions: the permissions of the live Workspace Role that the granted scopes also grant ([ADR-0013](0013-workspace-permissions.md)). The core checks only this set, so a new code path cannot forget the role or the grant.
-- The actor also keeps its role and its granted scopes. The edge uses them to tell "the role refuses", which is final, from "the grant refuses", which asks the user to grant more.
+- The actor of an MCP request has the `mcp` Surface and an `OauthGrant` authorization with the granted scopes and the token's `client_id`. `actorHasPermission` allows a permission only when the live Workspace Role has it and the granted scopes grant it ([ADR-0013](0013-workspace-permissions.md)). The core checks only through this function, so a new code path cannot forget the role or the grant.
+- The edge reads the role and the grant separately. Thus it tells "the role refuses", which is final, from "the grant refuses", which asks the user to grant more.
 - The OAuth scope of an MCP Operation comes from its permissions. There is no second list of scopes. The two tools need only `read`, because each MCP Operation inside `execute` checks its own scope.
 
 ## Visibility and step-up

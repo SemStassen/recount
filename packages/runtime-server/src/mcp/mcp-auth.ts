@@ -7,6 +7,7 @@ import {
   TooManyRequestsError,
   UserId,
   WorkspaceActor,
+  WorkspaceActorAuthorization,
   WorkspaceId,
 } from "@recount/kernel";
 import type {
@@ -17,7 +18,7 @@ import type {
 } from "@recount/kernel";
 import { Effect, Option, Schema } from "effect";
 
-import { oauthWorkspaceIdClaim, WorkspaceActorResolver } from "#auth";
+import { oauthWorkspaceIdClaim, WorkspaceMemberResolver } from "#auth";
 import type { McpResource, McpVerifiedClaims } from "#auth";
 import { McpCallRateLimit } from "#rate-limits/mcp-call-rate-limit";
 
@@ -55,9 +56,9 @@ export const resolveAuthenticatedMcpActor = Effect.fn(
 ): Effect.fn.Return<
   WorkspaceActorShape,
   AuthorizationError | WorkspaceAccessDeniedError,
-  WorkspaceActorResolver
+  WorkspaceMemberResolver
 > {
-  const workspaceActorResolver = yield* WorkspaceActorResolver;
+  const workspaceMemberResolver = yield* WorkspaceMemberResolver;
 
   const claims = yield* Schema.decodeUnknownEffect(McpAccessTokenClaims)(
     payload
@@ -66,15 +67,19 @@ export const resolveAuthenticatedMcpActor = Effect.fn(
     Effect.mapError(() => new AuthorizationError())
   );
 
-  return yield* workspaceActorResolver.resolve({
+  const workspaceMember = yield* workspaceMemberResolver.resolve({
     userId: claims.sub,
     workspaceId: claims[oauthWorkspaceIdClaim],
-    grantedOauthScopes: capOauthScopes(
-      parseOauthScopes(claims.scope ?? ""),
-      mcpResource
-    ),
-    oauthClientId: claims.client_id,
   });
+
+  return {
+    ...workspaceMember,
+    authorization: WorkspaceActorAuthorization.cases.OauthGrant.make({
+      scopes: capOauthScopes(parseOauthScopes(claims.scope ?? ""), mcpResource),
+      clientId: claims.client_id,
+    }),
+    surface: "mcp",
+  };
 });
 
 export const oauthScopeOf = (permissions: ReadonlyArray<WorkspacePermission>) =>
@@ -105,7 +110,11 @@ export const isOffered = (
 export const hasOauthScope = (
   actor: WorkspaceActorShape,
   oauthScope: OauthScope
-) => actor.grantedOauthScopes?.includes(oauthScope) === true;
+) =>
+  WorkspaceActorAuthorization.match(actor.authorization, {
+    Session: () => false,
+    OauthGrant: ({ scopes }) => scopes.includes(oauthScope),
+  });
 
 export const checkMcpCall = Effect.fn("McpAuth.checkMcpCall")(function* (
   oauthScope: OauthScope
