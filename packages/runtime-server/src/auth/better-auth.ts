@@ -1,5 +1,6 @@
 import { cimd } from "@better-auth/cimd";
 import { mcp, requireMcpAuth } from "@better-auth/mcp";
+import { oauthProviderResourceClient } from "@better-auth/oauth-provider/resource-client";
 import { PgPool } from "@recount/db";
 import {
   EmailAddress,
@@ -50,6 +51,17 @@ export const oauthWorkspaceIdClaim = "urn:recount:workspace_id" as const;
 export type McpVerifiedClaims = Awaited<
   ReturnType<typeof verifyAccessTokenRequest>
 >;
+
+/** An MCP endpoint. Its `oauthScopes` cap every grant that reaches it. */
+export interface McpResource {
+  readonly path: `/${string}`;
+  readonly oauthScopes: ReadonlyArray<OauthScope>;
+}
+
+export const mcpResources = {
+  mcp: { path: "/mcp", oauthScopes: OauthScope.literals },
+  readonlyMcp: { path: "/mcp/readonly", oauthScopes: ["read"] },
+} as const satisfies Record<string, McpResource>;
 
 export class McpInsufficientScopeError extends Schema.TaggedError<McpInsufficientScopeError>()(
   "mcp/InsufficientScopeError",
@@ -226,7 +238,11 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           mcp({
             loginPage: `${config.webAppOrigin}/login`,
             consentPage: `${config.webAppOrigin}/oauth/consent`,
-            resource: `${config.baseUrl}/mcp`,
+            resource: `${config.baseUrl}${mcpResources.mcp.path}`,
+            resources: [`${config.baseUrl}${mcpResources.readonlyMcp.path}`],
+            clientRegistrationDefaultResources: [
+              `${config.baseUrl}${mcpResources.readonlyMcp.path}`,
+            ],
             scopes: [
               "openid",
               "profile",
@@ -404,6 +420,9 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         ],
       });
 
+      const resourceClient =
+        oauthProviderResourceClient(betterAuthClient).getActions();
+
       return {
         use: Effect.fn("BetterAuth.use")(
           <A>(
@@ -411,10 +430,23 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           ): Effect.Effect<A> =>
             Effect.promise(async () => await fn(betterAuthClient))
         ),
+        protectedResourceMetadata: Effect.fn(
+          "BetterAuth.protectedResourceMetadata"
+        )(function* (mcpResource: McpResource) {
+          return yield* Effect.promise(
+            async () =>
+              await resourceClient.getProtectedResourceMetadata({
+                resource: `${config.baseUrl}${mcpResource.path}`,
+                bearer_methods_supported: ["header"],
+                scopes_supported: [...mcpResource.oauthScopes],
+              })
+          );
+        }),
         protectMcpRequest: Effect.fn("BetterAuth.protectMcpRequest")(function* <
           R,
         >(
           request: globalThis.Request,
+          mcpResource: McpResource,
           handler: (
             req: globalThis.Request,
             claims: McpVerifiedClaims
@@ -445,7 +477,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
               });
             },
             {
-              resource: `${config.baseUrl}/mcp`,
+              resource: `${config.baseUrl}${mcpResource.path}`,
               challengeScopes: [...challengeScopes],
             }
           );

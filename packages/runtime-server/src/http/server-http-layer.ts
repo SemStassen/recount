@@ -17,7 +17,7 @@ import {
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
 
-import { BetterAuth, WorkspaceActorResolver } from "#auth";
+import { BetterAuth, mcpResources, WorkspaceActorResolver } from "#auth";
 import type { BetterAuthOptions } from "#auth";
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { FileUrls } from "#capabilities/file";
@@ -107,7 +107,9 @@ const pathAwareCorsLayer = (trustedOrigins: ReadonlyArray<string>) => {
         const isExternalRoute = HttpServerRequest.toURL(request).pipe(
           Option.exists(
             ({ pathname }) =>
-              pathname === "/mcp" || pathname.startsWith("/.well-known/")
+              Object.values(mcpResources).some(
+                ({ path }) => path === pathname
+              ) || pathname.startsWith("/.well-known/")
           )
         );
 

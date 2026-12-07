@@ -14,17 +14,20 @@ import {
 import {
   AuthorizationError,
   EmailAddress,
-  actorHasPermission,
   generateUuid,
+  hasPermission,
   IdempotencyKey,
+  permissionsOfOauthScopes,
+  requiredOauthScope,
   TimeRange,
   WorkspaceActor,
 } from "@recount/kernel";
-import type { OauthScope, WorkspacePermission } from "@recount/kernel";
+import type { WorkspaceActorShape, WorkspacePermission } from "@recount/kernel";
 import { ProjectView } from "@recount/protocol/rpc/project";
-import { Array, Effect, Layer, Option, Schema, Struct } from "effect";
+import { Array, Effect, Layer, Option, Record, Schema, Struct } from "effect";
 import { McpServer, Tool, Toolkit } from "effect/ai";
 
+import type { McpResource } from "#auth";
 import { ActivityQueries } from "#capabilities/activity";
 import { BudgetQueries } from "#capabilities/budget";
 import { ClientQueries } from "#capabilities/client";
@@ -35,6 +38,8 @@ import { WorkspaceMemberQueries } from "#capabilities/workspace-member";
 import { WorkspaceCommandDispatcher } from "#command";
 import { withWorkspaceExecution } from "#execution";
 import type { WorkspaceExecutionDependencies } from "#execution";
+
+import { RequestedMcpResource } from "./requested-mcp-resource.ts";
 
 const WorkspaceMemberListItem = Schema.Union([
   Schema.Struct({
@@ -158,42 +163,48 @@ const RecountMcpToolkit = Toolkit.make(
 
 type RecountMcpToolName = keyof typeof RecountMcpToolkit.tools;
 
-export const mcpToolRequirements: Readonly<
-  Record<
-    RecountMcpToolName,
-    {
-      readonly oauthScope: OauthScope;
-      readonly permissions: ReadonlyArray<WorkspacePermission>;
-    }
-  >
+const mcpToolPermissions: Record<
+  RecountMcpToolName,
+  ReadonlyArray<WorkspacePermission>
 > = {
-  list_projects: { oauthScope: "read", permissions: ["project:read"] },
-  list_clients: { oauthScope: "read", permissions: ["client:read"] },
-  list_activities: { oauthScope: "read", permissions: ["activity:read"] },
-  list_workspace_members: {
-    oauthScope: "read",
-    permissions: ["workspace-member:read"],
-  },
-  list_time_entries: {
-    oauthScope: "read",
-    permissions: ["time-entry:read-own"],
-  },
-  create_time_entry: {
-    oauthScope: "write",
-    permissions: CreateTimeEntryCommand.access.permissions,
-  },
-  update_time_entry: {
-    oauthScope: "write",
-    permissions: UpdateTimeEntryCommand.access.permissions,
-  },
-  list_spends: {
-    oauthScope: "read",
-    permissions: ["spend:read", "billing:read"],
-  },
-  list_project_burns: {
-    oauthScope: "read",
-    permissions: ["budget:read", "billing:read", "spend:read"],
-  },
+  list_projects: ["project:read"],
+  list_clients: ["client:read"],
+  list_activities: ["activity:read"],
+  list_workspace_members: ["workspace-member:read"],
+  list_time_entries: ["time-entry:read-own"],
+  create_time_entry: CreateTimeEntryCommand.access.permissions,
+  update_time_entry: UpdateTimeEntryCommand.access.permissions,
+  list_spends: ["spend:read", "billing:read"],
+  list_project_burns: ["budget:read", "billing:read", "spend:read"],
+};
+
+export const mcpToolRequirements = Record.map(
+  mcpToolPermissions,
+  (permissions, toolName) => ({
+    permissions,
+    oauthScope: Option.getOrThrowWith(
+      requiredOauthScope(permissions),
+      () => new Error(`No OAuth scope grants the permissions of ${toolName}`)
+    ),
+  })
+);
+
+/**
+ * A tool is offered when the live Workspace Role and the resource allow it. The grant does not
+ * hide it, so a client that lacks the scope gets a step-up challenge instead of not found.
+ */
+export const isMcpToolOffered = (
+  toolName: RecountMcpToolName,
+  actor: WorkspaceActorShape,
+  mcpResource: McpResource
+) => {
+  const resourcePermissions = permissionsOfOauthScopes(mcpResource.oauthScopes);
+
+  return mcpToolRequirements[toolName].permissions.every(
+    (permission) =>
+      hasPermission(actor.role, permission) &&
+      resourcePermissions.has(permission)
+  );
 };
 
 const dispatchSingleSyncCommand = Effect.fnUntraced(function* <
@@ -295,18 +306,20 @@ const mcpToolHandlersLayer = RecountMcpToolkit.toLayer(
   })
 );
 
+const isMcpToolName = Schema.is(
+  Schema.Literals(Struct.keys(mcpToolRequirements))
+);
+
 const toolVisibility = McpServer.visibility(({ target }) =>
-  Effect.map(WorkspaceActor, (actor) =>
-    Schema.decodeUnknownOption(
-      Schema.Literals(Struct.keys(mcpToolRequirements))
-    )(target).pipe(
-      Option.exists((toolName) =>
-        mcpToolRequirements[toolName].permissions.every((permission) =>
-          actorHasPermission(actor, permission)
-        )
-      )
-    )
-  )
+  Effect.gen(function* () {
+    const workspaceActor = yield* WorkspaceActor;
+    const requestedMcpResource = yield* RequestedMcpResource;
+
+    return (
+      isMcpToolName(target) &&
+      isMcpToolOffered(target, workspaceActor, requestedMcpResource)
+    );
+  })
 );
 
 export const mcpToolsRegistrationsLayer = McpServer.toolkit(

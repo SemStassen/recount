@@ -37,6 +37,7 @@ export {
 export {
   OauthScope,
   parseOauthScopes,
+  permissionsOfOauthScopes,
   requiredOauthScope,
 } from "./oauth-scope.ts";
 

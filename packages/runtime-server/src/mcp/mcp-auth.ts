@@ -1,17 +1,19 @@
 import {
   AuthorizationError,
   parseOauthScopes,
+  permissionsOfOauthScopes,
   UserId,
   WorkspaceId,
 } from "@recount/kernel";
 import type {
+  OauthScope,
   WorkspaceAccessDeniedError,
   WorkspaceActorShape,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import { oauthWorkspaceIdClaim, WorkspaceActorResolver } from "#auth";
-import type { McpVerifiedClaims } from "#auth";
+import type { McpResource, McpVerifiedClaims } from "#auth";
 
 const McpAccessTokenClaims = Schema.Struct({
   sub: UserId,
@@ -19,10 +21,25 @@ const McpAccessTokenClaims = Schema.Struct({
   scope: Schema.optionalKey(Schema.String),
 });
 
+/** The scopes of the resource that the grant covers, so a `write` grant covers `read`. */
+const capOauthScopes = (
+  grantedOauthScopes: ReadonlyArray<OauthScope>,
+  mcpResource: McpResource
+) => {
+  const grantedPermissions = permissionsOfOauthScopes(grantedOauthScopes);
+
+  return mcpResource.oauthScopes.filter((scope) =>
+    [...permissionsOfOauthScopes([scope])].every((permission) =>
+      grantedPermissions.has(permission)
+    )
+  );
+};
+
 export const resolveAuthenticatedMcpActor = Effect.fn(
   "McpAuth.resolveAuthenticatedMcpActor"
 )(function* (
-  payload: McpVerifiedClaims
+  payload: McpVerifiedClaims,
+  mcpResource: McpResource
 ): Effect.fn.Return<
   WorkspaceActorShape,
   AuthorizationError | WorkspaceAccessDeniedError,
@@ -40,6 +57,9 @@ export const resolveAuthenticatedMcpActor = Effect.fn(
   return yield* workspaceActorResolver.resolve({
     userId: claims.sub,
     workspaceId: claims[oauthWorkspaceIdClaim],
-    grantedOauthScopes: parseOauthScopes(claims.scope ?? ""),
+    grantedOauthScopes: capOauthScopes(
+      parseOauthScopes(claims.scope ?? ""),
+      mcpResource
+    ),
   });
 });
