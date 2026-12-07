@@ -1,4 +1,4 @@
-import { Array, Schema, String } from "effect";
+import { Array, Order, Schema, String } from "effect";
 
 import type { WorkspacePermission } from "./permission.ts";
 
@@ -6,24 +6,37 @@ export const OauthScope = Schema.Literals(["read", "write"]);
 
 export type OauthScope = typeof OauthScope.Type;
 
-const readPermissions: ReadonlyArray<WorkspacePermission> = [
-  "activity:read",
-  "billing:read",
-  "budget:read",
-  "client:read",
-  "project:read",
-  "spend:read",
-  "time-entry:read-own",
-  "workspace-member:read",
-];
+interface OauthScopeGrant {
+  readonly implies: ReadonlyArray<OauthScope>;
+  readonly permissions: ReadonlyArray<WorkspacePermission>;
+}
 
-const oauthScopePermissions: Record<
-  OauthScope,
-  ReadonlyArray<WorkspacePermission>
-> = {
-  read: readPermissions,
-  write: [...readPermissions, "time-entry:write-own"],
+const oauthScopeGrants: Record<OauthScope, OauthScopeGrant> = {
+  read: {
+    implies: [],
+    permissions: [
+      "activity:read",
+      "billing:read",
+      "budget:read",
+      "client:read",
+      "project:read",
+      "spend:read",
+      "time-entry:read-own",
+      "workspace-member:read",
+    ],
+  },
+  write: {
+    implies: ["read"],
+    permissions: ["time-entry:write-own"],
+  },
 };
+
+const permissionsOfOauthScope = (
+  scope: OauthScope
+): ReadonlyArray<WorkspacePermission> => [
+  ...oauthScopeGrants[scope].permissions,
+  ...oauthScopeGrants[scope].implies.flatMap(permissionsOfOauthScope),
+];
 
 export const parseOauthScopes = (
   rawScopes: string
@@ -36,13 +49,19 @@ export const parseOauthScopes = (
 export const permissionsOfOauthScopes = (
   scopes: ReadonlyArray<OauthScope>
 ): ReadonlySet<WorkspacePermission> =>
-  new Set(scopes.flatMap((scope) => oauthScopePermissions[scope]));
+  new Set(scopes.flatMap(permissionsOfOauthScope));
 
 export const requiredOauthScope = (
   permissions: ReadonlyArray<WorkspacePermission>
 ) =>
-  Array.findFirst(OauthScope.literals, (scope) =>
-    permissions.every((permission) =>
-      oauthScopePermissions[scope].includes(permission)
+  Array.head(
+    Array.sortWith(
+      OauthScope.literals.filter((scope) =>
+        permissions.every((permission) =>
+          permissionsOfOauthScope(scope).includes(permission)
+        )
+      ),
+      (scope) => permissionsOfOauthScope(scope).length,
+      Order.Number
     )
   );
