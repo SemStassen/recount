@@ -3,6 +3,7 @@ import { effectiveHourlyRate } from "@recount/domain/billing";
 import { canAssignClient } from "@recount/domain/project";
 import { addCalendarMonths } from "@recount/kernel";
 import { motionTransitions } from "@recount/ui/motion";
+import { Separator } from "@recount/ui/separator";
 import {
   Tabs,
   TabsIndicator,
@@ -55,10 +56,12 @@ const styles = stylex.create({
   card: {
     padding: $spacing[4],
     borderColor: $color.border,
-    borderRadius: $radius.lg,
+    borderRadius: $radius.xl,
     borderStyle: "solid",
     borderWidth: 1,
     gap: $spacing[4],
+    backgroundColor: $color.card,
+    color: $color.cardForeground,
     display: "flex",
     flexDirection: "column",
   },
@@ -168,6 +171,7 @@ export const ProjectPropertiesCard = withForm({
                   />
                 )}
               />
+              <Separator />
               <form.AppField
                 name="budgetKind"
                 children={(budgetKindField) => {
