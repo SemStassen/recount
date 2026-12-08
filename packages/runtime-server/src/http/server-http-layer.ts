@@ -18,7 +18,7 @@ import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
 
 import { BetterAuth, WorkspaceActorResolver } from "#auth";
-import type { BetterAuthOptions } from "#auth";
+import type { AuthOptions } from "#auth";
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { FileUrls } from "#capabilities/file";
 import { Encryption } from "#encryption";
@@ -80,7 +80,7 @@ export type FilesHosting = typeof FilesHosting.Type;
 
 interface ServerHttpConfig {
   readonly db: DatabaseOptions;
-  readonly auth: BetterAuthOptions;
+  readonly auth: AuthOptions;
   readonly encryption: EncryptionOptions;
   readonly files: FilesHosting;
 }

@@ -12,7 +12,7 @@ import { Mailer } from "@recount/notifications-shared";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { bearer, emailOTP, jwt } from "better-auth/plugins";
-import type { BetterAuthOptions as BetterAuthConfig } from "better-auth/types";
+import type { BetterAuthOptions } from "better-auth/types";
 import {
   Context,
   Effect,
@@ -33,24 +33,24 @@ const HttpOrigin = HttpUrlString.check(
   })
 );
 
-const BetterAuthOptions = Schema.Struct({
+const AuthOptions = Schema.Struct({
   secret: Schema.Redacted(Schema.NonEmptyString.check(Schema.isMinLength(32))),
   baseUrl: HttpUrlString,
   webAppOrigin: HttpOrigin,
   trustedOrigins: Schema.Array(HttpOrigin),
 });
 
-export type BetterAuthOptions = typeof BetterAuthOptions.Encoded;
+export type AuthOptions = typeof AuthOptions.Encoded;
 
 export const oauthWorkspaceIdClaim = "urn:recount:workspace_id" as const;
 
 export class BetterAuth extends Context.Service<BetterAuth>()(
   "@recount/runtime-server/BetterAuth",
   {
-    make: Effect.fnUntraced(function* (options: BetterAuthOptions) {
-      const config = yield* Schema.decodeEffect(BetterAuthOptions)(
-        options
-      ).pipe(Effect.orDie);
+    make: Effect.fnUntraced(function* (options: AuthOptions) {
+      const config = yield* Schema.decodeEffect(AuthOptions)(options).pipe(
+        Effect.orDie
+      );
 
       const pgPool = yield* PgPool;
       const mailer = yield* Mailer;
@@ -63,7 +63,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
       const runPromise = Effect.runPromiseWith(services);
 
       // @better-auth/mcp's requireMcpAuth constrains $context to BetterAuthOptions; widening here lets betterAuth.use pass auth directly.
-      const betterAuthClient = betterAuth<BetterAuthConfig>({
+      const betterAuthClient = betterAuth<BetterAuthOptions>({
         appName: "Recount",
         secret: Redacted.value(config.secret),
         baseURL: config.baseUrl,
@@ -400,6 +400,6 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
     }),
   }
 ) {
-  static readonly layer = (options: BetterAuthOptions) =>
+  static readonly layer = (options: AuthOptions) =>
     Layer.effect(BetterAuth, BetterAuth.make(options));
 }
