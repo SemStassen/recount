@@ -2,7 +2,7 @@ import {
   durationAtHourlyRate,
   effectiveHourlyRate,
 } from "@recount/domain/billing";
-import type { HourlyRateAmount } from "@recount/domain/billing";
+import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import {
   isProjectBudgetOverspent,
   ProjectBudgetBurn,
@@ -29,37 +29,39 @@ import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
 
-type MoneyFormat = ReturnType<typeof makeMoneyFormat>;
-
 function formatAmountWithHours(
   amount: BigDecimal.BigDecimal,
   hourlyRate: HourlyRateAmount | null,
-  moneyFormat: MoneyFormat
+  currency: CurrencyCode
 ) {
+  const formatted = makeMoneyFormat(currency).format(amount);
+
   const duration =
     hourlyRate === null ? null : durationAtHourlyRate(amount, hourlyRate);
 
   if (duration === null) {
-    return moneyFormat.format(amount);
+    return formatted;
   }
 
   const roundedMinutes = Math.round(Duration.toMinutes(duration));
 
   if (roundedMinutes <= 0) {
-    return moneyFormat.format(amount);
+    return formatted;
   }
 
-  return `${moneyFormat.format(amount)} (${formatDuration(Duration.minutes(roundedMinutes))})`;
+  return `${formatted} (${formatDuration(Duration.minutes(roundedMinutes))})`;
 }
 
 const styles = stylex.create({
   card: {
     padding: $spacing[4],
     borderColor: $color.border,
-    borderRadius: $radius.lg,
+    borderRadius: $radius.xl,
     borderStyle: "solid",
     borderWidth: 1,
-    gap: $spacing[3],
+    gap: $spacing[4],
+    backgroundColor: $color.card,
+    color: $color.cardForeground,
     display: "flex",
     flexDirection: "column",
   },
@@ -70,6 +72,11 @@ const styles = stylex.create({
     flexWrap: "wrap",
     justifyContent: "space-between",
   },
+  titleGroup: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
   title: {
     margin: 0,
     fontSize: $fontSize.md,
@@ -78,11 +85,18 @@ const styles = stylex.create({
   budgetAmount: {
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
+    fontVariantNumeric: "tabular-nums",
+  },
+  hero: {
+    gap: $spacing[3],
+    display: "flex",
+    flexDirection: "column",
   },
   spentAmount: {
     margin: 0,
     fontSize: $fontSize.xl,
-    fontWeight: $fontWeight.medium,
+    fontVariantNumeric: "tabular-nums",
+    fontWeight: $fontWeight.semibold,
   },
   spentLabel: {
     color: $color.mutedForeground,
@@ -91,6 +105,8 @@ const styles = stylex.create({
   },
   remaining: {
     margin: 0,
+    fontSize: $fontSize.sm,
+    fontVariantNumeric: "tabular-nums",
     fontWeight: $fontWeight.medium,
   },
   remainingOverspent: {
@@ -101,10 +117,34 @@ const styles = stylex.create({
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
   },
-  titleGroup: {
-    gap: $spacing[2],
-    alignItems: "center",
+  breakdownList: {
+    margin: 0,
+    gap: $spacing[6],
     display: "flex",
+    flexWrap: "wrap",
+    paddingBlockStart: $spacing[3],
+    borderTopColor: $color.border,
+    borderTopStyle: "solid",
+    borderTopWidth: 1,
+  },
+  breakdownItem: {
+    gap: $spacing[0.5],
+    display: "flex",
+    flexDirection: "column",
+  },
+  breakdownLabel: {
+    color: $color.mutedForeground,
+    fontSize: $fontSize.xs,
+  },
+  breakdownValue: {
+    margin: 0,
+    fontSize: $fontSize.sm,
+    fontVariantNumeric: "tabular-nums",
+    fontWeight: $fontWeight.medium,
+  },
+  breakdownDetail: {
+    color: $color.mutedForeground,
+    fontWeight: $fontWeight.regular,
   },
 });
 
@@ -112,15 +152,16 @@ interface BurnSummaryProps {
   readonly budget: ProjectBudgetAmount | null;
   readonly total: BurnTotals;
   readonly hourlyRate: HourlyRateAmount | null;
-  readonly moneyFormat: MoneyFormat;
+  readonly currency: CurrencyCode;
 }
 
 function BurnSummary({
   budget,
   total,
   hourlyRate,
-  moneyFormat,
+  currency,
 }: BurnSummaryProps) {
+  const moneyFormat = makeMoneyFormat(currency);
   const spent = burnTotalsSpent(total);
 
   const isOverspent =
@@ -128,36 +169,51 @@ function BurnSummary({
 
   return (
     <>
-      <div {...stylex.props(styles.row)}>
-        <p {...stylex.props(styles.spentAmount)}>
-          {moneyFormat.format(spent)}{" "}
-          <span {...stylex.props(styles.spentLabel)}>spent</span>
-        </p>
-        {budget !== null && (
-          <p
-            {...stylex.props(
-              styles.remaining,
-              isOverspent && styles.remainingOverspent
-            )}
-          >
-            {isOverspent
-              ? `${formatAmountWithHours(BigDecimal.subtract(spent, budget), hourlyRate, moneyFormat)} over`
-              : `${formatAmountWithHours(BigDecimal.subtract(budget, spent), hourlyRate, moneyFormat)} left`}
+      <div {...stylex.props(styles.hero)}>
+        <div {...stylex.props(styles.row)}>
+          <p {...stylex.props(styles.spentAmount)}>
+            {moneyFormat.format(spent)}{" "}
+            <span {...stylex.props(styles.spentLabel)}>spent</span>
           </p>
+          {budget !== null && (
+            <p
+              {...stylex.props(
+                styles.remaining,
+                isOverspent && styles.remainingOverspent
+              )}
+            >
+              {isOverspent
+                ? `${formatAmountWithHours(BigDecimal.subtract(spent, budget), hourlyRate, currency)} over`
+                : `${formatAmountWithHours(BigDecimal.subtract(budget, spent), hourlyRate, currency)} left`}
+            </p>
+          )}
+        </div>
+        {budget !== null && (
+          <ProjectBudgetMeter budget={budget} spent={spent} size="large" />
         )}
       </div>
-      {budget !== null && (
-        <ProjectBudgetMeter budget={budget} spent={spent} size="large" />
-      )}
-      <p {...stylex.props(styles.breakdown)}>
-        {moneyFormat.format(total.time.atHourlyRate)} ·{" "}
-        {formatDuration(total.time.duration)} tracked
-      </p>
-      <p {...stylex.props(styles.breakdown)}>
-        Spend {moneyFormat.format(total.spend.exact)}
-        {!BigDecimal.isZero(total.spend.estimated) &&
-          ` + ${moneyFormat.format(total.spend.estimated)} estimated from hours`}
-      </p>
+      <dl {...stylex.props(styles.breakdownList)}>
+        <div {...stylex.props(styles.breakdownItem)}>
+          <dt {...stylex.props(styles.breakdownLabel)}>Time</dt>
+          <dd {...stylex.props(styles.breakdownValue)}>
+            {moneyFormat.format(total.time.atHourlyRate)}{" "}
+            <span {...stylex.props(styles.breakdownDetail)}>
+              · {formatDuration(total.time.duration)} tracked
+            </span>
+          </dd>
+        </div>
+        <div {...stylex.props(styles.breakdownItem)}>
+          <dt {...stylex.props(styles.breakdownLabel)}>Spend</dt>
+          <dd {...stylex.props(styles.breakdownValue)}>
+            {moneyFormat.format(total.spend.exact)}
+            {!BigDecimal.isZero(total.spend.estimated) && (
+              <span {...stylex.props(styles.breakdownDetail)}>
+                {` + ${moneyFormat.format(total.spend.estimated)} estimated`}
+              </span>
+            )}
+          </dd>
+        </div>
+      </dl>
     </>
   );
 }
@@ -179,7 +235,7 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
     return null;
   }
 
-  const moneyFormat = makeMoneyFormat(billing.value.settings.currency);
+  const { currency } = billing.value.settings;
 
   const hourlyRate = effectiveHourlyRate(billing.value.hourlyRates, {
     projectId: project.id,
@@ -196,7 +252,7 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
           budget={null}
           total={total}
           hourlyRate={hourlyRate}
-          moneyFormat={moneyFormat}
+          currency={currency}
         />
       </section>
     );
@@ -208,14 +264,14 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
         <div {...stylex.props(styles.row)}>
           <h2 {...stylex.props(styles.title)}>Budget</h2>
           <div {...stylex.props(styles.budgetAmount)}>
-            {formatAmountWithHours(amount, hourlyRate, moneyFormat)}
+            {formatAmountWithHours(amount, hourlyRate, currency)}
           </div>
         </div>
         <BurnSummary
           budget={amount}
           total={total}
           hourlyRate={hourlyRate}
-          moneyFormat={moneyFormat}
+          currency={currency}
         />
       </section>
     ),
@@ -224,7 +280,7 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
         <div {...stylex.props(styles.row)}>
           <h2 {...stylex.props(styles.title)}>Retainer</h2>
           <div {...stylex.props(styles.budgetAmount)}>
-            {formatAmountWithHours(amount, hourlyRate, moneyFormat)} every month
+            {formatAmountWithHours(amount, hourlyRate, currency)} every month
           </div>
         </div>
         <p {...stylex.props(styles.breakdown)}>
@@ -240,14 +296,14 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
             <Badge>{formatLongMonthYear(currentPeriod.month)}</Badge>
           </div>
           <div {...stylex.props(styles.budgetAmount)}>
-            {formatAmountWithHours(amount, hourlyRate, moneyFormat)} every month
+            {formatAmountWithHours(amount, hourlyRate, currency)} every month
           </div>
         </div>
         <BurnSummary
           budget={amount}
           total={currentPeriod.total}
           hourlyRate={hourlyRate}
-          moneyFormat={moneyFormat}
+          currency={currency}
         />
       </section>
     ),
