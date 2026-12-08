@@ -14,6 +14,7 @@ import {
   $fontWeight,
   $radius,
   $spacing,
+  $zIndex,
 } from "../tokens.stylex.ts";
 
 const styles = stylex.create({
@@ -30,7 +31,7 @@ const styles = stylex.create({
     gridAutoColumns: "1fr",
     gridAutoFlow: "column",
     position: "relative",
-    zIndex: 0,
+    zIndex: $zIndex.base,
   },
   tab: {
     borderRadius: $radius.sm,
@@ -75,14 +76,17 @@ const styles = stylex.create({
     transitionDuration: $duration.fast,
     transitionProperty: "transform, width",
     transitionTimingFunction: $easing.standard,
-    zIndex: 0,
+    zIndex: $zIndex.base,
     height: "var(--active-tab-height)",
     left: 0,
     top: "var(--active-tab-top)",
     width: "var(--active-tab-width)",
   },
   panel: {
-    display: "flex",
+    display: {
+      "[data-hidden]": "none",
+      default: "flex",
+    },
     flexDirection: "column",
   },
 });
@@ -150,6 +154,9 @@ export interface TabsPanelProps
 
 export function TabsPanel({ xstyle, ...props }: TabsPanelProps) {
   return (
-    <TabsPrimitive.Panel {...props} {...stylex.props(styles.panel, xstyle)} />
+    <TabsPrimitive.Panel
+      {...props}
+      {...stylex.props(styles.panel, focusStyles.ring, xstyle)}
+    />
   );
 }

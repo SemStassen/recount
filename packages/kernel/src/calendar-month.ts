@@ -11,10 +11,8 @@ export function calendarMonthInZone(
   instant: DateTime.DateTime,
   timeZone: DateTime.TimeZone
 ): CalendarMonth {
-  return calendarMonthFromDate(
-    CalendarDate.make(
-      DateTime.formatIsoDate(DateTime.setZone(instant, timeZone))
-    )
+  return CalendarMonth.make(
+    DateTime.formatIsoDate(DateTime.setZone(instant, timeZone)).slice(0, 7)
   );
 }
 
@@ -44,11 +42,14 @@ export function calendarMonthsInclusive(
   firstMonth: CalendarMonth,
   lastMonth: CalendarMonth
 ): ReadonlyArray<CalendarMonth> {
-  return Array.unfold(firstMonth, (month) => {
-    if (month > lastMonth) {
-      return Option.none();
-    }
-
-    return Option.some([month, addCalendarMonths(month, 1)] as const);
-  });
+  return Array.unfold(
+    firstMonth <= lastMonth ? Option.some(firstMonth) : Option.none(),
+    (current) =>
+      Option.map(current, (month) => [
+        month,
+        month < lastMonth
+          ? Option.some(addCalendarMonths(month, 1))
+          : Option.none(),
+      ])
+  );
 }

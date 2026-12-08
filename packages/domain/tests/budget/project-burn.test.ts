@@ -129,7 +129,7 @@ describe(makeProjectBurns, () => {
     );
   });
 
-  it("gives a Project without a rate or budget zero time burn and is never overspent", () => {
+  it("gives a Project without a rate or budget zero time burn", () => {
     const projectBurn = projectBurnFor(unratedProject);
 
     expect(
@@ -138,17 +138,12 @@ describe(makeProjectBurns, () => {
         time: format(projectBurn.total.time.atHourlyRate),
         estimatedSpend: format(projectBurn.total.spend.estimated),
         spent: format(burnTotalsSpent(projectBurn.total)),
-        isOverspent: isProjectBudgetOverspent({
-          budget: null,
-          spent: burnTotalsSpent(projectBurn.total),
-        }),
       }
     ).toStrictEqual({
       trackedHours: 4,
       time: "0",
       estimatedSpend: "40",
       spent: "40",
-      isOverspent: false,
     });
   });
 });

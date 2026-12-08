@@ -174,6 +174,8 @@ export const ProjectPropertiesCard = withForm({
                   const isRetainer =
                     budgetKindField.state.value === "MonthlyRetainer";
 
+                  const thisMonth = currentMonth(timeZone);
+
                   return (
                     <Tabs
                       value={budgetKindField.state.value}
@@ -181,7 +183,7 @@ export const ProjectPropertiesCard = withForm({
                         budgetKindField.handleChange(value);
                       }}
                     >
-                      <TabsList>
+                      <TabsList aria-label="Budget type">
                         <TabsTab value="Fixed">Budget</TabsTab>
                         <TabsTab value="MonthlyRetainer">Retainer</TabsTab>
                         <TabsIndicator />
@@ -226,7 +228,7 @@ export const ProjectPropertiesCard = withForm({
                                             ...Array.range(-24, 12).map(
                                               (offset) =>
                                                 addCalendarMonths(
-                                                  currentMonth(timeZone),
+                                                  thisMonth,
                                                   offset
                                                 )
                                             ),

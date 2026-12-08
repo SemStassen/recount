@@ -131,7 +131,7 @@ export function ProjectDetailPage() {
     budget: Schema.encodeSync(ProjectBudgetInput)(
       savedProjectBudget?.amount ?? null
     ),
-    budgetKind: savedStartMonth === null ? "Fixed" : "MonthlyRetainer",
+    budgetKind: savedProjectBudget?._tag ?? "Fixed",
     budgetStartMonth: savedStartMonth ?? currentMonth(timeZone),
     color: project.color,
     summary: project.summary,

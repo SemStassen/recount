@@ -99,11 +99,10 @@ export function ProjectRetainerHistory({
       <h2 {...stylex.props(styles.title)}>History</h2>
       <ul {...stylex.props(styles.retainerPeriods)}>
         {budget.finishedPeriods.map((retainerPeriod) => {
-          const periodBudget = retainerPeriod.amount;
           const spent = burnTotalsSpent(retainerPeriod.total);
 
           const isOverspent = isProjectBudgetOverspent({
-            budget: periodBudget,
+            budget: budget.amount,
             spent,
           });
 
@@ -123,8 +122,8 @@ export function ProjectRetainerHistory({
                 )}
               >
                 {isOverspent
-                  ? `${moneyFormat.format(BigDecimal.subtract(spent, periodBudget))} over`
-                  : `${moneyFormat.format(BigDecimal.subtract(periodBudget, spent))} unused`}
+                  ? `${moneyFormat.format(BigDecimal.subtract(spent, budget.amount))} over`
+                  : `${moneyFormat.format(BigDecimal.subtract(budget.amount, spent))} unused`}
               </span>
             </li>
           );

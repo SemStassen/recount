@@ -111,9 +111,9 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                     budget: amount,
                     spent: burnTotalsSpent(projectBurn.total),
                   }),
-                ActiveRetainer: ({ currentPeriod }) =>
+                ActiveRetainer: ({ amount, currentPeriod }) =>
                   projectBudgetSpentRatio({
-                    budget: currentPeriod.amount,
+                    budget: amount,
                     spent: burnTotalsSpent(currentPeriod.total),
                   }),
               });
@@ -145,10 +145,10 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                       size="small"
                     />
                   ),
-                  ActiveRetainer: ({ currentPeriod }) => (
+                  ActiveRetainer: ({ amount, currentPeriod }) => (
                     <div {...stylex.props(styles.budgetColumnCell)}>
                       <ProjectBudgetMeter
-                        budget={currentPeriod.amount}
+                        budget={amount}
                         spent={burnTotalsSpent(currentPeriod.total)}
                         size="small"
                       />

@@ -98,9 +98,9 @@ export function amountAtHourlyRate(
 export function durationAtHourlyRate(
   amount: BigDecimal.BigDecimal,
   hourlyRate: HourlyRateAmount
-): Duration.Duration {
+): Duration.Duration | null {
   if (BigDecimal.isZero(hourlyRate)) {
-    return Duration.infinity;
+    return null;
   }
 
   return Duration.hours(

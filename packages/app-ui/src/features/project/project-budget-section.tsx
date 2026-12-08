@@ -10,6 +10,7 @@ import {
 } from "@recount/domain/budget";
 import type { BurnTotals, ProjectBudgetAmount } from "@recount/domain/budget";
 import type { ProjectView } from "@recount/protocol/rpc/project";
+import { Badge } from "@recount/ui/badge";
 import {
   $color,
   $fontSize,
@@ -35,13 +36,14 @@ function formatAmountWithHours(
   hourlyRate: HourlyRateAmount | null,
   moneyFormat: MoneyFormat
 ) {
-  if (hourlyRate === null || BigDecimal.isZero(hourlyRate)) {
+  const duration =
+    hourlyRate === null ? null : durationAtHourlyRate(amount, hourlyRate);
+
+  if (duration === null) {
     return moneyFormat.format(amount);
   }
 
-  const roundedMinutes = Math.round(
-    Duration.toMinutes(durationAtHourlyRate(amount, hourlyRate))
-  );
+  const roundedMinutes = Math.round(Duration.toMinutes(duration));
 
   if (roundedMinutes <= 0) {
     return moneyFormat.format(amount);
@@ -99,10 +101,10 @@ const styles = stylex.create({
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
   },
-  periodTitle: {
-    margin: 0,
-    fontSize: $fontSize.sm,
-    fontWeight: $fontWeight.medium,
+  titleGroup: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
   },
 });
 
@@ -120,7 +122,9 @@ function BurnSummary({
   moneyFormat,
 }: BurnSummaryProps) {
   const spent = burnTotalsSpent(total);
-  const isOverspent = isProjectBudgetOverspent({ budget, spent });
+
+  const isOverspent =
+    budget !== null && isProjectBudgetOverspent({ budget, spent });
 
   return (
     <>
@@ -231,16 +235,16 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
     ActiveRetainer: ({ amount, currentPeriod }) => (
       <section {...stylex.props(styles.card)}>
         <div {...stylex.props(styles.row)}>
-          <h2 {...stylex.props(styles.title)}>Retainer</h2>
+          <div {...stylex.props(styles.titleGroup)}>
+            <h2 {...stylex.props(styles.title)}>Retainer</h2>
+            <Badge>{formatLongMonthYear(currentPeriod.month)}</Badge>
+          </div>
           <div {...stylex.props(styles.budgetAmount)}>
             {formatAmountWithHours(amount, hourlyRate, moneyFormat)} every month
           </div>
         </div>
-        <h3 {...stylex.props(styles.periodTitle)}>
-          {formatLongMonthYear(currentPeriod.month)}
-        </h3>
         <BurnSummary
-          budget={currentPeriod.amount}
+          budget={amount}
           total={currentPeriod.total}
           hourlyRate={hourlyRate}
           moneyFormat={moneyFormat}
