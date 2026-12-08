@@ -86,7 +86,7 @@ interface ServerHttpConfig {
 }
 
 const pathAwareCorsLayer = (trustedOrigins: ReadonlyArray<string>) => {
-  const discoveryCors = HttpMiddleware.cors({
+  const wellKnownCors = HttpMiddleware.cors({
     allowedOrigins: ["*"],
     allowedMethods: ["GET", "HEAD", "OPTIONS"],
     credentials: false,
@@ -107,7 +107,7 @@ const pathAwareCorsLayer = (trustedOrigins: ReadonlyArray<string>) => {
 
   return HttpRouter.middleware(
     (httpApp) => {
-      const discoveryApp = discoveryCors(httpApp);
+      const wellKnownApp = wellKnownCors(httpApp);
       const mcpApp = mcpCors(httpApp);
       const cookieApp = cookieAppCors(httpApp);
 
@@ -118,7 +118,7 @@ const pathAwareCorsLayer = (trustedOrigins: ReadonlyArray<string>) => {
         );
 
         if (pathname.startsWith("/.well-known/")) {
-          return discoveryApp;
+          return wellKnownApp;
         }
 
         if (pathname === "/mcp") {

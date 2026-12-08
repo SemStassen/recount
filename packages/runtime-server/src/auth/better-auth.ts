@@ -1,6 +1,5 @@
 import { cimd } from "@better-auth/cimd";
-import { mcp, requireMcpAuth } from "@better-auth/mcp";
-import type { RequireMcpAuthOptions } from "@better-auth/mcp";
+import { mcp } from "@better-auth/mcp";
 import { PgPool } from "@recount/db";
 import {
   EmailAddress,
@@ -63,6 +62,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
 
       const runPromise = Effect.runPromiseWith(services);
 
+      // @better-auth/mcp's requireMcpAuth constrains $context to BetterAuthOptions; widening here lets betterAuth.use pass auth directly.
       const betterAuthClient = betterAuth<BetterAuthConfig>({
         appName: "Recount",
         secret: Redacted.value(config.secret),
@@ -389,33 +389,12 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         ],
       });
 
-      const mcpResourceUrl = `${config.baseUrl}/mcp`;
-
       return {
         use: Effect.fn("BetterAuth.use")(
           <A>(
             fn: (client: typeof betterAuthClient) => Promise<A>
           ): Effect.Effect<A> =>
             Effect.promise(async () => await fn(betterAuthClient))
-        ),
-        protectMcpRequest: Effect.fn("BetterAuth.protectMcpRequest")(
-          (
-            request: globalThis.Request,
-            handler: Parameters<typeof requireMcpAuth>[1],
-            opts?: Omit<RequireMcpAuthOptions, "resource">
-          ): Effect.Effect<globalThis.Response> =>
-            Effect.promise(async () => {
-              const protectedHandler = requireMcpAuth(
-                betterAuthClient,
-                handler,
-                {
-                  ...opts,
-                  resource: mcpResourceUrl,
-                }
-              );
-
-              return await protectedHandler(request);
-            })
         ),
       };
     }),

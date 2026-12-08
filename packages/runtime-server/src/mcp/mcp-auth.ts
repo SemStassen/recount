@@ -1,4 +1,4 @@
-import type { requireMcpAuth } from "@better-auth/mcp";
+import { requireMcpAuth } from "@better-auth/mcp";
 import {
   AuthorizationError,
   oauthScopesSatisfy,
@@ -112,57 +112,63 @@ export const mcpAuthMiddleware = HttpRouter.middleware<{
           Option.none()
         );
 
-        const authGateResponse = yield* betterAuth.protectMcpRequest(
-          authCheckRequest,
-          async (_req, accessTokenClaims) => {
-            const resolvedResult = await runPromise(
-              resolveAuthenticatedMcpActor(accessTokenClaims).pipe(
-                Effect.provideService(
-                  WorkspaceActorResolver,
-                  workspaceActorResolver
-                ),
-                Effect.result
-              )
-            );
+        const authGateResponse = yield* betterAuth.use(async (auth) => {
+          const { baseURL } = await auth.$context;
 
-            if (Result.isFailure(resolvedResult)) {
-              return HttpServerResponse.toWeb(
-                HttpServerResponse.jsonUnsafe(
-                  {
-                    jsonrpc: "2.0",
-                    id: null,
-                    error: {
-                      code: -32_001,
-                      message: "Access to the authorized Workspace was denied.",
-                    },
-                  },
-                  { status: 403 }
+          return await requireMcpAuth(
+            auth,
+            async (_req, accessTokenClaims) => {
+              const resolvedResult = await runPromise(
+                resolveAuthenticatedMcpActor(accessTokenClaims).pipe(
+                  Effect.provideService(
+                    WorkspaceActorResolver,
+                    workspaceActorResolver
+                  ),
+                  Effect.result
                 )
               );
-            }
 
-            const { actor, grantedScopes } = resolvedResult.success;
-
-            if (Option.isSome(maybeToolCall)) {
-              const requiredScope =
-                mcpToolScopeByName[maybeToolCall.value.params.name];
-
-              if (
-                requiredScope !== undefined &&
-                !oauthScopesSatisfy(grantedScopes, requiredScope)
-              ) {
-                throw createInsufficientScopeError([requiredScope]);
+              if (Result.isFailure(resolvedResult)) {
+                return HttpServerResponse.toWeb(
+                  HttpServerResponse.jsonUnsafe(
+                    {
+                      jsonrpc: "2.0",
+                      id: null,
+                      error: {
+                        code: -32_001,
+                        message:
+                          "Access to the authorized Workspace was denied.",
+                      },
+                    },
+                    { status: 403 }
+                  )
+                );
               }
+
+              const { actor, grantedScopes } = resolvedResult.success;
+
+              if (Option.isSome(maybeToolCall)) {
+                const requiredScope =
+                  mcpToolScopeByName[maybeToolCall.value.params.name];
+
+                if (
+                  requiredScope !== undefined &&
+                  !oauthScopesSatisfy(grantedScopes, requiredScope)
+                ) {
+                  throw createInsufficientScopeError([requiredScope]);
+                }
+              }
+
+              await runPromise(Ref.set(actorRef, Option.some(actor)));
+
+              return HttpServerResponse.toWeb(HttpServerResponse.empty());
+            },
+            {
+              resource: new URL("/mcp", baseURL).toString(),
+              challengeScopes: ["read"],
             }
-
-            await runPromise(Ref.set(actorRef, Option.some(actor)));
-
-            return HttpServerResponse.toWeb(HttpServerResponse.empty());
-          },
-          {
-            challengeScopes: ["read"],
-          }
-        );
+          )(authCheckRequest);
+        });
 
         return yield* Option.match(yield* Ref.get(actorRef), {
           onNone: () =>

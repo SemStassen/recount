@@ -943,3 +943,12 @@ export const mcpToolScopeByName: Readonly<Record<string, OauthScope>> =
       operation.scope,
     ])
   );
+
+export const mcpToolPermissionsByName: Readonly<
+  Record<string, ReadonlyArray<WorkspacePermission>>
+> = Object.fromEntries(
+  Object.values(mcpOperations).map((operation) => [
+    operation.name,
+    operation.permissions,
+  ])
+);
