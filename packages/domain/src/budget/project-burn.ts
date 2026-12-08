@@ -1,10 +1,10 @@
 import {
-  CalendarDate,
   CalendarDateRange,
   calendarDateRangeOverlapDays,
   CalendarMonth,
   calendarMonthFromDate,
-  calendarMonthsBetween,
+  calendarMonthInZone,
+  calendarMonthsInclusive,
   calendarMonthToDateRange,
   ProjectId,
 } from "@recount/kernel";
@@ -73,7 +73,7 @@ export const ProjectBurn = Schema.Struct({
 
 export type ProjectBurn = typeof ProjectBurn.Type;
 
-export function projectBurnSpent({
+export function burnTotalsSpent({
   time,
   spend,
 }: BurnTotals): BigDecimal.BigDecimal {
@@ -100,7 +100,7 @@ export function projectBudgetSpentRatio({
   return BigDecimal.toNumberUnsafe(spent) / BigDecimal.toNumberUnsafe(budget);
 }
 
-interface ProjectEntry {
+interface ProjectTimeEntry {
   readonly month: CalendarMonth;
   readonly duration: Duration.Duration;
 }
@@ -111,20 +111,9 @@ interface ProjectSpendShare {
   readonly amount: BigDecimal.BigDecimal;
 }
 
-function monthInZone(
-  instant: DateTime.Utc,
-  timeZone: DateTime.TimeZone
-): CalendarMonth {
-  return calendarMonthFromDate(
-    CalendarDate.make(
-      DateTime.formatIsoDate(DateTime.setZone(instant, timeZone))
-    )
-  );
-}
-
 /** Each Time Entry rounds alone, as in a report, so both show the same amount. */
 function burnTotals(
-  entries: ReadonlyArray<Pick<ProjectEntry, "duration">>,
+  timeEntries: ReadonlyArray<Pick<ProjectTimeEntry, "duration">>,
   spendShares: ReadonlyArray<Pick<ProjectSpendShare, "isEstimated" | "amount">>,
   hourlyRate: HourlyRateAmount | null,
   currency: CurrencyCode
@@ -132,13 +121,13 @@ function burnTotals(
   let duration = Duration.zero;
   let atHourlyRate = BigDecimal.fromBigInt(0n);
 
-  for (const entry of entries) {
-    duration = Duration.sum(duration, entry.duration);
+  for (const timeEntry of timeEntries) {
+    duration = Duration.sum(duration, timeEntry.duration);
 
     if (hourlyRate !== null) {
       atHourlyRate = BigDecimal.sum(
         atHourlyRate,
-        amountAtHourlyRate(entry.duration, hourlyRate, currency)
+        amountAtHourlyRate(timeEntry.duration, hourlyRate, currency)
       );
     }
   }
@@ -166,7 +155,7 @@ function makeProjectBurn({
   hourlyRate,
   currency,
   currentMonth,
-  entries,
+  timeEntries,
   spendShares,
 }: {
   readonly projectId: ProjectId;
@@ -174,10 +163,10 @@ function makeProjectBurn({
   readonly hourlyRate: HourlyRateAmount | null;
   readonly currency: CurrencyCode;
   readonly currentMonth: CalendarMonth;
-  readonly entries: ReadonlyArray<ProjectEntry>;
+  readonly timeEntries: ReadonlyArray<ProjectTimeEntry>;
   readonly spendShares: ReadonlyArray<ProjectSpendShare>;
 }): ProjectBurn {
-  const total = burnTotals(entries, spendShares, hourlyRate, currency);
+  const total = burnTotals(timeEntries, spendShares, hourlyRate, currency);
 
   if (projectBudget === undefined) {
     return { projectId, total, budget: null };
@@ -193,11 +182,14 @@ function makeProjectBurn({
         });
       }
 
-      const entriesByMonth = Array.groupBy(entries, ({ month }) => month);
+      const timeEntriesByMonth = Array.groupBy(
+        timeEntries,
+        ({ month }) => month
+      );
 
       const spendSharePartsByMonth = Array.groupBy(
         spendShares.flatMap(({ period, isEstimated, amount: shareAmount }) => {
-          const months = calendarMonthsBetween(
+          const months = calendarMonthsInclusive(
             calendarMonthFromDate(period.firstDay),
             calendarMonthFromDate(period.lastDay)
           );
@@ -227,14 +219,14 @@ function makeProjectBurn({
         period: calendarMonthToDateRange(month),
         amount,
         total: burnTotals(
-          entriesByMonth[month] ?? [],
+          timeEntriesByMonth[month] ?? [],
           spendSharePartsByMonth[month] ?? [],
           hourlyRate,
           currency
         ),
       });
 
-      const months = calendarMonthsBetween(startMonth, currentMonth);
+      const months = calendarMonthsInclusive(startMonth, currentMonth);
 
       return ProjectBudgetBurn.cases.ActiveRetainer.make({
         amount,
@@ -271,16 +263,16 @@ export function makeProjectBurns({
   readonly timeZone: DateTime.TimeZone;
   readonly now: DateTime.Utc;
 }): ReadonlyArray<ProjectBurn> {
-  const currentMonth = monthInZone(now, timeZone);
+  const currentMonth = calendarMonthInZone(now, timeZone);
 
-  const entriesByProject = Array.groupBy(
+  const timeEntriesByProject = Array.groupBy(
     timeEntries.flatMap(({ projectId, interval }) =>
       projectId === null
         ? []
         : [
             {
               projectId,
-              month: monthInZone(interval.start, timeZone),
+              month: calendarMonthInZone(interval.start, timeZone),
               duration: DateTime.distance(interval.start, interval.end),
             },
           ]
@@ -318,7 +310,7 @@ export function makeProjectBurns({
       hourlyRate: effectiveHourlyRate(hourlyRates, { projectId, clientId }),
       currency,
       currentMonth,
-      entries: entriesByProject[projectId] ?? [],
+      timeEntries: timeEntriesByProject[projectId] ?? [],
       spendShares: spendSharesByProject[projectId] ?? [],
     })
   );

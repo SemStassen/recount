@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { HourlyRateTarget } from "@recount/domain/billing";
-import { ProjectBudgetBurn, projectBurnSpent } from "@recount/domain/budget";
+import { ProjectBudgetBurn, burnTotalsSpent } from "@recount/domain/budget";
 import { SpendTarget } from "@recount/domain/spend";
 import { CalendarDate, CalendarMonth } from "@recount/kernel";
 import { BigDecimal, DateTime, Duration, Effect } from "effect";
@@ -130,7 +130,7 @@ describe("retainer periods", () => {
               lastDay: retainerPeriod.period.lastDay,
               amount: BigDecimal.format(retainerPeriod.amount),
               trackedDuration: retainerPeriod.total.time.duration,
-              spent: BigDecimal.format(projectBurnSpent(retainerPeriod.total)),
+              spent: BigDecimal.format(burnTotalsSpent(retainerPeriod.total)),
             })),
           }))
         ).toStrictEqual([

@@ -1,7 +1,7 @@
 import {
   isProjectBudgetOverspent,
   ProjectBudgetBurn,
-  projectBurnSpent,
+  burnTotalsSpent,
 } from "@recount/domain/budget";
 import type { RetainerPeriod } from "@recount/domain/budget";
 import type { ProjectView } from "@recount/protocol/rpc/project";
@@ -74,7 +74,7 @@ function RetainerPeriodRow({
   moneyFormat,
 }: RetainerPeriodRowProps) {
   const budget = retainerPeriod.amount;
-  const spent = projectBurnSpent(retainerPeriod.total);
+  const spent = burnTotalsSpent(retainerPeriod.total);
   const isOverspent = isProjectBudgetOverspent({ budget, spent });
 
   return (

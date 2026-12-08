@@ -7,7 +7,7 @@ import {
   isProjectBudgetOverspent,
   makeProjectBurns,
   ProjectBudgetBurn,
-  projectBurnSpent,
+  burnTotalsSpent,
 } from "#budget";
 import { SpendTarget } from "#spend";
 
@@ -87,10 +87,10 @@ describe(makeProjectBurns, () => {
           time: format(projectBurn.total.time.atHourlyRate),
           exactSpend: format(projectBurn.total.spend.exact),
           estimatedSpend: format(projectBurn.total.spend.estimated),
-          spent: format(projectBurnSpent(projectBurn.total)),
+          spent: format(burnTotalsSpent(projectBurn.total)),
           isOverspent: isProjectBudgetOverspent({
             budget: projectBurn.budget.amount,
-            spent: projectBurnSpent(projectBurn.total),
+            spent: burnTotalsSpent(projectBurn.total),
           }),
         }
     ).toStrictEqual({
@@ -137,10 +137,10 @@ describe(makeProjectBurns, () => {
         trackedHours: Duration.toHours(projectBurn.total.time.duration),
         time: format(projectBurn.total.time.atHourlyRate),
         estimatedSpend: format(projectBurn.total.spend.estimated),
-        spent: format(projectBurnSpent(projectBurn.total)),
+        spent: format(burnTotalsSpent(projectBurn.total)),
         isOverspent: isProjectBudgetOverspent({
           budget: null,
-          spent: projectBurnSpent(projectBurn.total),
+          spent: burnTotalsSpent(projectBurn.total),
         }),
       }
     ).toStrictEqual({

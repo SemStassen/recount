@@ -3,7 +3,7 @@ import type { HourlyRateAmount } from "@recount/domain/billing";
 import {
   ProjectBudgetBurn,
   projectBudgetSpentRatio,
-  projectBurnSpent,
+  burnTotalsSpent,
 } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
 import type { ProjectView } from "@recount/protocol/rpc/project";
@@ -109,12 +109,12 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                 Fixed: ({ amount }) =>
                   projectBudgetSpentRatio({
                     budget: amount,
-                    spent: projectBurnSpent(projectBurn.total),
+                    spent: burnTotalsSpent(projectBurn.total),
                   }),
                 ActiveRetainer: ({ currentPeriod }) =>
                   projectBudgetSpentRatio({
                     budget: currentPeriod.amount,
-                    spent: projectBurnSpent(currentPeriod.total),
+                    spent: burnTotalsSpent(currentPeriod.total),
                   }),
               });
 
@@ -141,7 +141,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                   Fixed: ({ amount }) => (
                     <ProjectBudgetMeter
                       budget={amount}
-                      spent={projectBurnSpent(projectBurn.total)}
+                      spent={burnTotalsSpent(projectBurn.total)}
                       size="small"
                     />
                   ),
@@ -149,7 +149,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                     <div {...stylex.props(styles.budgetColumnCell)}>
                       <ProjectBudgetMeter
                         budget={currentPeriod.amount}
-                        spent={projectBurnSpent(currentPeriod.total)}
+                        spent={burnTotalsSpent(currentPeriod.total)}
                         size="small"
                       />
                       <span {...stylex.props(styles.budgetNote)}>/ month</span>

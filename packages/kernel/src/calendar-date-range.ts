@@ -1,6 +1,6 @@
-import { Array, DateTime, Duration, Option, Schema } from "effect";
+import { DateTime, Duration, Schema } from "effect";
 
-import { CalendarDate, CalendarMonth } from "./primitives.ts";
+import { CalendarDate } from "./primitives.ts";
 
 export const CalendarDateRange = Schema.Struct({
   firstDay: CalendarDate,
@@ -17,45 +17,6 @@ export const CalendarDateRange = Schema.Struct({
 );
 
 export type CalendarDateRange = typeof CalendarDateRange.Type;
-
-export function calendarMonthFromDate(day: CalendarDate): CalendarMonth {
-  return CalendarMonth.make(day.slice(0, 7));
-}
-
-export function calendarMonthToDateRange(
-  month: CalendarMonth
-): CalendarDateRange {
-  const monthStart = DateTime.makeUnsafe(`${month}-01`);
-
-  return {
-    firstDay: CalendarDate.make(`${month}-01`),
-    lastDay: CalendarDate.make(
-      DateTime.formatIsoDateUtc(DateTime.endOf(monthStart, "month"))
-    ),
-  };
-}
-
-export function addCalendarMonths(
-  month: CalendarMonth,
-  months: number
-): CalendarMonth {
-  const shifted = DateTime.add(DateTime.makeUnsafe(`${month}-01`), { months });
-
-  return CalendarMonth.make(DateTime.formatIsoDateUtc(shifted).slice(0, 7));
-}
-
-export function calendarMonthsBetween(
-  firstMonth: CalendarMonth,
-  lastMonth: CalendarMonth
-): ReadonlyArray<CalendarMonth> {
-  return Array.unfold(firstMonth, (month) => {
-    if (month > lastMonth) {
-      return Option.none();
-    }
-
-    return Option.some([month, addCalendarMonths(month, 1)] as const);
-  });
-}
 
 export function calendarDateRangeOverlapDays(
   a: CalendarDateRange,

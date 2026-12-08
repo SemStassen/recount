@@ -6,7 +6,7 @@ import type { HourlyRateAmount } from "@recount/domain/billing";
 import {
   isProjectBudgetOverspent,
   ProjectBudgetBurn,
-  projectBurnSpent,
+  burnTotalsSpent,
 } from "@recount/domain/budget";
 import type { BurnTotals, ProjectBudgetAmount } from "@recount/domain/budget";
 import type { ProjectView } from "@recount/protocol/rpc/project";
@@ -119,7 +119,7 @@ function BurnSummary({
   hourlyRate,
   moneyFormat,
 }: BurnSummaryProps) {
-  const spent = projectBurnSpent(total);
+  const spent = burnTotalsSpent(total);
   const isOverspent = isProjectBudgetOverspent({ budget, spent });
 
   return (

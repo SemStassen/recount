@@ -6,12 +6,12 @@ export {
 
 export {
   BurnTotals,
+  burnTotalsSpent,
   isProjectBudgetOverspent,
   makeProjectBurns,
   ProjectBudgetBurn,
   ProjectBurn,
   projectBudgetSpentRatio,
-  projectBurnSpent,
   RetainerPeriod,
 } from "./project-burn.ts";
 
