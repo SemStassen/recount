@@ -11,9 +11,6 @@ export const idempotencyKeyParameter = Schema.optionalKey(
   })
 );
 
-const resolveIdempotencyKey = (idempotencyKey?: IdempotencyKey) =>
-  idempotencyKey ?? IdempotencyKey.make(generateUuid());
-
 export const dispatchSingleSyncCommand = Effect.fnUntraced(function* <
   Rejection,
   Success extends Schema.Top & { readonly DecodingServices: never },
@@ -26,16 +23,15 @@ export const dispatchSingleSyncCommand = Effect.fnUntraced(function* <
   idempotencyKey?: IdempotencyKey
 ) {
   const workspaceCommandDispatcher = yield* WorkspaceCommandDispatcher;
-  const isRejection = Schema.is(commandDefinition.rejection);
 
   const results = yield* workspaceCommandDispatcher
     .dispatchSyncGroup({
-      idempotencyKey: resolveIdempotencyKey(idempotencyKey),
+      idempotencyKey: idempotencyKey ?? IdempotencyKey.make(generateUuid()),
       commands: [command],
     })
     .pipe(
       Effect.catchTag("command/GroupNotAppliedError", (grouped) =>
-        isRejection(grouped.error)
+        Schema.is(commandDefinition.rejection)(grouped.error)
           ? Effect.fail(grouped.error)
           : Effect.die(grouped.error)
       )
