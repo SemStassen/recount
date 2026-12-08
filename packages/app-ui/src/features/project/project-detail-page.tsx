@@ -9,7 +9,6 @@ import {
   SetProjectBudgetCommand,
 } from "@recount/domain/budget";
 import { UpdateProjectCommand } from "@recount/domain/project";
-import { calendarMonthFromDate } from "@recount/kernel";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -133,8 +132,7 @@ export function ProjectDetailPage() {
       savedProjectBudget?.amount ?? null
     ),
     budgetKind: savedStartMonth === null ? "Fixed" : "MonthlyRetainer",
-    budgetStartMonth:
-      savedStartMonth ?? calendarMonthFromDate(currentMonth(timeZone).firstDay),
+    budgetStartMonth: savedStartMonth ?? currentMonth(timeZone),
     color: project.color,
     summary: project.summary,
   };

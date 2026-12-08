@@ -1,4 +1,4 @@
-import { Array, BigDecimal, Number, Schema } from "effect";
+import { BigDecimal, Schema } from "effect";
 
 /** An ISO 4217 currency code, such as `EUR`. */
 export const CurrencyCode = Schema.String.check(
@@ -37,46 +37,4 @@ export function roundToCurrency(
     scale: currencyMinorUnits(currency),
     mode: "half-from-zero",
   });
-}
-
-export function splitAmountByWeights(
-  amount: BigDecimal.BigDecimal,
-  weights: ReadonlyArray<number>,
-  currency: CurrencyCode
-): ReadonlyArray<BigDecimal.BigDecimal> {
-  const totalWeight = Number.sumAll(weights);
-
-  if (totalWeight <= 0) {
-    return weights.map(() => BigDecimal.fromBigInt(0n));
-  }
-
-  const [, parts] = Array.mapAccum(
-    weights,
-    { weight: 0, allocated: BigDecimal.fromBigInt(0n) },
-    (soFar, weight) => {
-      const weightSoFar = soFar.weight + weight;
-
-      // The last part takes the rest exactly, also when the amount is finer than the currency.
-      const allocated =
-        weightSoFar === totalWeight
-          ? amount
-          : BigDecimal.round(
-              BigDecimal.divideUnsafe(
-                BigDecimal.multiply(
-                  amount,
-                  BigDecimal.fromNumberUnsafe(weightSoFar)
-                ),
-                BigDecimal.fromNumberUnsafe(totalWeight)
-              ),
-              { scale: currencyMinorUnits(currency), mode: "floor" }
-            );
-
-      return [
-        { weight: weightSoFar, allocated },
-        BigDecimal.subtract(allocated, soFar.allocated),
-      ];
-    }
-  );
-
-  return parts;
 }

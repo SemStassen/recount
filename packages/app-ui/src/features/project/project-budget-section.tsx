@@ -106,44 +106,6 @@ const styles = stylex.create({
   },
 });
 
-interface BudgetBalanceProps {
-  readonly budget: ProjectBudgetAmount;
-  readonly spent: BigDecimal.BigDecimal;
-  readonly hourlyRate: HourlyRateAmount | null;
-  readonly moneyFormat: MoneyFormat;
-}
-
-function BudgetBalance({
-  budget,
-  spent,
-  hourlyRate,
-  moneyFormat,
-}: BudgetBalanceProps) {
-  if (isProjectBudgetOverspent({ budget, spent })) {
-    return (
-      <span {...stylex.props(styles.remainingOverspent)}>
-        {formatAmountWithHours(
-          BigDecimal.subtract(spent, budget),
-          hourlyRate,
-          moneyFormat
-        )}{" "}
-        over
-      </span>
-    );
-  }
-
-  return (
-    <span>
-      {formatAmountWithHours(
-        BigDecimal.subtract(budget, spent),
-        hourlyRate,
-        moneyFormat
-      )}{" "}
-      left
-    </span>
-  );
-}
-
 interface BurnSummaryProps {
   readonly budget: ProjectBudgetAmount | null;
   readonly total: BurnTotals;
@@ -158,6 +120,7 @@ function BurnSummary({
   moneyFormat,
 }: BurnSummaryProps) {
   const spent = projectBurnSpent(total);
+  const isOverspent = isProjectBudgetOverspent({ budget, spent });
 
   return (
     <>
@@ -167,13 +130,15 @@ function BurnSummary({
           <span {...stylex.props(styles.spentLabel)}>spent</span>
         </p>
         {budget !== null && (
-          <p {...stylex.props(styles.remaining)}>
-            <BudgetBalance
-              budget={budget}
-              spent={spent}
-              hourlyRate={hourlyRate}
-              moneyFormat={moneyFormat}
-            />
+          <p
+            {...stylex.props(
+              styles.remaining,
+              isOverspent && styles.remainingOverspent
+            )}
+          >
+            {isOverspent
+              ? `${formatAmountWithHours(BigDecimal.subtract(spent, budget), hourlyRate, moneyFormat)} over`
+              : `${formatAmountWithHours(BigDecimal.subtract(budget, spent), hourlyRate, moneyFormat)} left`}
           </p>
         )}
       </div>

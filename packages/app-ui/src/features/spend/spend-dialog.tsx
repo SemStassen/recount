@@ -4,6 +4,7 @@ import {
   SpendTarget,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
+import { calendarMonthToDateRange } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
   createDialogHandle,
@@ -124,7 +125,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
         }
       : {
           target: initialTarget,
-          period: currentMonth(workspace.timeZone),
+          period: calendarMonthToDateRange(currentMonth(workspace.timeZone)),
           amount: "",
           vendor: "",
           notes: "",

@@ -1,8 +1,16 @@
 import { useAtomValue } from "@effect/atom-react";
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import { canAssignClient } from "@recount/domain/project";
-import { addCalendarMonths, calendarMonthFromDate } from "@recount/kernel";
+import { addCalendarMonths } from "@recount/kernel";
 import type { CalendarMonth } from "@recount/kernel";
+import { motionTransitions } from "@recount/ui/motion";
+import {
+  Tabs,
+  TabsIndicator,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+} from "@recount/ui/tabs";
 import {
   $color,
   $fontSize,
@@ -13,6 +21,7 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { useSelector } from "@tanstack/react-form";
 import { Array, Option, Order } from "effect";
+import { AnimatePresence, motion } from "motion/react";
 
 import { ActionIconButton } from "#action/action-icon-button.tsx";
 import { useRegisterSectionAction } from "#action/registered-actions.ts";
@@ -31,20 +40,7 @@ import {
   closeProjectPropertiesPanelAction,
   openProjectPropertiesPanelAction,
 } from "./project-properties-panel-actions.ts";
-import {
-  BudgetKind,
-  emptyUpdateProjectFormValues,
-} from "./update-project-form-schema.ts";
-
-const budgetKindLabels = {
-  Fixed: "One total",
-  MonthlyRetainer: "Every month",
-} satisfies Record<BudgetKind, string>;
-
-const budgetKindItems = BudgetKind.literals.map((value) => ({
-  value,
-  label: budgetKindLabels[value],
-}));
+import { emptyUpdateProjectFormValues } from "./update-project-form-schema.ts";
 
 function budgetStartMonthItems(
   current: CalendarMonth,
@@ -87,6 +83,12 @@ const styles = stylex.create({
     margin: 0,
     fontSize: $fontSize.md,
     fontWeight: $fontWeight.medium,
+  },
+  collapsible: {
+    overflow: "hidden",
+  },
+  collapsibleContent: {
+    paddingBlockStart: $spacing[4],
   },
 });
 
@@ -138,16 +140,6 @@ export const ProjectPropertiesCard = withForm({
 
     const clientId = useSelector(form.store, (state) => state.values.clientId);
 
-    const hasBudget = useSelector(
-      form.store,
-      (state) => state.values.budget.trim() !== ""
-    );
-
-    const isRetainer = useSelector(
-      form.store,
-      (state) => state.values.budgetKind === "MonthlyRetainer"
-    );
-
     return (
       <section {...stylex.props(styles.card)}>
         <h2 {...stylex.props(styles.title)}>Properties</h2>
@@ -194,44 +186,75 @@ export const ProjectPropertiesCard = withForm({
                 )}
               />
               <form.AppField
-                name="budget"
-                children={(field) => (
-                  <field.InputGroup
-                    label={{ children: "Budget" }}
-                    prefix={makeMoneyFormat(settings.currency).symbol}
-                    input={{ placeholder: "No budget" }}
-                  />
-                )}
-              />
-              {hasBudget && (
-                <form.AppField
-                  name="budgetKind"
-                  children={(field) => (
-                    <field.Select
-                      label={{ children: "Budget renews" }}
-                      select={{ items: budgetKindItems }}
-                    />
-                  )}
-                />
-              )}
-              {hasBudget && isRetainer && (
-                <form.AppField
-                  name="budgetStartMonth"
-                  children={(field) => (
-                    <field.Select
-                      label={{ children: "First month" }}
-                      select={{
-                        items: budgetStartMonthItems(
-                          calendarMonthFromDate(
-                            currentMonth(timeZone).firstDay
-                          ),
-                          field.state.value
-                        ),
+                name="budgetKind"
+                children={(budgetKindField) => {
+                  const isRetainer =
+                    budgetKindField.state.value === "MonthlyRetainer";
+
+                  return (
+                    <Tabs
+                      value={budgetKindField.state.value}
+                      onValueChange={(value) => {
+                        budgetKindField.handleChange(value);
                       }}
-                    />
-                  )}
-                />
-              )}
+                    >
+                      <TabsList>
+                        <TabsTab value="Fixed">Budget</TabsTab>
+                        <TabsTab value="MonthlyRetainer">Retainer</TabsTab>
+                        <TabsIndicator />
+                      </TabsList>
+                      <TabsPanel value={budgetKindField.state.value}>
+                        <form.AppField
+                          name="budget"
+                          children={(field) => (
+                            <field.InputGroup
+                              label={{
+                                children: isRetainer
+                                  ? "Monthly budget"
+                                  : "Budget",
+                              }}
+                              prefix={makeMoneyFormat(settings.currency).symbol}
+                              input={{
+                                placeholder: isRetainer
+                                  ? "No retainer"
+                                  : "No budget",
+                              }}
+                            />
+                          )}
+                        />
+                        <AnimatePresence initial={false}>
+                          {isRetainer && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: "auto", opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={motionTransitions.standard}
+                              {...stylex.props(styles.collapsible)}
+                            >
+                              <div {...stylex.props(styles.collapsibleContent)}>
+                                <form.AppField
+                                  name="budgetStartMonth"
+                                  children={(field) => (
+                                    <field.Select
+                                      label={{ children: "Start month" }}
+                                      select={{
+                                        items: budgetStartMonthItems(
+                                          currentMonth(timeZone),
+                                          field.state.value
+                                        ),
+                                      }}
+                                    />
+                                  )}
+                                />
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </TabsPanel>
+                    </Tabs>
+                  );
+                }}
+              />
             </>
           ),
         })}

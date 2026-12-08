@@ -5,9 +5,7 @@ import { Schema, Struct } from "effect";
 
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
 
-export const BudgetKind = Schema.Literals(Struct.keys(ProjectBudget.cases));
-
-export type BudgetKind = typeof BudgetKind.Type;
+const BudgetKind = Schema.Literals(Struct.keys(ProjectBudget.cases));
 
 export const UpdateProjectForm = Schema.Struct({
   clientId: Schema.toType(Project.fields.clientId),
