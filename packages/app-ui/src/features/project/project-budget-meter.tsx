@@ -27,7 +27,6 @@ const styles = stylex.create({
   value: {
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
-    fontVariantNumeric: "tabular-nums",
   },
   valueOverspent: {
     color: $color.destructive,
