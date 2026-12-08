@@ -26,12 +26,12 @@ import { makeMoneyFormat } from "#lib/make-money-format.ts";
 import { projectActions } from "./project-actions.ts";
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
 
-interface ProjectRow extends ProjectView {
-  hourlyRate: HourlyRateAmount | null;
-  projectBurn: ProjectBurn | null;
-}
-
-const columnHelper = createAppColumnHelper<ProjectRow>();
+const columnHelper = createAppColumnHelper<
+  ProjectView & {
+    hourlyRate: HourlyRateAmount | null;
+    projectBurn: ProjectBurn | null;
+  }
+>();
 
 interface ProjectsTableProps {
   projects: Array.NonEmptyReadonlyArray<ProjectView>;

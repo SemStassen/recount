@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import { canAssignClient } from "@recount/domain/project";
 import { addCalendarMonths } from "@recount/kernel";
-import type { CalendarMonth } from "@recount/kernel";
 import { motionTransitions } from "@recount/ui/motion";
 import {
   Tabs,
@@ -41,22 +40,6 @@ import {
   openProjectPropertiesPanelAction,
 } from "./project-properties-panel-actions.ts";
 import { emptyUpdateProjectFormValues } from "./update-project-form-schema.ts";
-
-function budgetStartMonthItems(
-  current: CalendarMonth,
-  selected: CalendarMonth
-) {
-  const months = Array.range(-24, 12).map((offset) =>
-    addCalendarMonths(current, offset)
-  );
-
-  return Array.sort(Array.dedupe([...months, selected]), Order.String).map(
-    (month) => ({
-      label: formatLongMonthYear(month),
-      value: month,
-    })
-  );
-}
 
 const styles = stylex.create({
   scroll: {
@@ -238,10 +221,22 @@ export const ProjectPropertiesCard = withForm({
                                     <field.Select
                                       label={{ children: "Start month" }}
                                       select={{
-                                        items: budgetStartMonthItems(
-                                          currentMonth(timeZone),
-                                          field.state.value
-                                        ),
+                                        items: Array.sort(
+                                          Array.dedupe([
+                                            ...Array.range(-24, 12).map(
+                                              (offset) =>
+                                                addCalendarMonths(
+                                                  currentMonth(timeZone),
+                                                  offset
+                                                )
+                                            ),
+                                            field.state.value,
+                                          ]),
+                                          Order.String
+                                        ).map((month) => ({
+                                          label: formatLongMonthYear(month),
+                                          value: month,
+                                        })),
                                       }}
                                     />
                                   )}

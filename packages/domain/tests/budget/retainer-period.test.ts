@@ -70,7 +70,6 @@ const { format } = BigDecimal;
 
 const summarize = (retainerPeriod: RetainerPeriod) => ({
   month: retainerPeriod.month,
-  period: retainerPeriod.period,
   trackedHours: Duration.toHours(retainerPeriod.total.time.duration),
   time: format(retainerPeriod.total.time.atHourlyRate),
   exactSpend: format(retainerPeriod.total.spend.exact),
@@ -119,7 +118,6 @@ describe("retainer periods", () => {
       startMonth: "2026-11",
       currentPeriod: {
         month: "2027-01",
-        period: days("2027-01-01", "2027-01-31"),
         trackedHours: 0,
         time: "0",
         exactSpend: "0",
@@ -129,7 +127,6 @@ describe("retainer periods", () => {
       finishedPeriods: [
         {
           month: "2026-12",
-          period: days("2026-12-01", "2026-12-31"),
           trackedHours: 0,
           time: "0",
           exactSpend: "0",
@@ -138,7 +135,6 @@ describe("retainer periods", () => {
         },
         {
           month: "2026-11",
-          period: days("2026-11-01", "2026-11-30"),
           trackedHours: 5,
           time: "500",
           exactSpend: "0",
@@ -215,7 +211,6 @@ describe("retainer periods", () => {
     ).toStrictEqual([
       {
         month: "2026-11",
-        period: days("2026-11-01", "2026-11-30"),
         trackedHours: 3,
         time: "300",
         exactSpend: "32.6",
@@ -224,7 +219,6 @@ describe("retainer periods", () => {
       },
       {
         month: "2026-12",
-        period: days("2026-12-01", "2026-12-31"),
         trackedHours: 0,
         time: "0",
         exactSpend: "33.7",
@@ -233,7 +227,6 @@ describe("retainer periods", () => {
       },
       {
         month: "2027-01",
-        period: days("2027-01-01", "2027-01-31"),
         trackedHours: 0,
         time: "0",
         exactSpend: "33.7",

@@ -126,8 +126,6 @@ describe("retainer periods", () => {
               retainer.currentPeriod,
             ].map((retainerPeriod) => ({
               month: retainerPeriod.month,
-              firstDay: retainerPeriod.period.firstDay,
-              lastDay: retainerPeriod.period.lastDay,
               amount: BigDecimal.format(retainerPeriod.amount),
               trackedDuration: retainerPeriod.total.time.duration,
               spent: BigDecimal.format(burnTotalsSpent(retainerPeriod.total)),
@@ -139,24 +137,18 @@ describe("retainer periods", () => {
             periods: [
               {
                 month: "2026-11",
-                firstDay: "2026-11-01",
-                lastDay: "2026-11-30",
                 amount: "4000",
                 trackedDuration: Duration.hours(2),
                 spent: "260",
               },
               {
                 month: "2026-12",
-                firstDay: "2026-12-01",
-                lastDay: "2026-12-31",
                 amount: "4000",
                 trackedDuration: Duration.hours(3),
                 spent: "362",
               },
               {
                 month: "2027-01",
-                firstDay: "2027-01-01",
-                lastDay: "2027-01-31",
                 amount: "4000",
                 trackedDuration: Duration.zero,
                 spent: "0",

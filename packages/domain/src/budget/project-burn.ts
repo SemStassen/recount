@@ -1,5 +1,4 @@
 import {
-  CalendarDateRange,
   calendarDateRangeOverlapDays,
   CalendarMonth,
   calendarMonthFromDate,
@@ -8,6 +7,7 @@ import {
   calendarMonthToDateRange,
   ProjectId,
 } from "@recount/kernel";
+import type { CalendarDateRange } from "@recount/kernel";
 import { Array, BigDecimal, DateTime, Duration, Schema } from "effect";
 
 import {
@@ -40,7 +40,6 @@ export type BurnTotals = typeof BurnTotals.Type;
 
 export const RetainerPeriod = Schema.Struct({
   month: CalendarMonth,
-  period: CalendarDateRange,
   amount: ProjectBudgetAmount,
   total: BurnTotals,
 }).annotate({ identifier: "RetainerPeriod" });
@@ -216,7 +215,6 @@ function makeProjectBurn({
 
       const makePeriod = (month: CalendarMonth): RetainerPeriod => ({
         month,
-        period: calendarMonthToDateRange(month),
         amount,
         total: burnTotals(
           timeEntriesByMonth[month] ?? [],

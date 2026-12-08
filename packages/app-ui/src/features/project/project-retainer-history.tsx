@@ -3,7 +3,6 @@ import {
   ProjectBudgetBurn,
   burnTotalsSpent,
 } from "@recount/domain/budget";
-import type { RetainerPeriod } from "@recount/domain/budget";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import {
   $color,
@@ -64,37 +63,6 @@ const styles = stylex.create({
   },
 });
 
-interface RetainerPeriodRowProps {
-  readonly retainerPeriod: RetainerPeriod;
-  readonly moneyFormat: ReturnType<typeof makeMoneyFormat>;
-}
-
-function RetainerPeriodRow({
-  retainerPeriod,
-  moneyFormat,
-}: RetainerPeriodRowProps) {
-  const budget = retainerPeriod.amount;
-  const spent = burnTotalsSpent(retainerPeriod.total);
-  const isOverspent = isProjectBudgetOverspent({ budget, spent });
-
-  return (
-    <li {...stylex.props(styles.retainerPeriod)}>
-      <span>{formatLongMonthYear(retainerPeriod.month)}</span>
-      <span {...stylex.props(styles.spent)}>{moneyFormat.format(spent)}</span>
-      <span
-        {...stylex.props(
-          styles.balance,
-          isOverspent && styles.balanceOverspent
-        )}
-      >
-        {isOverspent
-          ? `${moneyFormat.format(BigDecimal.subtract(spent, budget))} over`
-          : `${moneyFormat.format(BigDecimal.subtract(budget, spent))} unused`}
-      </span>
-    </li>
-  );
-}
-
 interface ProjectRetainerHistoryProps {
   readonly project: ProjectView;
 }
@@ -130,13 +98,37 @@ export function ProjectRetainerHistory({
     <section {...stylex.props(styles.card)}>
       <h2 {...stylex.props(styles.title)}>History</h2>
       <ul {...stylex.props(styles.retainerPeriods)}>
-        {budget.finishedPeriods.map((retainerPeriod) => (
-          <RetainerPeriodRow
-            key={retainerPeriod.month}
-            retainerPeriod={retainerPeriod}
-            moneyFormat={moneyFormat}
-          />
-        ))}
+        {budget.finishedPeriods.map((retainerPeriod) => {
+          const periodBudget = retainerPeriod.amount;
+          const spent = burnTotalsSpent(retainerPeriod.total);
+
+          const isOverspent = isProjectBudgetOverspent({
+            budget: periodBudget,
+            spent,
+          });
+
+          return (
+            <li
+              key={retainerPeriod.month}
+              {...stylex.props(styles.retainerPeriod)}
+            >
+              <span>{formatLongMonthYear(retainerPeriod.month)}</span>
+              <span {...stylex.props(styles.spent)}>
+                {moneyFormat.format(spent)}
+              </span>
+              <span
+                {...stylex.props(
+                  styles.balance,
+                  isOverspent && styles.balanceOverspent
+                )}
+              >
+                {isOverspent
+                  ? `${moneyFormat.format(BigDecimal.subtract(spent, periodBudget))} over`
+                  : `${moneyFormat.format(BigDecimal.subtract(periodBudget, spent))} unused`}
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
