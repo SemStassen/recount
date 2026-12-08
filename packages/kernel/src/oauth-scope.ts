@@ -6,35 +6,41 @@ export const OauthScope = Schema.Literals(["read", "write"]);
 
 export type OauthScope = typeof OauthScope.Type;
 
-const readPermissions: ReadonlyArray<WorkspacePermission> = [
-  "activity:read",
-  "billing:read",
-  "budget:read",
-  "client:read",
-  "project:read",
-  "spend:read",
-  "time-entry:read-own",
-  "workspace-member:read",
-];
-
-const writePermissions: ReadonlyArray<WorkspacePermission> = [
-  ...readPermissions,
-  "activity:write",
-  "billing:write",
-  "budget:write",
-  "client:write",
-  "project:write",
-  "spend:write",
-  "time-entry:write-own",
-];
-
-const oauthScopePermissions: Record<
+const scopePermissions: Record<
   OauthScope,
   ReadonlyArray<WorkspacePermission>
 > = {
-  read: readPermissions,
-  write: writePermissions,
+  read: [
+    "activity:read",
+    "billing:read",
+    "budget:read",
+    "client:read",
+    "project:read",
+    "spend:read",
+    "time-entry:read-own",
+    "workspace-member:read",
+  ],
+  write: [
+    "activity:write",
+    "billing:write",
+    "budget:write",
+    "client:write",
+    "project:write",
+    "spend:write",
+    "time-entry:write-own",
+  ],
 };
+
+/** MCP servers account for scope hierarchies where a broader scope implies narrower ones: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#step-up-authorization-flow */
+const expandedScopes: Record<OauthScope, ReadonlyArray<OauthScope>> = {
+  read: ["read"],
+  write: ["write", "read"],
+};
+
+const permissionsForScope = (
+  scope: OauthScope
+): ReadonlyArray<WorkspacePermission> =>
+  expandedScopes[scope].flatMap((included) => scopePermissions[included]);
 
 export const parseOauthScopes = (
   rawScopes: string
@@ -47,34 +53,33 @@ export const parseOauthScopes = (
 export const resolveOauthPermissions = (
   rawScopes: string
 ): ReadonlySet<WorkspacePermission> =>
-  new Set(
-    parseOauthScopes(rawScopes).flatMap((scope) => oauthScopePermissions[scope])
-  );
+  new Set(parseOauthScopes(rawScopes).flatMap(permissionsForScope));
 
-/** MCP servers account for scope hierarchies where a broader scope implies narrower ones: https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization#step-up-authorization-flow */
 export const oauthScopesSatisfy = (
   grantedScopes: Iterable<string>,
   requiredScope: OauthScope
 ): boolean => {
-  const granted = new Set(grantedScopes);
+  for (const scope of grantedScopes) {
+    if (
+      Schema.is(OauthScope)(scope) &&
+      expandedScopes[scope].includes(requiredScope)
+    ) {
+      return true;
+    }
+  }
 
-  return (
-    granted.has(requiredScope) ||
-    (requiredScope === "read" && granted.has("write"))
-  );
+  return false;
 };
 
 export const requiredOauthScope = (
   permissions: ReadonlyArray<WorkspacePermission>
 ): Option.Option<OauthScope> => {
-  if (permissions.every((permission) => readPermissions.includes(permission))) {
-    return Option.some("read");
-  }
+  for (const scope of OauthScope.literals) {
+    const allowed = new Set(permissionsForScope(scope));
 
-  if (
-    permissions.every((permission) => writePermissions.includes(permission))
-  ) {
-    return Option.some("write");
+    if (permissions.every((permission) => allowed.has(permission))) {
+      return Option.some(scope);
+    }
   }
 
   return Option.none();
