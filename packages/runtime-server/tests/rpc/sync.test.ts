@@ -35,7 +35,7 @@ import {
 import { eq, sql } from "drizzle-orm";
 import { DateTime, Effect, Fiber, Latch, Predicate, Schema } from "effect";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { storedResponses } from "../harness/idempotent-responses.ts";
 import { appRpcClientAs, inWorkspace } from "../harness/rpc.ts";
@@ -55,7 +55,7 @@ describe("sync/push", () => {
         const database = yield* Database;
         const workspace = yield* seedWorkspace();
 
-        const { user } = yield* seedUserWithWorkspaceMembership({
+        const { user } = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
@@ -107,7 +107,7 @@ describe("sync/push", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
@@ -198,11 +198,11 @@ describe("sync/push", () => {
         const workspace = yield* seedWorkspace();
 
         const [owner, admin] = yield* Effect.all([
-          seedUserWithWorkspaceMembership({
+          seedUserWithWorkspaceMember({
             workspace,
             role: "owner",
           }),
-          seedUserWithWorkspaceMembership({
+          seedUserWithWorkspaceMember({
             workspace,
             role: "admin",
           }),
@@ -267,8 +267,8 @@ describe("sync/push", () => {
         const workspace = yield* seedWorkspace();
 
         const [owner, admin] = yield* Effect.all([
-          seedUserWithWorkspaceMembership({ workspace, role: "owner" }),
-          seedUserWithWorkspaceMembership({ workspace, role: "admin" }),
+          seedUserWithWorkspaceMember({ workspace, role: "owner" }),
+          seedUserWithWorkspaceMember({ workspace, role: "admin" }),
         ]);
 
         const client = yield* appRpcClientAs(admin.user);
@@ -312,7 +312,7 @@ describe("sync/push", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const { user } = yield* seedUserWithWorkspaceMembership({
+        const { user } = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
@@ -342,7 +342,7 @@ describe("sync/push", () => {
         const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
 
-        const targetAdmin = yield* seedUserWithWorkspaceMembership({
+        const targetAdmin = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "admin",
         });
@@ -406,12 +406,12 @@ describe("sync/push", () => {
         const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
 
-        const demotedAdmin = yield* seedUserWithWorkspaceMembership({
+        const demotedAdmin = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "admin",
         });
@@ -482,7 +482,7 @@ describe("sync/push", () => {
         const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
@@ -528,7 +528,7 @@ describe("sync/push", () => {
         const database = yield* Database;
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });

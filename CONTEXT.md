@@ -84,7 +84,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Correction**: A change to a Time Entry made by an authorized Workspace Member other than its owner. It runs the same Command as the owner's change. _Avoid_: Manager Update
 
-**Workspace Command**: A named write made on behalf of a Workspace Member to change data in their Workspace. A client can make a Command directly, or a Command Operation can make one as part of a larger write. A Command is its tag and fields. Whoever makes it supplies the IDs and times the Command carries. Its definition declares its Lane, permissions, refusals and result. **Command** is the short form. Reads, requests that change no Workspace data, and requests made as a User without acting through a membership are plain RPCs, not Commands. _Avoid_: Mutation
+**Workspace Command**: A named write made on behalf of a Workspace Member to change data in their Workspace. A client can make a Command directly, or a Command Operation can make one as part of a larger write. A Command is its tag and fields. Whoever makes it supplies the IDs and times the Command carries. Its definition declares its Lane, permissions, refusals and result. **Command** is the short form. Reads, requests that change no Workspace data, and requests made as a User without acting as a Workspace Member are plain RPCs, not Commands. _Avoid_: Mutation
 
 **Lane**: A Command's execution category. `sync` means a Sync Command, which a client delivers through `sync/push` today and a Server-only Operation may also dispatch as nested work. `server-only` means a Server-only Command, which a client delivers through its dedicated RPC and only the server can apply.
 

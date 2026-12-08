@@ -6,7 +6,7 @@ import { Effect, Ref } from "effect";
 import { SupportOperations } from "#capabilities/support";
 import { RateLimits } from "#rate-limits";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asWorkspaceMember,
@@ -23,7 +23,7 @@ describe("sending a support message", () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 
-      const workspaceMember = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "member",
       });

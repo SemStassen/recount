@@ -149,7 +149,7 @@ const createWorkspace = Effect.fn("test.createWorkspace")(function* (
 
 describe(withUserExecution, () => {
   it.effect(
-    "lets users without a membership create Workspaces they then own, binding reused handlers to each user and session",
+    "lets users who are not Workspace Members create Workspaces they then own, binding reused handlers to each user and session",
     () =>
       Effect.gen(function* () {
         const firstSessionId = SessionId.make(generateUuid());

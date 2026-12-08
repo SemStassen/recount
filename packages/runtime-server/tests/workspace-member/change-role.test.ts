@@ -13,7 +13,7 @@ import { Effect } from "effect";
 
 import {
   seedInactiveWorkspaceMember,
-  seedUserWithWorkspaceMembership,
+  seedUserWithWorkspaceMember,
 } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -55,17 +55,17 @@ describe("changing a Workspace Member's role", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
 
-        const admin = yield* seedUserWithWorkspaceMembership({
+        const admin = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "admin",
         });
 
-        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
@@ -117,7 +117,7 @@ describe("changing a Workspace Member's role", () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 
-      const workspaceMember = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "member",
       });
@@ -140,12 +140,12 @@ describe("changing a Workspace Member's role", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
 
-        const successor = yield* seedUserWithWorkspaceMembership({
+        const successor = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
@@ -191,7 +191,7 @@ describe("changing a Workspace Member's role", () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 
-      const owner = yield* seedUserWithWorkspaceMembership({
+      const owner = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "owner",
       });

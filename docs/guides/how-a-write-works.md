@@ -2,7 +2,7 @@
 
 This guide is for an engineer who knows CRUD over REST or RPC and reads a Recount write for the first time. After it, you can follow any write in the repo and judge if it looks right. [Architecture](../architecture.md#write-path) names every module, and [ADR-0012](../adr/0012-two-write-lanes-and-idempotent-responses.md) gives the reasons and the rules.
 
-In CRUD, each resource has its own endpoints, and each endpoint opens its own transaction and checks its own access. Here, a Workspace Member changes the data of their Workspace with a named Command that the client makes whole, ids included, so a retry sends the same request again and the server applies it once. Every Command passes one door, the dispatcher. It verifies membership under the Workspace lock and checks Command access in the Operation's phase. A prepared Server-only Command checks access during `prepare`, outside the lock; other Commands check access while applying inside the transaction. The dispatcher stores the idempotent response only after a successful application. Everything else is a plain RPC: a read, or a write that is not such a change, such as creating a Workspace (example 3).
+In CRUD, each resource has its own endpoints, and each endpoint opens its own transaction and checks its own access. Here, a Workspace Member changes the data of their Workspace with a named Command that the client makes whole, ids included, so a retry sends the same request again and the server applies it once. Every Command passes one door, the dispatcher. It verifies the Workspace Member under the Workspace lock and checks Command access in the Operation's phase. A prepared Server-only Command checks access during `prepare`, outside the lock; other Commands check access while applying inside the transaction. The dispatcher stores the idempotent response only after a successful application. Everything else is a plain RPC: a read, or a write that is not such a change, such as creating a Workspace (example 3).
 
 ## If you know CRUD
 
@@ -34,22 +34,22 @@ sequenceDiagram
     Client->>Handler: sync/push or Server-only Command RPC, with idempotencyKey
     Handler->>Dispatcher: dispatchSyncGroup or dispatchServerOnly
     alt Server-only Command has prepare
-        Dispatcher->>DB: Lock, verify membership and role, early lookup
+        Dispatcher->>DB: Lock, verify Workspace Member and role, early lookup
         alt Early lookup hit
             Note over Dispatcher,Handler: Return stored response. Skip prepare, apply and store.
         else Early lookup miss
             Dispatcher->>Operation: Check Command access and prepare outside lock
             Operation-->>Dispatcher: Prepared value or typed failure
             alt Prepare returns typed failure
-                Dispatcher->>DB: Lock, verify membership and role, recheck key
+                Dispatcher->>DB: Lock, verify Workspace Member and role, recheck key
                 Note over Dispatcher,Handler: Hit returns stored response. Miss returns typed failure without storing.
             else Prepare succeeds
-                Dispatcher->>DB: Lock, verify membership and role, recheck key
+                Dispatcher->>DB: Lock, verify Workspace Member and role, recheck key
                 Note over Dispatcher,Operation: Hit returns stored response. Miss is eligible to apply.
             end
         end
     else Sync or Server-only Command without prepare
-        Dispatcher->>DB: Lock, verify membership and role, lookup key
+        Dispatcher->>DB: Lock, verify Workspace Member and role, lookup key
         Note over Dispatcher,Operation: Hit returns stored response. Miss is eligible to apply.
     end
     opt Delivery reached an apply-eligible miss
@@ -74,7 +74,7 @@ sequenceDiagram
 2. [command-client.ts](../../packages/app-ui/src/command/command-client.ts) reads `CurrentWorkspace`, calls `CommandClient.mutate`, sees Sync Commands and hands them to the outbox. Whatever the outcome, it then refreshes every mounted query of the Workspace.
 3. [command-outbox.ts](../../packages/app-ui/src/command/command-outbox.ts) generates one `idempotencyKey` for the push group. It waits for the earlier push of the same Workspace, then calls `deliverUntilKnown`, which sends `{ idempotencyKey, commands }` again after a timeout, a lost connection, a `5xx` or `WorkspaceBusyError`.
 4. [CommandRpcClient](../../packages/app-ui/src/command/command-rpc-client.ts) sends `sync/push` with the Workspace header.
-5. [protocol rpc/sync.ts](../../packages/protocol/src/rpc/sync.ts) decodes the payload: one `idempotencyKey` and 1 to 100 registered Sync Commands. The middleware resolves the caller's `WorkspaceActor` (Workspace, membership, role).
+5. [protocol rpc/sync.ts](../../packages/protocol/src/rpc/sync.ts) decodes the payload: one `idempotencyKey` and 1 to 100 registered Sync Commands. The middleware resolves the caller's `WorkspaceActor` (Workspace, Workspace Member, role).
 6. [runtime-server rpc/sync.ts](../../packages/runtime-server/src/rpc/sync.ts) builds the request's services (`withWorkspaceExecution`) and calls `dispatchSyncGroup`.
 7. [workspace-command-dispatcher.ts](../../packages/runtime-server/src/command/workspace-command-dispatcher.ts) opens `WorkspaceTransaction`, which takes the Workspace's lock and checks the member is still active with the same role. It looks up `idempotencyKey` in `idempotent_responses`. On a matching, unexpired hit it returns the stored response without running the Commands again. On a miss it runs each Command's Operation in order. If all succeed, it stores one response row for the Push; if one rejects, the transaction rolls back without storing a response.
 8. [sync-command-operations.ts](../../packages/domain/src/command/sync-command-operations.ts) finds the Operation under the tag `project/UpdateProject`.
@@ -102,9 +102,9 @@ A Server-only Command can also dispatch Sync Commands from its `apply` (an Impor
 
 ## Example 3: create a Workspace (a plain RPC, not a Command)
 
-A User who creates a Workspace is not a member of it yet. The dispatcher has no membership to check, so this write is not a Command.
+A User who creates a Workspace is not a Workspace Member of it yet. The dispatcher has no Workspace Member to check, so this write is not a Command.
 
-[create-workspace-page.tsx](../../packages/app-ui/src/features/onboarding/create-workspace-page.tsx) calls `createWorkspaceRequest` in [atoms/workspace.ts](../../packages/app-ui/src/atoms/workspace.ts), an Effect function built with `userRequest`. It sends the RPC `workspace/create` with the name, slug and time zone: no Command, no `idempotencyKey`, no outbox, no stored idempotent response. [protocol rpc/workspace.ts](../../packages/protocol/src/rpc/workspace.ts) declares it with `Rpc.make`. The handler in [rpc/workspace.ts](../../packages/runtime-server/src/rpc/workspace.ts) calls `WorkspaceCreationOperations.createWorkspace`. [workspace-creation-operations.ts](../../packages/runtime-server/src/capabilities/workspace/workspace-creation-operations.ts) makes the Workspace id and opens its own `Transaction` on the new Workspace, because no membership exists yet for `WorkspaceTransaction` to check.
+[create-workspace-page.tsx](../../packages/app-ui/src/features/onboarding/create-workspace-page.tsx) calls `createWorkspaceRequest` in [atoms/workspace.ts](../../packages/app-ui/src/atoms/workspace.ts), an Effect function built with `userRequest`. It sends the RPC `workspace/create` with the name, slug and time zone: no Command, no `idempotencyKey`, no outbox, no stored idempotent response. [protocol rpc/workspace.ts](../../packages/protocol/src/rpc/workspace.ts) declares it with `Rpc.make`. The handler in [rpc/workspace.ts](../../packages/runtime-server/src/rpc/workspace.ts) calls `WorkspaceCreationOperations.createWorkspace`. [workspace-creation-operations.ts](../../packages/runtime-server/src/capabilities/workspace/workspace-creation-operations.ts) makes the Workspace id and opens its own `Transaction` on the new Workspace, because no Workspace Member exists yet for `WorkspaceTransaction` to check.
 
 `workspace-invitation/accept` and `identity/update-user-preferences` are plain RPCs in the same way. `userRequest` sends a write again only after `WorkspaceBusyError`, which the server answers before it applies anything. It does not retry an unknown outcome: without an Idempotency Key, the server cannot tell a retry from a new write.
 
@@ -118,11 +118,11 @@ There are two client write styles today, both run as Effects through an action, 
 - **Command.** A write is data with a name, so it can be retried and later applied on a client. It holds no caller or role: the server reads those from the session.
 - **Ids and times made by the client.** A retry carries the same ids, and a future client applies the same input as the server. A Sync Operation never invents a value that belongs to the Command.
 - **Client-generated `idempotencyKey`.** The server can tell a retry from a new write. The client makes one key per Server-only Command request or `sync/push` group and reuses it across retries.
-- **Two lanes.** A Sync Command is one a client can later apply to its own rows offline. A Server-only Command needs the server: secrets, external calls, mail, signed URLs or membership authority.
-- **Plain RPC.** Everything that is not a Command: a read, a Workspace RPC that changes no Workspace data, and the three writes that run for a User alone (`workspace/create`, `workspace-invitation/accept`, `identity/update-user-preferences`). These requests do not need the dispatcher's combination of a membership check and an Idempotent Response. A handler calls a named service method instead.
+- **Two lanes.** A Sync Command is one a client can later apply to its own rows offline. A Server-only Command needs the server: secrets, external calls, mail, signed URLs or Workspace Member authority.
+- **Plain RPC.** Everything that is not a Command: a read, a Workspace RPC that changes no Workspace data, and the three writes that run for a User alone (`workspace/create`, `workspace-invitation/accept`, `identity/update-user-preferences`). These requests do not need the dispatcher's combination of a Workspace Member check and an Idempotent Response. A handler calls a named service method instead.
 - **Registries** (`SyncCommand`, `ServerOnlyCommand`, and `WorkspaceCommand` for both lanes). Every Command a client can send has an Operation: the compiler demands one for each registered tag.
 - **Operation builders.** The builder keeps the Command payload, phase inputs and dispatch context typed, and ensures the access check runs before the Operation.
-- **Dispatcher.** One door: verify membership under the lock, look up the idempotent response, and run the required Operation phase. A prepared Server-only Command also checks access and prepares outside the lock, then rechecks under the lock after either preparation result. The dispatcher stores a response only after the outer Operation succeeds.
+- **Dispatcher.** One door: verify the Workspace Member under the lock, look up the idempotent response, and run the required Operation phase. A prepared Server-only Command also checks access and prepares outside the lock, then rechecks under the lock after either preparation result. The dispatcher stores a response only after the outer Operation succeeds.
 - **Group push, all or none.** A save that changes several owners, such as a Project, its rate and its budget, applies completely or not at all.
 - **Nested dispatch.** A Server-only Command that creates records of other capabilities runs their own Sync Commands, so their rules run inside the same transaction. Nested Commands write no idempotent response rows of their own because the outer Server-only Command's `idempotencyKey` already protects the request. A nested rejection is a defect, so the Server-only Command cannot commit half of its work.
 - **`prepare`, `apply` and after-commit work.** Slow external reads do not hold the Workspace lock. Only the delivery that applies the write can send mail after commit.

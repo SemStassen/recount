@@ -67,7 +67,7 @@ export type SeededWorkspaceMember = Effect.Success<
   ReturnType<typeof seedWorkspaceMember>
 >;
 
-export const seedUserWithWorkspaceMembership = Effect.fnUntraced(function* ({
+export const seedUserWithWorkspaceMember = Effect.fnUntraced(function* ({
   workspace,
   role,
 }: {

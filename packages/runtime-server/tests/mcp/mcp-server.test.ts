@@ -13,7 +13,7 @@ import { statelessCapabilitiesLayer } from "#execution";
 import { makeMcpRouterLayer } from "#mcp";
 import { RateLimits } from "#rate-limits";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   decodeJsonResponse,
@@ -90,7 +90,7 @@ const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
   const baseUrl = `https://api-${generateUuid()}.recount.test`;
   const workspace = yield* seedWorkspace();
 
-  const workspaceMember = yield* seedUserWithWorkspaceMembership({
+  const workspaceMember = yield* seedUserWithWorkspaceMember({
     workspace,
     role: options?.role ?? "admin",
   });
