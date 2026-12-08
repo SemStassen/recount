@@ -1,5 +1,4 @@
 export {
-  Budget,
   ProjectBudget,
   ProjectBudgetAmount,
   ProjectBudgetAmountFromString,
@@ -9,6 +8,7 @@ export {
   BurnTotals,
   isProjectBudgetOverspent,
   makeProjectBurns,
+  ProjectBudgetBurn,
   ProjectBurn,
   projectBudgetSpentRatio,
   projectBurnSpent,

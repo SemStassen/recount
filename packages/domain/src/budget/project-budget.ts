@@ -1,4 +1,4 @@
-import { CalendarMonth, ProjectId } from "@recount/kernel";
+import { CalendarMonth } from "@recount/kernel";
 import { BigDecimal, Schema } from "effect";
 
 import { MoneyAmount } from "#billing";
@@ -15,7 +15,7 @@ export const ProjectBudgetAmountFromString = Schema.BigDecimalFromString.pipe(
   Schema.decodeTo(ProjectBudgetAmount)
 );
 
-export const Budget = Schema.TaggedUnion({
+export const ProjectBudget = Schema.TaggedUnion({
   Fixed: {
     amount: ProjectBudgetAmount,
   },
@@ -23,13 +23,6 @@ export const Budget = Schema.TaggedUnion({
     amount: ProjectBudgetAmount,
     startMonth: CalendarMonth,
   },
-}).annotate({ identifier: "Budget" });
-
-export type Budget = typeof Budget.Type;
-
-export const ProjectBudget = Schema.Struct({
-  projectId: ProjectId,
-  budget: Budget,
 }).annotate({ identifier: "ProjectBudget" });
 
 export type ProjectBudget = typeof ProjectBudget.Type;

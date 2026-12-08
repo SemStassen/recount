@@ -18,11 +18,10 @@ import {
 import type { CurrencyCode, HourlyRate, HourlyRateAmount } from "#billing";
 import type { Project } from "#project";
 import { allocateSpends, SpendTarget } from "#spend";
-import type { Spend, SpendAllocation, SpendShare } from "#spend";
+import type { Spend } from "#spend";
 import type { TimeEntry } from "#time-entry";
 
-import { Budget, ProjectBudgetAmount } from "./project-budget.ts";
-import type { ProjectBudget } from "./project-budget.ts";
+import { ProjectBudget, ProjectBudgetAmount } from "./project-budget.ts";
 
 export const BurnTotals = Schema.Struct({
   time: Schema.Struct({
@@ -48,30 +47,28 @@ export const RetainerPeriod = Schema.Struct({
 
 export type RetainerPeriod = typeof RetainerPeriod.Type;
 
-export const ProjectBurn = Schema.TaggedUnion({
-  Unbudgeted: {
-    projectId: ProjectId,
-    total: BurnTotals,
-  },
-  FixedBudget: {
-    projectId: ProjectId,
+export const ProjectBudgetBurn = Schema.TaggedUnion({
+  Fixed: {
     amount: ProjectBudgetAmount,
-    total: BurnTotals,
   },
   UpcomingRetainer: {
-    projectId: ProjectId,
     amount: ProjectBudgetAmount,
     startMonth: CalendarMonth,
-    total: BurnTotals,
   },
   ActiveRetainer: {
-    projectId: ProjectId,
     amount: ProjectBudgetAmount,
     startMonth: CalendarMonth,
-    total: BurnTotals,
     currentPeriod: RetainerPeriod,
     finishedPeriods: Schema.Array(RetainerPeriod),
   },
+}).annotate({ identifier: "ProjectBudgetBurn" });
+
+export type ProjectBudgetBurn = typeof ProjectBudgetBurn.Type;
+
+export const ProjectBurn = Schema.Struct({
+  projectId: ProjectId,
+  total: BurnTotals,
+  budget: Schema.NullOr(ProjectBudgetBurn),
 }).annotate({ identifier: "ProjectBurn" });
 
 export type ProjectBurn = typeof ProjectBurn.Type;
@@ -103,19 +100,15 @@ export function projectBudgetSpentRatio({
   return BigDecimal.toNumberUnsafe(spent) / BigDecimal.toNumberUnsafe(budget);
 }
 
-function spendSharesByProject(
-  spendAllocations: ReadonlyArray<SpendAllocation>
-) {
-  return Array.groupBy(
-    spendAllocations.flatMap(({ shares }) => shares),
-    ({ projectId }) => projectId
-  );
+interface ProjectEntry {
+  readonly month: CalendarMonth;
+  readonly duration: Duration.Duration;
 }
 
-function sumSpendShares(
-  spendShares: ReadonlyArray<SpendShare> = []
-): BigDecimal.BigDecimal {
-  return BigDecimal.sumAll(spendShares.map(({ amount }) => amount));
+interface ProjectSpendShare {
+  readonly period: CalendarDateRange;
+  readonly isEstimated: boolean;
+  readonly amount: BigDecimal.BigDecimal;
 }
 
 /** Each Time Entry rounds alone, as in a report, so both show the same amount. */
@@ -139,6 +132,126 @@ function burnTime(
   };
 }
 
+function burnSpend(
+  spendShares: ReadonlyArray<Pick<ProjectSpendShare, "isEstimated" | "amount">>
+): BurnTotals["spend"] {
+  let exact = BigDecimal.fromBigInt(0n);
+  let estimated = BigDecimal.fromBigInt(0n);
+
+  for (const share of spendShares) {
+    if (share.isEstimated) {
+      estimated = BigDecimal.sum(estimated, share.amount);
+    } else {
+      exact = BigDecimal.sum(exact, share.amount);
+    }
+  }
+
+  return { exact, estimated };
+}
+
+function makeProjectBurn({
+  projectId,
+  projectBudget,
+  hourlyRate,
+  currency,
+  currentMonth,
+  entries,
+  spendShares,
+}: {
+  readonly projectId: ProjectId;
+  readonly projectBudget: ProjectBudget | undefined;
+  readonly hourlyRate: HourlyRateAmount | null;
+  readonly currency: CurrencyCode;
+  readonly currentMonth: CalendarMonth;
+  readonly entries: ReadonlyArray<ProjectEntry>;
+  readonly spendShares: ReadonlyArray<ProjectSpendShare>;
+}): ProjectBurn {
+  const total: BurnTotals = {
+    time: burnTime(
+      entries.map(({ duration }) => duration),
+      hourlyRate,
+      currency
+    ),
+    spend: burnSpend(spendShares),
+  };
+
+  const budget =
+    projectBudget === undefined
+      ? null
+      : ProjectBudget.match(projectBudget, {
+          Fixed: ({ amount }) => ProjectBudgetBurn.cases.Fixed.make({ amount }),
+          MonthlyRetainer: ({ amount, startMonth }) => {
+            if (startMonth > currentMonth) {
+              return ProjectBudgetBurn.cases.UpcomingRetainer.make({
+                amount,
+                startMonth,
+              });
+            }
+
+            const entriesByMonth = Array.groupBy(entries, ({ month }) => month);
+
+            const spendSharePartsByMonth = Array.groupBy(
+              spendShares.flatMap(
+                ({ period, isEstimated, amount: shareAmount }) => {
+                  const months = calendarMonthsBetween(
+                    calendarMonthFromDate(period.firstDay),
+                    calendarMonthFromDate(period.lastDay)
+                  );
+
+                  const days = months.map((month) =>
+                    calendarDateRangeOverlapDays(
+                      calendarMonthToDateRange(month),
+                      period
+                    )
+                  );
+
+                  return Array.zipWith(
+                    months,
+                    splitAmountByWeights(shareAmount, days, currency),
+                    (month, partAmount) => ({
+                      month,
+                      isEstimated,
+                      amount: partAmount,
+                    })
+                  );
+                }
+              ),
+              ({ month }) => month
+            );
+
+            const makePeriod = (month: CalendarMonth): RetainerPeriod => ({
+              month,
+              period: calendarMonthToDateRange(month),
+              amount,
+              total: {
+                time: burnTime(
+                  (entriesByMonth[month] ?? []).map(({ duration }) => duration),
+                  hourlyRate,
+                  currency
+                ),
+                spend: burnSpend(spendSharePartsByMonth[month] ?? []),
+              },
+            });
+
+            const months = calendarMonthsBetween(startMonth, currentMonth);
+            const currentPeriod = makePeriod(currentMonth);
+
+            const finishedPeriods = Array.dropRight(months, 1)
+              .toReversed()
+              .map(makePeriod);
+
+            return ProjectBudgetBurn.cases.ActiveRetainer.make({
+              amount,
+              startMonth,
+              currentPeriod,
+              finishedPeriods,
+            });
+          },
+        });
+
+  return { projectId, total, budget };
+}
+
 export function makeProjectBurns({
   currency,
   hourlyRates,
@@ -152,7 +265,7 @@ export function makeProjectBurns({
   readonly currency: CurrencyCode;
   readonly hourlyRates: ReadonlyArray<HourlyRate>;
   readonly projects: ReadonlyArray<Pick<Project, "id" | "clientId">>;
-  readonly projectBudgets: ReadonlyArray<ProjectBudget>;
+  readonly projectBudgets: ReadonlyMap<ProjectId, ProjectBudget>;
   readonly spends: ReadonlyArray<Spend>;
   readonly timeEntries: ReadonlyArray<
     Pick<TimeEntry, "workspaceMemberId" | "projectId" | "interval">
@@ -162,13 +275,6 @@ export function makeProjectBurns({
 }): ReadonlyArray<ProjectBurn> {
   const currentMonth = calendarMonthFromDate(
     CalendarDate.make(DateTime.formatIsoDate(DateTime.setZone(now, timeZone)))
-  );
-
-  const budgetByProject = new Map(
-    projectBudgets.map((projectBudget) => [
-      projectBudget.projectId,
-      projectBudget,
-    ])
   );
 
   const entriesByProject = Array.groupBy(
@@ -199,152 +305,31 @@ export function makeProjectBurns({
     timeZone,
   });
 
-  const exactSpendSharesByProject = spendSharesByProject(
-    spendAllocations.filter(({ spend }) =>
-      SpendTarget.isAnyOf(["Project"])(spend.target)
-    )
+  const spendSharesByProject = Array.groupBy(
+    spendAllocations.flatMap(({ spend, shares }) => {
+      const isEstimated = SpendTarget.isAnyOf(["WorkspaceMember"])(
+        spend.target
+      );
+
+      return shares.map(({ projectId, amount }) => ({
+        projectId,
+        period: spend.period,
+        isEstimated,
+        amount,
+      }));
+    }),
+    ({ projectId }) => projectId
   );
 
-  const estimatedSpendSharesByProject = spendSharesByProject(
-    spendAllocations.filter(({ spend }) =>
-      SpendTarget.isAnyOf(["WorkspaceMember"])(spend.target)
-    )
-  );
-
-  const hasRetainer = projectBudgets.some(({ budget }) =>
-    Budget.isAnyOf(["MonthlyRetainer"])(budget)
-  );
-
-  const spendSharePartsByProject = hasRetainer
-    ? Array.groupBy(
-        spendAllocations.flatMap(({ spend, shares }) => {
-          const months = calendarMonthsBetween(
-            calendarMonthFromDate(spend.period.firstDay),
-            calendarMonthFromDate(spend.period.lastDay)
-          );
-
-          const days = months.map((month) =>
-            calendarDateRangeOverlapDays(
-              calendarMonthToDateRange(month),
-              spend.period
-            )
-          );
-
-          const isEstimated = SpendTarget.isAnyOf(["WorkspaceMember"])(
-            spend.target
-          );
-
-          return shares.flatMap((share) =>
-            Array.zipWith(
-              months,
-              splitAmountByWeights(share.amount, days, currency),
-              (month, amount) => ({
-                projectId: share.projectId,
-                month,
-                isEstimated,
-                amount,
-              })
-            )
-          );
-        }),
-        ({ projectId }) => projectId
-      )
-    : {};
-
-  return projects.map(({ id: projectId, clientId }) => {
-    const projectEntries = entriesByProject[projectId] ?? [];
-
-    const hourlyRate = effectiveHourlyRate(hourlyRates, {
+  return projects.map(({ id: projectId, clientId }) =>
+    makeProjectBurn({
       projectId,
-      clientId,
-    });
-
-    const total: BurnTotals = {
-      time: burnTime(
-        projectEntries.map(({ duration }) => duration),
-        hourlyRate,
-        currency
-      ),
-      spend: {
-        exact: sumSpendShares(exactSpendSharesByProject[projectId]),
-        estimated: sumSpendShares(estimatedSpendSharesByProject[projectId]),
-      },
-    };
-
-    const projectBudget = budgetByProject.get(projectId);
-
-    if (projectBudget === undefined) {
-      return ProjectBurn.cases.Unbudgeted.make({ projectId, total });
-    }
-
-    return Budget.match(projectBudget.budget, {
-      Fixed: ({ amount }) =>
-        ProjectBurn.cases.FixedBudget.make({ projectId, amount, total }),
-      MonthlyRetainer: ({ amount, startMonth }) => {
-        if (startMonth > currentMonth) {
-          return ProjectBurn.cases.UpcomingRetainer.make({
-            projectId,
-            amount,
-            startMonth,
-            total,
-          });
-        }
-
-        const durationsByMonth = Array.groupBy(
-          projectEntries,
-          ({ month }) => month
-        );
-
-        const spendSharePartsByMonth = Array.groupBy(
-          spendSharePartsByProject[projectId] ?? [],
-          ({ month }) => month
-        );
-
-        const makePeriod = (month: CalendarMonth): RetainerPeriod => {
-          const spendShareParts = spendSharePartsByMonth[month] ?? [];
-
-          return {
-            month,
-            period: calendarMonthToDateRange(month),
-            amount,
-            total: {
-              time: burnTime(
-                (durationsByMonth[month] ?? []).map(({ duration }) => duration),
-                hourlyRate,
-                currency
-              ),
-              spend: {
-                exact: BigDecimal.sumAll(
-                  spendShareParts
-                    .filter(({ isEstimated }) => !isEstimated)
-                    .map(({ amount: partAmount }) => partAmount)
-                ),
-                estimated: BigDecimal.sumAll(
-                  spendShareParts
-                    .filter(({ isEstimated }) => isEstimated)
-                    .map(({ amount: partAmount }) => partAmount)
-                ),
-              },
-            },
-          };
-        };
-
-        const months = calendarMonthsBetween(startMonth, currentMonth);
-        const currentPeriod = makePeriod(currentMonth);
-
-        const finishedPeriods = Array.dropRight(months, 1)
-          .toReversed()
-          .map(makePeriod);
-
-        return ProjectBurn.cases.ActiveRetainer.make({
-          projectId,
-          amount,
-          startMonth,
-          total,
-          currentPeriod,
-          finishedPeriods,
-        });
-      },
-    });
-  });
+      projectBudget: projectBudgets.get(projectId),
+      hourlyRate: effectiveHourlyRate(hourlyRates, { projectId, clientId }),
+      currency,
+      currentMonth,
+      entries: entriesByProject[projectId] ?? [],
+      spendShares: spendSharesByProject[projectId] ?? [],
+    })
+  );
 }

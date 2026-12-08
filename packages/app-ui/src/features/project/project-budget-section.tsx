@@ -5,7 +5,7 @@ import {
 import type { HourlyRateAmount } from "@recount/domain/billing";
 import {
   isProjectBudgetOverspent,
-  ProjectBurn,
+  ProjectBudgetBurn,
   projectBurnSpent,
 } from "@recount/domain/budget";
 import type { BurnTotals, ProjectBudgetAmount } from "@recount/domain/budget";
@@ -217,8 +217,10 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
     clientId: project.clientId,
   });
 
-  return ProjectBurn.match(maybeProjectBurn.value, {
-    Unbudgeted: ({ total }) => (
+  const { total, budget } = maybeProjectBurn.value;
+
+  if (budget === null) {
+    return (
       <section {...stylex.props(styles.card)}>
         <h2 {...stylex.props(styles.title)}>Budget</h2>
         <BurnSummary
@@ -228,8 +230,11 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
           moneyFormat={moneyFormat}
         />
       </section>
-    ),
-    FixedBudget: ({ amount, total }) => (
+    );
+  }
+
+  return ProjectBudgetBurn.match(budget, {
+    Fixed: ({ amount }) => (
       <section {...stylex.props(styles.card)}>
         <div {...stylex.props(styles.row)}>
           <h2 {...stylex.props(styles.title)}>Budget</h2>

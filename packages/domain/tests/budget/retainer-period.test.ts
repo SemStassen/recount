@@ -9,8 +9,8 @@ import {
 import { BigDecimal, DateTime, Duration } from "effect";
 
 import { CurrencyCode, HourlyRateTarget } from "#billing";
-import { makeProjectBurns, ProjectBurn, projectBurnSpent } from "#budget";
-import type { RetainerPeriod } from "#budget";
+import { makeProjectBurns, ProjectBudgetBurn, projectBurnSpent } from "#budget";
+import type { ProjectBurn, RetainerPeriod } from "#budget";
 import { SpendTarget } from "#spend";
 
 import { makeHourlyRateFixture } from "../../fixtures/hourly-rate.ts";
@@ -39,7 +39,6 @@ const timeEntry = (
 
 const retainerFrom = (startMonth: string) =>
   makeProjectBudgetFixture({
-    projectId: retainerProject,
     amount: "4000",
     startMonth: CalendarMonth.make(startMonth),
   });
@@ -61,7 +60,7 @@ const sources: Omit<Parameters<typeof makeProjectBurns>[0], "now"> = {
     { id: retainerProject, clientId: null },
     { id: otherProject, clientId: null },
   ],
-  projectBudgets: [retainerFrom("2026-11")],
+  projectBudgets: new Map([[retainerProject, retainerFrom("2026-11")]]),
   spends: [],
   timeEntries: [],
   timeZone: DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam"),
@@ -80,12 +79,12 @@ const summarize = (retainerPeriod: RetainerPeriod) => ({
 });
 
 const activeRetainerFor = (projectBurns: ReadonlyArray<ProjectBurn>) => {
-  const burn = projectBurns.find(
+  const budget = projectBurns.find(
     (projectBurn) => projectBurn.projectId === retainerProject
-  );
+  )?.budget;
 
-  return burn && ProjectBurn.isAnyOf(["ActiveRetainer"])(burn)
-    ? burn
+  return budget != null && ProjectBudgetBurn.isAnyOf(["ActiveRetainer"])(budget)
+    ? budget
     : undefined;
 };
 
@@ -244,13 +243,13 @@ describe("retainer periods", () => {
     ]);
   });
 
-  it("marks a Retainer starting after this month as UpcomingRetainer, and a one-total budget as FixedBudget", () => {
+  it("marks a Retainer starting after this month as UpcomingRetainer, and a one-total budget as Fixed", () => {
     const projectBurns = makeProjectBurns({
       ...sources,
-      projectBudgets: [
-        retainerFrom("2026-12"),
-        makeProjectBudgetFixture({ projectId: otherProject, amount: "4000" }),
-      ],
+      projectBudgets: new Map([
+        [retainerProject, retainerFrom("2026-12")],
+        [otherProject, makeProjectBudgetFixture({ amount: "4000" })],
+      ]),
       timeEntries: [
         timeEntry(retainerProject, "2026-11-16T09:00:00Z", Duration.hours(3)),
         timeEntry(otherProject, "2026-11-16T09:00:00Z", Duration.hours(3)),
@@ -261,11 +260,11 @@ describe("retainer periods", () => {
     expect(
       projectBurns.map((projectBurn) => ({
         projectId: projectBurn.projectId,
-        kind: projectBurn._tag,
+        kind: projectBurn.budget?._tag ?? null,
       }))
     ).toStrictEqual([
       { projectId: retainerProject, kind: "UpcomingRetainer" },
-      { projectId: otherProject, kind: "FixedBudget" },
+      { projectId: otherProject, kind: "Fixed" },
     ]);
   });
 });

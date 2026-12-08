@@ -1,10 +1,11 @@
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
 import {
-  ProjectBurn,
+  ProjectBudgetBurn,
   projectBudgetSpentRatio,
   projectBurnSpent,
 } from "@recount/domain/budget";
+import type { ProjectBurn } from "@recount/domain/budget";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
@@ -99,17 +100,16 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
           ),
           columnHelper.accessor(
             ({ projectBurn }): number | undefined => {
-              if (projectBurn === null) {
+              if (projectBurn?.budget == null) {
                 return undefined;
               }
 
-              const ratio = ProjectBurn.match(projectBurn, {
-                Unbudgeted: () => null,
+              const ratio = ProjectBudgetBurn.match(projectBurn.budget, {
                 UpcomingRetainer: () => null,
-                FixedBudget: ({ amount, total }) =>
+                Fixed: ({ amount }) =>
                   projectBudgetSpentRatio({
                     budget: amount,
-                    spent: projectBurnSpent(total),
+                    spent: projectBurnSpent(projectBurn.total),
                   }),
                 ActiveRetainer: ({ currentPeriod }) =>
                   projectBudgetSpentRatio({
@@ -128,21 +128,20 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               cell: ({ row }) => {
                 const { projectBurn } = row.original;
 
-                if (projectBurn === null) {
+                if (projectBurn?.budget == null) {
                   return "—";
                 }
 
-                return ProjectBurn.match(projectBurn, {
-                  Unbudgeted: () => "—",
+                return ProjectBudgetBurn.match(projectBurn.budget, {
                   UpcomingRetainer: ({ startMonth }) => (
                     <span {...stylex.props(styles.budgetNote)}>
                       Starts {formatLongMonthYear(startMonth)}
                     </span>
                   ),
-                  FixedBudget: ({ amount, total }) => (
+                  Fixed: ({ amount }) => (
                     <ProjectBudgetMeter
                       budget={amount}
-                      spent={projectBurnSpent(total)}
+                      spent={projectBurnSpent(projectBurn.total)}
                       size="small"
                     />
                   ),

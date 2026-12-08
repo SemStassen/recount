@@ -29,10 +29,7 @@ export class BudgetSyncOperations extends Context.Service<
               return null;
             }
 
-            return yield* projectBudgetRepository.upsert({
-              projectId,
-              budget,
-            });
+            return yield* projectBudgetRepository.upsert(projectId, budget);
           }
         ),
       });

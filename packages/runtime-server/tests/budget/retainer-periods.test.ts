@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { HourlyRateTarget } from "@recount/domain/billing";
-import { ProjectBurn, projectBurnSpent } from "@recount/domain/budget";
+import { ProjectBudgetBurn, projectBurnSpent } from "@recount/domain/budget";
 import { SpendTarget } from "@recount/domain/spend";
 import { CalendarDate, CalendarMonth } from "@recount/kernel";
 import { BigDecimal, DateTime, Duration, Effect } from "effect";
@@ -111,8 +111,11 @@ describe("retainer periods", () => {
           asWorkspaceMember(owner)
         );
 
-        const activeRetainers = projectBurns.filter(
-          ProjectBurn.isAnyOf(["ActiveRetainer"])
+        const activeRetainers = projectBurns.flatMap(({ projectId, budget }) =>
+          budget !== null &&
+          ProjectBudgetBurn.isAnyOf(["ActiveRetainer"])(budget)
+            ? [{ projectId, ...budget }]
+            : []
         );
 
         expect(

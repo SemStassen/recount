@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { HourlyRateTarget } from "@recount/domain/billing";
 import {
   isProjectBudgetOverspent,
-  ProjectBurn,
+  ProjectBudgetBurn,
   projectBurnSpent,
 } from "@recount/domain/budget";
 import { SpendTarget, SpendVendor } from "@recount/domain/spend";
@@ -175,20 +175,22 @@ describe("project burns", () => {
         const summary = projectBurns
           .map((projectBurn) => ({
             projectId: projectBurn.projectId,
-            isOverspent: ProjectBurn.match(projectBurn, {
-              Unbudgeted: () => false,
-              UpcomingRetainer: () => false,
-              FixedBudget: ({ amount, total }) =>
-                isProjectBudgetOverspent({
-                  budget: amount,
-                  spent: projectBurnSpent(total),
-                }),
-              ActiveRetainer: ({ currentPeriod }) =>
-                isProjectBudgetOverspent({
-                  budget: currentPeriod.amount,
-                  spent: projectBurnSpent(currentPeriod.total),
-                }),
-            }),
+            isOverspent:
+              projectBurn.budget === null
+                ? false
+                : ProjectBudgetBurn.match(projectBurn.budget, {
+                    UpcomingRetainer: () => false,
+                    Fixed: ({ amount }) =>
+                      isProjectBudgetOverspent({
+                        budget: amount,
+                        spent: projectBurnSpent(projectBurn.total),
+                      }),
+                    ActiveRetainer: ({ currentPeriod }) =>
+                      isProjectBudgetOverspent({
+                        budget: currentPeriod.amount,
+                        spent: projectBurnSpent(currentPeriod.total),
+                      }),
+                  }),
             trackedDuration: projectBurn.total.time.duration,
             time: BigDecimal.format(projectBurn.total.time.atHourlyRate),
             exactSpend: BigDecimal.format(projectBurn.total.spend.exact),
