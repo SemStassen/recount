@@ -1,4 +1,4 @@
-import { CalendarDate, calendarMonthFromDate } from "@recount/kernel";
+import { calendarMonthInZone } from "@recount/kernel";
 import type { CalendarMonth, TimeRange, Weekday } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
@@ -145,9 +145,5 @@ export function utcDateToDay(date: Date): string {
 }
 
 export function currentMonth(timeZone: DateTime.TimeZone): CalendarMonth {
-  return calendarMonthFromDate(
-    CalendarDate.make(
-      DateTime.formatIsoDate(DateTime.setZone(DateTime.nowUnsafe(), timeZone))
-    )
-  );
+  return calendarMonthInZone(DateTime.nowUnsafe(), timeZone);
 }

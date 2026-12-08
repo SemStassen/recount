@@ -1,4 +1,4 @@
-import { ProjectBudgetBurn, projectBurnSpent } from "@recount/domain/budget";
+import { ProjectBudgetBurn, burnTotalsSpent } from "@recount/domain/budget";
 import type { TimeEntry } from "@recount/domain/time-entry";
 import {
   Meter,
@@ -169,7 +169,7 @@ export function ReportSummary({
             return (
               <ProjectBudgetMeter
                 budget={projectBurn.budget.amount}
-                spent={projectBurnSpent(projectBurn.total)}
+                spent={burnTotalsSpent(projectBurn.total)}
                 size="small"
               />
             );

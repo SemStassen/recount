@@ -3,7 +3,7 @@ import { HourlyRateTarget } from "@recount/domain/billing";
 import {
   isProjectBudgetOverspent,
   ProjectBudgetBurn,
-  projectBurnSpent,
+  burnTotalsSpent,
 } from "@recount/domain/budget";
 import { SpendTarget, SpendVendor } from "@recount/domain/spend";
 import { CalendarDate } from "@recount/kernel";
@@ -183,12 +183,12 @@ describe("project burns", () => {
                     Fixed: ({ amount }) =>
                       isProjectBudgetOverspent({
                         budget: amount,
-                        spent: projectBurnSpent(projectBurn.total),
+                        spent: burnTotalsSpent(projectBurn.total),
                       }),
                     ActiveRetainer: ({ currentPeriod }) =>
                       isProjectBudgetOverspent({
                         budget: currentPeriod.amount,
-                        spent: projectBurnSpent(currentPeriod.total),
+                        spent: burnTotalsSpent(currentPeriod.total),
                       }),
                   }),
             trackedDuration: projectBurn.total.time.duration,

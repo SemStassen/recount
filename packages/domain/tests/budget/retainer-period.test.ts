@@ -9,7 +9,7 @@ import {
 import { BigDecimal, DateTime, Duration } from "effect";
 
 import { CurrencyCode, HourlyRateTarget } from "#billing";
-import { makeProjectBurns, ProjectBudgetBurn, projectBurnSpent } from "#budget";
+import { makeProjectBurns, ProjectBudgetBurn, burnTotalsSpent } from "#budget";
 import type { ProjectBurn, RetainerPeriod } from "#budget";
 import { SpendTarget } from "#spend";
 
@@ -75,7 +75,7 @@ const summarize = (retainerPeriod: RetainerPeriod) => ({
   time: format(retainerPeriod.total.time.atHourlyRate),
   exactSpend: format(retainerPeriod.total.spend.exact),
   estimatedSpend: format(retainerPeriod.total.spend.estimated),
-  spent: format(projectBurnSpent(retainerPeriod.total)),
+  spent: format(burnTotalsSpent(retainerPeriod.total)),
 });
 
 const activeRetainerFor = (projectBurns: ReadonlyArray<ProjectBurn>) => {
