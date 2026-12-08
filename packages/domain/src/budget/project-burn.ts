@@ -34,13 +34,12 @@ export const BurnTotals = Schema.Struct({
     exact: Schema.BigDecimal,
     estimated: Schema.BigDecimal,
   }),
-});
+}).annotate({ identifier: "BurnTotals" });
 
 export type BurnTotals = typeof BurnTotals.Type;
 
 export const RetainerPeriod = Schema.Struct({
   month: CalendarMonth,
-  amount: ProjectBudgetAmount,
   total: BurnTotals,
 }).annotate({ identifier: "RetainerPeriod" });
 
@@ -83,10 +82,10 @@ export function isProjectBudgetOverspent({
   budget,
   spent,
 }: {
-  readonly budget: ProjectBudgetAmount | null;
+  readonly budget: ProjectBudgetAmount;
   readonly spent: BigDecimal.BigDecimal;
 }): boolean {
-  return budget !== null && BigDecimal.isGreaterThan(spent, budget);
+  return BigDecimal.isGreaterThan(spent, budget);
 }
 
 export function projectBudgetSpentRatio({
@@ -112,7 +111,7 @@ interface ProjectSpendShare {
 
 /** Each Time Entry rounds alone, as in a report, so both show the same amount. */
 function burnTotals(
-  timeEntries: ReadonlyArray<Pick<ProjectTimeEntry, "duration">>,
+  timeEntries: ReadonlyArray<ProjectTimeEntry>,
   spendShares: ReadonlyArray<Pick<ProjectSpendShare, "isEstimated" | "amount">>,
   hourlyRate: HourlyRateAmount | null,
   currency: CurrencyCode
@@ -215,7 +214,6 @@ function makeProjectBurn({
 
       const makePeriod = (month: CalendarMonth): RetainerPeriod => ({
         month,
-        amount,
         total: burnTotals(
           timeEntriesByMonth[month] ?? [],
           spendSharePartsByMonth[month] ?? [],

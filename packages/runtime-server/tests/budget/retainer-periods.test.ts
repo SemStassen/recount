@@ -121,12 +121,12 @@ describe("retainer periods", () => {
         expect(
           activeRetainers.map((retainer) => ({
             projectId: retainer.projectId,
+            amount: BigDecimal.format(retainer.amount),
             periods: [
               ...retainer.finishedPeriods.toReversed(),
               retainer.currentPeriod,
             ].map((retainerPeriod) => ({
               month: retainerPeriod.month,
-              amount: BigDecimal.format(retainerPeriod.amount),
               trackedDuration: retainerPeriod.total.time.duration,
               spent: BigDecimal.format(burnTotalsSpent(retainerPeriod.total)),
             })),
@@ -134,22 +134,20 @@ describe("retainer periods", () => {
         ).toStrictEqual([
           {
             projectId: retainerProject.id,
+            amount: "4000",
             periods: [
               {
                 month: "2026-11",
-                amount: "4000",
                 trackedDuration: Duration.hours(2),
                 spent: "260",
               },
               {
                 month: "2026-12",
-                amount: "4000",
                 trackedDuration: Duration.hours(3),
                 spent: "362",
               },
               {
                 month: "2027-01",
-                amount: "4000",
                 trackedDuration: Duration.zero,
                 spent: "0",
               },

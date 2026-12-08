@@ -185,9 +185,9 @@ describe("project burns", () => {
                         budget: amount,
                         spent: burnTotalsSpent(projectBurn.total),
                       }),
-                    ActiveRetainer: ({ currentPeriod }) =>
+                    ActiveRetainer: ({ amount, currentPeriod }) =>
                       isProjectBudgetOverspent({
-                        budget: currentPeriod.amount,
+                        budget: amount,
                         spent: burnTotalsSpent(currentPeriod.total),
                       }),
                   }),

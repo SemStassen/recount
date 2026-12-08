@@ -50,6 +50,120 @@
       "additionalProperties": true
     },
     "definitions": {
+      "BurnTotals": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "object",
+            "properties": {
+              "duration": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Infinity"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "_tag"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "NegativeInfinity"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "_tag"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Nanos"
+                        ]
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^-?\\d+$"
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "value"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Millis"
+                        ]
+                      },
+                      "value": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "value"
+                    ],
+                    "additionalProperties": true
+                  }
+                ]
+              },
+              "atHourlyRate": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "duration",
+              "atHourlyRate"
+            ],
+            "additionalProperties": true
+          },
+          "spend": {
+            "type": "object",
+            "properties": {
+              "exact": {
+                "type": "string"
+              },
+              "estimated": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "exact",
+              "estimated"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "time",
+          "spend"
+        ],
+        "additionalProperties": true
+      },
       "RetainerPeriod": {
         "type": "object",
         "properties": {
@@ -57,127 +171,12 @@
             "type": "string",
             "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
           },
-          "amount": {
-            "type": "string"
-          },
           "total": {
-            "type": "object",
-            "properties": {
-              "time": {
-                "type": "object",
-                "properties": {
-                  "duration": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "Infinity"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "_tag"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "NegativeInfinity"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "_tag"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "Nanos"
-                            ]
-                          },
-                          "value": {
-                            "type": "string",
-                            "pattern": "^-?\\d+$"
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "value"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "Millis"
-                            ]
-                          },
-                          "value": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "value"
-                        ],
-                        "additionalProperties": true
-                      }
-                    ]
-                  },
-                  "atHourlyRate": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "duration",
-                  "atHourlyRate"
-                ],
-                "additionalProperties": true
-              },
-              "spend": {
-                "type": "object",
-                "properties": {
-                  "exact": {
-                    "type": "string"
-                  },
-                  "estimated": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "exact",
-                  "estimated"
-                ],
-                "additionalProperties": true
-              }
-            },
-            "required": [
-              "time",
-              "spend"
-            ],
-            "additionalProperties": true
+            "$ref": "#/$defs/BurnTotals"
           }
         },
         "required": [
           "month",
-          "amount",
           "total"
         ],
         "additionalProperties": true
@@ -273,118 +272,7 @@
             "format": "uuid"
           },
           "total": {
-            "type": "object",
-            "properties": {
-              "time": {
-                "type": "object",
-                "properties": {
-                  "duration": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "Infinity"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "_tag"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "NegativeInfinity"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "_tag"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "Nanos"
-                            ]
-                          },
-                          "value": {
-                            "type": "string",
-                            "pattern": "^-?\\d+$"
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "value"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "Millis"
-                            ]
-                          },
-                          "value": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "value"
-                        ],
-                        "additionalProperties": true
-                      }
-                    ]
-                  },
-                  "atHourlyRate": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "duration",
-                  "atHourlyRate"
-                ],
-                "additionalProperties": true
-              },
-              "spend": {
-                "type": "object",
-                "properties": {
-                  "exact": {
-                    "type": "string"
-                  },
-                  "estimated": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "exact",
-                  "estimated"
-                ],
-                "additionalProperties": true
-              }
-            },
-            "required": [
-              "time",
-              "spend"
-            ],
-            "additionalProperties": true
+            "$ref": "#/$defs/BurnTotals"
           },
           "budget": {
             "anyOf": [
@@ -566,6 +454,120 @@
       "additionalProperties": true
     },
     "definitions": {
+      "BurnTotals": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "object",
+            "properties": {
+              "duration": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Infinity"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "_tag"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "NegativeInfinity"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "_tag"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Nanos"
+                        ]
+                      },
+                      "value": {
+                        "type": "string",
+                        "pattern": "^-?\\d+$"
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "value"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Millis"
+                        ]
+                      },
+                      "value": {
+                        "type": "integer",
+                        "minimum": -9007199254740991,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "value"
+                    ],
+                    "additionalProperties": true
+                  }
+                ]
+              },
+              "atHourlyRate": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "duration",
+              "atHourlyRate"
+            ],
+            "additionalProperties": true
+          },
+          "spend": {
+            "type": "object",
+            "properties": {
+              "exact": {
+                "type": "string"
+              },
+              "estimated": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "exact",
+              "estimated"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "time",
+          "spend"
+        ],
+        "additionalProperties": true
+      },
       "RetainerPeriod": {
         "type": "object",
         "properties": {
@@ -573,127 +575,12 @@
             "type": "string",
             "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
           },
-          "amount": {
-            "type": "string"
-          },
           "total": {
-            "type": "object",
-            "properties": {
-              "time": {
-                "type": "object",
-                "properties": {
-                  "duration": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "Infinity"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "_tag"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "NegativeInfinity"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "_tag"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "Nanos"
-                            ]
-                          },
-                          "value": {
-                            "type": "string",
-                            "pattern": "^-?\\d+$"
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "value"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "Millis"
-                            ]
-                          },
-                          "value": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "value"
-                        ],
-                        "additionalProperties": true
-                      }
-                    ]
-                  },
-                  "atHourlyRate": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "duration",
-                  "atHourlyRate"
-                ],
-                "additionalProperties": true
-              },
-              "spend": {
-                "type": "object",
-                "properties": {
-                  "exact": {
-                    "type": "string"
-                  },
-                  "estimated": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "exact",
-                  "estimated"
-                ],
-                "additionalProperties": true
-              }
-            },
-            "required": [
-              "time",
-              "spend"
-            ],
-            "additionalProperties": true
+            "$ref": "#/$defs/BurnTotals"
           }
         },
         "required": [
           "month",
-          "amount",
           "total"
         ],
         "additionalProperties": true
@@ -789,118 +676,7 @@
             "format": "uuid"
           },
           "total": {
-            "type": "object",
-            "properties": {
-              "time": {
-                "type": "object",
-                "properties": {
-                  "duration": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "Infinity"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "_tag"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "NegativeInfinity"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "_tag"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "Nanos"
-                            ]
-                          },
-                          "value": {
-                            "type": "string",
-                            "pattern": "^-?\\d+$"
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "value"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "Millis"
-                            ]
-                          },
-                          "value": {
-                            "type": "integer",
-                            "minimum": -9007199254740991,
-                            "maximum": 9007199254740991
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "value"
-                        ],
-                        "additionalProperties": true
-                      }
-                    ]
-                  },
-                  "atHourlyRate": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "duration",
-                  "atHourlyRate"
-                ],
-                "additionalProperties": true
-              },
-              "spend": {
-                "type": "object",
-                "properties": {
-                  "exact": {
-                    "type": "string"
-                  },
-                  "estimated": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "exact",
-                  "estimated"
-                ],
-                "additionalProperties": true
-              }
-            },
-            "required": [
-              "time",
-              "spend"
-            ],
-            "additionalProperties": true
+            "$ref": "#/$defs/BurnTotals"
           },
           "budget": {
             "anyOf": [

@@ -5,7 +5,7 @@ import type { Project } from "@recount/domain/project";
 import { SpendTarget, SpendVendor } from "@recount/domain/spend";
 import {
   CalendarDate,
-  CalendarMonth,
+  calendarMonthInZone,
   HexColor,
   Weekday,
 } from "@recount/kernel";
@@ -242,9 +242,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       workspace,
       projectId: mobileApp.id,
       amount: "6000",
-      startMonth: CalendarMonth.make(
-        DateTime.formatIsoDate(firstDay).slice(0, 7)
-      ),
+      startMonth: calendarMonthInZone(firstDay, workdayZone),
     });
 
     const startOfMonth = DateTime.startOf(today, "month");
