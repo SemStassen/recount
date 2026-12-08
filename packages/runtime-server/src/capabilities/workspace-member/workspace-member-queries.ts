@@ -37,10 +37,7 @@ const WorkspaceMemberView = Schema.Union([
 type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
 interface WorkspaceMemberQueriesShape {
-  readonly getSelf: Effect.Effect<
-    typeof ActiveWorkspaceMemberView.Type,
-    AuthorizationError
-  >;
+  readonly getSelf: Effect.Effect<typeof ActiveWorkspaceMemberView.Type>;
   readonly list: Effect.Effect<
     ReadonlyArray<WorkspaceMemberView>,
     AuthorizationError
@@ -169,11 +166,10 @@ export class WorkspaceMemberQueries extends Context.Service<
       });
 
       return WorkspaceMemberQueries.of({
-        getSelf: Effect.gen(function* () {
-          yield* requirePermission(workspaceActor, "workspace-member:read");
-
-          return yield* getSelfWorkspaceMember().pipe(Effect.orDie);
-        }).pipe(Effect.withSpan("WorkspaceMemberQueries.getSelf")),
+        getSelf: getSelfWorkspaceMember().pipe(
+          Effect.orDie,
+          Effect.withSpan("WorkspaceMemberQueries.getSelf")
+        ),
         list: Effect.gen(function* () {
           yield* requirePermission(workspaceActor, "workspace-member:read");
 

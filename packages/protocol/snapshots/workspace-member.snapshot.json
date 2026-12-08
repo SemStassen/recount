@@ -112,7 +112,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -797,7 +797,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"

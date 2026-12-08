@@ -51,7 +51,6 @@ export class WorkspaceMemberQueryRpcs extends RpcGroup.make(
   Rpc.make("workspace-member/get-self", {
     payload: Schema.Void,
     success: ActiveWorkspaceMemberView,
-    error: AuthorizationError,
   }),
   Rpc.make("workspace-member/list", {
     payload: Schema.Void,

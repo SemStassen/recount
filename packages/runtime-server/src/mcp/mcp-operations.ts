@@ -161,13 +161,16 @@ const makeMcpOperation = <
 >(
   definition: McpOperationDefinition<Name, Parameters, Success, R>
 ) => {
-  const scope = Option.getOrThrowWith(
-    requiredOauthScope(definition.permissions),
-    () =>
-      new Error(
-        `No OAuth scope grants ${definition.permissions.join(", ")} for MCP tool ${definition.name}`
-      )
-  );
+  const scope =
+    definition.permissions.length === 0
+      ? undefined
+      : Option.getOrThrowWith(
+          requiredOauthScope(definition.permissions),
+          () =>
+            new Error(
+              `No OAuth scope grants ${definition.permissions.join(", ")} for MCP tool ${definition.name}`
+            )
+        );
 
   const tool = Tool.make(definition.name, {
     description: definition.description,
@@ -906,7 +909,7 @@ export const mcpOperations = {
     name: "get_self_workspace_member",
     title: "Get Current Workspace Member",
     description: "Get the authenticated Workspace Member for this Workspace.",
-    permissions: ["workspace-member:read"],
+    permissions: [],
     annotations: readAnnotations,
     parameters: EmptyParameters,
     success: McpActiveWorkspaceMember,
@@ -938,10 +941,9 @@ export const mcpOperations = {
 
 export const mcpToolScopeByName: Readonly<Record<string, OauthScope>> =
   Object.fromEntries(
-    Object.values(mcpOperations).map((operation) => [
-      operation.name,
-      operation.scope,
-    ])
+    Object.values(mcpOperations).flatMap((operation) =>
+      operation.scope === undefined ? [] : [[operation.name, operation.scope]]
+    )
   );
 
 export const mcpToolPermissionsByName: Readonly<
