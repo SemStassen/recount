@@ -14,7 +14,6 @@ import {
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
 import {
-  ProjectBudget,
   ProjectBudgetAmountFromString,
   ProjectBurn,
   SetProjectBudgetCommand,
@@ -27,6 +26,7 @@ import {
   UnarchiveClientCommand,
   UpdateClientCommand,
 } from "@recount/domain/client";
+import type { SyncCommand } from "@recount/domain/command";
 import { IntegrationProvider } from "@recount/domain/connector";
 import {
   ArchiveProjectCommand,
@@ -61,7 +61,6 @@ import {
   ProjectId,
   requiredOauthScope,
   SpendId,
-  TimeEntryId,
   TimeRange,
   WorkspaceActor,
 } from "@recount/kernel";
@@ -216,6 +215,137 @@ const deleteAnnotations: McpOperationAnnotations = {
   isIdempotent: false,
 };
 
+type McpCommandFields = Record<
+  string,
+  Schema.Top & { readonly DecodingServices: never }
+>;
+
+const IdempotencyKeyField = Schema.Struct({
+  idempotencyKey: idempotencyKeyParameter,
+});
+
+interface SyncCommandForMcp<
+  Fields extends McpCommandFields,
+  Rejection,
+  Success extends Schema.Top & {
+    readonly DecodingServices: never;
+    readonly EncodingServices: never;
+  },
+>
+  extends Schema.Top {
+  readonly Type: SyncCommand;
+  readonly DecodingServices: never;
+  readonly tag: SyncCommand["_tag"];
+  readonly fields: Fields;
+  readonly access: {
+    readonly permissions: ReadonlyArray<WorkspacePermission>;
+  };
+  readonly rejection: Schema.Codec<Rejection, unknown>;
+  readonly success: Success;
+}
+
+const makeSyncCommandMcpOperation = <
+  const Name extends string,
+  const Fields extends McpCommandFields,
+  Rejection extends McpToolDomainError,
+  Success extends Schema.Top & {
+    readonly DecodingServices: never;
+    readonly EncodingServices: never;
+  },
+>(
+  command: SyncCommandForMcp<Fields, Rejection, Success>,
+  options: {
+    readonly name: Name;
+    readonly title: string;
+    readonly description: string;
+    readonly annotations: McpOperationAnnotations;
+  }
+) => {
+  const commandFields: Omit<Fields, "_tag"> = Struct.omit(command.fields, [
+    "_tag",
+  ]);
+
+  const Parameters = Schema.Struct({
+    ...commandFields,
+    idempotencyKey: idempotencyKeyParameter,
+  });
+
+  const CommandType = Schema.toType(command);
+
+  return makeMcpOperation({
+    ...options,
+    permissions: command.access.permissions,
+    parameters: Parameters,
+    success: command.success,
+    run: Effect.fnUntraced(function* (params) {
+      const { idempotencyKey } = yield* Schema.decodeUnknownEffect(
+        IdempotencyKeyField
+      )(params).pipe(Effect.orDie);
+
+      const syncCommand = yield* Schema.decodeUnknownEffect(CommandType)({
+        ...params,
+        _tag: command.tag,
+      }).pipe(Effect.orDie);
+
+      return yield* dispatchSingleSyncCommand(
+        command,
+        syncCommand,
+        idempotencyKey
+      );
+    }),
+  });
+};
+
+const makeDeleteCommandMcpOperation = <
+  const Name extends string,
+  const Fields extends McpCommandFields,
+  Rejection extends McpToolDomainError,
+  Success extends Schema.Top & {
+    readonly DecodingServices: never;
+    readonly EncodingServices: never;
+  },
+>(
+  command: SyncCommandForMcp<Fields, Rejection, Success>,
+  options: {
+    readonly name: Name;
+    readonly title: string;
+    readonly description: string;
+  }
+) => {
+  const commandFields: Omit<Fields, "_tag"> = Struct.omit(command.fields, [
+    "_tag",
+  ]);
+
+  const Parameters = Schema.Struct({
+    ...commandFields,
+    idempotencyKey: idempotencyKeyParameter,
+  });
+
+  const CommandType = Schema.toType(command);
+
+  return makeMcpOperation({
+    ...options,
+    annotations: deleteAnnotations,
+    permissions: command.access.permissions,
+    parameters: Parameters,
+    success: DeletedResult,
+    run: Effect.fnUntraced(function* (params) {
+      const { idempotencyKey } = yield* Schema.decodeUnknownEffect(
+        IdempotencyKeyField
+      )(params).pipe(Effect.orDie);
+
+      const syncCommand = yield* Schema.decodeUnknownEffect(CommandType)({
+        ...params,
+        _tag: command.tag,
+      }).pipe(Effect.orDie);
+
+      yield* dispatchSingleSyncCommand(command, syncCommand, idempotencyKey);
+
+      return { deleted: true as const };
+    }),
+  });
+};
+
 export const mcpOperations = {
   list_time_entries: makeMcpOperation({
     name: "list_time_entries",
@@ -238,7 +368,7 @@ export const mcpOperations = {
     name: "create_time_entry",
     title: "Create Time Entry",
     description: "Create a Time Entry for yourself.",
-    permissions: ["time-entry:write-own"],
+    permissions: CreateTimeEntryCommand.access.permissions,
     annotations: createAnnotations,
     parameters: Schema.Struct({
       interval: TimeEntry.fields.interval,
@@ -247,7 +377,7 @@ export const mcpOperations = {
       notes: Schema.optionalKey(TimeEntry.fields.notes),
       idempotencyKey: idempotencyKeyParameter,
     }),
-    success: TimeEntry,
+    success: CreateTimeEntryCommand.success,
     run: Effect.fnUntraced(function* (params) {
       const workspaceActor = yield* WorkspaceActor;
 
@@ -264,46 +394,17 @@ export const mcpOperations = {
     }),
   }),
 
-  update_time_entry: makeMcpOperation({
+  update_time_entry: makeSyncCommandMcpOperation(UpdateTimeEntryCommand, {
     name: "update_time_entry",
     title: "Update Time Entry",
     description: "Update fields on an existing Time Entry.",
-    permissions: ["time-entry:write-own"],
     annotations: updateAnnotations,
-    parameters: Schema.Struct({
-      timeEntryId: TimeEntryId,
-      patch: UpdateTimeEntryCommand.fields.patch,
-      idempotencyKey: idempotencyKeyParameter,
-    }),
-    success: TimeEntry,
-    run: (params) =>
-      dispatchSingleSyncCommand(
-        UpdateTimeEntryCommand,
-        UpdateTimeEntryCommand.make({
-          timeEntryId: params.timeEntryId,
-          patch: params.patch,
-        }),
-        params.idempotencyKey
-      ),
   }),
 
-  delete_time_entry: makeMcpOperation({
+  delete_time_entry: makeDeleteCommandMcpOperation(DeleteTimeEntryCommand, {
     name: "delete_time_entry",
     title: "Delete Time Entry",
     description: "Permanently delete a Time Entry.",
-    permissions: ["time-entry:write-own"],
-    annotations: deleteAnnotations,
-    parameters: Schema.Struct({
-      timeEntryId: TimeEntryId,
-      idempotencyKey: idempotencyKeyParameter,
-    }),
-    success: DeletedResult,
-    run: (params) =>
-      dispatchSingleSyncCommand(
-        DeleteTimeEntryCommand,
-        DeleteTimeEntryCommand.make({ timeEntryId: params.timeEntryId }),
-        params.idempotencyKey
-      ).pipe(Effect.as({ deleted: true as const })),
   }),
 
   list_projects: makeMcpOperation({
@@ -341,7 +442,7 @@ export const mcpOperations = {
     name: "create_project",
     title: "Create Project",
     description: "Create a new Project in the Workspace (Admin or Owner).",
-    permissions: ["project:write"],
+    permissions: CreateProjectCommand.access.permissions,
     annotations: createAnnotations,
     parameters: Schema.Struct({
       name: Project.fields.name,
@@ -351,7 +452,7 @@ export const mcpOperations = {
       summary: Schema.optionalKey(Project.fields.summary),
       idempotencyKey: idempotencyKeyParameter,
     }),
-    success: Project,
+    success: CreateProjectCommand.success,
     run: Effect.fnUntraced(function* (params) {
       const command = yield* CreateProjectCommand.makeEffect(
         Struct.omit(params, ["idempotencyKey"])
@@ -365,27 +466,11 @@ export const mcpOperations = {
     }),
   }),
 
-  update_project: makeMcpOperation({
+  update_project: makeSyncCommandMcpOperation(UpdateProjectCommand, {
     name: "update_project",
     title: "Update Project",
     description: "Update fields on an existing Project (Admin or Owner).",
-    permissions: ["project:write"],
     annotations: updateAnnotations,
-    parameters: Schema.Struct({
-      projectId: ProjectId,
-      patch: UpdateProjectCommand.fields.patch,
-      idempotencyKey: idempotencyKeyParameter,
-    }),
-    success: Project,
-    run: (params) =>
-      dispatchSingleSyncCommand(
-        UpdateProjectCommand,
-        UpdateProjectCommand.make({
-          projectId: params.projectId,
-          patch: params.patch,
-        }),
-        params.idempotencyKey
-      ),
   }),
 
   archive_project: makeMcpOperation({
@@ -393,13 +478,13 @@ export const mcpOperations = {
     title: "Archive Project",
     description:
       "Archive a Project so no new Time Entries can be assigned to it (Admin or Owner).",
-    permissions: ["project:write"],
+    permissions: ArchiveProjectCommand.access.permissions,
     annotations: updateAnnotations,
     parameters: Schema.Struct({
       projectId: ProjectId,
       idempotencyKey: idempotencyKeyParameter,
     }),
-    success: Project,
+    success: ArchiveProjectCommand.success,
     run: Effect.fnUntraced(function* (params) {
       const command = yield* ArchiveProjectCommand.makeEffect({
         projectId: params.projectId,
@@ -413,43 +498,18 @@ export const mcpOperations = {
     }),
   }),
 
-  unarchive_project: makeMcpOperation({
+  unarchive_project: makeSyncCommandMcpOperation(UnarchiveProjectCommand, {
     name: "unarchive_project",
     title: "Unarchive Project",
     description: "Unarchive a previously archived Project (Admin or Owner).",
-    permissions: ["project:write"],
     annotations: updateAnnotations,
-    parameters: Schema.Struct({
-      projectId: ProjectId,
-      idempotencyKey: idempotencyKeyParameter,
-    }),
-    success: Project,
-    run: (params) =>
-      dispatchSingleSyncCommand(
-        UnarchiveProjectCommand,
-        UnarchiveProjectCommand.make({ projectId: params.projectId }),
-        params.idempotencyKey
-      ),
   }),
 
-  delete_project: makeMcpOperation({
+  delete_project: makeDeleteCommandMcpOperation(DeleteProjectCommand, {
     name: "delete_project",
     title: "Delete Project",
     description:
       "Permanently delete a Project that has no Time Entries or Spend (Admin or Owner).",
-    permissions: ["project:write"],
-    annotations: deleteAnnotations,
-    parameters: Schema.Struct({
-      projectId: ProjectId,
-      idempotencyKey: idempotencyKeyParameter,
-    }),
-    success: DeletedResult,
-    run: (params) =>
-      dispatchSingleSyncCommand(
-        DeleteProjectCommand,
-        DeleteProjectCommand.make({ projectId: params.projectId }),
-        params.idempotencyKey
-      ).pipe(Effect.as({ deleted: true as const })),
   }),
 
   list_clients: makeMcpOperation({
@@ -487,13 +547,13 @@ export const mcpOperations = {
     name: "create_client",
     title: "Create Client",
     description: "Create a new Client in the Workspace (Admin or Owner).",
-    permissions: ["client:write"],
+    permissions: CreateClientCommand.access.permissions,
     annotations: createAnnotations,
     parameters: Schema.Struct({
       name: Client.fields.name,
       idempotencyKey: idempotencyKeyParameter,
     }),
-    success: Client,
+    success: CreateClientCommand.success,
     run: Effect.fnUntraced(function* (params) {
       const command = yield* CreateClientCommand.makeEffect({
         name: params.name,
@@ -507,27 +567,11 @@ export const mcpOperations = {
     }),
   }),
 
-  update_client: makeMcpOperation({
+  update_client: makeSyncCommandMcpOperation(UpdateClientCommand, {
     name: "update_client",
     title: "Update Client",
     description: "Update fields on an existing Client (Admin or Owner).",
-    permissions: ["client:write"],
     annotations: updateAnnotations,
-    parameters: Schema.Struct({
-      clientId: ClientId,
-      patch: UpdateClientCommand.fields.patch,
-      idempotencyKey: idempotencyKeyParameter,
-    }),
-    success: Client,
-    run: (params) =>
-      dispatchSingleSyncCommand(
-        UpdateClientCommand,
-        UpdateClientCommand.make({
-          clientId: params.clientId,
-          patch: params.patch,
-        }),
-        params.idempotencyKey
-      ),
   }),
 
   archive_client: makeMcpOperation({
@@ -535,13 +579,13 @@ export const mcpOperations = {
     title: "Archive Client",
     description:
       "Archive a Client so no new Projects can be assigned to it (Admin or Owner).",
-    permissions: ["client:write"],
+    permissions: ArchiveClientCommand.access.permissions,
     annotations: updateAnnotations,
     parameters: Schema.Struct({
       clientId: ClientId,
       idempotencyKey: idempotencyKeyParameter,
     }),
-    success: Client,
+    success: ArchiveClientCommand.success,
     run: Effect.fnUntraced(function* (params) {
       const command = yield* ArchiveClientCommand.makeEffect({
         clientId: params.clientId,
@@ -555,43 +599,18 @@ export const mcpOperations = {
     }),
   }),
 
-  unarchive_client: makeMcpOperation({
+  unarchive_client: makeSyncCommandMcpOperation(UnarchiveClientCommand, {
     name: "unarchive_client",
     title: "Unarchive Client",
     description: "Unarchive a previously archived Client (Admin or Owner).",
-    permissions: ["client:write"],
     annotations: updateAnnotations,
-    parameters: Schema.Struct({
-      clientId: ClientId,
-      idempotencyKey: idempotencyKeyParameter,
-    }),
-    success: Client,
-    run: (params) =>
-      dispatchSingleSyncCommand(
-        UnarchiveClientCommand,
-        UnarchiveClientCommand.make({ clientId: params.clientId }),
-        params.idempotencyKey
-      ),
   }),
 
-  delete_client: makeMcpOperation({
+  delete_client: makeDeleteCommandMcpOperation(DeleteClientCommand, {
     name: "delete_client",
     title: "Delete Client",
     description:
       "Permanently delete a Client that has no Projects (Admin or Owner).",
-    permissions: ["client:write"],
-    annotations: deleteAnnotations,
-    parameters: Schema.Struct({
-      clientId: ClientId,
-      idempotencyKey: idempotencyKeyParameter,
-    }),
-    success: DeletedResult,
-    run: (params) =>
-      dispatchSingleSyncCommand(
-        DeleteClientCommand,
-        DeleteClientCommand.make({ clientId: params.clientId }),
-        params.idempotencyKey
-      ).pipe(Effect.as({ deleted: true as const })),
   }),
 
   list_activities: makeMcpOperation({
@@ -629,13 +648,13 @@ export const mcpOperations = {
     name: "create_activity",
     title: "Create Activity",
     description: "Create a new Activity in the Workspace (Admin or Owner).",
-    permissions: ["activity:write"],
+    permissions: CreateActivityCommand.access.permissions,
     annotations: createAnnotations,
     parameters: Schema.Struct({
       name: Activity.fields.name,
       idempotencyKey: idempotencyKeyParameter,
     }),
-    success: Activity,
+    success: CreateActivityCommand.success,
     run: Effect.fnUntraced(function* (params) {
       const command = yield* CreateActivityCommand.makeEffect({
         name: params.name,
@@ -649,27 +668,11 @@ export const mcpOperations = {
     }),
   }),
 
-  update_activity: makeMcpOperation({
+  update_activity: makeSyncCommandMcpOperation(UpdateActivityCommand, {
     name: "update_activity",
     title: "Update Activity",
     description: "Update fields on an existing Activity (Admin or Owner).",
-    permissions: ["activity:write"],
     annotations: updateAnnotations,
-    parameters: Schema.Struct({
-      activityId: ActivityId,
-      patch: UpdateActivityCommand.fields.patch,
-      idempotencyKey: idempotencyKeyParameter,
-    }),
-    success: Activity,
-    run: (params) =>
-      dispatchSingleSyncCommand(
-        UpdateActivityCommand,
-        UpdateActivityCommand.make({
-          activityId: params.activityId,
-          patch: params.patch,
-        }),
-        params.idempotencyKey
-      ),
   }),
 
   archive_activity: makeMcpOperation({
@@ -677,13 +680,13 @@ export const mcpOperations = {
     title: "Archive Activity",
     description:
       "Archive an Activity so no new Time Entries can use it (Admin or Owner).",
-    permissions: ["activity:write"],
+    permissions: ArchiveActivityCommand.access.permissions,
     annotations: updateAnnotations,
     parameters: Schema.Struct({
       activityId: ActivityId,
       idempotencyKey: idempotencyKeyParameter,
     }),
-    success: Activity,
+    success: ArchiveActivityCommand.success,
     run: Effect.fnUntraced(function* (params) {
       const command = yield* ArchiveActivityCommand.makeEffect({
         activityId: params.activityId,
@@ -697,43 +700,18 @@ export const mcpOperations = {
     }),
   }),
 
-  unarchive_activity: makeMcpOperation({
+  unarchive_activity: makeSyncCommandMcpOperation(UnarchiveActivityCommand, {
     name: "unarchive_activity",
     title: "Unarchive Activity",
     description: "Unarchive a previously archived Activity (Admin or Owner).",
-    permissions: ["activity:write"],
     annotations: updateAnnotations,
-    parameters: Schema.Struct({
-      activityId: ActivityId,
-      idempotencyKey: idempotencyKeyParameter,
-    }),
-    success: Activity,
-    run: (params) =>
-      dispatchSingleSyncCommand(
-        UnarchiveActivityCommand,
-        UnarchiveActivityCommand.make({ activityId: params.activityId }),
-        params.idempotencyKey
-      ),
   }),
 
-  delete_activity: makeMcpOperation({
+  delete_activity: makeDeleteCommandMcpOperation(DeleteActivityCommand, {
     name: "delete_activity",
     title: "Delete Activity",
     description:
       "Permanently delete an Activity that has no Time Entries (Admin or Owner).",
-    permissions: ["activity:write"],
-    annotations: deleteAnnotations,
-    parameters: Schema.Struct({
-      activityId: ActivityId,
-      idempotencyKey: idempotencyKeyParameter,
-    }),
-    success: DeletedResult,
-    run: (params) =>
-      dispatchSingleSyncCommand(
-        DeleteActivityCommand,
-        DeleteActivityCommand.make({ activityId: params.activityId }),
-        params.idempotencyKey
-      ).pipe(Effect.as({ deleted: true as const })),
   }),
 
   get_billing: makeMcpOperation({
@@ -757,14 +735,14 @@ export const mcpOperations = {
     title: "Set Hourly Rate",
     description:
       "Set or clear (null) the Hourly Rate for the Workspace, a Client, or a Project (Admin or Owner).",
-    permissions: ["billing:write"],
+    permissions: SetHourlyRateCommand.access.permissions,
     annotations: updateAnnotations,
     parameters: Schema.Struct({
       target: HourlyRateTarget,
       amount: Schema.NullOr(HourlyRateAmountFromString),
       idempotencyKey: idempotencyKeyParameter,
     }),
-    success: Schema.Struct({ hourlyRate: Schema.NullOr(HourlyRate) }),
+    success: Schema.Struct({ hourlyRate: SetHourlyRateCommand.success }),
     run: (params) =>
       dispatchSingleSyncCommand(
         SetHourlyRateCommand,
@@ -798,14 +776,14 @@ export const mcpOperations = {
     title: "Set Project Budget",
     description:
       "Set or clear (null) the Project Budget for a Project (Admin or Owner).",
-    permissions: ["budget:write"],
+    permissions: SetProjectBudgetCommand.access.permissions,
     annotations: updateAnnotations,
     parameters: Schema.Struct({
       projectId: ProjectId,
       amount: Schema.NullOr(ProjectBudgetAmountFromString),
       idempotencyKey: idempotencyKeyParameter,
     }),
-    success: Schema.Struct({ projectBudget: Schema.NullOr(ProjectBudget) }),
+    success: Schema.Struct({ projectBudget: SetProjectBudgetCommand.success }),
     run: (params) =>
       dispatchSingleSyncCommand(
         SetProjectBudgetCommand,
@@ -839,7 +817,7 @@ export const mcpOperations = {
     title: "Create Spend",
     description:
       "Record a Spend entry for a Project or Workspace Member (Admin or Owner).",
-    permissions: ["spend:write"],
+    permissions: CreateSpendCommand.access.permissions,
     annotations: createAnnotations,
     parameters: Schema.Struct({
       target: Spend.fields.target,
@@ -849,7 +827,7 @@ export const mcpOperations = {
       notes: Schema.optionalKey(Spend.fields.notes),
       idempotencyKey: idempotencyKeyParameter,
     }),
-    success: Spend,
+    success: CreateSpendCommand.success,
     run: Effect.fnUntraced(function* (params) {
       const command = yield* CreateSpendCommand.makeEffect(
         Struct.omit(params, ["idempotencyKey"])
@@ -867,14 +845,14 @@ export const mcpOperations = {
     name: "update_spend",
     title: "Update Spend",
     description: "Update an existing Spend entry (Admin or Owner).",
-    permissions: ["spend:write"],
+    permissions: UpdateSpendCommand.access.permissions,
     annotations: updateAnnotations,
     parameters: Schema.Struct({
       spendId: SpendId,
       patch: McpSpendPatch,
       idempotencyKey: idempotencyKeyParameter,
     }),
-    success: Spend,
+    success: UpdateSpendCommand.success,
     run: (params) =>
       dispatchSingleSyncCommand(
         UpdateSpendCommand,
@@ -886,23 +864,10 @@ export const mcpOperations = {
       ),
   }),
 
-  delete_spend: makeMcpOperation({
+  delete_spend: makeDeleteCommandMcpOperation(DeleteSpendCommand, {
     name: "delete_spend",
     title: "Delete Spend",
     description: "Permanently delete a Spend entry (Admin or Owner).",
-    permissions: ["spend:write"],
-    annotations: deleteAnnotations,
-    parameters: Schema.Struct({
-      spendId: SpendId,
-      idempotencyKey: idempotencyKeyParameter,
-    }),
-    success: DeletedResult,
-    run: (params) =>
-      dispatchSingleSyncCommand(
-        DeleteSpendCommand,
-        DeleteSpendCommand.make({ spendId: params.spendId }),
-        params.idempotencyKey
-      ).pipe(Effect.as({ deleted: true as const })),
   }),
 
   get_self_workspace_member: makeMcpOperation({
