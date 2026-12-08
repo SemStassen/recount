@@ -73,13 +73,13 @@ const styles = stylex.create({
   },
 });
 
-interface ProjectRetainerHistoryProps {
+interface ProjectRetainerHistoryCardProps {
   readonly project: ProjectView;
 }
 
-export function ProjectRetainerHistory({
+export function ProjectRetainerHistoryCard({
   project,
-}: ProjectRetainerHistoryProps) {
+}: ProjectRetainerHistoryCardProps) {
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
 
@@ -106,7 +106,7 @@ export function ProjectRetainerHistory({
 
   return (
     <section {...stylex.props(styles.card)}>
-      <h2 {...stylex.props(styles.title)}>History</h2>
+      <h2 {...stylex.props(styles.title)}>Retainer history</h2>
       <ul {...stylex.props(styles.retainerPeriods)}>
         {budget.finishedPeriods.map((retainerPeriod) => {
           const spent = burnTotalsSpent(retainerPeriod.total);
