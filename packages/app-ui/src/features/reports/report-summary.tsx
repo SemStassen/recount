@@ -1,4 +1,4 @@
-import { ProjectBurn, projectBurnSpent } from "@recount/domain/budget";
+import { ProjectBudgetBurn, projectBurnSpent } from "@recount/domain/budget";
 import type { TimeEntry } from "@recount/domain/time-entry";
 import {
   Meter,
@@ -160,15 +160,15 @@ export function ReportSummary({
 
             // A Retainer renews every month, so it has no meter against all of a Project's time.
             if (
-              projectBurn === undefined ||
-              !ProjectBurn.isAnyOf(["FixedBudget"])(projectBurn)
+              projectBurn?.budget == null ||
+              !ProjectBudgetBurn.isAnyOf(["Fixed"])(projectBurn.budget)
             ) {
               return null;
             }
 
             return (
               <ProjectBudgetMeter
-                budget={projectBurn.amount}
+                budget={projectBurn.budget.amount}
                 spent={projectBurnSpent(projectBurn.total)}
                 size="small"
               />

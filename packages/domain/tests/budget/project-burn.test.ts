@@ -6,7 +6,7 @@ import { CurrencyCode, HourlyRateTarget } from "#billing";
 import {
   isProjectBudgetOverspent,
   makeProjectBurns,
-  ProjectBurn,
+  ProjectBudgetBurn,
   projectBurnSpent,
 } from "#budget";
 import { SpendTarget } from "#spend";
@@ -53,9 +53,9 @@ const projectBurns = makeProjectBurns({
     { id: ratedProject, clientId: null },
     { id: unratedProject, clientId: null },
   ],
-  projectBudgets: [
-    makeProjectBudgetFixture({ projectId: ratedProject, amount: "1300" }),
-  ],
+  projectBudgets: new Map([
+    [ratedProject, makeProjectBudgetFixture({ amount: "1300" })],
+  ]),
   spends: [
     makeSpendFixture({
       target: SpendTarget.cases.Project.make({ projectId: ratedProject }),
@@ -82,14 +82,14 @@ describe(makeProjectBurns, () => {
     const projectBurn = projectBurnFor(ratedProject);
 
     expect(
-      projectBurn &&
-        ProjectBurn.isAnyOf(["FixedBudget"])(projectBurn) && {
+      projectBurn?.budget &&
+        ProjectBudgetBurn.isAnyOf(["Fixed"])(projectBurn.budget) && {
           time: format(projectBurn.total.time.atHourlyRate),
           exactSpend: format(projectBurn.total.spend.exact),
           estimatedSpend: format(projectBurn.total.spend.estimated),
           spent: format(projectBurnSpent(projectBurn.total)),
           isOverspent: isProjectBudgetOverspent({
-            budget: projectBurn.amount,
+            budget: projectBurn.budget.amount,
             spent: projectBurnSpent(projectBurn.total),
           }),
         }
@@ -112,7 +112,7 @@ describe(makeProjectBurns, () => {
         }),
       ],
       projects: [{ id: ratedProject, clientId: null }],
-      projectBudgets: [],
+      projectBudgets: new Map(),
       spends: [],
       timeEntries: [
         timeEntry(ratedProject, Duration.minutes(7)),
@@ -133,17 +133,16 @@ describe(makeProjectBurns, () => {
     const projectBurn = projectBurnFor(unratedProject);
 
     expect(
-      projectBurn &&
-        ProjectBurn.isAnyOf(["Unbudgeted"])(projectBurn) && {
-          trackedHours: Duration.toHours(projectBurn.total.time.duration),
-          time: format(projectBurn.total.time.atHourlyRate),
-          estimatedSpend: format(projectBurn.total.spend.estimated),
-          spent: format(projectBurnSpent(projectBurn.total)),
-          isOverspent: isProjectBudgetOverspent({
-            budget: null,
-            spent: projectBurnSpent(projectBurn.total),
-          }),
-        }
+      projectBurn?.budget === null && {
+        trackedHours: Duration.toHours(projectBurn.total.time.duration),
+        time: format(projectBurn.total.time.atHourlyRate),
+        estimatedSpend: format(projectBurn.total.spend.estimated),
+        spent: format(projectBurnSpent(projectBurn.total)),
+        isOverspent: isProjectBudgetOverspent({
+          budget: null,
+          spent: projectBurnSpent(projectBurn.total),
+        }),
+      }
     ).toStrictEqual({
       trackedHours: 4,
       time: "0",

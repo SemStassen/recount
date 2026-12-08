@@ -274,7 +274,7 @@
                             "budget": {
                               "anyOf": [
                                 {
-                                  "$ref": "#/$defs/Budget"
+                                  "$ref": "#/$defs/ProjectBudget"
                                 },
                                 {
                                   "type": "null"
@@ -1311,7 +1311,7 @@
                           "budget": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Budget"
+                                "$ref": "#/$defs/ProjectBudget"
                               },
                               {
                                 "type": "null"
@@ -2282,7 +2282,7 @@
       "additionalProperties": true
     },
     "definitions": {
-      "Budget": {
+      "ProjectBudget": {
         "anyOf": [
           {
             "type": "object",
@@ -3045,7 +3045,7 @@
                             "budget": {
                               "anyOf": [
                                 {
-                                  "$ref": "#/$defs/Budget"
+                                  "$ref": "#/$defs/ProjectBudget"
                                 },
                                 {
                                   "type": "null"
@@ -4108,7 +4108,7 @@
                           "budget": {
                             "anyOf": [
                               {
-                                "$ref": "#/$defs/Budget"
+                                "$ref": "#/$defs/ProjectBudget"
                               },
                               {
                                 "type": "null"
@@ -5101,7 +5101,7 @@
       "additionalProperties": true
     },
     "definitions": {
-      "Budget": {
+      "ProjectBudget": {
         "anyOf": [
           {
             "type": "object",

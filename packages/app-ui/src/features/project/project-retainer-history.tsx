@@ -1,6 +1,6 @@
 import {
   isProjectBudgetOverspent,
-  ProjectBurn,
+  ProjectBudgetBurn,
   projectBurnSpent,
 } from "@recount/domain/budget";
 import type { RetainerPeriod } from "@recount/domain/budget";
@@ -116,29 +116,28 @@ export function ProjectRetainerHistory({
 
   const moneyFormat = makeMoneyFormat(billing.value.settings.currency);
 
-  return ProjectBurn.match(maybeProjectBurn.value, {
-    Unbudgeted: () => null,
-    FixedBudget: () => null,
-    UpcomingRetainer: () => null,
-    ActiveRetainer: ({ finishedPeriods }) => {
-      if (!Array.isReadonlyArrayNonEmpty(finishedPeriods)) {
-        return null;
-      }
+  const { budget } = maybeProjectBurn.value;
 
-      return (
-        <section {...stylex.props(styles.card)}>
-          <h2 {...stylex.props(styles.title)}>History</h2>
-          <ul {...stylex.props(styles.retainerPeriods)}>
-            {finishedPeriods.map((retainerPeriod) => (
-              <RetainerPeriodRow
-                key={retainerPeriod.month}
-                retainerPeriod={retainerPeriod}
-                moneyFormat={moneyFormat}
-              />
-            ))}
-          </ul>
-        </section>
-      );
-    },
-  });
+  if (
+    budget === null ||
+    !ProjectBudgetBurn.isAnyOf(["ActiveRetainer"])(budget) ||
+    !Array.isReadonlyArrayNonEmpty(budget.finishedPeriods)
+  ) {
+    return null;
+  }
+
+  return (
+    <section {...stylex.props(styles.card)}>
+      <h2 {...stylex.props(styles.title)}>History</h2>
+      <ul {...stylex.props(styles.retainerPeriods)}>
+        {budget.finishedPeriods.map((retainerPeriod) => (
+          <RetainerPeriodRow
+            key={retainerPeriod.month}
+            retainerPeriod={retainerPeriod}
+            moneyFormat={moneyFormat}
+          />
+        ))}
+      </ul>
+    </section>
+  );
 }

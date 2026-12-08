@@ -7,13 +7,13 @@ import { Schema } from "effect";
 
 import { ProjectNotFoundError } from "#project";
 
-import { Budget, ProjectBudget } from "./project-budget.ts";
+import { ProjectBudget } from "./project-budget.ts";
 
 export const SetProjectBudgetCommand = WorkspaceCommand(
   "budget/SetProjectBudget",
   {
     projectId: ProjectId,
-    budget: Schema.NullOr(Budget),
+    budget: Schema.NullOr(ProjectBudget),
   },
   {
     lane: "sync",

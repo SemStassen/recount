@@ -153,7 +153,9 @@ export class BudgetQueries extends Context.Service<
             currency: settings.currency,
             hourlyRates,
             projects,
-            projectBudgets,
+            projectBudgets: new Map(
+              projectBudgets.map(({ projectId, budget }) => [projectId, budget])
+            ),
             spends,
             timeEntries,
             timeZone,

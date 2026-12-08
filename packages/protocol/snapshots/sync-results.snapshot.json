@@ -294,7 +294,7 @@
         ],
         "additionalProperties": true
       },
-      "Budget": {
+      "ProjectBudget": {
         "anyOf": [
           {
             "type": "object",
@@ -340,24 +340,6 @@
             "additionalProperties": true
           }
         ]
-      },
-      "ProjectBudget": {
-        "type": "object",
-        "properties": {
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "budget": {
-            "$ref": "#/$defs/Budget"
-          }
-        },
-        "required": [
-          "projectId",
-          "budget"
-        ],
-        "additionalProperties": true
       },
       "Client": {
         "type": "object",
@@ -946,7 +928,7 @@
         ],
         "additionalProperties": true
       },
-      "Budget": {
+      "ProjectBudget": {
         "anyOf": [
           {
             "type": "object",
@@ -992,24 +974,6 @@
             "additionalProperties": true
           }
         ]
-      },
-      "ProjectBudget": {
-        "type": "object",
-        "properties": {
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "budget": {
-            "$ref": "#/$defs/Budget"
-          }
-        },
-        "required": [
-          "projectId",
-          "budget"
-        ],
-        "additionalProperties": true
       },
       "Client": {
         "type": "object",

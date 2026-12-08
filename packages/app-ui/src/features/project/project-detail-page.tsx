@@ -4,8 +4,8 @@ import {
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
 import {
-  Budget,
-  ProjectBurn,
+  ProjectBudget,
+  ProjectBudgetBurn,
   SetProjectBudgetCommand,
 } from "@recount/domain/budget";
 import { UpdateProjectCommand } from "@recount/domain/project";
@@ -98,19 +98,18 @@ export function ProjectDetailPage() {
   const savedProjectBudget = Option.match(viewableProjectBurns, {
     onNone: () => null,
     onSome: (projectBurnByProject) => {
-      const projectBurn = projectBurnByProject.get(project.id);
+      const budget = projectBurnByProject.get(project.id)?.budget ?? null;
 
-      if (projectBurn === undefined) {
+      if (budget === null) {
         return null;
       }
 
-      return ProjectBurn.match(projectBurn, {
-        Unbudgeted: () => null,
-        FixedBudget: ({ amount }) => Budget.cases.Fixed.make({ amount }),
+      return ProjectBudgetBurn.match(budget, {
+        Fixed: ({ amount }) => ProjectBudget.cases.Fixed.make({ amount }),
         UpcomingRetainer: ({ amount, startMonth }) =>
-          Budget.cases.MonthlyRetainer.make({ amount, startMonth }),
+          ProjectBudget.cases.MonthlyRetainer.make({ amount, startMonth }),
         ActiveRetainer: ({ amount, startMonth }) =>
-          Budget.cases.MonthlyRetainer.make({ amount, startMonth }),
+          ProjectBudget.cases.MonthlyRetainer.make({ amount, startMonth }),
       });
     },
   });
@@ -120,7 +119,7 @@ export function ProjectDetailPage() {
   const savedStartMonth =
     savedProjectBudget === null
       ? null
-      : Budget.match(savedProjectBudget, {
+      : ProjectBudget.match(savedProjectBudget, {
           Fixed: () => null,
           MonthlyRetainer: ({ startMonth }) => startMonth,
         });
@@ -158,13 +157,13 @@ export function ProjectDetailPage() {
         }
 
         if (budgetKind === "MonthlyRetainer") {
-          return Budget.cases.MonthlyRetainer.make({
+          return ProjectBudget.cases.MonthlyRetainer.make({
             amount: budget,
             startMonth: budgetStartMonth,
           });
         }
 
-        return Budget.cases.Fixed.make({ amount: budget });
+        return ProjectBudget.cases.Fixed.make({ amount: budget });
       })();
 
       const commands = [
