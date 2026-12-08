@@ -18,7 +18,7 @@ import { Array, BigDecimal, Option } from "effect";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
-import { formatMonth } from "#lib/date-time-format.ts";
+import { formatLongMonthYear } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 const styles = stylex.create({
@@ -79,7 +79,7 @@ function RetainerPeriodRow({
 
   return (
     <li {...stylex.props(styles.retainerPeriod)}>
-      <span>{formatMonth(retainerPeriod.month)}</span>
+      <span>{formatLongMonthYear(retainerPeriod.month)}</span>
       <span {...stylex.props(styles.spent)}>{moneyFormat.format(spent)}</span>
       <span
         {...stylex.props(

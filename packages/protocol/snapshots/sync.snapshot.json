@@ -274,47 +274,7 @@
                             "budget": {
                               "anyOf": [
                                 {
-                                  "type": "object",
-                                  "properties": {
-                                    "_tag": {
-                                      "type": "string",
-                                      "enum": [
-                                        "Fixed"
-                                      ]
-                                    },
-                                    "amount": {
-                                      "type": "string"
-                                    }
-                                  },
-                                  "required": [
-                                    "_tag",
-                                    "amount"
-                                  ],
-                                  "additionalProperties": true
-                                },
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "_tag": {
-                                      "type": "string",
-                                      "enum": [
-                                        "MonthlyRetainer"
-                                      ]
-                                    },
-                                    "amount": {
-                                      "type": "string"
-                                    },
-                                    "startMonth": {
-                                      "type": "string",
-                                      "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
-                                    }
-                                  },
-                                  "required": [
-                                    "_tag",
-                                    "amount",
-                                    "startMonth"
-                                  ],
-                                  "additionalProperties": true
+                                  "$ref": "#/$defs/Budget"
                                 },
                                 {
                                   "type": "null"
@@ -1351,47 +1311,7 @@
                           "budget": {
                             "anyOf": [
                               {
-                                "type": "object",
-                                "properties": {
-                                  "_tag": {
-                                    "type": "string",
-                                    "enum": [
-                                      "Fixed"
-                                    ]
-                                  },
-                                  "amount": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "_tag",
-                                  "amount"
-                                ],
-                                "additionalProperties": true
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "_tag": {
-                                    "type": "string",
-                                    "enum": [
-                                      "MonthlyRetainer"
-                                    ]
-                                  },
-                                  "amount": {
-                                    "type": "string"
-                                  },
-                                  "startMonth": {
-                                    "type": "string",
-                                    "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
-                                  }
-                                },
-                                "required": [
-                                  "_tag",
-                                  "amount",
-                                  "startMonth"
-                                ],
-                                "additionalProperties": true
+                                "$ref": "#/$defs/Budget"
                               },
                               {
                                 "type": "null"
@@ -2362,6 +2282,53 @@
       "additionalProperties": true
     },
     "definitions": {
+      "Budget": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": [
+                  "Fixed"
+                ]
+              },
+              "amount": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "_tag",
+              "amount"
+            ],
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": [
+                  "MonthlyRetainer"
+                ]
+              },
+              "amount": {
+                "type": "string"
+              },
+              "startMonth": {
+                "type": "string",
+                "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
+              }
+            },
+            "required": [
+              "_tag",
+              "amount",
+              "startMonth"
+            ],
+            "additionalProperties": true
+          }
+        ]
+      },
       "authorization/AuthorizationErrorEncoded": {
         "type": "object",
         "properties": {
@@ -3078,47 +3045,7 @@
                             "budget": {
                               "anyOf": [
                                 {
-                                  "type": "object",
-                                  "properties": {
-                                    "_tag": {
-                                      "type": "string",
-                                      "enum": [
-                                        "Fixed"
-                                      ]
-                                    },
-                                    "amount": {
-                                      "type": "string"
-                                    }
-                                  },
-                                  "required": [
-                                    "_tag",
-                                    "amount"
-                                  ],
-                                  "additionalProperties": true
-                                },
-                                {
-                                  "type": "object",
-                                  "properties": {
-                                    "_tag": {
-                                      "type": "string",
-                                      "enum": [
-                                        "MonthlyRetainer"
-                                      ]
-                                    },
-                                    "amount": {
-                                      "type": "string"
-                                    },
-                                    "startMonth": {
-                                      "type": "string",
-                                      "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
-                                    }
-                                  },
-                                  "required": [
-                                    "_tag",
-                                    "amount",
-                                    "startMonth"
-                                  ],
-                                  "additionalProperties": true
+                                  "$ref": "#/$defs/Budget"
                                 },
                                 {
                                   "type": "null"
@@ -4181,47 +4108,7 @@
                           "budget": {
                             "anyOf": [
                               {
-                                "type": "object",
-                                "properties": {
-                                  "_tag": {
-                                    "type": "string",
-                                    "enum": [
-                                      "Fixed"
-                                    ]
-                                  },
-                                  "amount": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "_tag",
-                                  "amount"
-                                ],
-                                "additionalProperties": true
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "_tag": {
-                                    "type": "string",
-                                    "enum": [
-                                      "MonthlyRetainer"
-                                    ]
-                                  },
-                                  "amount": {
-                                    "type": "string"
-                                  },
-                                  "startMonth": {
-                                    "type": "string",
-                                    "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
-                                  }
-                                },
-                                "required": [
-                                  "_tag",
-                                  "amount",
-                                  "startMonth"
-                                ],
-                                "additionalProperties": true
+                                "$ref": "#/$defs/Budget"
                               },
                               {
                                 "type": "null"
@@ -5214,6 +5101,53 @@
       "additionalProperties": true
     },
     "definitions": {
+      "Budget": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": [
+                  "Fixed"
+                ]
+              },
+              "amount": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "_tag",
+              "amount"
+            ],
+            "additionalProperties": true
+          },
+          {
+            "type": "object",
+            "properties": {
+              "_tag": {
+                "type": "string",
+                "enum": [
+                  "MonthlyRetainer"
+                ]
+              },
+              "amount": {
+                "type": "string"
+              },
+              "startMonth": {
+                "type": "string",
+                "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])$"
+              }
+            },
+            "required": [
+              "_tag",
+              "amount",
+              "startMonth"
+            ],
+            "additionalProperties": true
+          }
+        ]
+      },
       "authorization/AuthorizationErrorEncoded": {
         "type": "object",
         "properties": {

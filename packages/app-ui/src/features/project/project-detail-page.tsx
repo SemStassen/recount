@@ -4,7 +4,7 @@ import {
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
 import {
-  ProjectBudgetSpec,
+  Budget,
   ProjectBurn,
   SetProjectBudgetCommand,
 } from "@recount/domain/budget";
@@ -106,12 +106,11 @@ export function ProjectDetailPage() {
 
       return ProjectBurn.match(projectBurn, {
         Unbudgeted: () => null,
-        FixedBudget: ({ amount }) =>
-          ProjectBudgetSpec.cases.Fixed.make({ amount }),
+        FixedBudget: ({ amount }) => Budget.cases.Fixed.make({ amount }),
         UpcomingRetainer: ({ amount, startMonth }) =>
-          ProjectBudgetSpec.cases.MonthlyRetainer.make({ amount, startMonth }),
+          Budget.cases.MonthlyRetainer.make({ amount, startMonth }),
         ActiveRetainer: ({ amount, startMonth }) =>
-          ProjectBudgetSpec.cases.MonthlyRetainer.make({ amount, startMonth }),
+          Budget.cases.MonthlyRetainer.make({ amount, startMonth }),
       });
     },
   });
@@ -121,7 +120,7 @@ export function ProjectDetailPage() {
   const savedStartMonth =
     savedProjectBudget === null
       ? null
-      : ProjectBudgetSpec.match(savedProjectBudget, {
+      : Budget.match(savedProjectBudget, {
           Fixed: () => null,
           MonthlyRetainer: ({ startMonth }) => startMonth,
         });
@@ -159,13 +158,13 @@ export function ProjectDetailPage() {
         }
 
         if (budgetKind === "MonthlyRetainer") {
-          return ProjectBudgetSpec.cases.MonthlyRetainer.make({
+          return Budget.cases.MonthlyRetainer.make({
             amount: budget,
             startMonth: budgetStartMonth,
           });
         }
 
-        return ProjectBudgetSpec.cases.Fixed.make({ amount: budget });
+        return Budget.cases.Fixed.make({ amount: budget });
       })();
 
       const commands = [

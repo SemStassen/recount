@@ -1,4 +1,5 @@
 import {
+  Budget,
   ProjectBudget,
   ProjectBudgetAmountFromString,
 } from "@recount/domain/budget";
@@ -46,30 +47,27 @@ export const ProjectBudgetRow = Schema.Union([
   Schema.decodeTo(
     Schema.toType(ProjectBudget),
     SchemaTransformation.transform({
-      decode: (row): ProjectBudget =>
-        row.renewal === "never"
-          ? ProjectBudget.cases.Fixed.make({
-              projectId: row.projectId,
-              amount: row.amount,
-            })
-          : ProjectBudget.cases.MonthlyRetainer.make({
-              projectId: row.projectId,
-              amount: row.amount,
-              startMonth: row.retainerFirstDay,
-            }),
-      encode: (projectBudget) =>
-        ProjectBudget.match(projectBudget, {
-          Fixed: ({
-            projectId,
-            amount,
-          }): typeof FixedProjectBudgetRow.Type => ({
+      decode: (row): ProjectBudget => ({
+        projectId: row.projectId,
+        budget:
+          row.renewal === "never"
+            ? Budget.cases.Fixed.make({
+                amount: row.amount,
+              })
+            : Budget.cases.MonthlyRetainer.make({
+                amount: row.amount,
+                startMonth: row.retainerFirstDay,
+              }),
+      }),
+      encode: ({ projectId, budget }) =>
+        Budget.match(budget, {
+          Fixed: ({ amount }): typeof FixedProjectBudgetRow.Type => ({
             projectId,
             amount,
             renewal: "never",
             retainerFirstDay: null,
           }),
           MonthlyRetainer: ({
-            projectId,
             amount,
             startMonth,
           }): typeof MonthlyRetainerProjectBudgetRow.Type => ({

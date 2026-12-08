@@ -19,7 +19,7 @@ import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
-import { formatMonth } from "#lib/date-time-format.ts";
+import { formatLongMonthYear } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { projectActions } from "./project-actions.ts";
@@ -136,7 +136,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                   Unbudgeted: () => "—",
                   UpcomingRetainer: ({ startMonth }) => (
                     <span {...stylex.props(styles.budgetNote)}>
-                      Starts {formatMonth(startMonth)}
+                      Starts {formatLongMonthYear(startMonth)}
                     </span>
                   ),
                   FixedBudget: ({ amount, total }) => (

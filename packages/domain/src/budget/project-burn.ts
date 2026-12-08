@@ -21,7 +21,8 @@ import { allocateSpends, SpendTarget } from "#spend";
 import type { Spend, SpendAllocation, SpendShare } from "#spend";
 import type { TimeEntry } from "#time-entry";
 
-import { ProjectBudget, ProjectBudgetAmount } from "./project-budget.ts";
+import { Budget, ProjectBudgetAmount } from "./project-budget.ts";
+import type { ProjectBudget } from "./project-budget.ts";
 
 export const BurnTotals = Schema.Struct({
   time: Schema.Struct({
@@ -210,8 +211,8 @@ export function makeProjectBurns({
     )
   );
 
-  const hasRetainer = projectBudgets.some(
-    ProjectBudget.isAnyOf(["MonthlyRetainer"])
+  const hasRetainer = projectBudgets.some(({ budget }) =>
+    Budget.isAnyOf(["MonthlyRetainer"])(budget)
   );
 
   const spendSharePartsByProject = hasRetainer
@@ -276,7 +277,7 @@ export function makeProjectBurns({
       return ProjectBurn.cases.Unbudgeted.make({ projectId, total });
     }
 
-    return ProjectBudget.match(projectBudget, {
+    return Budget.match(projectBudget.budget, {
       Fixed: ({ amount }) =>
         ProjectBurn.cases.FixedBudget.make({ projectId, amount, total }),
       MonthlyRetainer: ({ amount, startMonth }) => {
