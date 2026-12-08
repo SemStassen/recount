@@ -1,5 +1,5 @@
-import { CalendarDate } from "@recount/kernel";
-import type { TimeRange, Weekday } from "@recount/kernel";
+import { CalendarDate, calendarMonthFromDate } from "@recount/kernel";
+import type { CalendarMonth, TimeRange, Weekday } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
 /** The index of each weekday, as `Date.getDay` counts them (Sunday is 0). Effect DateTime uses the same order. */
@@ -144,15 +144,10 @@ export function utcDateToDay(date: Date): string {
   return DateTime.formatIsoDateUtc(DateTime.makeUnsafe(date));
 }
 
-export function currentMonth(timeZone: DateTime.TimeZone) {
-  const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
-
-  return {
-    firstDay: CalendarDate.make(
-      DateTime.formatIsoDate(DateTime.startOf(today, "month"))
-    ),
-    lastDay: CalendarDate.make(
-      DateTime.formatIsoDate(DateTime.endOf(today, "month"))
-    ),
-  };
+export function currentMonth(timeZone: DateTime.TimeZone): CalendarMonth {
+  return calendarMonthFromDate(
+    CalendarDate.make(
+      DateTime.formatIsoDate(DateTime.setZone(DateTime.nowUnsafe(), timeZone))
+    )
+  );
 }

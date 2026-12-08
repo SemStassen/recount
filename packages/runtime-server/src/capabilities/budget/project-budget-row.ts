@@ -21,27 +21,20 @@ const FixedProjectBudgetRow = Schema.Struct({
   retainerFirstDay: Schema.Null,
 });
 
-const RetainerFirstDayColumn = CalendarDate.check(
-  Schema.makeFilter((day: string) => day.endsWith("-01"))
-).pipe(
-  Schema.decodeTo(
-    Schema.toType(CalendarMonth),
-    SchemaTransformation.transform({
-      decode: calendarMonthFromDate,
-      encode: (month) => CalendarDate.make(`${month}-01`),
-    })
-  )
-);
-
 const MonthlyRetainerProjectBudgetRow = Schema.Struct({
   ...ProjectBudgetRowFields.fields,
   renewal: Schema.Literal("monthly"),
-  retainerFirstDay: RetainerFirstDayColumn,
-});
-
-const ProjectBudgetEntry = Schema.Struct({
-  projectId: ProjectId,
-  budget: Schema.toType(ProjectBudget),
+  retainerFirstDay: CalendarDate.check(
+    Schema.makeFilter((day: string) => day.endsWith("-01"))
+  ).pipe(
+    Schema.decodeTo(
+      Schema.toType(CalendarMonth),
+      SchemaTransformation.transform({
+        decode: calendarMonthFromDate,
+        encode: (month) => CalendarDate.make(`${month}-01`),
+      })
+    )
+  ),
 });
 
 export const ProjectBudgetRow = Schema.Union([
@@ -49,9 +42,14 @@ export const ProjectBudgetRow = Schema.Union([
   MonthlyRetainerProjectBudgetRow,
 ]).pipe(
   Schema.decodeTo(
-    Schema.toType(ProjectBudgetEntry),
+    Schema.toType(
+      Schema.Struct({
+        projectId: ProjectId,
+        budget: Schema.toType(ProjectBudget),
+      })
+    ),
     SchemaTransformation.transform({
-      decode: (row): typeof ProjectBudgetEntry.Type => ({
+      decode: (row) => ({
         projectId: row.projectId,
         budget:
           row.renewal === "never"

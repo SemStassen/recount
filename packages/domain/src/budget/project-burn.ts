@@ -111,30 +111,38 @@ interface ProjectSpendShare {
   readonly amount: BigDecimal.BigDecimal;
 }
 
-/** Each Time Entry rounds alone, as in a report, so both show the same amount. */
-function burnTime(
-  durations: ReadonlyArray<Duration.Duration>,
-  hourlyRate: HourlyRateAmount | null,
-  currency: CurrencyCode
-): BurnTotals["time"] {
-  return {
-    duration: Array.reduce(durations, Duration.zero, (total, duration) =>
-      Duration.sum(total, duration)
-    ),
-    atHourlyRate:
-      hourlyRate === null
-        ? BigDecimal.fromBigInt(0n)
-        : BigDecimal.sumAll(
-            durations.map((duration) =>
-              amountAtHourlyRate(duration, hourlyRate, currency)
-            )
-          ),
-  };
+function monthInZone(
+  instant: DateTime.Utc,
+  timeZone: DateTime.TimeZone
+): CalendarMonth {
+  return calendarMonthFromDate(
+    CalendarDate.make(
+      DateTime.formatIsoDate(DateTime.setZone(instant, timeZone))
+    )
+  );
 }
 
-function burnSpend(
-  spendShares: ReadonlyArray<Pick<ProjectSpendShare, "isEstimated" | "amount">>
-): BurnTotals["spend"] {
+/** Each Time Entry rounds alone, as in a report, so both show the same amount. */
+function burnTotals(
+  entries: ReadonlyArray<Pick<ProjectEntry, "duration">>,
+  spendShares: ReadonlyArray<Pick<ProjectSpendShare, "isEstimated" | "amount">>,
+  hourlyRate: HourlyRateAmount | null,
+  currency: CurrencyCode
+): BurnTotals {
+  let duration = Duration.zero;
+  let atHourlyRate = BigDecimal.fromBigInt(0n);
+
+  for (const entry of entries) {
+    duration = Duration.sum(duration, entry.duration);
+
+    if (hourlyRate !== null) {
+      atHourlyRate = BigDecimal.sum(
+        atHourlyRate,
+        amountAtHourlyRate(entry.duration, hourlyRate, currency)
+      );
+    }
+  }
+
   let exact = BigDecimal.fromBigInt(0n);
   let estimated = BigDecimal.fromBigInt(0n);
 
@@ -146,7 +154,10 @@ function burnSpend(
     }
   }
 
-  return { exact, estimated };
+  return {
+    time: { duration, atHourlyRate },
+    spend: { exact, estimated },
+  };
 }
 
 function makeProjectBurn({
@@ -166,88 +177,75 @@ function makeProjectBurn({
   readonly entries: ReadonlyArray<ProjectEntry>;
   readonly spendShares: ReadonlyArray<ProjectSpendShare>;
 }): ProjectBurn {
-  const total: BurnTotals = {
-    time: burnTime(
-      entries.map(({ duration }) => duration),
-      hourlyRate,
-      currency
-    ),
-    spend: burnSpend(spendShares),
-  };
+  const total = burnTotals(entries, spendShares, hourlyRate, currency);
 
-  const budget =
-    projectBudget === undefined
-      ? null
-      : ProjectBudget.match(projectBudget, {
-          Fixed: ({ amount }) => ProjectBudgetBurn.cases.Fixed.make({ amount }),
-          MonthlyRetainer: ({ amount, startMonth }) => {
-            if (startMonth > currentMonth) {
-              return ProjectBudgetBurn.cases.UpcomingRetainer.make({
-                amount,
-                startMonth,
-              });
-            }
+  if (projectBudget === undefined) {
+    return { projectId, total, budget: null };
+  }
 
-            const entriesByMonth = Array.groupBy(entries, ({ month }) => month);
-
-            const spendSharePartsByMonth = Array.groupBy(
-              spendShares.flatMap(
-                ({ period, isEstimated, amount: shareAmount }) => {
-                  const months = calendarMonthsBetween(
-                    calendarMonthFromDate(period.firstDay),
-                    calendarMonthFromDate(period.lastDay)
-                  );
-
-                  const days = months.map((month) =>
-                    calendarDateRangeOverlapDays(
-                      calendarMonthToDateRange(month),
-                      period
-                    )
-                  );
-
-                  return Array.zipWith(
-                    months,
-                    splitAmountByWeights(shareAmount, days, currency),
-                    (month, partAmount) => ({
-                      month,
-                      isEstimated,
-                      amount: partAmount,
-                    })
-                  );
-                }
-              ),
-              ({ month }) => month
-            );
-
-            const makePeriod = (month: CalendarMonth): RetainerPeriod => ({
-              month,
-              period: calendarMonthToDateRange(month),
-              amount,
-              total: {
-                time: burnTime(
-                  (entriesByMonth[month] ?? []).map(({ duration }) => duration),
-                  hourlyRate,
-                  currency
-                ),
-                spend: burnSpend(spendSharePartsByMonth[month] ?? []),
-              },
-            });
-
-            const months = calendarMonthsBetween(startMonth, currentMonth);
-            const currentPeriod = makePeriod(currentMonth);
-
-            const finishedPeriods = Array.dropRight(months, 1)
-              .toReversed()
-              .map(makePeriod);
-
-            return ProjectBudgetBurn.cases.ActiveRetainer.make({
-              amount,
-              startMonth,
-              currentPeriod,
-              finishedPeriods,
-            });
-          },
+  const budget = ProjectBudget.match(projectBudget, {
+    Fixed: ({ amount }) => ProjectBudgetBurn.cases.Fixed.make({ amount }),
+    MonthlyRetainer: ({ amount, startMonth }) => {
+      if (startMonth > currentMonth) {
+        return ProjectBudgetBurn.cases.UpcomingRetainer.make({
+          amount,
+          startMonth,
         });
+      }
+
+      const entriesByMonth = Array.groupBy(entries, ({ month }) => month);
+
+      const spendSharePartsByMonth = Array.groupBy(
+        spendShares.flatMap(({ period, isEstimated, amount: shareAmount }) => {
+          const months = calendarMonthsBetween(
+            calendarMonthFromDate(period.firstDay),
+            calendarMonthFromDate(period.lastDay)
+          );
+
+          const days = months.map((month) =>
+            calendarDateRangeOverlapDays(
+              calendarMonthToDateRange(month),
+              period
+            )
+          );
+
+          return Array.zipWith(
+            months,
+            splitAmountByWeights(shareAmount, days, currency),
+            (month, partAmount) => ({
+              month,
+              isEstimated,
+              amount: partAmount,
+            })
+          );
+        }),
+        ({ month }) => month
+      );
+
+      const makePeriod = (month: CalendarMonth): RetainerPeriod => ({
+        month,
+        period: calendarMonthToDateRange(month),
+        amount,
+        total: burnTotals(
+          entriesByMonth[month] ?? [],
+          spendSharePartsByMonth[month] ?? [],
+          hourlyRate,
+          currency
+        ),
+      });
+
+      const months = calendarMonthsBetween(startMonth, currentMonth);
+
+      return ProjectBudgetBurn.cases.ActiveRetainer.make({
+        amount,
+        startMonth,
+        currentPeriod: makePeriod(currentMonth),
+        finishedPeriods: Array.dropRight(months, 1)
+          .toReversed()
+          .map(makePeriod),
+      });
+    },
+  });
 
   return { projectId, total, budget };
 }
@@ -273,9 +271,7 @@ export function makeProjectBurns({
   readonly timeZone: DateTime.TimeZone;
   readonly now: DateTime.Utc;
 }): ReadonlyArray<ProjectBurn> {
-  const currentMonth = calendarMonthFromDate(
-    CalendarDate.make(DateTime.formatIsoDate(DateTime.setZone(now, timeZone)))
-  );
+  const currentMonth = monthInZone(now, timeZone);
 
   const entriesByProject = Array.groupBy(
     timeEntries.flatMap(({ projectId, interval }) =>
@@ -284,13 +280,7 @@ export function makeProjectBurns({
         : [
             {
               projectId,
-              month: calendarMonthFromDate(
-                CalendarDate.make(
-                  DateTime.formatIsoDate(
-                    DateTime.setZone(interval.start, timeZone)
-                  )
-                )
-              ),
+              month: monthInZone(interval.start, timeZone),
               duration: DateTime.distance(interval.start, interval.end),
             },
           ]
