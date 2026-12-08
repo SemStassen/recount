@@ -1,7 +1,7 @@
 import { Layer } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
 
-import { mcpAuthMiddleware } from "./mcp-auth.ts";
+import { makeMcpAuthMiddleware } from "./mcp-auth.ts";
 import { mcpToolsRegistrationsLayer } from "./mcp-tools.ts";
 
 export const makeMcpRouterLayer = (options?: {
@@ -14,4 +14,4 @@ export const makeMcpRouterLayer = (options?: {
     protocols: [McpProtocol.v2026_07_28],
     allowedOrigins: options?.allowedOrigins,
     registrations: mcpToolsRegistrationsLayer,
-  }).pipe(Layer.provide(mcpAuthMiddleware.layer));
+  }).pipe(Layer.provide(makeMcpAuthMiddleware(options).layer));

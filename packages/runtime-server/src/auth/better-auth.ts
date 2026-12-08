@@ -75,7 +75,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         rateLimit: { enabled: false },
         advanced: {
           database: {
-            generateId: false,
+            generateId: "uuid",
             // Migrations own the schema. Request-scoped instances must not
             // start a background schema check on a short-lived pool.
             validateSchema: false,
@@ -377,7 +377,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           }),
           cimd({
             fetchClientMetadataResource: async (input, init) => {
-              const webRequest = new globalThis.Request(input, init);
+              const webRequest = new Request(input, init);
 
               return await runPromise(fetchClientMetadataResource(webRequest), {
                 signal: webRequest.signal,

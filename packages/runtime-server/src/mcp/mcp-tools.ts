@@ -1,10 +1,8 @@
 import {
   hasPermission,
-  requirePermission,
   TooManyRequestsError,
   WorkspaceActor,
 } from "@recount/kernel";
-import type { WorkspacePermission } from "@recount/kernel";
 import type { Context } from "effect";
 import { Effect, Layer } from "effect";
 import { McpServer, Toolkit } from "effect/ai";
@@ -71,22 +69,13 @@ const roleToolVisibility = McpServer.visibility(
 );
 
 const runOperationWithGuards = Effect.fnUntraced(function* <A, R>(
-  operation: {
-    readonly name: string;
-    readonly permissions: ReadonlyArray<WorkspacePermission>;
-  },
+  operation: { readonly name: string },
   serverContext: Context.Context<McpToolServerServices>,
   execute: Effect.Effect<A, McpToolDomainError, R>
 ) {
   return yield* Effect.gen(function* () {
     const workspaceActor = yield* WorkspaceActor;
     const rateLimits = yield* RateLimits;
-
-    yield* Effect.forEach(
-      operation.permissions,
-      (permission) => requirePermission(workspaceActor, permission),
-      { concurrency: 1, discard: true }
-    );
 
     const isAllowed = yield* rateLimits.allows(
       "mcpCall",
@@ -118,7 +107,6 @@ const mcpToolkitHandlersLayer = McpToolkit.toLayer(
     const makeHandler =
       <Params, A, R>(operation: {
         readonly name: string;
-        readonly permissions: ReadonlyArray<WorkspacePermission>;
         readonly run: (
           params: Params
         ) => Effect.Effect<A, McpToolDomainError, R>;

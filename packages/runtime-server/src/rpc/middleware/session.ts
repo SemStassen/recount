@@ -18,7 +18,7 @@ export const sessionRpcMiddlewareLayer = Layer.effect(
         const authenticated = yield* betterAuth.use(
           async (client) =>
             await client.api.getSession({
-              headers: new globalThis.Headers(Object.entries(headers)),
+              headers: new Headers(Object.entries(headers)),
             })
         );
 

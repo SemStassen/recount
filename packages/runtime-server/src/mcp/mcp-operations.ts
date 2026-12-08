@@ -27,7 +27,6 @@ import {
   UpdateClientCommand,
 } from "@recount/domain/client";
 import type { SyncCommand } from "@recount/domain/command";
-import { IntegrationProvider } from "@recount/domain/connector";
 import {
   ArchiveProjectCommand,
   CreateProjectCommand,
@@ -50,14 +49,10 @@ import {
   TimeEntry,
   UpdateTimeEntryCommand,
 } from "@recount/domain/time-entry";
-import {
-  ActiveWorkspaceMember,
-  InactiveWorkspaceMember,
-} from "@recount/domain/workspace-member";
+import { ActiveWorkspaceMember } from "@recount/domain/workspace-member";
 import {
   ActivityId,
   ClientId,
-  EmailAddress,
   ProjectId,
   requiredOauthScope,
   SpendId,
@@ -95,30 +90,14 @@ const BillingOverview = Schema.Struct({
   hourlyRates: Schema.Array(HourlyRate),
 });
 
-const McpProject = Schema.Struct({
-  ...Project.fields,
-  externalProject: Schema.NullOr(
-    Schema.Struct({
-      provider: IntegrationProvider,
-    })
-  ),
-});
-
-const McpActiveWorkspaceMember = Schema.Struct({
-  ...Struct.omit(ActiveWorkspaceMember.fields, ["avatarFileId"]),
+const McpWorkspaceMember = Schema.Struct({
+  ...Struct.omit(ActiveWorkspaceMember.fields, [
+    "avatarFileId",
+    "status",
+    "userId",
+  ]),
   createdAt: Schema.DateTimeUtc,
 });
-
-const McpInactiveWorkspaceMember = Schema.Struct({
-  ...Struct.omit(InactiveWorkspaceMember.fields, ["avatarFileId"]),
-  emails: Schema.Array(EmailAddress),
-  createdAt: Schema.DateTimeUtc,
-});
-
-const McpWorkspaceMember = Schema.Union([
-  McpActiveWorkspaceMember,
-  McpInactiveWorkspaceMember,
-]);
 
 const McpSpendPatch = Schema.Struct({
   target: Schema.optionalKey(Spend.fields.target),
@@ -209,6 +188,12 @@ const updateAnnotations: McpOperationAnnotations = {
   isIdempotent: true,
 };
 
+const destructiveUpdateAnnotations: McpOperationAnnotations = {
+  isReadonly: false,
+  isDestructive: true,
+  isIdempotent: true,
+};
+
 const deleteAnnotations: McpOperationAnnotations = {
   isReadonly: false,
   isDestructive: true,
@@ -252,6 +237,10 @@ const makeSyncCommandMcpOperation = <
     readonly DecodingServices: never;
     readonly EncodingServices: never;
   },
+  MappedSuccess extends Schema.Top & {
+    readonly DecodingServices: never;
+    readonly EncodingServices: never;
+  } = Success,
 >(
   command: SyncCommandForMcp<Fields, Rejection, Success>,
   options: {
@@ -259,6 +248,10 @@ const makeSyncCommandMcpOperation = <
     readonly title: string;
     readonly description: string;
     readonly annotations: McpOperationAnnotations;
+    readonly mapSuccess?: {
+      readonly schema: MappedSuccess;
+      readonly map: (result: Success["Type"]) => MappedSuccess["Type"];
+    };
   }
 ) => {
   const commandFields: Omit<Fields, "_tag"> = Struct.omit(command.fields, [
@@ -271,12 +264,16 @@ const makeSyncCommandMcpOperation = <
   });
 
   const CommandType = Schema.toType(command);
+  const SuccessSchema = options.mapSuccess?.schema ?? command.success;
 
   return makeMcpOperation({
-    ...options,
+    name: options.name,
+    title: options.title,
+    description: options.description,
+    annotations: options.annotations,
     permissions: command.access.permissions,
     parameters: Parameters,
-    success: command.success,
+    success: SuccessSchema,
     run: Effect.fnUntraced(function* (params) {
       const { idempotencyKey } = yield* Schema.decodeUnknownEffect(
         IdempotencyKeyField
@@ -287,63 +284,22 @@ const makeSyncCommandMcpOperation = <
         _tag: command.tag,
       }).pipe(Effect.orDie);
 
-      return yield* dispatchSingleSyncCommand(
+      const result = yield* dispatchSingleSyncCommand(
         command,
         syncCommand,
         idempotencyKey
       );
+
+      return options.mapSuccess === undefined
+        ? result
+        : options.mapSuccess.map(result);
     }),
   });
 };
 
-const makeDeleteCommandMcpOperation = <
-  const Name extends string,
-  const Fields extends McpCommandFields,
-  Rejection extends McpToolDomainError,
-  Success extends Schema.Top & {
-    readonly DecodingServices: never;
-    readonly EncodingServices: never;
-  },
->(
-  command: SyncCommandForMcp<Fields, Rejection, Success>,
-  options: {
-    readonly name: Name;
-    readonly title: string;
-    readonly description: string;
-  }
-) => {
-  const commandFields: Omit<Fields, "_tag"> = Struct.omit(command.fields, [
-    "_tag",
-  ]);
-
-  const Parameters = Schema.Struct({
-    ...commandFields,
-    idempotencyKey: idempotencyKeyParameter,
-  });
-
-  const CommandType = Schema.toType(command);
-
-  return makeMcpOperation({
-    ...options,
-    annotations: deleteAnnotations,
-    permissions: command.access.permissions,
-    parameters: Parameters,
-    success: DeletedResult,
-    run: Effect.fnUntraced(function* (params) {
-      const { idempotencyKey } = yield* Schema.decodeUnknownEffect(
-        IdempotencyKeyField
-      )(params).pipe(Effect.orDie);
-
-      const syncCommand = yield* Schema.decodeUnknownEffect(CommandType)({
-        ...params,
-        _tag: command.tag,
-      }).pipe(Effect.orDie);
-
-      yield* dispatchSingleSyncCommand(command, syncCommand, idempotencyKey);
-
-      return { deleted: true as const };
-    }),
-  });
+const deletedSuccess = {
+  schema: DeletedResult,
+  map: () => ({ deleted: true as const }),
 };
 
 export const mcpOperations = {
@@ -401,10 +357,12 @@ export const mcpOperations = {
     annotations: updateAnnotations,
   }),
 
-  delete_time_entry: makeDeleteCommandMcpOperation(DeleteTimeEntryCommand, {
+  delete_time_entry: makeSyncCommandMcpOperation(DeleteTimeEntryCommand, {
     name: "delete_time_entry",
     title: "Delete Time Entry",
     description: "Permanently delete a Time Entry.",
+    annotations: deleteAnnotations,
+    mapSuccess: deletedSuccess,
   }),
 
   list_projects: makeMcpOperation({
@@ -414,12 +372,16 @@ export const mcpOperations = {
     permissions: ["project:read"],
     annotations: readAnnotations,
     parameters: EmptyParameters,
-    success: Schema.Struct({ projects: Schema.Array(McpProject) }),
+    success: Schema.Struct({ projects: Schema.Array(Project) }),
     run: Effect.fnUntraced(function* () {
       const projectQueries = yield* ProjectQueries;
       const projects = yield* projectQueries.list;
 
-      return { projects };
+      return {
+        projects: projects.map((project) =>
+          Struct.omit(project, ["externalProject"])
+        ),
+      };
     }),
   }),
 
@@ -430,11 +392,12 @@ export const mcpOperations = {
     permissions: ["project:read"],
     annotations: readAnnotations,
     parameters: Schema.Struct({ projectId: ProjectId }),
-    success: McpProject,
+    success: Project,
     run: Effect.fnUntraced(function* ({ projectId }) {
       const projectQueries = yield* ProjectQueries;
+      const project = yield* projectQueries.getById(projectId);
 
-      return yield* projectQueries.getById(projectId);
+      return Struct.omit(project, ["externalProject"]);
     }),
   }),
 
@@ -505,11 +468,13 @@ export const mcpOperations = {
     annotations: updateAnnotations,
   }),
 
-  delete_project: makeDeleteCommandMcpOperation(DeleteProjectCommand, {
+  delete_project: makeSyncCommandMcpOperation(DeleteProjectCommand, {
     name: "delete_project",
     title: "Delete Project",
     description:
       "Permanently delete a Project that has no Time Entries or Spend (Admin or Owner).",
+    annotations: deleteAnnotations,
+    mapSuccess: deletedSuccess,
   }),
 
   list_clients: makeMcpOperation({
@@ -606,11 +571,13 @@ export const mcpOperations = {
     annotations: updateAnnotations,
   }),
 
-  delete_client: makeDeleteCommandMcpOperation(DeleteClientCommand, {
+  delete_client: makeSyncCommandMcpOperation(DeleteClientCommand, {
     name: "delete_client",
     title: "Delete Client",
     description:
       "Permanently delete a Client that has no Projects (Admin or Owner).",
+    annotations: deleteAnnotations,
+    mapSuccess: deletedSuccess,
   }),
 
   list_activities: makeMcpOperation({
@@ -707,11 +674,13 @@ export const mcpOperations = {
     annotations: updateAnnotations,
   }),
 
-  delete_activity: makeDeleteCommandMcpOperation(DeleteActivityCommand, {
+  delete_activity: makeSyncCommandMcpOperation(DeleteActivityCommand, {
     name: "delete_activity",
     title: "Delete Activity",
     description:
       "Permanently delete an Activity that has no Time Entries (Admin or Owner).",
+    annotations: deleteAnnotations,
+    mapSuccess: deletedSuccess,
   }),
 
   get_billing: makeMcpOperation({
@@ -736,7 +705,7 @@ export const mcpOperations = {
     description:
       "Set or clear (null) the Hourly Rate for the Workspace, a Client, or a Project (Admin or Owner).",
     permissions: SetHourlyRateCommand.access.permissions,
-    annotations: updateAnnotations,
+    annotations: destructiveUpdateAnnotations,
     parameters: Schema.Struct({
       target: HourlyRateTarget,
       amount: Schema.NullOr(HourlyRateAmountFromString),
@@ -777,7 +746,7 @@ export const mcpOperations = {
     description:
       "Set or clear (null) the Project Budget for a Project (Admin or Owner).",
     permissions: SetProjectBudgetCommand.access.permissions,
-    annotations: updateAnnotations,
+    annotations: destructiveUpdateAnnotations,
     parameters: Schema.Struct({
       projectId: ProjectId,
       amount: Schema.NullOr(ProjectBudgetAmountFromString),
@@ -864,31 +833,34 @@ export const mcpOperations = {
       ),
   }),
 
-  delete_spend: makeDeleteCommandMcpOperation(DeleteSpendCommand, {
+  delete_spend: makeSyncCommandMcpOperation(DeleteSpendCommand, {
     name: "delete_spend",
     title: "Delete Spend",
     description: "Permanently delete a Spend entry (Admin or Owner).",
+    annotations: deleteAnnotations,
+    mapSuccess: deletedSuccess,
   }),
 
   get_self_workspace_member: makeMcpOperation({
     name: "get_self_workspace_member",
     title: "Get Current Workspace Member",
     description: "Get the authenticated Workspace Member for this Workspace.",
-    permissions: [],
+    permissions: ["workspace-member:read"],
     annotations: readAnnotations,
     parameters: EmptyParameters,
-    success: McpActiveWorkspaceMember,
+    success: McpWorkspaceMember,
     run: Effect.fnUntraced(function* () {
       const workspaceMemberQueries = yield* WorkspaceMemberQueries;
+      const member = yield* workspaceMemberQueries.getSelf;
 
-      return yield* workspaceMemberQueries.getSelf;
+      return Struct.omit(member, ["avatarFileId", "status", "userId"]);
     }),
   }),
 
   list_workspace_members: makeMcpOperation({
     name: "list_workspace_members",
     title: "List Workspace Members",
-    description: "List all Workspace Members in the Workspace.",
+    description: "List all active Workspace Members in the Workspace.",
     permissions: ["workspace-member:read"],
     annotations: readAnnotations,
     parameters: EmptyParameters,
@@ -899,7 +871,13 @@ export const mcpOperations = {
       const workspaceMemberQueries = yield* WorkspaceMemberQueries;
       const workspaceMembers = yield* workspaceMemberQueries.list;
 
-      return { workspaceMembers };
+      return {
+        workspaceMembers: workspaceMembers.flatMap((member) =>
+          member.status === "active"
+            ? [Struct.omit(member, ["avatarFileId", "status", "userId"])]
+            : []
+        ),
+      };
     }),
   }),
 } as const;

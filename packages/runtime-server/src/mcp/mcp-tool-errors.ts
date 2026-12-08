@@ -63,7 +63,6 @@ const mcpToolErrors: Record<McpToolDomainError["_tag"], McpToolError> = {
     code: "not_allowed",
     message:
       "Your Workspace Role or OAuth grant does not allow this action, or the record belongs to another Workspace Member.",
-    hint: "For a Time Entry, omit workspaceMemberId to act on your own entries.",
   },
   "auth/WorkspaceAccessDeniedError": {
     code: "workspace_access_denied",
@@ -149,7 +148,7 @@ const mcpToolErrors: Record<McpToolDomainError["_tag"], McpToolError> = {
   "workspace-member/WorkspaceMemberNotFoundError": {
     code: "workspace_member_not_found",
     message: "No Workspace Member has this workspaceMemberId.",
-    hint: "Omit workspaceMemberId to use your own, or call list_workspace_members.",
+    hint: "Use list_workspace_members to find a valid workspaceMemberId.",
   },
 };
 

@@ -4,12 +4,16 @@ import { Transaction } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Redacted, Ref, Schema } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { BetterAuth, WorkspaceActorResolver } from "#auth";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import {
+  decodeJsonResponse,
+  makeCimdHttpClientLayer,
+  sha256Base64Url,
+} from "../harness/oauth.ts";
 import {
   pgliteRuntimeTestLayer,
   unexpectedMailer,
@@ -39,14 +43,6 @@ const AccessTokenClaims = Schema.Struct({
   "urn:recount:workspace_id": Schema.String,
 });
 
-const decodeJsonResponse = <A>(
-  response: globalThis.Response,
-  schema: Schema.Codec<A, unknown>
-) =>
-  Effect.promise(async () => await response.text()).pipe(
-    Effect.flatMap(Schema.decodeEffect(Schema.fromJsonString(schema)))
-  );
-
 const decodeJwtClaims = (jwt: string) => {
   const [, payload = ""] = jwt.split(".");
 
@@ -54,16 +50,6 @@ const decodeJwtClaims = (jwt: string) => {
     Buffer.from(payload, "base64url").toString("utf-8")
   );
 };
-
-const sha256Base64Url = (input: string) =>
-  Effect.promise(async () => {
-    const digest = await globalThis.crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(input)
-    );
-
-    return Buffer.from(digest).toString("base64url");
-  });
 
 describe("OAuth 2.1 + CIMD end-to-end flow", () => {
   it.effect(
@@ -92,33 +78,6 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
         const webAppOrigin = "https://app.recount.test";
         const secret = "0123456789abcdef0123456789abcdef";
 
-        const cimdHttpClient = HttpClient.make((request) => {
-          if (request.url === clientId) {
-            const body = JSON.stringify({
-              client_id: clientId,
-              client_name: "Example MCP Client",
-              redirect_uris: [redirectUri],
-              grant_types: ["authorization_code", "refresh_token"],
-              response_types: ["code"],
-              token_endpoint_auth_method: "none",
-            });
-
-            return Effect.succeed(
-              HttpClientResponse.fromWeb(
-                request,
-                new Response(body, {
-                  status: 200,
-                  headers: { "content-type": "application/json" },
-                })
-              )
-            );
-          }
-
-          return Effect.die(
-            new Error(`Unexpected outbound URL: ${request.url}`)
-          );
-        });
-
         const authLayer = BetterAuth.layer({
           secret: Redacted.make(secret),
           baseUrl,
@@ -126,7 +85,13 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
           trustedOrigins: [webAppOrigin],
         }).pipe(
           Layer.provide(Layer.succeed(Mailer, testMailer)),
-          Layer.provide(Layer.succeed(HttpClient.HttpClient, cimdHttpClient)),
+          Layer.provide(
+            makeCimdHttpClientLayer({
+              clientId,
+              clientName: "Example MCP Client",
+              redirectUri,
+            })
+          ),
           Layer.provide(WorkspaceActorResolver.layer)
         );
 
