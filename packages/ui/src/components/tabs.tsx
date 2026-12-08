@@ -87,6 +87,7 @@ const styles = stylex.create({
   },
 });
 
+// Base UI's Tabs.Root props aren't generic (value is `any`), so narrow them here for callers.
 export interface TabsProps<Value extends string = string>
   extends
     Omit<
