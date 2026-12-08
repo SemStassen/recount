@@ -1,11 +1,11 @@
-import { ProjectBudgetSpec } from "@recount/domain/budget";
+import { Budget } from "@recount/domain/budget";
 import { Project } from "@recount/domain/project";
 import { CalendarMonth } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
 
-export const BudgetKind = Schema.Literals(Struct.keys(ProjectBudgetSpec.cases));
+export const BudgetKind = Schema.Literals(Struct.keys(Budget.cases));
 
 export type BudgetKind = typeof BudgetKind.Type;
 

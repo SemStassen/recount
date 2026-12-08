@@ -1,8 +1,8 @@
 export {
+  Budget,
   ProjectBudget,
   ProjectBudgetAmount,
   ProjectBudgetAmountFromString,
-  ProjectBudgetSpec,
 } from "./project-budget.ts";
 
 export {

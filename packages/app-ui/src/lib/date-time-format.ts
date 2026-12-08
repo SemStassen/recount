@@ -122,12 +122,12 @@ export function formatDayRange({ firstDay, lastDay }: DayRange) {
   );
 }
 
-const monthFormat = new Intl.DateTimeFormat(undefined, {
+const longMonthYearFormat = new Intl.DateTimeFormat(undefined, {
   month: "long",
   year: "numeric",
   timeZone: "UTC",
 });
 
-export function formatMonth(month: CalendarMonth) {
-  return monthFormat.format(dayToUtcDate(`${month}-01`));
+export function formatLongMonthYear(month: CalendarMonth) {
+  return longMonthYearFormat.format(dayToUtcDate(`${month}-01`));
 }

@@ -23,7 +23,7 @@ import { BigDecimal, Duration, Option } from "effect";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
-import { formatDuration, formatMonth } from "#lib/date-time-format.ts";
+import { formatDuration, formatLongMonthYear } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
@@ -254,7 +254,7 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
           </div>
         </div>
         <p {...stylex.props(styles.breakdown)}>
-          Starts in {formatMonth(startMonth)}
+          Starts in {formatLongMonthYear(startMonth)}
         </p>
       </section>
     ),
@@ -267,7 +267,7 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
           </div>
         </div>
         <h3 {...stylex.props(styles.periodTitle)}>
-          {formatMonth(currentPeriod.month)}
+          {formatLongMonthYear(currentPeriod.month)}
         </h3>
         <BurnSummary
           budget={currentPeriod.amount}

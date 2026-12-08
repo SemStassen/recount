@@ -15,28 +15,21 @@ export const ProjectBudgetAmountFromString = Schema.BigDecimalFromString.pipe(
   Schema.decodeTo(ProjectBudgetAmount)
 );
 
-export const ProjectBudget = Schema.TaggedUnion({
+export const Budget = Schema.TaggedUnion({
   Fixed: {
-    projectId: ProjectId,
     amount: ProjectBudgetAmount,
   },
   MonthlyRetainer: {
-    projectId: ProjectId,
     amount: ProjectBudgetAmount,
     startMonth: CalendarMonth,
   },
+}).annotate({ identifier: "Budget" });
+
+export type Budget = typeof Budget.Type;
+
+export const ProjectBudget = Schema.Struct({
+  projectId: ProjectId,
+  budget: Budget,
 }).annotate({ identifier: "ProjectBudget" });
 
 export type ProjectBudget = typeof ProjectBudget.Type;
-
-export const ProjectBudgetSpec = Schema.TaggedUnion({
-  Fixed: {
-    amount: ProjectBudgetAmount,
-  },
-  MonthlyRetainer: {
-    amount: ProjectBudgetAmount,
-    startMonth: CalendarMonth,
-  },
-});
-
-export type ProjectBudgetSpec = typeof ProjectBudgetSpec.Type;

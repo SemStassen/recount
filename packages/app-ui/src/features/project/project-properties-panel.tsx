@@ -23,7 +23,7 @@ import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { withForm } from "#components/app-form.tsx";
 import { AppPanel } from "#components/app-panel.tsx";
 import { useWorkspace } from "#hooks/use-workspace.ts";
-import { formatMonth } from "#lib/date-time-format.ts";
+import { formatLongMonthYear } from "#lib/date-time-format.ts";
 import { currentMonth } from "#lib/date-time.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
@@ -56,7 +56,7 @@ function budgetStartMonthItems(
 
   return Array.sort(Array.dedupe([...months, selected]), Order.String).map(
     (month) => ({
-      label: formatMonth(month),
+      label: formatLongMonthYear(month),
       value: month,
     })
   );
