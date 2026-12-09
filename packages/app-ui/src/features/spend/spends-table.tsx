@@ -203,6 +203,7 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
       ),
       getRowId: ({ spend }) => spend.id,
       initialState: {
+        expanded: true,
         grouping: ["vendor"],
         sorting: [{ id: "amount", desc: true }],
       },
