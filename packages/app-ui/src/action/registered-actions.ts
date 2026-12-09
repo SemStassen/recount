@@ -6,6 +6,13 @@ import type { ActionSectionId } from "./action-sections.ts";
 import { bindAction } from "./action.ts";
 import type { Action } from "./action.ts";
 
+export interface ActionSubmenu {
+  readonly id: string;
+  readonly title: string;
+  readonly icon: Action<undefined>["icon"];
+  readonly actions: ReadonlyArray<Action<undefined>>;
+}
+
 export type ActionRegistration =
   | {
       readonly kind: "record";
@@ -18,6 +25,12 @@ export type ActionRegistration =
       readonly id: string;
       readonly sectionId: ActionSectionId;
       readonly action: Action<undefined>;
+    }
+  | {
+      readonly kind: "submenu";
+      readonly id: string;
+      readonly sectionId: ActionSectionId;
+      readonly submenu: ActionSubmenu;
     };
 
 export const registeredActionsAtom = Atom.make<
@@ -132,6 +145,18 @@ export function useRegisterSectionAction(
       action,
     }),
     [sectionId, action]
+  );
+
+  useActionRegistration(registration);
+}
+
+export function useRegisterActionSubmenu(
+  sectionId: ActionSectionId,
+  submenu: ActionSubmenu
+) {
+  const registration = useMemo<ActionRegistration>(
+    () => ({ kind: "submenu", id: submenu.id, sectionId, submenu }),
+    [sectionId, submenu]
   );
 
   useActionRegistration(registration);

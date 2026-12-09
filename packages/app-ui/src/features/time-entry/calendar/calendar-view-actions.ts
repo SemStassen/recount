@@ -1,6 +1,7 @@
 import { Icons } from "@recount/ui/icons";
 
 import { bindAction, defineAction } from "#action/action.ts";
+import type { ActionSubmenu } from "#action/registered-actions.ts";
 import { CalendarDayCount, setDeviceSetting } from "#atoms/device-settings.ts";
 import { hotkeys } from "#lib/hotkeys.ts";
 
@@ -37,7 +38,13 @@ export const setCalendarDayCountAction = defineAction<CalendarDayCount>({
 export const calendarViewActions = [
   showCalendarDayAction,
   showCalendarWeekAction,
-  ...CalendarDayCount.literals.map((count) =>
+];
+
+export const calendarDayCountSubmenu: ActionSubmenu = {
+  id: "calendar-day-count",
+  title: "Display number of days",
+  icon: Icons.Calendar,
+  actions: CalendarDayCount.literals.map((count) =>
     bindAction(setCalendarDayCountAction, count)
   ),
-];
+};

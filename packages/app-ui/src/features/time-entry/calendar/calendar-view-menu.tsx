@@ -13,13 +13,17 @@ import {
 } from "@recount/ui/menu";
 
 import { useActionRunner } from "#action/action-runner.tsx";
-import { useRegisterSectionActions } from "#action/registered-actions.ts";
+import {
+  useRegisterActionSubmenu,
+  useRegisterSectionActions,
+} from "#action/registered-actions.ts";
 import {
   CalendarDayCount,
   calendarDayCountAtom,
 } from "#atoms/device-settings.ts";
 
 import {
+  calendarDayCountSubmenu,
   calendarViewActions,
   setCalendarDayCountAction,
   showCalendarDayAction,
@@ -30,6 +34,7 @@ export function CalendarViewMenu() {
   const dayCount = useAtomValue(calendarDayCountAtom);
   const actionRunner = useActionRunner();
   useRegisterSectionActions("navigation", calendarViewActions);
+  useRegisterActionSubmenu("navigation", calendarDayCountSubmenu);
 
   return (
     <Menu>
