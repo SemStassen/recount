@@ -39,7 +39,7 @@ import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { projectActions } from "./project-actions.ts";
-import { ProjectBudgetSection } from "./project-budget-section.tsx";
+import { ProjectBudgetCard } from "./project-budget-card.tsx";
 import { ProjectPropertiesCard } from "./project-properties-card.tsx";
 import {
   ProjectPropertiesPanel,
@@ -290,7 +290,7 @@ export function ProjectDetailPage() {
                   )}
                 />
               </div>
-              <ProjectBudgetSection project={project} />
+              <ProjectBudgetCard project={project} />
               <ProjectSpendSection projectId={project.id} />
             </div>
           </AppPageContent>
