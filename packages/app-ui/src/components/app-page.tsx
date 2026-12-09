@@ -69,11 +69,16 @@ const styles = stylex.create({
     display: "flex",
     justifyContent: "flex-end",
   },
+  scrollContainer: {
+    flex: "1",
+    minHeight: 0,
+    minWidth: 0,
+    overflowY: "scroll",
+  },
   content: {
     marginInline: "auto",
     paddingInline: $spacing[4],
     minWidth: 0,
-    overflowY: "scroll",
     width: "100%",
   },
   contentNarrow: {
@@ -164,15 +169,17 @@ export function AppPageContent({
   paddingTop = "base",
 }: AppPageContentProps) {
   return (
-    <div
-      {...stylex.props(
-        styles.content,
-        paddingTopStyles[paddingTop],
-        width === "narrow" && styles.contentNarrow,
-        width === "wide" && styles.contentWide
-      )}
-    >
-      {children}
+    <div {...stylex.props(styles.scrollContainer)}>
+      <div
+        {...stylex.props(
+          styles.content,
+          paddingTopStyles[paddingTop],
+          width === "narrow" && styles.contentNarrow,
+          width === "wide" && styles.contentWide
+        )}
+      >
+        {children}
+      </div>
     </div>
   );
 }
