@@ -131,3 +131,13 @@ const longMonthYearFormat = new Intl.DateTimeFormat(undefined, {
 export function formatLongMonthYear(month: CalendarMonth) {
   return longMonthYearFormat.format(dayToUtcDate(`${month}-01`));
 }
+
+const dayMonthFormat = new Intl.DateTimeFormat(undefined, {
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+
+export function formatMonthFirstDay(month: CalendarMonth) {
+  return dayMonthFormat.format(dayToUtcDate(`${month}-01`));
+}
