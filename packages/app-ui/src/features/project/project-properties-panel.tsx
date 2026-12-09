@@ -30,9 +30,10 @@ import { emptyUpdateProjectFormValues } from "./update-project-form-schema.ts";
 
 const styles = stylex.create({
   scroll: {
-    paddingInline: $spacing[4],
     flexShrink: 0,
     paddingBlockEnd: $spacing[4],
+    paddingInlineEnd: $spacing[4],
+    paddingInlineStart: $spacing[2],
     overflowY: "auto",
     width: 320,
   },
