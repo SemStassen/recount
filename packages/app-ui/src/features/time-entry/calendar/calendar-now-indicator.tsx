@@ -16,7 +16,7 @@ import { useTimeFormat } from "#hooks/use-time-format.ts";
 import { isSameDayInZone } from "#lib/date-time.ts";
 
 import { calendarSelectionAtom, calendarScaleAtom } from "../calendar-state.ts";
-import { $calendarLayer } from "./calendar-layout.stylex.ts";
+import { $calendarLayer, $calendarLayout } from "./calendar-layout.stylex.ts";
 import { getCalendarDays } from "./layout/calendar-time-scale.ts";
 
 interface CalendarNowIndicatorProps {
@@ -47,7 +47,7 @@ const styles = stylex.create({
     backgroundColor: $color.primary,
     position: "absolute",
     transform: "translateY(-50%)",
-    height: 2,
+    height: $spacing[0.5],
     top: "50%",
   },
   currentPosition: (leftPercent: number, widthPercent: number) => ({
@@ -59,10 +59,10 @@ const styles = stylex.create({
     backgroundColor: $color.primary,
     position: "absolute",
     transform: "translateY(-50%)",
-    height: 8,
+    height: $spacing[2],
     left: -4,
     top: "50%",
-    width: 8,
+    width: $spacing[2],
   },
   label: {
     color: $color.primary,
@@ -75,7 +75,7 @@ const styles = stylex.create({
     top: 0,
   },
   offset: {
-    fontSize: 9,
+    fontSize: $calendarLayout.offsetFontSize,
     position: "absolute",
     right: 0,
     top: "100%",

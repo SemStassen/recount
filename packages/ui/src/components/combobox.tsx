@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
-import { focusStyles } from "../mixins.stylex.ts";
+import { focusStyles, surfaceStyles } from "../mixins.stylex.ts";
 import {
   $boxShadow,
   $color,
@@ -24,15 +24,9 @@ const styles = stylex.create({
     zIndex: $zIndex.overlay,
   },
   popup: {
-    borderColor: $color.border,
-    borderRadius: $radius.lg,
-    borderStyle: "solid",
-    borderWidth: 1,
     outline: "none",
     overflow: "hidden",
-    backgroundColor: $color.popover,
     boxShadow: $boxShadow.md,
-    color: $color.popoverForeground,
     display: "flex",
     flexDirection: "column",
     maxHeight: 280,
@@ -120,7 +114,7 @@ const styles = stylex.create({
     display: "flex",
     flexShrink: 0,
     justifyContent: "center",
-    width: 20,
+    width: $spacing[5],
   },
   empty: {
     margin: $spacing[1],
@@ -220,7 +214,9 @@ export function ComboboxContent({
         alignOffset={alignOffset}
         {...stylex.props(styles.positioner)}
       >
-        <ComboboxPrimitive.Popup {...stylex.props(styles.popup)}>
+        <ComboboxPrimitive.Popup
+          {...stylex.props(surfaceStyles.popover, styles.popup)}
+        >
           {children}
         </ComboboxPrimitive.Popup>
       </ComboboxPrimitive.Positioner>

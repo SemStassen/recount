@@ -3,12 +3,12 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
+import { surfaceStyles } from "../mixins.stylex.ts";
 import {
   $boxShadow,
   $color,
   $fontSize,
   $fontWeight,
-  $radius,
   $spacing,
   $zIndex,
 } from "../tokens.stylex.ts";
@@ -26,22 +26,16 @@ export const dialogStyles = stylex.create({
     zIndex: $zIndex.overlay,
   },
   popup: {
-    borderColor: $color.border,
-    borderRadius: $radius.lg,
-    borderStyle: "solid",
-    borderWidth: 1,
-    backgroundColor: $color.popover,
     boxShadow: $boxShadow.lg,
-    color: $color.popoverForeground,
     display: "flex",
     flexDirection: "column",
     position: "fixed",
     translate: "-50% -50%",
     zIndex: $zIndex.overlay,
     left: "50%",
-    maxHeight: "calc(100vh - 32px)",
+    maxHeight: `calc(100vh - ${$spacing[8]})`,
     top: "50%",
-    width: "min(512px, calc(100vw - 32px))",
+    width: `min(512px, calc(100vw - ${$spacing[8]}))`,
   },
   title: {
     fontSize: $fontSize.md,
@@ -129,7 +123,9 @@ export function DialogContent({ children }: DialogContentProps) {
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop {...stylex.props(dialogStyles.backdrop)} />
-      <DialogPrimitive.Popup {...stylex.props(dialogStyles.popup)}>
+      <DialogPrimitive.Popup
+        {...stylex.props(surfaceStyles.popover, dialogStyles.popup)}
+      >
         {children}
       </DialogPrimitive.Popup>
     </DialogPrimitive.Portal>

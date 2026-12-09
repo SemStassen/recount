@@ -47,11 +47,13 @@ export const $radius = stylex.defineConsts({
 } as const);
 
 export const $fontSize = stylex.defineConsts({
+  xxs: "0.625rem",
   xs: "0.75rem",
   sm: "0.875rem",
   md: "1rem",
   lg: "1.125rem",
   xl: "1.25rem",
+  "2xl": "1.5rem",
 } as const);
 
 export const $fontWeight = stylex.defineConsts({
@@ -89,7 +91,10 @@ export const $spacing = stylex.defineConsts({
   "2": "8px",
   "2.5": "10px",
   "3": "12px",
+  "3.5": "14px",
   "4": "16px",
+  "4.5": "18px",
+  "5": "20px",
   "6": "24px",
   "7": "28px",
   "8": "32px",

@@ -7,6 +7,7 @@ import { useTimeFormat } from "#hooks/use-time-format.ts";
 import { formatUtcOffset } from "#lib/date-time-format.ts";
 
 import { calendarSelectionAtom, calendarScaleAtom } from "../calendar-state.ts";
+import { $calendarLayout } from "./calendar-layout.stylex.ts";
 import { CalendarNowIndicator } from "./calendar-now-indicator.tsx";
 import { calendarScrollProps } from "./interaction/calendar-dom.ts";
 import { calendarMinHourHeight } from "./layout/calendar-time-scale.ts";
@@ -50,7 +51,7 @@ const styles = stylex.create({
   hourPosition: (topPercent: number) => ({ top: `${topPercent}%` }),
   offset: {
     display: "block",
-    fontSize: 9,
+    fontSize: $calendarLayout.offsetFontSize,
   },
 });
 
