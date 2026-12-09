@@ -56,13 +56,13 @@ const styles = stylex.create({
   },
 });
 
-interface ProjectRetainerHistoryCardProps {
+interface ProjectRetainerHistoryProps {
   readonly projectId: ProjectId;
 }
 
-export function ProjectRetainerHistoryCard({
+export function ProjectRetainerHistory({
   projectId,
-}: ProjectRetainerHistoryCardProps) {
+}: ProjectRetainerHistoryProps) {
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
 

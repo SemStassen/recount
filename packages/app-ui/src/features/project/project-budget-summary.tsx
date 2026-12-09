@@ -252,11 +252,11 @@ function BurnSummary({
   );
 }
 
-interface ProjectBudgetCardProps {
+interface ProjectBudgetSummaryProps {
   readonly project: ProjectView;
 }
 
-export function ProjectBudgetCard({ project }: ProjectBudgetCardProps) {
+export function ProjectBudgetSummary({ project }: ProjectBudgetSummaryProps) {
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
 
@@ -278,78 +278,53 @@ export function ProjectBudgetCard({ project }: ProjectBudgetCardProps) {
 
   const { total, budget } = maybeProjectBurn.value;
 
-  if (budget === null) {
-    return (
-      <Card render={<section />}>
-        <CardHeader>
-          <CardTitle>Budget</CardTitle>
-          <span {...stylex.props(styles.meta)}>Not set</span>
-        </CardHeader>
-        <CardContent>
-          <BurnSummary
-            budget={null}
-            total={total}
-            hourlyRate={hourlyRate}
-            currency={currency}
-          />
-        </CardContent>
-      </Card>
-    );
-  }
+  const { title, meta } =
+    budget === null
+      ? { title: "Budget", meta: "Not set" }
+      : ProjectBudgetBurn.match(budget, {
+          Fixed: () => ({ title: "Budget", meta: null }),
+          UpcomingRetainer: ({ startMonth }) => ({
+            title: "Retainer",
+            meta: `Starts in ${formatLongMonthYear(startMonth)}`,
+          }),
+          ActiveRetainer: ({ currentPeriod }) => ({
+            title: (
+              <>
+                Retainer
+                <Badge>{formatLongMonthYear(currentPeriod.month)}</Badge>
+              </>
+            ),
+            meta: `Renews ${formatMonthFirstDay(addCalendarMonths(currentPeriod.month, 1))}`,
+          }),
+        });
 
-  return ProjectBudgetBurn.match(budget, {
-    Fixed: ({ amount }) => (
-      <Card render={<section />}>
-        <CardHeader>
-          <CardTitle>Budget</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <BurnSummary
-            budget={amount}
-            total={total}
-            hourlyRate={hourlyRate}
-            currency={currency}
-          />
-        </CardContent>
-      </Card>
-    ),
-    UpcomingRetainer: ({ amount, startMonth }) => (
-      <Card render={<section />}>
-        <CardHeader>
-          <CardTitle>Retainer</CardTitle>
-          <span {...stylex.props(styles.meta)}>
-            Starts in {formatLongMonthYear(startMonth)}
-          </span>
-        </CardHeader>
-        <CardContent>
+  return (
+    <Card render={<section />}>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        {meta !== null && <span {...stylex.props(styles.meta)}>{meta}</span>}
+      </CardHeader>
+      <CardContent>
+        {budget !== null &&
+        ProjectBudgetBurn.isAnyOf(["UpcomingRetainer"])(budget) ? (
           <p {...stylex.props(styles.spent)}>
-            {makeMoneyFormat(currency).format(amount)}{" "}
+            {makeMoneyFormat(currency).format(budget.amount)}{" "}
             <span {...stylex.props(styles.spentDetail)}>every month</span>
           </p>
-        </CardContent>
-      </Card>
-    ),
-    ActiveRetainer: ({ amount, currentPeriod }) => (
-      <Card render={<section />}>
-        <CardHeader>
-          <CardTitle>
-            Retainer
-            <Badge>{formatLongMonthYear(currentPeriod.month)}</Badge>
-          </CardTitle>
-          <span {...stylex.props(styles.meta)}>
-            Renews{" "}
-            {formatMonthFirstDay(addCalendarMonths(currentPeriod.month, 1))}
-          </span>
-        </CardHeader>
-        <CardContent>
+        ) : (
           <BurnSummary
-            budget={amount}
-            total={currentPeriod.total}
+            budget={budget?.amount ?? null}
+            total={
+              budget !== null &&
+              ProjectBudgetBurn.isAnyOf(["ActiveRetainer"])(budget)
+                ? budget.currentPeriod.total
+                : total
+            }
             hourlyRate={hourlyRate}
             currency={currency}
           />
-        </CardContent>
-      </Card>
-    ),
-  });
+        )}
+      </CardContent>
+    </Card>
+  );
 }

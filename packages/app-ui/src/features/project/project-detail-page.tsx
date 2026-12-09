@@ -39,13 +39,13 @@ import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { projectActions } from "./project-actions.ts";
-import { ProjectBudgetCard } from "./project-budget-card.tsx";
-import { ProjectPropertiesCard } from "./project-properties-card.tsx";
+import { ProjectBudgetSummary } from "./project-budget-summary.tsx";
 import {
   ProjectPropertiesPanel,
   ProjectPropertiesPanelToggle,
 } from "./project-properties-panel.tsx";
-import { ProjectRetainerHistoryCard } from "./project-retainer-history-card.tsx";
+import { ProjectProperties } from "./project-properties.tsx";
+import { ProjectRetainerHistory } from "./project-retainer-history.tsx";
 import { ProjectSpendSection } from "./project-spend-section.tsx";
 import { UpdateProjectForm } from "./update-project-form-schema.ts";
 import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
@@ -290,13 +290,13 @@ export function ProjectDetailPage() {
                   )}
                 />
               </div>
-              <ProjectBudgetCard project={project} />
+              <ProjectBudgetSummary project={project} />
               <ProjectSpendSection projectId={project.id} />
             </div>
           </AppPageContent>
           <ProjectPropertiesPanel>
-            <ProjectPropertiesCard form={form} />
-            <ProjectRetainerHistoryCard projectId={project.id} />
+            <ProjectProperties form={form} />
+            <ProjectRetainerHistory projectId={project.id} />
           </ProjectPropertiesPanel>
         </AppPageBody>
       </AppPage>
