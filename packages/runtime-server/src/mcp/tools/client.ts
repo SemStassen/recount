@@ -18,7 +18,7 @@ import {
 } from "../mcp-command-dispatch.ts";
 import {
   makeMcpToolDefinition,
-  makeSyncCommandMcpToolDefinition,
+  makeMcpToolDefinitionFromCommand,
   readAnnotations,
   createAnnotations,
   updateAnnotations,
@@ -65,7 +65,7 @@ export const clientTools = {
     permissions: CreateClientCommand.access.permissions,
     annotations: createAnnotations,
     parameters: Schema.Struct({
-      name: Client.fields.name,
+      name: CreateClientCommand.fields.name,
       idempotencyKey: IdempotencyKeyParameter,
     }),
     success: CreateClientCommand.success,
@@ -82,7 +82,7 @@ export const clientTools = {
     }),
   }),
 
-  update_client: makeSyncCommandMcpToolDefinition(UpdateClientCommand, {
+  update_client: makeMcpToolDefinitionFromCommand(UpdateClientCommand, {
     name: "update_client",
     title: "Update Client",
     description: "Update fields on an existing Client (Admin or Owner).",
@@ -97,7 +97,7 @@ export const clientTools = {
     permissions: ArchiveClientCommand.access.permissions,
     annotations: updateAnnotations,
     parameters: Schema.Struct({
-      clientId: ClientId,
+      clientId: ArchiveClientCommand.fields.clientId,
       idempotencyKey: IdempotencyKeyParameter,
     }),
     success: ArchiveClientCommand.success,
@@ -114,14 +114,14 @@ export const clientTools = {
     }),
   }),
 
-  unarchive_client: makeSyncCommandMcpToolDefinition(UnarchiveClientCommand, {
+  unarchive_client: makeMcpToolDefinitionFromCommand(UnarchiveClientCommand, {
     name: "unarchive_client",
     title: "Unarchive Client",
     description: "Unarchive a previously archived Client (Admin or Owner).",
     annotations: updateAnnotations,
   }),
 
-  delete_client: makeSyncCommandMcpToolDefinition(DeleteClientCommand, {
+  delete_client: makeMcpToolDefinitionFromCommand(DeleteClientCommand, {
     name: "delete_client",
     title: "Delete Client",
     description:

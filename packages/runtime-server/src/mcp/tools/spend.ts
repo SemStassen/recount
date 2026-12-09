@@ -1,7 +1,6 @@
 import {
   CreateSpendCommand,
   DeleteSpendCommand,
-  Spend,
   SpendAllocation,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
@@ -16,7 +15,7 @@ import {
 } from "../mcp-command-dispatch.ts";
 import {
   makeMcpToolDefinition,
-  makeSyncCommandMcpToolDefinition,
+  makeMcpToolDefinitionFromCommand,
   readAnnotations,
   createAnnotations,
   updateAnnotations,
@@ -50,11 +49,11 @@ export const spendTools = {
     permissions: CreateSpendCommand.access.permissions,
     annotations: createAnnotations,
     parameters: Schema.Struct({
-      target: Spend.fields.target,
-      period: Spend.fields.period,
-      amount: Spend.fields.amount,
-      vendor: Spend.fields.vendor,
-      notes: Schema.optionalKey(Spend.fields.notes),
+      target: CreateSpendCommand.fields.target,
+      period: CreateSpendCommand.fields.period,
+      amount: CreateSpendCommand.fields.amount,
+      vendor: CreateSpendCommand.fields.vendor,
+      notes: Schema.optionalKey(CreateSpendCommand.fields.notes),
       idempotencyKey: IdempotencyKeyParameter,
     }),
     success: CreateSpendCommand.success,
@@ -71,14 +70,14 @@ export const spendTools = {
     }),
   }),
 
-  update_spend: makeSyncCommandMcpToolDefinition(UpdateSpendCommand, {
+  update_spend: makeMcpToolDefinitionFromCommand(UpdateSpendCommand, {
     name: "update_spend",
     title: "Update Spend",
     description: "Update an existing Spend entry (Admin or Owner).",
     annotations: updateAnnotations,
   }),
 
-  delete_spend: makeSyncCommandMcpToolDefinition(DeleteSpendCommand, {
+  delete_spend: makeMcpToolDefinitionFromCommand(DeleteSpendCommand, {
     name: "delete_spend",
     title: "Delete Spend",
     description: "Permanently delete a Spend entry (Admin or Owner).",

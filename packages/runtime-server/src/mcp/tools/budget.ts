@@ -6,7 +6,7 @@ import { BudgetQueries } from "#capabilities/budget";
 
 import {
   makeMcpToolDefinition,
-  makeSyncCommandMcpToolDefinition,
+  makeMcpToolDefinitionFromCommand,
   readAnnotations,
   destructiveAnnotations,
 } from "../mcp-tool-definition.ts";
@@ -29,7 +29,7 @@ export const budgetTools = {
     }),
   }),
 
-  set_project_budget: makeSyncCommandMcpToolDefinition(
+  set_project_budget: makeMcpToolDefinitionFromCommand(
     SetProjectBudgetCommand,
     {
       name: "set_project_budget",

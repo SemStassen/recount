@@ -18,7 +18,7 @@ import {
 } from "../mcp-command-dispatch.ts";
 import {
   makeMcpToolDefinition,
-  makeSyncCommandMcpToolDefinition,
+  makeMcpToolDefinitionFromCommand,
   readAnnotations,
   createAnnotations,
   updateAnnotations,
@@ -65,7 +65,7 @@ export const activityTools = {
     permissions: CreateActivityCommand.access.permissions,
     annotations: createAnnotations,
     parameters: Schema.Struct({
-      name: Activity.fields.name,
+      name: CreateActivityCommand.fields.name,
       idempotencyKey: IdempotencyKeyParameter,
     }),
     success: CreateActivityCommand.success,
@@ -82,7 +82,7 @@ export const activityTools = {
     }),
   }),
 
-  update_activity: makeSyncCommandMcpToolDefinition(UpdateActivityCommand, {
+  update_activity: makeMcpToolDefinitionFromCommand(UpdateActivityCommand, {
     name: "update_activity",
     title: "Update Activity",
     description: "Update fields on an existing Activity (Admin or Owner).",
@@ -97,7 +97,7 @@ export const activityTools = {
     permissions: ArchiveActivityCommand.access.permissions,
     annotations: updateAnnotations,
     parameters: Schema.Struct({
-      activityId: ActivityId,
+      activityId: ArchiveActivityCommand.fields.activityId,
       idempotencyKey: IdempotencyKeyParameter,
     }),
     success: ArchiveActivityCommand.success,
@@ -114,7 +114,7 @@ export const activityTools = {
     }),
   }),
 
-  unarchive_activity: makeSyncCommandMcpToolDefinition(
+  unarchive_activity: makeMcpToolDefinitionFromCommand(
     UnarchiveActivityCommand,
     {
       name: "unarchive_activity",
@@ -124,7 +124,7 @@ export const activityTools = {
     }
   ),
 
-  delete_activity: makeSyncCommandMcpToolDefinition(DeleteActivityCommand, {
+  delete_activity: makeMcpToolDefinitionFromCommand(DeleteActivityCommand, {
     name: "delete_activity",
     title: "Delete Activity",
     description:

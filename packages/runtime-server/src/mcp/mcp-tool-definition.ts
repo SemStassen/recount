@@ -126,7 +126,7 @@ interface SyncCommandForMcp<
   readonly success: Success;
 }
 
-export const makeSyncCommandMcpToolDefinition = <
+export const makeMcpToolDefinitionFromCommand = <
   const Name extends string,
   const Fields extends McpCommandFields,
   Rejection,

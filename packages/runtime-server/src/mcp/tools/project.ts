@@ -18,7 +18,7 @@ import {
 } from "../mcp-command-dispatch.ts";
 import {
   makeMcpToolDefinition,
-  makeSyncCommandMcpToolDefinition,
+  makeMcpToolDefinitionFromCommand,
   readAnnotations,
   createAnnotations,
   updateAnnotations,
@@ -70,11 +70,11 @@ export const projectTools = {
     permissions: CreateProjectCommand.access.permissions,
     annotations: createAnnotations,
     parameters: Schema.Struct({
-      name: Project.fields.name,
-      clientId: Schema.optionalKey(Project.fields.clientId),
-      isBillable: Schema.optionalKey(Project.fields.isBillable),
-      color: Schema.optionalKey(Project.fields.color),
-      summary: Schema.optionalKey(Project.fields.summary),
+      name: CreateProjectCommand.fields.name,
+      clientId: Schema.optionalKey(CreateProjectCommand.fields.clientId),
+      isBillable: Schema.optionalKey(CreateProjectCommand.fields.isBillable),
+      color: Schema.optionalKey(CreateProjectCommand.fields.color),
+      summary: Schema.optionalKey(CreateProjectCommand.fields.summary),
       idempotencyKey: IdempotencyKeyParameter,
     }),
     success: CreateProjectCommand.success,
@@ -91,7 +91,7 @@ export const projectTools = {
     }),
   }),
 
-  update_project: makeSyncCommandMcpToolDefinition(UpdateProjectCommand, {
+  update_project: makeMcpToolDefinitionFromCommand(UpdateProjectCommand, {
     name: "update_project",
     title: "Update Project",
     description: "Update fields on an existing Project (Admin or Owner).",
@@ -106,7 +106,7 @@ export const projectTools = {
     permissions: ArchiveProjectCommand.access.permissions,
     annotations: updateAnnotations,
     parameters: Schema.Struct({
-      projectId: ProjectId,
+      projectId: ArchiveProjectCommand.fields.projectId,
       idempotencyKey: IdempotencyKeyParameter,
     }),
     success: ArchiveProjectCommand.success,
@@ -123,14 +123,14 @@ export const projectTools = {
     }),
   }),
 
-  unarchive_project: makeSyncCommandMcpToolDefinition(UnarchiveProjectCommand, {
+  unarchive_project: makeMcpToolDefinitionFromCommand(UnarchiveProjectCommand, {
     name: "unarchive_project",
     title: "Unarchive Project",
     description: "Unarchive a previously archived Project (Admin or Owner).",
     annotations: updateAnnotations,
   }),
 
-  delete_project: makeSyncCommandMcpToolDefinition(DeleteProjectCommand, {
+  delete_project: makeMcpToolDefinitionFromCommand(DeleteProjectCommand, {
     name: "delete_project",
     title: "Delete Project",
     description:

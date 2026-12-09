@@ -15,7 +15,7 @@ import {
 } from "../mcp-command-dispatch.ts";
 import {
   makeMcpToolDefinition,
-  makeSyncCommandMcpToolDefinition,
+  makeMcpToolDefinitionFromCommand,
   readAnnotations,
   createAnnotations,
   updateAnnotations,
@@ -48,10 +48,10 @@ export const timeEntryTools = {
     permissions: CreateTimeEntryCommand.access.permissions,
     annotations: createAnnotations,
     parameters: Schema.Struct({
-      interval: TimeEntry.fields.interval,
-      projectId: Schema.optionalKey(TimeEntry.fields.projectId),
-      activityId: Schema.optionalKey(TimeEntry.fields.activityId),
-      notes: Schema.optionalKey(TimeEntry.fields.notes),
+      interval: CreateTimeEntryCommand.fields.interval,
+      projectId: Schema.optionalKey(CreateTimeEntryCommand.fields.projectId),
+      activityId: Schema.optionalKey(CreateTimeEntryCommand.fields.activityId),
+      notes: Schema.optionalKey(CreateTimeEntryCommand.fields.notes),
       idempotencyKey: IdempotencyKeyParameter,
     }),
     success: CreateTimeEntryCommand.success,
@@ -71,14 +71,14 @@ export const timeEntryTools = {
     }),
   }),
 
-  update_time_entry: makeSyncCommandMcpToolDefinition(UpdateTimeEntryCommand, {
+  update_time_entry: makeMcpToolDefinitionFromCommand(UpdateTimeEntryCommand, {
     name: "update_time_entry",
     title: "Update Time Entry",
     description: "Update fields on an existing Time Entry.",
     annotations: updateAnnotations,
   }),
 
-  delete_time_entry: makeSyncCommandMcpToolDefinition(DeleteTimeEntryCommand, {
+  delete_time_entry: makeMcpToolDefinitionFromCommand(DeleteTimeEntryCommand, {
     name: "delete_time_entry",
     title: "Delete Time Entry",
     description: "Permanently delete a Time Entry.",

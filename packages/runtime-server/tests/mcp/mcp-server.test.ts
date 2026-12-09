@@ -39,6 +39,12 @@ const JsonRpcToolListResponse = Schema.Struct({
     tools: Schema.Array(
       Schema.Struct({
         name: Schema.String,
+        inputSchema: Schema.Struct({
+          properties: Schema.optionalKey(
+            Schema.Record(Schema.String, Schema.Unknown)
+          ),
+          required: Schema.optionalKey(Schema.Array(Schema.String)),
+        }),
         annotations: Schema.optionalKey(
           Schema.Struct({
             readOnlyHint: Schema.optionalKey(Schema.Boolean),
@@ -393,6 +399,57 @@ describe("MCP server", () => {
       expect(
         byName.get("set_project_budget")?.annotations?.destructiveHint
       ).toBe(true);
+    }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("publishes caller inputs without generated or actor fields", () =>
+    Effect.gen(function* () {
+      const { mintAccessToken, postMcp } = yield* makeMcpTestHarness({
+        role: "admin",
+      });
+
+      const token = yield* mintAccessToken("openid read");
+
+      const response = yield* postMcp(
+        { method: "tools/list", params: {} },
+        token
+      );
+
+      const body = yield* decodeJsonResponse(response, JsonRpcToolListResponse);
+
+      const byName = new Map(
+        body.result.tools.map((tool) => [tool.name, tool])
+      );
+
+      const createProjectInput = byName.get("create_project")?.inputSchema;
+      expect(
+        new Set(Object.keys(createProjectInput?.properties ?? {}))
+      ).toStrictEqual(
+        new Set([
+          "name",
+          "clientId",
+          "isBillable",
+          "color",
+          "summary",
+          "idempotencyKey",
+        ])
+      );
+      expect(createProjectInput?.required).toStrictEqual(["name"]);
+
+      const archiveProjectInput = byName.get("archive_project")?.inputSchema;
+      expect(
+        new Set(Object.keys(archiveProjectInput?.properties ?? {}))
+      ).toStrictEqual(new Set(["projectId", "idempotencyKey"]));
+      expect(archiveProjectInput?.required).toStrictEqual(["projectId"]);
+
+      const createTimeEntryInput = byName.get("create_time_entry")?.inputSchema;
+      expect(createTimeEntryInput?.properties).not.toHaveProperty(
+        "workspaceMemberId"
+      );
+      expect(createTimeEntryInput?.properties).not.toHaveProperty(
+        "timeEntryId"
+      );
+      expect(createTimeEntryInput?.required).toStrictEqual(["interval"]);
     }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 

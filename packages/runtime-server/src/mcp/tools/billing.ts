@@ -10,7 +10,7 @@ import { BillingQueries } from "#capabilities/billing";
 
 import {
   makeMcpToolDefinition,
-  makeSyncCommandMcpToolDefinition,
+  makeMcpToolDefinitionFromCommand,
   readAnnotations,
   destructiveAnnotations,
 } from "../mcp-tool-definition.ts";
@@ -37,7 +37,7 @@ export const billingTools = {
     }),
   }),
 
-  set_hourly_rate: makeSyncCommandMcpToolDefinition(SetHourlyRateCommand, {
+  set_hourly_rate: makeMcpToolDefinitionFromCommand(SetHourlyRateCommand, {
     name: "set_hourly_rate",
     title: "Set Hourly Rate",
     description:
