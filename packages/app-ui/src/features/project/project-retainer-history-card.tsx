@@ -4,13 +4,7 @@ import {
   burnTotalsSpent,
 } from "@recount/domain/budget";
 import type { ProjectView } from "@recount/protocol/rpc/project";
-import {
-  $color,
-  $fontSize,
-  $fontWeight,
-  $radius,
-  $spacing,
-} from "@recount/ui/tokens.stylex";
+import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Array, BigDecimal, Option } from "effect";
 
@@ -20,24 +14,10 @@ import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { formatLongMonthYear } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
+import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
+import { ProjectCard } from "./project-card.tsx";
+
 const styles = stylex.create({
-  card: {
-    padding: $spacing[4],
-    borderColor: $color.border,
-    borderRadius: $radius.xl,
-    borderStyle: "solid",
-    borderWidth: 1,
-    gap: $spacing[4],
-    backgroundColor: $color.card,
-    color: $color.cardForeground,
-    display: "flex",
-    flexDirection: "column",
-  },
-  title: {
-    margin: 0,
-    fontSize: $fontSize.md,
-    fontWeight: $fontWeight.medium,
-  },
   retainerPeriods: {
     margin: 0,
     padding: 0,
@@ -47,27 +27,23 @@ const styles = stylex.create({
     listStyleType: "none",
   },
   retainerPeriod: {
-    columnGap: $spacing[3],
-    display: "grid",
-    gridTemplateColumns: "1fr auto",
+    gap: $spacing[1.5],
+    display: "flex",
+    flexDirection: "column",
     paddingBlockEnd: { default: $spacing[2.5], ":last-child": 0 },
     paddingBlockStart: { default: $spacing[2.5], ":first-child": 0 },
-    rowGap: $spacing[0.5],
     borderTopColor: $color.border,
     borderTopStyle: "solid",
     borderTopWidth: { default: 1, ":first-child": 0 },
   },
-  spent: {
-    fontVariantNumeric: "tabular-nums",
-    fontWeight: $fontWeight.medium,
-    textAlign: "end",
+  summary: {
+    gap: $spacing[3],
+    display: "flex",
+    justifyContent: "space-between",
   },
   balance: {
     color: $color.mutedForeground,
-    fontSize: $fontSize.xs,
     fontVariantNumeric: "tabular-nums",
-    gridColumnStart: 2,
-    textAlign: "end",
   },
   balanceOverspent: {
     color: $color.destructive,
@@ -106,8 +82,7 @@ export function ProjectRetainerHistoryCard({
   }
 
   return (
-    <section {...stylex.props(styles.card)}>
-      <h2 {...stylex.props(styles.title)}>Retainer history</h2>
+    <ProjectCard title="Retainer history">
       <ul {...stylex.props(styles.retainerPeriods)}>
         {budget.finishedPeriods.map((retainerPeriod) => {
           const spent = burnTotalsSpent(retainerPeriod.total);
@@ -122,24 +97,28 @@ export function ProjectRetainerHistoryCard({
               key={retainerPeriod.month}
               {...stylex.props(styles.retainerPeriod)}
             >
-              <span>{formatLongMonthYear(retainerPeriod.month)}</span>
-              <span {...stylex.props(styles.spent)}>
-                {moneyFormat.format(spent)}
-              </span>
-              <span
-                {...stylex.props(
-                  styles.balance,
-                  isOverspent && styles.balanceOverspent
-                )}
-              >
-                {isOverspent
-                  ? `${moneyFormat.format(BigDecimal.subtract(spent, budget.amount))} over`
-                  : `${moneyFormat.format(BigDecimal.subtract(budget.amount, spent))} unused`}
-              </span>
+              <div {...stylex.props(styles.summary)}>
+                <span>{formatLongMonthYear(retainerPeriod.month)}</span>
+                <span
+                  {...stylex.props(
+                    styles.balance,
+                    isOverspent && styles.balanceOverspent
+                  )}
+                >
+                  {isOverspent
+                    ? `${moneyFormat.format(BigDecimal.subtract(spent, budget.amount))} over`
+                    : `${moneyFormat.format(BigDecimal.subtract(budget.amount, spent))} unused`}
+                </span>
+              </div>
+              <ProjectBudgetMeter
+                budget={budget.amount}
+                spent={spent}
+                size="small"
+              />
             </li>
           );
         })}
       </ul>
-    </section>
+    </ProjectCard>
   );
 }
