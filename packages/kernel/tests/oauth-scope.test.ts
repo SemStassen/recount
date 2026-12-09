@@ -21,8 +21,8 @@ describe(parseOauthScopes, () => {
 
 describe(resolveOauthPermissions, () => {
   it("maps read and write scopes to their workspace permission allowlists with write implying read", () => {
-    const readPermissions = resolveOauthPermissions("openid read");
-    const writePermissions = resolveOauthPermissions("write");
+    const readPermissions = resolveOauthPermissions(["read"]);
+    const writePermissions = resolveOauthPermissions(["write"]);
 
     expect(readPermissions.has("project:read")).toBe(true);
     expect(readPermissions.has("time-entry:read-own")).toBe(true);

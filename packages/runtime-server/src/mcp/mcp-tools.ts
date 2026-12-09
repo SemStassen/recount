@@ -30,7 +30,7 @@ const mcpToolkitHandlersLayer = McpToolkit.toLayer(
     const rateLimits = yield* RateLimits;
 
     const makeHandler = <Params, A, R>(operation: {
-      readonly name: string;
+      readonly tool: { readonly name: string };
       readonly run: (params: Params) => Effect.Effect<A, McpToolDomainError, R>;
     }) =>
       Effect.fnUntraced(
@@ -50,7 +50,7 @@ const mcpToolkitHandlersLayer = McpToolkit.toLayer(
         },
         (effect) =>
           effect.pipe(
-            Effect.withSpan(`Mcp.Tool.${operation.name}`),
+            Effect.withSpan(`Mcp.Tool.${operation.tool.name}`),
             Effect.mapError(toMcpToolError)
           )
       );

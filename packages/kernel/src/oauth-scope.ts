@@ -51,19 +51,16 @@ export const parseOauthScopes = (
     .filter(Schema.is(OauthScope));
 
 export const resolveOauthPermissions = (
-  rawScopes: string
+  scopes: ReadonlyArray<OauthScope>
 ): ReadonlySet<WorkspacePermission> =>
-  new Set(parseOauthScopes(rawScopes).flatMap(permissionsForScope));
+  new Set(scopes.flatMap(permissionsForScope));
 
 export const oauthScopesSatisfy = (
-  grantedScopes: Iterable<string>,
+  grantedScopes: ReadonlyArray<OauthScope>,
   requiredScope: OauthScope
 ): boolean => {
   for (const scope of grantedScopes) {
-    if (
-      Schema.is(OauthScope)(scope) &&
-      expandedScopes[scope].includes(requiredScope)
-    ) {
+    if (expandedScopes[scope].includes(requiredScope)) {
       return true;
     }
   }

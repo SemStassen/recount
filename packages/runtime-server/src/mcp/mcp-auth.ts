@@ -37,14 +37,14 @@ const resolveAuthenticatedMcpActor = Effect.fn(
     workspaceId: claims[oauthWorkspaceIdClaim],
   });
 
-  const scope = claims.scope ?? "";
+  const scopes = parseOauthScopes(claims.scope ?? "");
 
   return {
     workspaceActor: WorkspaceActor.of({
       ...workspaceActor,
-      grantedPermissions: resolveOauthPermissions(scope),
+      grantedPermissions: resolveOauthPermissions(scopes),
     }),
-    scopes: parseOauthScopes(scope),
+    scopes,
   };
 });
 

@@ -31,7 +31,7 @@ import {
   decodeJsonResponse,
   makeCimdHttpClientLayer,
   makeDpopClient,
-  mintOauthTokens,
+  mintOauthAccessToken,
 } from "../harness/oauth.ts";
 import type { DpopClient } from "../harness/oauth.ts";
 import {
@@ -168,7 +168,7 @@ const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
   yield* Effect.addFinalizer(() => Effect.promise(dispose));
 
   const mintAccessToken = (scope: string, dpop?: DpopClient) =>
-    mintOauthTokens({
+    mintOauthAccessToken({
       baseUrl,
       webAppOrigin,
       clientId,
@@ -179,10 +179,7 @@ const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
       otpRef,
       scope,
       dpop,
-    }).pipe(
-      Effect.map((tokens) => tokens.access_token),
-      Effect.provide(sharedContext)
-    );
+    }).pipe(Effect.provide(sharedContext));
 
   const postMcp = (
     body: McpPostRequest,
@@ -727,10 +724,7 @@ describe("MCP server", () => {
 
       const callTool = Effect.fnUntraced(function* (
         name: string,
-        args: Extract<
-          McpPostRequest,
-          { readonly method: "tools/call" }
-        >["params"]["arguments"]
+        args: Schema.JsonObject
       ) {
         const response = yield* postMcp(
           { method: "tools/call", params: { name, arguments: args } },

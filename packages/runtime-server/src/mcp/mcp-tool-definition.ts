@@ -67,9 +67,10 @@ export const makeMcpToolDefinition = <
     .annotate(Tool.OpenWorld, false);
 
   return {
-    ...definition,
-    scope,
     tool,
+    run: definition.run,
+    permissions: definition.permissions,
+    scope,
   };
 };
 
