@@ -7,7 +7,7 @@ import {
 } from "#capabilities/identity";
 import {
   SessionRepository,
-  userPreferencesRepositoryPgLayer,
+  UserPreferencesRepository,
 } from "#capabilities/identity/adapters";
 import {
   WorkspaceCreationOperations,
@@ -44,7 +44,7 @@ const workspaceAdmissionOperationsLayer = Layer.mergeAll(
 export const userExecutionLayer = Layer.mergeAll(
   UserPreferencesQueries.layer,
   UserPreferencesOperations.layer.pipe(
-    Layer.provide(userPreferencesRepositoryPgLayer)
+    Layer.provide(UserPreferencesRepository.layer)
   ),
   WorkspaceQueries.layer,
   workspaceAdmissionOperationsLayer
