@@ -112,7 +112,7 @@ const styles = stylex.create({
   remainingOverspent: {
     color: $color.destructive,
   },
-  breakdown: {
+  note: {
     margin: 0,
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
@@ -283,7 +283,7 @@ export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
             {formatAmountWithHours(amount, hourlyRate, currency)} every month
           </div>
         </div>
-        <p {...stylex.props(styles.breakdown)}>
+        <p {...stylex.props(styles.note)}>
           Starts in {formatLongMonthYear(startMonth)}
         </p>
       </section>
