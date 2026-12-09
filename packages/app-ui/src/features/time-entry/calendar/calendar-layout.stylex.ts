@@ -2,7 +2,6 @@ import * as stylex from "@stylexjs/stylex";
 
 export const $calendarLayout = stylex.defineConsts({
   timeAxisWidth: "72px",
-  offsetFontSize: "9px",
 });
 
 // The order of the pieces inside a lane. Each lane is its own stacking context.
