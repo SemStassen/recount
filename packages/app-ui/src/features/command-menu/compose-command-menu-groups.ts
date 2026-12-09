@@ -4,7 +4,10 @@ import type { ActionSectionId } from "#action/action-sections.ts";
 import type { Action } from "#action/action.ts";
 import type { ActionRegistration } from "#action/registered-actions.ts";
 
-import { toActionEntries } from "./command-menu-entry.tsx";
+import {
+  toActionEntries,
+  toSectionItemEntries,
+} from "./command-menu-entry.tsx";
 import type {
   CommandMenuEntry,
   CommandMenuEntryGroup,
@@ -12,7 +15,7 @@ import type {
 
 interface ComposeCommandMenuGroupsOptions {
   readonly registeredActions: ReadonlyArray<ActionRegistration>;
-  readonly catalogue: Record<ActionSectionId, ReadonlyArray<Action<undefined>>>;
+  readonly catalogue: Record<ActionSectionId, ReadonlyArray<Action>>;
   readonly leadingEntries: Partial<
     Record<ActionSectionId, ReadonlyArray<CommandMenuEntry>>
   >;
@@ -54,17 +57,24 @@ export function composeCommandMenuGroups({
         ...toActionEntries(
           `section:${section.id}`,
           section.label,
-          [
-            ...catalogue[section.id],
-            ...registeredActions.flatMap((registration) =>
-              registration.kind === "section" &&
-              registration.sectionId === section.id
-                ? [registration.action]
-                : []
-            ),
-          ],
+          catalogue[section.id],
           actionRunner
         ),
+        ...registeredActions.flatMap((registration) => {
+          if (
+            registration.kind !== "section" ||
+            registration.sectionId !== section.id
+          ) {
+            return [];
+          }
+
+          return toSectionItemEntries(
+            `section:${section.id}:${registration.id}`,
+            section.label,
+            registration.items,
+            actionRunner
+          );
+        }),
       ],
     })
   );

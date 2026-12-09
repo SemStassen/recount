@@ -11,7 +11,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { Encryption } from "#encryption";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
@@ -63,7 +63,7 @@ const testEncryptionLayer = Encryption.layer({
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
 
-  return yield* seedUserWithWorkspaceMembership({ workspace, role: "owner" });
+  return yield* seedUserWithWorkspaceMember({ workspace, role: "owner" });
 });
 
 describe("Toggl project import", () => {

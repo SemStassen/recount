@@ -455,7 +455,7 @@ function transactionViolation(
     return undefined;
   }
 
-  return "Send a Workspace write as a Command, so WorkspaceCommandDispatcher opens its WorkspaceTransaction, which checks membership and role under the lock.";
+  return "Send a Workspace write as a Command, so WorkspaceCommandDispatcher opens its WorkspaceTransaction, which checks the Workspace Member and its role under the lock.";
 }
 
 const runtimeServerCapabilities = new URL(

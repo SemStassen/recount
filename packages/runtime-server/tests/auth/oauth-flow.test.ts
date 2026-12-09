@@ -8,7 +8,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { BetterAuth, WorkspaceActorResolver } from "#auth";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   pgliteRuntimeTestLayer,
@@ -74,7 +74,7 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
         const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
 
-        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "admin",
         });

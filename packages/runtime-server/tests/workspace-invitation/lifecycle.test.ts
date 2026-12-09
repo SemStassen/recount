@@ -28,7 +28,7 @@ import { Cause, DateTime, Effect, Exit, Layer, Ref, Schema } from "effect";
 import { seedUser } from "../../seed/user.ts";
 import {
   seedInactiveWorkspaceMember,
-  seedUserWithWorkspaceMembership,
+  seedUserWithWorkspaceMember,
 } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -70,15 +70,15 @@ const setup = Effect.fn("setup")(function* ({
 
   return {
     workspace,
-    inviter: yield* seedUserWithWorkspaceMembership({
+    inviter: yield* seedUserWithWorkspaceMember({
       workspace,
       role: inviterRole,
     }),
-    existingWorkspaceMember: yield* seedUserWithWorkspaceMembership({
+    existingWorkspaceMember: yield* seedUserWithWorkspaceMember({
       workspace,
       role: "member",
     }),
-    otherWorkspaceOwner: yield* seedUserWithWorkspaceMembership({
+    otherWorkspaceOwner: yield* seedUserWithWorkspaceMember({
       workspace: otherWorkspace,
       role: "owner",
     }),
@@ -125,7 +125,7 @@ const inspect = (id: WorkspaceInvitationId) =>
     Effect.provide(WorkspaceInvitationRecipientQueries.layer)
   );
 
-const membershipsFor = (userId: UserId) =>
+const workspaceMembersFor = (userId: UserId) =>
   Database.pipe(
     Effect.flatMap((database) =>
       database.drizzle
@@ -168,8 +168,12 @@ describe("workspace invitation lifecycle", () => {
         });
         expect(existingPreview).not.toHaveProperty("userExists");
         expect(newPreview).not.toHaveProperty("userExists");
-        const memberships = yield* membershipsFor(seeded.invitedUser.id);
-        expect(memberships).toStrictEqual([]);
+
+        const workspaceMembers = yield* workspaceMembersFor(
+          seeded.invitedUser.id
+        );
+
+        expect(workspaceMembers).toStrictEqual([]);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
         Effect.provide(pgliteRuntimeTestLayer)
@@ -177,7 +181,7 @@ describe("workspace invitation lifecycle", () => {
   );
 
   it.effect(
-    "sequential replacement and repeated acceptance leave one invitation and one membership",
+    "sequential replacement and repeated acceptance leave one invitation and one Workspace Member",
     () =>
       Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "owner" });
@@ -207,9 +211,11 @@ describe("workspace invitation lifecycle", () => {
         yield* acceptanceRequest;
         yield* acceptanceRequest;
 
-        const memberships = yield* membershipsFor(seeded.invitedUser.id);
+        const workspaceMembers = yield* workspaceMembersFor(
+          seeded.invitedUser.id
+        );
 
-        expect(memberships).toHaveLength(1);
+        expect(workspaceMembers).toHaveLength(1);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
         Effect.provide(pgliteRuntimeTestLayer)
@@ -241,23 +247,25 @@ describe("workspace invitation lifecycle", () => {
 
         yield* accept(seeded.invitedUser, invitation.id);
 
-        const memberships = yield* membershipsFor(seeded.invitedUser.id);
+        const workspaceMembers = yield* workspaceMembersFor(
+          seeded.invitedUser.id
+        );
 
-        expect(memberships).toHaveLength(1);
-        expect(memberships[0]).toMatchObject({
+        expect(workspaceMembers).toHaveLength(1);
+        expect(workspaceMembers[0]).toMatchObject({
           id: inactiveWorkspaceMember.id,
           status: "active",
           role: "member",
           username: inactiveWorkspaceMember.username,
         });
 
-        const workspaceMembers = yield* database.drizzle
+        const allWorkspaceMembers = yield* database.drizzle
           .select()
           .from(workspaceMembersTable)
           .where(eq(workspaceMembersTable.workspaceId, seeded.workspace.id))
           .execute();
 
-        expect(workspaceMembers).toHaveLength(3);
+        expect(allWorkspaceMembers).toHaveLength(3);
         expect(
           (yield* invite(seeded.inviter, seeded.invitedUser.email).pipe(
             Effect.flip
@@ -288,10 +296,12 @@ describe("workspace invitation lifecycle", () => {
 
         yield* accept(seeded.invitedUser, invitation.id);
 
-        const memberships = yield* membershipsFor(seeded.invitedUser.id);
+        const workspaceMembers = yield* workspaceMembersFor(
+          seeded.invitedUser.id
+        );
 
-        expect(memberships).toHaveLength(1);
-        expect(memberships[0]?.id).not.toBe(inactiveWorkspaceMember.id);
+        expect(workspaceMembers).toHaveLength(1);
+        expect(workspaceMembers[0]?.id).not.toBe(inactiveWorkspaceMember.id);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
         Effect.provide(pgliteRuntimeTestLayer)
@@ -448,7 +458,9 @@ describe("workspace invitation lifecycle", () => {
           (yield* DateTime.now).epochMilliseconds
         );
 
-        const beforeAcceptance = yield* membershipsFor(seeded.invitedUser.id);
+        const beforeAcceptance = yield* workspaceMembersFor(
+          seeded.invitedUser.id
+        );
 
         expect(beforeAcceptance).toStrictEqual([]);
         expect(
@@ -474,10 +486,12 @@ describe("workspace invitation lifecycle", () => {
         const replacementAccepted = yield* acceptInvitation(replacement.id);
         expect(replacementAccepted).toStrictEqual(accepted);
 
-        const memberships = yield* membershipsFor(seeded.invitedUser.id);
+        const workspaceMembers = yield* workspaceMembersFor(
+          seeded.invitedUser.id
+        );
 
-        expect(memberships).toHaveLength(1);
-        expect(memberships[0]).toMatchObject({
+        expect(workspaceMembers).toHaveLength(1);
+        expect(workspaceMembers[0]).toMatchObject({
           workspaceId: seeded.workspace.id,
           role: "member",
           username: "Invited",
@@ -640,7 +654,7 @@ describe("workspace invitation lifecycle", () => {
           expect(error._tag).toBe("authorization/AuthorizationError");
         }
 
-        const workspaceMembers = yield* membershipsFor(
+        const workspaceMembers = yield* workspaceMembersFor(
           unverifiedInvitedUser.id
         );
 
@@ -718,7 +732,7 @@ describe("workspace invitation lifecycle", () => {
   );
 
   it.effect(
-    "expired invitations stay visible but expired and revoked links cannot create membership",
+    "expired invitations stay visible but expired and revoked links cannot create a Workspace Member",
     () =>
       Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "owner" });
@@ -764,7 +778,9 @@ describe("workspace invitation lifecycle", () => {
           })
         );
 
-        const workspaceMembers = yield* membershipsFor(seeded.invitedUser.id);
+        const workspaceMembers = yield* workspaceMembersFor(
+          seeded.invitedUser.id
+        );
 
         expect(workspaceMembers).toStrictEqual([]);
       }).pipe(
@@ -801,7 +817,7 @@ describe("workspace invitation lifecycle", () => {
   );
 
   it.effect(
-    "a failure after membership creation rolls back both membership and acceptance",
+    "a failure after Workspace Member creation rolls back both the Workspace Member and acceptance",
     () =>
       Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "owner" });
@@ -859,7 +875,9 @@ describe("workspace invitation lifecycle", () => {
           expect(Cause.squash(exit.cause)).toBe(defect);
         }
 
-        const workspaceMembers = yield* membershipsFor(seeded.invitedUser.id);
+        const workspaceMembers = yield* workspaceMembersFor(
+          seeded.invitedUser.id
+        );
 
         expect(workspaceMembers).toStrictEqual([]);
 

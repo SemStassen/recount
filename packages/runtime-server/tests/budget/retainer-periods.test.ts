@@ -13,7 +13,7 @@ import { seedProjectBudget } from "../../seed/project-budget.ts";
 import { seedProject } from "../../seed/project.ts";
 import { seedSpend } from "../../seed/spend.ts";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asWorkspaceMember,
@@ -38,7 +38,7 @@ describe("retainer periods", () => {
         const retainerProject = yield* seedProject({ workspace });
         const oneTotalProject = yield* seedProject({ workspace });
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
@@ -159,7 +159,7 @@ describe("retainer periods", () => {
 
   it.effect("are hidden from Members", () =>
     Effect.gen(function* () {
-      const workspaceMember = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMember({
         workspace: yield* seedWorkspace(),
         role: "member",
       });
