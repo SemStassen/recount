@@ -8,8 +8,8 @@ import type {
 import { CalendarDayCount, setDeviceSetting } from "#atoms/device-settings.ts";
 import { hotkeys } from "#lib/hotkeys.ts";
 
-export const showCalendarDayAction = defineAction({
-  id: "calendar-day.show",
+export const showCalendarDayViewAction = defineAction({
+  id: "calendar-day-view.show",
   label: "Day view",
   icon: Icons.Calendar,
   hotkey: hotkeys.calendarDayView,
@@ -17,8 +17,8 @@ export const showCalendarDayAction = defineAction({
   run: () => setDeviceSetting("calendarDayCount", 1),
 });
 
-export const showCalendarWeekAction = defineAction({
-  id: "calendar-week.show",
+export const showCalendarWeekViewAction = defineAction({
+  id: "calendar-week-view.show",
   label: "Week view",
   icon: Icons.Calendar,
   hotkey: hotkeys.calendarWeekView,
@@ -38,7 +38,7 @@ export const setCalendarDayCountAction = defineAction<CalendarDayCount>({
   run: (count) => setDeviceSetting("calendarDayCount", count),
 });
 
-const calendarDayCountSubmenu: ActionSubmenu = {
+export const calendarDayCountSubmenu: ActionSubmenu = {
   kind: "submenu",
   id: "calendar-day-count",
   title: "Display number of days",
@@ -49,7 +49,7 @@ const calendarDayCountSubmenu: ActionSubmenu = {
 };
 
 export const calendarViewItems: ReadonlyArray<ActionSectionItem> = [
-  showCalendarDayAction,
-  showCalendarWeekAction,
+  showCalendarDayViewAction,
+  showCalendarWeekViewAction,
   calendarDayCountSubmenu,
 ];

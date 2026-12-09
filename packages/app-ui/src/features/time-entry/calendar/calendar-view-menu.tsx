@@ -20,10 +20,11 @@ import {
 } from "#atoms/device-settings.ts";
 
 import {
+  calendarDayCountSubmenu,
   calendarViewItems,
   setCalendarDayCountAction,
-  showCalendarDayAction,
-  showCalendarWeekAction,
+  showCalendarDayViewAction,
+  showCalendarWeekViewAction,
 } from "./calendar-view-actions.ts";
 
 export function CalendarViewMenu() {
@@ -46,21 +47,23 @@ export function CalendarViewMenu() {
           onValueChange={(nextDayCount: CalendarDayCount) => {
             actionRunner.run(
               nextDayCount === 1
-                ? showCalendarDayAction
-                : showCalendarWeekAction,
+                ? showCalendarDayViewAction
+                : showCalendarWeekViewAction,
               undefined
             );
           }}
         >
           <MenuRadioItem value={1} closeOnClick={true}>
-            Day view
+            {showCalendarDayViewAction.label(undefined).short}
           </MenuRadioItem>
           <MenuRadioItem value={7} closeOnClick={true}>
-            Week view
+            {showCalendarWeekViewAction.label(undefined).short}
           </MenuRadioItem>
         </MenuRadioGroup>
         <MenuSubmenu>
-          <MenuSubmenuTrigger>Display number of days</MenuSubmenuTrigger>
+          <MenuSubmenuTrigger>
+            {calendarDayCountSubmenu.title}
+          </MenuSubmenuTrigger>
           <MenuSubmenuContent>
             <MenuRadioGroup
               value={dayCount}
@@ -70,7 +73,7 @@ export function CalendarViewMenu() {
             >
               {CalendarDayCount.literals.map((count) => (
                 <MenuRadioItem key={count} value={count} closeOnClick={true}>
-                  {count}
+                  {setCalendarDayCountAction.label(count).short}
                 </MenuRadioItem>
               ))}
             </MenuRadioGroup>
