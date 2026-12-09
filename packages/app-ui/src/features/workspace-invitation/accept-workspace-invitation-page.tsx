@@ -11,7 +11,10 @@ import { AsyncResult } from "effect/reactivity";
 
 import { getWorkspaceInvitationQuery } from "#atoms/workspace-invitation.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
-import { entryPageStyles } from "#components/entry-page.stylex.ts";
+import {
+  AppEntryLayout,
+  AppEntryLayoutContent,
+} from "#components/app-entry-layout.tsx";
 
 import { AcceptWorkspaceInvitationButton } from "./accept-workspace-invitation-button.tsx";
 import { WorkspaceInvitationDetails } from "./workspace-invitation-details.tsx";
@@ -40,8 +43,8 @@ export function AcceptWorkspaceInvitationPage() {
   );
 
   return (
-    <main {...stylex.props(entryPageStyles.root, styles.root)}>
-      <div {...stylex.props(entryPageStyles.content, styles.content)}>
+    <AppEntryLayout render={<main />} xstyle={styles.root}>
+      <AppEntryLayoutContent xstyle={styles.content}>
         <Logo size={80} />
         {AsyncResult.match(invitationResult, {
           onInitial: () => <Spinner aria-label="Loading invitation" />,
@@ -88,7 +91,7 @@ export function AcceptWorkspaceInvitationPage() {
             </WorkspaceInvitationDetails>
           ),
         })}
-      </div>
-    </main>
+      </AppEntryLayoutContent>
+    </AppEntryLayout>
   );
 }
