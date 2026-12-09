@@ -1,6 +1,8 @@
 import type { Hotkey } from "@tanstack/react-hotkeys";
 
 export const hotkeys = {
+  calendarDayView: "Shift+D",
+  calendarWeekView: "Shift+W",
   commandMenu: "Mod+K",
   navigationSidebar: "[",
   projectPropertiesPanel: "]",

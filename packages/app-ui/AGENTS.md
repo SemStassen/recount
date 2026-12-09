@@ -83,7 +83,7 @@ Write `defineAction<Subject>` in the area that owns its subject or state, next t
 
 The definition owns its label, availability, question and run: a surface never spreads an action to change them. An action carries no group, section or order; the surface composes those where it renders.
 
-An action on nothing leaves `Subject` out, so its subject is `undefined`. A list that mixes actions holds `Action<undefined>`, and `bindAction` fixes the subject of any other. A subject that may be unset, such as the target of `createSpendAction`, uses `null` in the action's own type. A parameter is part of the subject: `changeWorkspaceMemberRoleAction` takes `{ workspaceMember, role }`, and a surface binds one action for each option. `<entity>Actions` is every action on one record of an entity, in display order, typed `ReadonlyArray<Action<Entity>>`, such as `projectActions`. A surface that needs a subset defines its own module-level list.
+An action on nothing leaves `Subject` out, so its subject type is `void`. Call its subject-only methods without an argument, such as `action.label()`. A list that mixes actions holds `Action`, and `bindAction` fixes the subject of any other. A subject that may be unset, such as the target of `createSpendAction`, uses `null` in the action's own type. A parameter is part of the subject: `changeWorkspaceMemberRoleAction` takes `{ workspaceMember, role }`, and a surface binds one action for each option. `<entity>Actions` is every action on one record of an entity, in display order, typed `ReadonlyArray<Action<Entity>>`, such as `projectActions`. A surface that needs a subset defines its own module-level list.
 
 A view control that has a shortcut or belongs in ⌘K, such as a sidebar toggle, is an action on nothing that its owner defines, such as `openNavigationSidebarAction` and `closeNavigationSidebarAction`. Other editor state (dismiss a draft) and form submits are not actions. A control that saves on change, such as a preference select, a switch or a calendar drag, runs its Effect with `useWorkspaceRunner()` / `useUserRunner()` (or `usePendingRunner(...)` when it needs `isPending`) from [use-runner.ts](src/runtime/use-runner.ts).
 
@@ -103,11 +103,11 @@ A pending run shows on the control that started it: `ActionButton`, `ActionIconB
 
 ### The command menu
 
-The menu lists sections in the order of [actionSections](src/action/action-sections.ts). Each section shows, in order: its leading entries (the "Go to" links and the Switch workspace submenu, which are links and not actions), the actions of [commandMenuCatalogue](src/features/command-menu/command-menu-catalogue.ts) in array order, then the actions on screen that registered to it. Above the sections come the record groups on screen, the most recent first, and below them the record search groups when the query is not empty. An empty group is not shown. [composeCommandMenuGroups](src/features/command-menu/compose-command-menu-groups.ts) composes these groups as a pure function a test calls without React.
+The menu lists sections in the order of [actionSections](src/action/action-sections.ts). Each section shows, in order: its leading entries (the "Go to" links and the Switch workspace submenu, which are links and not actions), the actions of [commandMenuCatalogue](src/features/command-menu/command-menu-catalogue.ts) in array order, then the section items registered by mounted callers. Above the sections come the record groups on screen, the most recent first, and below them the record search groups when the query is not empty. An empty group is not shown. [composeCommandMenuGroups](src/features/command-menu/compose-command-menu-groups.ts) composes these groups as a pure function a test calls without React.
 
-An action that works from anywhere goes in the catalogue under its section. An action that needs what is on screen registers while it is shown, through [registered-actions.ts](src/action/registered-actions.ts): `useRegisterRecordActions` adds a record group (`RecordActions` calls it for you), and `useRegisterSectionAction(sectionId, action)` adds one action to a section, such as the sidebar toggle the shell renders.
+An action that works from anywhere goes in the catalogue under its section. An action that needs what is on screen registers while it is shown, through [registered-actions.ts](src/action/registered-actions.ts): `useRegisterRecordActions` adds a record group (`RecordActions` calls it for you), and `useRegisterSectionItems(sectionId, items)` adds one ordered list of actions and action submenus to a section. Each mounted caller owns one registration. The list keeps its position when its contents change.
 
-Submenus nest to any depth; Backspace on an empty query goes back one level.
+The command-menu entry tree supports nested submenus. Registered action submenus contain actions. Backspace on an empty query goes back one level.
 
 Keyboard shortcuts use `@tanstack/react-hotkeys`, never a `keydown` listener. [main.tsx](src/main.tsx) mounts the root `HotkeysProvider`. Every shortcut is a value of `hotkeys` in [hotkeys.ts](src/lib/hotkeys.ts). Only page shortcuts start with `G`, and no shortcut starts another ([hotkeys.test.ts](tests/lib/hotkeys.test.ts)). The command menu registers the shortcut of every action it lists, so the menu always prints the keys that work.
 
@@ -172,7 +172,6 @@ These wait for the event that names them. Do them then, not before.
 - A hotkey on a record action: after a selection model names the record a key press acts on.
 - A question in the middle of a run: when a run must ask after a step, `askConfirmation` becomes a service the run yields, and the `confirmation` field stays for the question asked first.
 - Search of submenu entries from the root: when root search needs to reach into submenus, flatten their entries into root search results.
-- `useRegisterSectionActions`: when one component registers more than one action into a section.
 - Component tests render under `RegistryContext.Provider` with `AtomRegistry.make({ initialValues })` when the first wiring bug escapes (see [testing](../../docs/guides/testing.md)).
 
 ## Folder structure

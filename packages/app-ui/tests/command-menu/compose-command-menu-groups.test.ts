@@ -8,7 +8,9 @@ import { bindAction, defineAction } from "../../src/action/action.ts";
 import type { Action } from "../../src/action/action.ts";
 import type { ActionRegistration } from "../../src/action/registered-actions.ts";
 import type { CommandMenuEntry } from "../../src/features/command-menu/command-menu-entry.tsx";
+import { resolveActiveSubmenu } from "../../src/features/command-menu/command-menu-entry.tsx";
 import { composeCommandMenuGroups } from "../../src/features/command-menu/compose-command-menu-groups.ts";
+import { calendarViewItems } from "../../src/features/time-entry/calendar/calendar-view-actions.ts";
 import { ownerWorkspaceMember } from "../harness/action.ts";
 
 const archiveRecordAction = defineAction({
@@ -49,10 +51,7 @@ const actionRunner: ActionRunner = {
   run: () => {},
 };
 
-const emptyCatalogue: Record<
-  ActionSectionId,
-  ReadonlyArray<Action<undefined>>
-> = {
+const emptyCatalogue: Record<ActionSectionId, ReadonlyArray<Action>> = {
   navigation: [],
   workspace: [],
   project: [],
@@ -95,6 +94,111 @@ const groupSummary = (
   }));
 
 describe(composeCommandMenuGroups, () => {
+  it("keeps entry identities when another section owner unmounts", () => {
+    const first: ActionRegistration = {
+      kind: "section",
+      id: "first",
+      sectionId: "navigation",
+      items: [createRecordAction],
+    };
+
+    const second: ActionRegistration = {
+      kind: "section",
+      id: "second",
+      sectionId: "navigation",
+      items: [openPanelAction],
+    };
+
+    const before = composeCommandMenuGroups({
+      registeredActions: [first, second],
+      catalogue: emptyCatalogue,
+      leadingEntries: {},
+      actionRunner,
+    });
+
+    const after = composeCommandMenuGroups({
+      registeredActions: [second],
+      catalogue: emptyCatalogue,
+      leadingEntries: {},
+      actionRunner,
+    });
+
+    expect(after[0]?.items[0]?.id).toBe(before[0]?.items[1]?.id);
+  });
+
+  it("preserves mixed item order and hides empty submenus", () => {
+    expect(
+      groupSummary([
+        {
+          kind: "section",
+          id: "controls",
+          sectionId: "navigation",
+          items: [
+            createRecordAction,
+            {
+              kind: "submenu",
+              id: "choices",
+              title: "Choices",
+              icon: Icons.Calendar,
+              actions: [archiveRecordAction, deleteRecordAction],
+            },
+            openPanelAction,
+            {
+              kind: "submenu",
+              id: "empty",
+              title: "Empty",
+              icon: Icons.Calendar,
+              actions: [deleteRecordAction],
+            },
+          ],
+        },
+      ])
+    ).toStrictEqual([
+      {
+        id: "section:navigation",
+        label: "Navigation",
+        items: ["Go to Reports", "New record", "Choices", "Open panel"],
+      },
+    ]);
+  });
+
+  it("keeps day counts in a submenu beside the day and week shortcuts", () => {
+    const groups = composeCommandMenuGroups({
+      registeredActions: [
+        {
+          kind: "section",
+          id: "calendar-view",
+          sectionId: "navigation",
+          items: calendarViewItems,
+        },
+      ],
+      catalogue: emptyCatalogue,
+      leadingEntries: {},
+      actionRunner,
+    });
+
+    expect(
+      groups[0]?.items.map((entry) => [entry.label, entry.hotkey])
+    ).toStrictEqual([
+      ["Day view", "Shift+D"],
+      ["Week view", "Shift+W"],
+      ["Display number of days", undefined],
+    ]);
+
+    const submenu = resolveActiveSubmenu(groups, ["calendar-day-count"]);
+    expect(submenu?.groups[0]?.items.map((entry) => entry.label)).toStrictEqual(
+      [
+        "Display 1 day",
+        "Display 2 days",
+        "Display 3 days",
+        "Display 4 days",
+        "Display 5 days",
+        "Display 6 days",
+        "Display 7 days",
+      ]
+    );
+  });
+
   it("keeps a record titled Navigation in its own group", () => {
     expect(
       groupSummary([
@@ -103,7 +207,7 @@ describe(composeCommandMenuGroups, () => {
           kind: "section",
           id: openPanelAction.id,
           sectionId: "navigation",
-          action: openPanelAction,
+          items: [openPanelAction],
         },
       ])
     ).toStrictEqual([
@@ -189,9 +293,10 @@ describe(composeCommandMenuGroups, () => {
       actionRunner,
     });
 
-    expect(
-      boundActions.map((action) => action.runKey(undefined))
-    ).toStrictEqual(["record-status.change:1", "record-status.change:1"]);
+    expect(boundActions.map((action) => action.runKey())).toStrictEqual([
+      "record-status.change:1",
+      "record-status.change:1",
+    ]);
     expect(groups[0]?.items.map((item) => item.id)).toStrictEqual([
       "record:record:1:record-status.change:0",
       "record:record:1:record-status.change:1",
