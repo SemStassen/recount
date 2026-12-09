@@ -87,7 +87,7 @@ const styles = stylex.create({
     fontSize: $fontSize.sm,
     fontVariantNumeric: "tabular-nums",
   },
-  hero: {
+  summary: {
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
@@ -169,7 +169,7 @@ function BurnSummary({
 
   return (
     <>
-      <div {...stylex.props(styles.hero)}>
+      <div {...stylex.props(styles.summary)}>
         <div {...stylex.props(styles.row)}>
           <p {...stylex.props(styles.spentAmount)}>
             {moneyFormat.format(spent)}{" "}
