@@ -149,6 +149,8 @@ export class BudgetQueries extends Context.Service<
               { concurrency: 1 }
             ).pipe(Effect.orDie);
 
+          const now = yield* DateTime.now;
+
           return makeProjectBurns({
             currency: settings.currency,
             hourlyRates,
@@ -159,7 +161,7 @@ export class BudgetQueries extends Context.Service<
             spends,
             timeEntries,
             timeZone,
-            now: yield* DateTime.now,
+            now,
           });
         }).pipe(Effect.withSpan("BudgetQueries.listProjectBurns")),
       });
