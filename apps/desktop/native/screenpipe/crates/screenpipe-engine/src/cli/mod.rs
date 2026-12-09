@@ -392,9 +392,6 @@ impl RecordArgs {
             port: self.port,
             disable_audio: self.disable_audio,
             disable_vision: self.disable_vision,
-            // CLI has no --disable-timeline flag; the desktop app drives this
-            // toggle. Default to enabled (timeline on) for the engine binary.
-            disable_timeline: false,
             use_pii_removal: self.use_pii_removal,
             monitor_ids: self.monitor_id.iter().map(|id| id.to_string()).collect(),
             // Explicit `--monitor-id` implies opting out of `--use-all-monitors`.
@@ -422,8 +419,6 @@ impl RecordArgs {
             prioritize_input_latency: self.prioritize_input_latency,
             extraction_thread_priority: self.extraction_thread_priority.clone(),
             pause_extraction_on_input_ms: self.pause_extraction_on_input_ms,
-            // The recording engine never sends telemetry.
-            analytics_enabled: false,
             ignore_incognito_windows: true,
             disable_clipboard_capture: self.disable_clipboard_capture,
             disable_keyboard_capture: self.disable_keyboard_capture,

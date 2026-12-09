@@ -30,32 +30,7 @@ pub struct RecordingConfig {
     // Feature toggles
     pub disable_audio: bool,
     pub disable_vision: bool,
-    /// Disable the timeline / rewind feature. Skips timeline-only backend work
-    /// (hot frame cache warm-up + per-frame/audio buffering into the hot cache
-    /// that only the timeline streaming endpoint consumes).
-    pub disable_timeline: bool,
     pub use_pii_removal: bool,
-    /// Async text PII redaction: runs the background reconciliation
-    /// worker over OCR / transcripts / accessibility / ui_events and
-    /// overwrites the source columns with the redacted text. Off by
-    /// default.
-    pub async_pii_redaction: bool,
-    /// Async image PII redaction: runs rfdetr_v8 on each captured
-    /// frame and blacks out detected PII regions, atomically
-    /// overwriting the source JPG. Off by default. First-run
-    /// downloads ~108 MB from huggingface.co/screenpipe/pii-image-redactor.
-    pub async_image_pii_redaction: bool,
-    /// "local" or "tinfoil" — flips both async-PII workers between
-    /// on-device ONNX and the screenpipe-hosted Tinfoil enclave.
-    /// One toggle covers both modalities; the user-facing UI is a
-    /// single radio under the AI PII removal switch.
-    pub pii_backend: String,
-    /// Which PII classes the AI redaction workers rewrite. Canonical
-    /// snake_case `SpanLabel` names; defaults to `["secret"]`, with
-    /// `secret` always included. Mirrors the `piiRedactionLabels`
-    /// setting; consumed when building the text + image worker
-    /// policies.
-    pub pii_redaction_labels: Vec<String>,
     /// Filter music-dominant audio before transcription using spectral analysis
     pub filter_music: bool,
 
@@ -105,10 +80,6 @@ pub struct RecordingConfig {
     pub openai_compatible_headers: Option<std::collections::HashMap<String, String>>,
     pub openai_compatible_raw_audio: bool,
 
-    // Workflow events
-    /// Enable AI workflow event detection (cloud, requires subscription).
-    pub enable_workflow_events: bool,
-
     // Speaker identification
     /// User's display name for calendar-assisted speaker ID.
     /// Fallback chain: settings userName → cloud auth name → cloud auth email.
@@ -121,8 +92,6 @@ pub struct RecordingConfig {
 
     // Misc
     pub use_chinese_mirror: bool,
-    pub analytics_enabled: bool,
-    pub analytics_id: String,
 
     /// Custom vocabulary for transcription biasing and word replacement.
     pub vocabulary: Vec<VocabularyEntry>,
@@ -141,12 +110,6 @@ pub struct RecordingConfig {
 
     /// Audio channel capacities derived from device tier.
     pub channel_config: ChannelConfig,
-
-    /// Enable work-hours schedule (when false, records 24/7 as usual).
-    pub schedule_enabled: bool,
-
-    /// Per-day schedule rules (only used when schedule_enabled is true).
-    pub schedule_rules: Vec<screenpipe_config::ScheduleRule>,
 
     /// Maximum width for stored snapshots (0 = no limit). Default: 1920.
     pub max_snapshot_width: u32,
@@ -229,14 +192,8 @@ impl RecordingConfig {
             data_dir,
             disable_audio: settings.disable_audio,
             disable_vision: settings.disable_vision,
-            disable_timeline: settings.disable_timeline,
             use_pii_removal: settings.use_pii_removal,
-            async_pii_redaction: settings.async_pii_redaction,
-            async_image_pii_redaction: settings.async_image_pii_redaction,
-            pii_backend: settings.pii_backend.clone(),
-            pii_redaction_labels: settings.pii_redaction_labels.clone(),
             filter_music: settings.filter_music,
-            enable_workflow_events: settings.enable_workflow_events,
             audio_transcription_engine: engine_str
                 .parse()
                 .unwrap_or(AudioTranscriptionEngine::WhisperLargeV3Turbo),
@@ -293,8 +250,6 @@ impl RecordingConfig {
             user_name: settings.user_name.clone(),
             video_quality: settings.video_quality.clone(),
             use_chinese_mirror: settings.use_chinese_mirror,
-            analytics_enabled: settings.analytics_enabled,
-            analytics_id: settings.analytics_id.clone(),
             vocabulary: settings
                 .vocabulary
                 .iter()
@@ -317,8 +272,6 @@ impl RecordingConfig {
                 .and_then(screenpipe_config::DeviceTier::from_str_loose)
                 .map(ChannelConfig::for_tier)
                 .unwrap_or_default(),
-            schedule_enabled: settings.schedule_enabled,
-            schedule_rules: settings.schedule_rules.clone(),
             max_snapshot_width: settings.max_snapshot_width,
             disable_snapshot_compaction: settings.disable_snapshot_compaction,
             disable_meeting_detector: settings.disable_meeting_detector,
