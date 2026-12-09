@@ -74,6 +74,7 @@ const styles = stylex.create({
     minHeight: 0,
     minWidth: 0,
     overflowY: "scroll",
+    paddingBottom: $spacing[12],
   },
   content: {
     marginInline: "auto",
