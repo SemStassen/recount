@@ -29,7 +29,7 @@ const styles = stylex.create({
     zIndex: $zIndex.toast,
     bottom: $spacing[4],
     right: $spacing[4],
-    width: "min(360px, calc(100vw - 32px))",
+    width: `min(360px, calc(100vw - ${$spacing[8]}))`,
   },
   root: {
     borderColor: $color.border,

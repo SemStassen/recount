@@ -120,7 +120,7 @@ const styles = stylex.create({
     display: "flex",
     flexShrink: 0,
     justifyContent: "center",
-    width: 20,
+    width: $spacing[5],
   },
   empty: {
     margin: $spacing[1],

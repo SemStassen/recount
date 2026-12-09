@@ -26,8 +26,8 @@ const styles = stylex.create({
   kbdInverted: {
     borderColor: "color-mix(in oklch, currentColor 25%, transparent)",
     color: "inherit",
-    height: 16,
-    minWidth: 16,
+    height: $spacing[4],
+    minWidth: $spacing[4],
   },
 });
 

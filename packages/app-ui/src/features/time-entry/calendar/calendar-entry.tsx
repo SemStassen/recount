@@ -185,7 +185,7 @@ const styles = stylex.create({
   accent: (color: HexColor) => ({
     backgroundColor: color,
     flexShrink: 0,
-    width: 4,
+    width: $spacing[1],
   }),
   content: {
     overflow: "hidden",

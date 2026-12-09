@@ -15,11 +15,12 @@ import {
 const styles = stylex.create({
   scroll: {
     gap: $spacing[4],
-    paddingInline: $spacing[4],
     display: "flex",
     flexDirection: "column",
     flexShrink: 0,
     paddingBlockEnd: $spacing[4],
+    paddingInlineEnd: $spacing[4],
+    paddingInlineStart: $spacing[2],
     overflowY: "auto",
     width: 320,
   },
