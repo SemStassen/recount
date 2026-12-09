@@ -10,11 +10,9 @@ import { AppRpcs } from "@recount/protocol/rpc";
 import { Effect, Layer, Option, Schema } from "effect";
 import {
   FetchHttpClient,
-  Headers,
   HttpMiddleware,
   HttpRouter,
   HttpServerRequest,
-  HttpServerResponse,
 } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
@@ -134,22 +132,6 @@ const pathAwareCorsLayer = (trustedOrigins: ReadonlyArray<string>) => {
   );
 };
 
-const securityHeadersLayer = HttpRouter.middleware(
-  (httpApp) =>
-    Effect.map(httpApp, (response) => {
-      const secured = HttpServerResponse.setHeaders(response, {
-        "x-content-type-options": "nosniff",
-        "x-frame-options": "DENY",
-        "referrer-policy": "no-referrer",
-      });
-
-      return Headers.has(secured.headers, "cache-control")
-        ? secured
-        : HttpServerResponse.setHeader(secured, "cache-control", "no-store");
-    }),
-  { global: true }
-);
-
 /** The whole HTTP server. The host builds it for each invocation, so its pools live in that scope. */
 export const serverHttpLayer = (config: ServerHttpConfig) => {
   const filesUrl = FilesHosting.match(config.files, {
@@ -185,7 +167,6 @@ export const serverHttpLayer = (config: ServerHttpConfig) => {
 
   return routesLayer.pipe(
     Layer.provide(applicationServicesLayer),
-    Layer.provide(securityHeadersLayer),
     Layer.provide(pathAwareCorsLayer(config.auth.trustedOrigins)),
     Layer.provide(runtimeServicesLayer),
     Layer.provide(configuredServicesLayer),

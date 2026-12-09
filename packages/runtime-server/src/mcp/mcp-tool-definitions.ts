@@ -1,9 +1,6 @@
 import { hasPermission } from "@recount/kernel";
-import type {
-  OauthScope,
-  WorkspacePermission,
-  WorkspaceRole,
-} from "@recount/kernel";
+import type { WorkspaceRole } from "@recount/kernel";
+import { Option, Record } from "effect";
 
 import { activityTools } from "./tools/activity.ts";
 import { billingTools } from "./tools/billing.ts";
@@ -25,24 +22,12 @@ export const mcpToolDefinitions = {
   ...workspaceMemberTools,
 };
 
-const mcpToolAccessByName: ReadonlyMap<
-  string,
-  {
-    readonly scope: OauthScope;
-    readonly permissions: ReadonlyArray<WorkspacePermission>;
-  }
-> = new Map(
-  Object.values(mcpToolDefinitions).map(({ name, scope, permissions }) => [
-    name,
-    { scope, permissions },
-  ])
-);
+export type McpTool =
+  (typeof mcpToolDefinitions)[keyof typeof mcpToolDefinitions];
 
-export const isMcpToolVisible = (name: string, role: WorkspaceRole): boolean =>
-  mcpToolAccessByName
-    .get(name)
-    ?.permissions.every((permission) => hasPermission(role, permission)) ??
-  false;
-
-export const mcpToolScope = (name: string): OauthScope | undefined =>
-  mcpToolAccessByName.get(name)?.scope;
+export const getVisibleMcpTool = (name: string, role: WorkspaceRole) =>
+  Record.get<string, McpTool>(mcpToolDefinitions, name).pipe(
+    Option.filter((tool) =>
+      tool.permissions.every((permission) => hasPermission(role, permission))
+    )
+  );

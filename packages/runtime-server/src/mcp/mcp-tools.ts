@@ -1,5 +1,5 @@
 import { TooManyRequestsError, WorkspaceActor } from "@recount/kernel";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { McpServer, Toolkit } from "effect/ai";
 
 import { makeWorkspaceExecution } from "#execution";
@@ -7,7 +7,7 @@ import { RateLimits } from "#rate-limits";
 
 import {
   mcpToolDefinitions,
-  isMcpToolVisible,
+  getVisibleMcpTool,
 } from "./mcp-tool-definitions.ts";
 import { toMcpToolError } from "./mcp-tool-errors.ts";
 import type { McpToolDomainError } from "./mcp-tool-errors.ts";
@@ -20,7 +20,7 @@ const roleToolVisibility = McpServer.visibility(
   Effect.fnUntraced(function* ({ target }: McpServer.MiddlewareOptions) {
     const workspaceActor = yield* WorkspaceActor;
 
-    return isMcpToolVisible(target, workspaceActor.role);
+    return Option.isSome(getVisibleMcpTool(target, workspaceActor.role));
   })
 );
 

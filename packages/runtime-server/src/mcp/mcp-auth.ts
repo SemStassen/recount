@@ -19,7 +19,7 @@ import {
   WorkspaceActorResolver,
 } from "#auth";
 
-import { isMcpToolVisible, mcpToolScope } from "./mcp-tool-definitions.ts";
+import { getVisibleMcpTool } from "./mcp-tool-definitions.ts";
 
 const OauthAccessTokenClaims = Schema.Struct({
   sub: UserId,
@@ -64,14 +64,14 @@ const requiredScopeForRequest = (
 
   const toolName = McpServer.decodeNameHeader(nameHeader);
 
-  if (
-    toolName === undefined ||
-    !isMcpToolVisible(toolName, workspaceActor.role)
-  ) {
+  if (toolName === undefined) {
     return undefined;
   }
 
-  return mcpToolScope(toolName);
+  return getVisibleMcpTool(toolName, workspaceActor.role).pipe(
+    Option.map((tool) => tool.scope),
+    Option.getOrUndefined
+  );
 };
 
 export const mcpAuthMiddlewareLayer = (allowedOrigins: ReadonlyArray<string>) =>

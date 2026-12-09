@@ -2,9 +2,7 @@ import type { TooManyRequestsError } from "@recount/kernel";
 import type { Effect } from "effect";
 import { Schema } from "effect";
 
-import type { mcpToolDefinitions } from "./mcp-tool-definitions.ts";
-
-type McpTool = (typeof mcpToolDefinitions)[keyof typeof mcpToolDefinitions];
+import type { McpTool } from "./mcp-tool-definitions.ts";
 
 export type McpToolDomainError =
   | Effect.Error<ReturnType<McpTool["run"]>>
