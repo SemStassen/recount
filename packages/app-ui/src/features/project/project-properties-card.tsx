@@ -51,7 +51,7 @@ export const ProjectPropertiesCard = withForm({
     const clientId = useSelector(form.store, (state) => state.values.clientId);
 
     return (
-      <ProjectCard title="Properties">
+      <ProjectCard title="Properties" collapsible={true}>
         <form.AppField
           name="clientId"
           children={(field) => (
