@@ -118,6 +118,7 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
                 ),
                 WorkspaceMember: ({ workspaceMemberId }) => (
                   <AppAvatar
+                    size="sm"
                     imageUrl={
                       workspaceMembersById.get(workspaceMemberId)?.avatarUrl ??
                       null
