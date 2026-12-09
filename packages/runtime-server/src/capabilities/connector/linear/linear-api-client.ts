@@ -115,6 +115,7 @@ export class LinearApiClient extends Context.Service<LinearApiClient>()(
         Effect.tryPromise(
           async (signal) => await fn(new LinearClient({ apiKey, signal }))
         ).pipe(
+          Effect.withSpan("LinearApi.requestAttempt"),
           Effect.retry({
             while: isTransient,
             times: 3,
