@@ -12,6 +12,7 @@ import type { BurnTotals, ProjectBudgetAmount } from "@recount/domain/budget";
 import { addCalendarMonths } from "@recount/kernel";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { Badge } from "@recount/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@recount/ui/card";
 import {
   $color,
   $fontSize,
@@ -32,7 +33,6 @@ import {
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
-import { ProjectCard } from "./project-card.tsx";
 
 function formatHoursAtRate(
   amount: BigDecimal.BigDecimal,
@@ -55,6 +55,10 @@ function formatHoursAtRate(
 }
 
 const styles = stylex.create({
+  meta: {
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
+  },
   summary: {
     gap: $spacing[3],
     display: "flex",
@@ -276,56 +280,76 @@ export function ProjectBudgetCard({ project }: ProjectBudgetCardProps) {
 
   if (budget === null) {
     return (
-      <ProjectCard title="Budget" meta="Not set">
-        <BurnSummary
-          budget={null}
-          total={total}
-          hourlyRate={hourlyRate}
-          currency={currency}
-        />
-      </ProjectCard>
+      <Card render={<section />}>
+        <CardHeader>
+          <CardTitle>Budget</CardTitle>
+          <span {...stylex.props(styles.meta)}>Not set</span>
+        </CardHeader>
+        <CardContent>
+          <BurnSummary
+            budget={null}
+            total={total}
+            hourlyRate={hourlyRate}
+            currency={currency}
+          />
+        </CardContent>
+      </Card>
     );
   }
 
   return ProjectBudgetBurn.match(budget, {
     Fixed: ({ amount }) => (
-      <ProjectCard title="Budget">
-        <BurnSummary
-          budget={amount}
-          total={total}
-          hourlyRate={hourlyRate}
-          currency={currency}
-        />
-      </ProjectCard>
+      <Card render={<section />}>
+        <CardHeader>
+          <CardTitle>Budget</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <BurnSummary
+            budget={amount}
+            total={total}
+            hourlyRate={hourlyRate}
+            currency={currency}
+          />
+        </CardContent>
+      </Card>
     ),
     UpcomingRetainer: ({ amount, startMonth }) => (
-      <ProjectCard
-        title="Retainer"
-        meta={`Starts in ${formatLongMonthYear(startMonth)}`}
-      >
-        <p {...stylex.props(styles.spent)}>
-          {makeMoneyFormat(currency).format(amount)}{" "}
-          <span {...stylex.props(styles.spentDetail)}>every month</span>
-        </p>
-      </ProjectCard>
+      <Card render={<section />}>
+        <CardHeader>
+          <CardTitle>Retainer</CardTitle>
+          <span {...stylex.props(styles.meta)}>
+            Starts in {formatLongMonthYear(startMonth)}
+          </span>
+        </CardHeader>
+        <CardContent>
+          <p {...stylex.props(styles.spent)}>
+            {makeMoneyFormat(currency).format(amount)}{" "}
+            <span {...stylex.props(styles.spentDetail)}>every month</span>
+          </p>
+        </CardContent>
+      </Card>
     ),
     ActiveRetainer: ({ amount, currentPeriod }) => (
-      <ProjectCard
-        title={
-          <>
+      <Card render={<section />}>
+        <CardHeader>
+          <CardTitle>
             Retainer
             <Badge>{formatLongMonthYear(currentPeriod.month)}</Badge>
-          </>
-        }
-        meta={`Renews ${formatMonthFirstDay(addCalendarMonths(currentPeriod.month, 1))}`}
-      >
-        <BurnSummary
-          budget={amount}
-          total={currentPeriod.total}
-          hourlyRate={hourlyRate}
-          currency={currency}
-        />
-      </ProjectCard>
+          </CardTitle>
+          <span {...stylex.props(styles.meta)}>
+            Renews{" "}
+            {formatMonthFirstDay(addCalendarMonths(currentPeriod.month, 1))}
+          </span>
+        </CardHeader>
+        <CardContent>
+          <BurnSummary
+            budget={amount}
+            total={currentPeriod.total}
+            hourlyRate={hourlyRate}
+            currency={currency}
+          />
+        </CardContent>
+      </Card>
     ),
   });
 }
