@@ -12,6 +12,10 @@ import {
   closeProjectPropertiesPanelAction,
   openProjectPropertiesPanelAction,
 } from "../../src/features/project/project-properties-panel-actions.ts";
+import {
+  showCalendarDayAction,
+  showCalendarWeekAction,
+} from "../../src/features/time-entry/calendar/calendar-view-actions.ts";
 import { hotkeys } from "../../src/lib/hotkeys.ts";
 
 const actionsOnNothing: ReadonlyArray<Action<undefined>> = [
@@ -20,6 +24,8 @@ const actionsOnNothing: ReadonlyArray<Action<undefined>> = [
   closeNavigationSidebarAction,
   openProjectPropertiesPanelAction,
   closeProjectPropertiesPanelAction,
+  showCalendarDayAction,
+  showCalendarWeekAction,
 ];
 
 const toSteps = (hotkey: Hotkey): ReadonlyArray<string> =>

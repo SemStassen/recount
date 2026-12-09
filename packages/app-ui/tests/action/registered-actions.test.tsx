@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, expect, it, onTestFinished } from "vite-plus/test";
+import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import { defineAction } from "../../src/action/action.ts";
 import {
@@ -42,6 +42,7 @@ function Section({ items }: SectionProps) {
 
 describe(useRegisterSectionItems, () => {
   it("keeps each owner's slot on updates, preserves duplicate run keys, and cleans up on unmount", () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     const registry = AtomRegistry.make();
     const root = createRoot(document.createElement("div"));
     onTestFinished(() => {
@@ -49,6 +50,7 @@ describe(useRegisterSectionItems, () => {
         root.unmount();
       });
       registry.dispose();
+      vi.unstubAllGlobals();
     });
 
     const render = (
