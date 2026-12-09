@@ -54,10 +54,10 @@ export function CalendarViewMenu() {
           }}
         >
           <MenuRadioItem value={1} closeOnClick={true}>
-            {showCalendarDayViewAction.label(undefined).short}
+            {showCalendarDayViewAction.label().short}
           </MenuRadioItem>
           <MenuRadioItem value={7} closeOnClick={true}>
-            {showCalendarWeekViewAction.label(undefined).short}
+            {showCalendarWeekViewAction.label().short}
           </MenuRadioItem>
         </MenuRadioGroup>
         <MenuSubmenu>
