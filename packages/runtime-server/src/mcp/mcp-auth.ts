@@ -83,81 +83,93 @@ export const mcpAuthMiddlewareLayer = (allowedOrigins: ReadonlyArray<string>) =>
       const services = yield* Effect.context<WorkspaceActorResolver>();
       const runPromise = Effect.runPromiseWith(services);
 
+      const authenticateMcpRequest = Effect.fnUntraced(function* (
+        httpServerRequest: HttpServerRequest.HttpServerRequest
+      ) {
+        const requestUrl =
+          httpServerRequest.source instanceof Request
+            ? httpServerRequest.source.url
+            : HttpServerRequest.toURL(httpServerRequest).pipe(
+                Option.map((url) => url.toString()),
+                Option.getOrElse(() => httpServerRequest.originalUrl)
+              );
+
+        const authCheckRequest = new Request(requestUrl, {
+          method: httpServerRequest.method,
+          headers: new Headers(httpServerRequest.headers),
+        });
+
+        let authenticatedActor: WorkspaceActorShape | undefined;
+
+        const response = yield* betterAuth.use(async (auth) => {
+          const { baseURL } = await auth.$context;
+
+          return await requireMcpAuth(
+            auth,
+            async (_req, accessTokenClaims) => {
+              const resolvedResult = await runPromise(
+                Schema.decodeUnknownEffect(OauthAccessTokenClaims)(
+                  accessTokenClaims
+                ).pipe(
+                  Effect.flatMap(resolveAuthenticatedMcpActor),
+                  Effect.result
+                )
+              );
+
+              if (Result.isFailure(resolvedResult)) {
+                return new Response(null, { status: 403 });
+              }
+
+              const requiredScope = requiredScopeForRequest(
+                httpServerRequest.headers,
+                resolvedResult.success.workspaceActor
+              );
+
+              if (
+                requiredScope !== undefined &&
+                !oauthScopesSatisfy(
+                  resolvedResult.success.scopes,
+                  requiredScope
+                )
+              ) {
+                throw createInsufficientScopeError([requiredScope]);
+              }
+
+              authenticatedActor = resolvedResult.success.workspaceActor;
+
+              return new Response(null);
+            },
+            {
+              resource: new URL("/mcp", baseURL).toString(),
+              challengeScopes: ["read"],
+            }
+          )(authCheckRequest);
+        });
+
+        return authenticatedActor === undefined
+          ? Result.fail(HttpServerResponse.fromWeb(response))
+          : Result.succeed(authenticatedActor);
+      });
+
       return (httpEffect) =>
         Effect.gen(function* () {
           const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
-
           const { origin } = httpServerRequest.headers;
 
           if (origin !== undefined && !allowedOrigins.includes(origin)) {
             return HttpServerResponse.empty({ status: 403 });
           }
 
-          const requestUrl =
-            httpServerRequest.source instanceof Request
-              ? httpServerRequest.source.url
-              : HttpServerRequest.toURL(httpServerRequest).pipe(
-                  Option.map((url) => url.toString()),
-                  Option.getOrElse(() => httpServerRequest.originalUrl)
-                );
+          const authentication =
+            yield* authenticateMcpRequest(httpServerRequest);
 
-          const authCheckRequest = new Request(requestUrl, {
-            method: httpServerRequest.method,
-            headers: new Headers(httpServerRequest.headers),
+          return yield* Result.match(authentication, {
+            onFailure: Effect.succeed,
+            onSuccess: (workspaceActor) =>
+              httpEffect.pipe(
+                Effect.provideService(WorkspaceActor, workspaceActor)
+              ),
           });
-
-          let authenticatedActor: WorkspaceActorShape | undefined;
-
-          const authGateResponse = yield* betterAuth.use(async (auth) => {
-            const { baseURL } = await auth.$context;
-
-            return await requireMcpAuth(
-              auth,
-              async (_req, accessTokenClaims) => {
-                const resolvedResult = await runPromise(
-                  Schema.decodeUnknownEffect(OauthAccessTokenClaims)(
-                    accessTokenClaims
-                  ).pipe(
-                    Effect.flatMap(resolveAuthenticatedMcpActor),
-                    Effect.result
-                  )
-                );
-
-                if (Result.isFailure(resolvedResult)) {
-                  return new Response(null, { status: 403 });
-                }
-
-                const requiredScope = requiredScopeForRequest(
-                  httpServerRequest.headers,
-                  resolvedResult.success.workspaceActor
-                );
-
-                if (
-                  requiredScope !== undefined &&
-                  !oauthScopesSatisfy(
-                    resolvedResult.success.scopes,
-                    requiredScope
-                  )
-                ) {
-                  throw createInsufficientScopeError([requiredScope]);
-                }
-
-                authenticatedActor = resolvedResult.success.workspaceActor;
-
-                return new Response(null);
-              },
-              {
-                resource: new URL("/mcp", baseURL).toString(),
-                challengeScopes: ["read"],
-              }
-            )(authCheckRequest);
-          });
-
-          return authenticatedActor === undefined
-            ? HttpServerResponse.fromWeb(authGateResponse)
-            : yield* httpEffect.pipe(
-                Effect.provideService(WorkspaceActor, authenticatedActor)
-              );
         });
     })
   ).layer;
