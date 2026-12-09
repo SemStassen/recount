@@ -10,7 +10,6 @@ import {
   IdempotencyKeyParameter,
 } from "./mcp-command-dispatch.ts";
 import { McpToolError } from "./mcp-tool-errors.ts";
-import type { McpToolDomainError } from "./mcp-tool-errors.ts";
 
 interface McpToolAnnotations {
   readonly isReadonly: boolean;
@@ -22,6 +21,7 @@ interface McpToolDefinition<
   Name extends string,
   Parameters extends Schema.Top & { readonly DecodingServices: never },
   Success extends Schema.Top & { readonly EncodingServices: never },
+  E,
   R,
 > {
   readonly name: Name;
@@ -33,16 +33,17 @@ interface McpToolDefinition<
   readonly success: Success;
   readonly run: (
     params: Parameters["Type"]
-  ) => Effect.Effect<Success["Type"], McpToolDomainError, R>;
+  ) => Effect.Effect<Success["Type"], E, R>;
 }
 
 export const makeMcpToolDefinition = <
   const Name extends string,
   Parameters extends Schema.Top & { readonly DecodingServices: never },
   Success extends Schema.Top & { readonly EncodingServices: never },
+  E,
   R,
 >(
-  definition: McpToolDefinition<Name, Parameters, Success, R>
+  definition: McpToolDefinition<Name, Parameters, Success, E, R>
 ) => {
   const scope = Option.getOrThrowWith(
     requiredOauthScope(definition.permissions),
@@ -134,7 +135,7 @@ interface SyncCommandForMcp<
 export const makeSyncCommandMcpToolDefinition = <
   const Name extends string,
   const Fields extends McpCommandFields,
-  Rejection extends McpToolDomainError,
+  Rejection,
   Success extends Schema.Top & {
     readonly DecodingServices: never;
     readonly EncodingServices: never;

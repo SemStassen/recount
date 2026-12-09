@@ -1,52 +1,16 @@
-import type {
-  ActivityInUseError,
-  ActivityNotFoundError,
-} from "@recount/domain/activity";
-import type {
-  ClientInUseError,
-  ClientNotFoundError,
-} from "@recount/domain/client";
-import type {
-  ClientNotAssignableError,
-  ProjectInUseError,
-  ProjectNotFoundError,
-} from "@recount/domain/project";
-import type { SpendNotFoundError } from "@recount/domain/spend";
-import type {
-  ActivityNotAssignableError,
-  ProjectNotAssignableError,
-  TimeEntryNotFoundError,
-} from "@recount/domain/time-entry";
-import type { WorkspaceMemberNotFoundError } from "@recount/domain/workspace-member";
-import type {
-  AuthorizationError,
-  IdempotencyConflictError,
-  IdempotencyExpiredError,
-  TooManyRequestsError,
-  WorkspaceAccessDeniedError,
-  WorkspaceBusyError,
-} from "@recount/kernel";
+import type { TooManyRequestsError } from "@recount/kernel";
+import type { Effect } from "effect";
 import { Schema } from "effect";
 
+import type { mcpToolDefinitions } from "./mcp-tool-definitions.ts";
+
 export type McpToolDomainError =
-  | AuthorizationError
-  | TooManyRequestsError
-  | WorkspaceAccessDeniedError
-  | WorkspaceBusyError
-  | IdempotencyConflictError
-  | IdempotencyExpiredError
-  | ActivityNotFoundError
-  | ActivityInUseError
-  | ClientNotFoundError
-  | ClientInUseError
-  | ClientNotAssignableError
-  | ProjectNotFoundError
-  | ProjectInUseError
-  | SpendNotFoundError
-  | TimeEntryNotFoundError
-  | ActivityNotAssignableError
-  | ProjectNotAssignableError
-  | WorkspaceMemberNotFoundError;
+  | Effect.Error<
+      ReturnType<
+        (typeof mcpToolDefinitions)[keyof typeof mcpToolDefinitions]["run"]
+      >
+    >
+  | TooManyRequestsError;
 
 /** Plain struct rather than an Error: MCP serializes only the message of an Error. */
 export const McpToolError = Schema.Struct({
