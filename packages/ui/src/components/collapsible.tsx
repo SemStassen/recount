@@ -4,20 +4,41 @@ import * as stylex from "@stylexjs/stylex";
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 import { focusStyles } from "../mixins.stylex.ts";
-import { $duration, $easing } from "../tokens.stylex.ts";
+import {
+  $color,
+  $duration,
+  $easing,
+  $radius,
+  $spacing,
+} from "../tokens.stylex.ts";
+import { Icons } from "./icons.tsx";
 
 const styles = stylex.create({
   trigger: {
-    margin: 0,
-    padding: 0,
-    borderWidth: 0,
+    borderRadius: $radius.sm,
+    gap: $spacing[2],
+    alignItems: "center",
     backgroundColor: "transparent",
     color: "inherit",
     cursor: "pointer",
+    display: "flex",
     fontFamily: "inherit",
     fontSize: "inherit",
     fontWeight: "inherit",
+    justifyContent: "space-between",
     textAlign: "start",
+    width: "100%",
+  },
+  indicator: {
+    color: $color.mutedForeground,
+    flexShrink: 0,
+    transform: {
+      default: "rotate(-90deg)",
+      [stylex.when.ancestor(":is([data-panel-open])")]: "rotate(0deg)",
+    },
+    transitionDuration: $duration.fast,
+    transitionProperty: "transform",
+    transitionTimingFunction: $easing.standard,
   },
   panel: {
     overflow: "hidden",
@@ -60,6 +81,10 @@ export function CollapsibleTrigger({
       )}
     />
   );
+}
+
+export function CollapsibleIndicator() {
+  return <Icons.ChevronDown xstyle={styles.indicator} />;
 }
 
 export interface CollapsiblePanelProps

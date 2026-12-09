@@ -4,6 +4,13 @@ import {
   burnTotalsSpent,
 } from "@recount/domain/budget";
 import type { ProjectView } from "@recount/protocol/rpc/project";
+import { Card, CardContent, CardHeader, CardTitle } from "@recount/ui/card";
+import {
+  Collapsible,
+  CollapsibleIndicator,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@recount/ui/collapsible";
 import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Array, BigDecimal, Option } from "effect";
@@ -15,7 +22,6 @@ import { formatLongMonthYear } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
-import { ProjectCard } from "./project-card.tsx";
 
 const styles = stylex.create({
   retainerPeriods: {
@@ -82,43 +88,57 @@ export function ProjectRetainerHistoryCard({
   }
 
   return (
-    <ProjectCard title="Retainer history" collapsible={true}>
-      <ul {...stylex.props(styles.retainerPeriods)}>
-        {budget.finishedPeriods.map((retainerPeriod) => {
-          const spent = burnTotalsSpent(retainerPeriod.total);
+    <Card render={<section />}>
+      <Collapsible defaultOpen={true}>
+        <CardHeader>
+          <CardTitle>
+            <CollapsibleTrigger>
+              Retainer history
+              <CollapsibleIndicator />
+            </CollapsibleTrigger>
+          </CardTitle>
+        </CardHeader>
+        <CollapsiblePanel keepMounted={true}>
+          <CardContent>
+            <ul {...stylex.props(styles.retainerPeriods)}>
+              {budget.finishedPeriods.map((retainerPeriod) => {
+                const spent = burnTotalsSpent(retainerPeriod.total);
 
-          const isOverspent = isProjectBudgetOverspent({
-            budget: budget.amount,
-            spent,
-          });
+                const isOverspent = isProjectBudgetOverspent({
+                  budget: budget.amount,
+                  spent,
+                });
 
-          return (
-            <li
-              key={retainerPeriod.month}
-              {...stylex.props(styles.retainerPeriod)}
-            >
-              <div {...stylex.props(styles.summary)}>
-                <span>{formatLongMonthYear(retainerPeriod.month)}</span>
-                <span
-                  {...stylex.props(
-                    styles.balance,
-                    isOverspent && styles.balanceOverspent
-                  )}
-                >
-                  {isOverspent
-                    ? `${moneyFormat.format(BigDecimal.subtract(spent, budget.amount))} over`
-                    : `${moneyFormat.format(BigDecimal.subtract(budget.amount, spent))} unused`}
-                </span>
-              </div>
-              <ProjectBudgetMeter
-                budget={budget.amount}
-                spent={spent}
-                size="small"
-              />
-            </li>
-          );
-        })}
-      </ul>
-    </ProjectCard>
+                return (
+                  <li
+                    key={retainerPeriod.month}
+                    {...stylex.props(styles.retainerPeriod)}
+                  >
+                    <div {...stylex.props(styles.summary)}>
+                      <span>{formatLongMonthYear(retainerPeriod.month)}</span>
+                      <span
+                        {...stylex.props(
+                          styles.balance,
+                          isOverspent && styles.balanceOverspent
+                        )}
+                      >
+                        {isOverspent
+                          ? `${moneyFormat.format(BigDecimal.subtract(spent, budget.amount))} over`
+                          : `${moneyFormat.format(BigDecimal.subtract(budget.amount, spent))} unused`}
+                      </span>
+                    </div>
+                    <ProjectBudgetMeter
+                      budget={budget.amount}
+                      spent={spent}
+                      size="small"
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </CollapsiblePanel>
+      </Collapsible>
+    </Card>
   );
 }
