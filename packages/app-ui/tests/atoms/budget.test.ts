@@ -6,6 +6,7 @@ import { Atom, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import { listViewableProjectBurnsQuery } from "../../src/atoms/budget.ts";
+import { developerClockOffsetMillisAtom } from "../../src/atoms/clock.ts";
 import { appAtomRuntime } from "../../src/runtime/runtime.ts";
 import { ownerWorkspaceMember } from "../harness/action.ts";
 import { fakeAtomRpcClient } from "../harness/rpc-client.ts";
@@ -16,7 +17,7 @@ describe("monthly Project burn refresh", () => {
     { zone: "UTC", before: "2026-11-30T23:58:00Z" },
     { zone: "America/New_York", before: "2026-12-01T04:58:00Z" },
   ])(
-    "refreshes at the month boundary in $zone, not every minute",
+    "refreshes on real and developer month changes in $zone, not every minute",
     async ({ zone, before }) => {
       vi.useFakeTimers({ now: DateTime.makeUnsafe(before).epochMilliseconds });
 
@@ -88,6 +89,17 @@ describe("monthly Project burn refresh", () => {
           ({ tag }) => tag === "budget/list-project-burns"
         )
       ).toHaveLength(2);
+
+      registry.set(developerClockOffsetMillisAtom, 31 * 24 * 60 * 60 * 1000);
+      await vi.advanceTimersByTimeAsync(0);
+      await Effect.runPromise(
+        AtomRegistry.getResult(registry, query, { suspendOnWaiting: true })
+      );
+      expect(
+        atomRpcClient.calls.filter(
+          ({ tag }) => tag === "budget/list-project-burns"
+        )
+      ).toHaveLength(3);
     }
   );
 });
