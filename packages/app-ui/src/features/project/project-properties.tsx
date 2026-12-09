@@ -43,7 +43,7 @@ const styles = stylex.create({
   },
 });
 
-export const ProjectPropertiesCard = withForm({
+export const ProjectProperties = withForm({
   defaultValues: emptyUpdateProjectFormValues,
   // oxlint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
   render: function Render({ form }) {
