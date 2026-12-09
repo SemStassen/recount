@@ -218,11 +218,11 @@ function BurnSummary({
   );
 }
 
-interface ProjectBudgetSectionProps {
+interface ProjectBudgetCardProps {
   readonly project: ProjectView;
 }
 
-export function ProjectBudgetSection({ project }: ProjectBudgetSectionProps) {
+export function ProjectBudgetCard({ project }: ProjectBudgetCardProps) {
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
 
