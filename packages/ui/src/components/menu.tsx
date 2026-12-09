@@ -3,6 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
+import { surfaceStyles } from "../mixins.stylex.ts";
 import {
   $boxShadow,
   $color,
@@ -22,14 +23,8 @@ const styles = stylex.create({
   },
   popup: {
     padding: $spacing[1],
-    borderColor: $color.border,
-    borderRadius: $radius.lg,
-    borderStyle: "solid",
-    borderWidth: 1,
     outline: "none",
-    backgroundColor: $color.popover,
     boxShadow: $boxShadow.md,
-    color: $color.popoverForeground,
     maxHeight: "var(--available-height)",
     minWidth: 180,
     overflowY: "auto",
@@ -122,7 +117,7 @@ export function MenuContent({
       >
         <MenuPrimitive.Popup
           {...props}
-          {...stylex.props(styles.popup, xstyle)}
+          {...stylex.props(surfaceStyles.popover, styles.popup, xstyle)}
         />
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>

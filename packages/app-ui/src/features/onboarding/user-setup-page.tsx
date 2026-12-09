@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Effect, Schema } from "effect";
 
 import { useUserForm } from "#components/app-form.tsx";
+import { entryPageStyles } from "#components/entry-page.stylex.ts";
 import { useResumeNavigationOptions } from "#hooks/use-resume-navigation-options.ts";
 import { AuthClient } from "#runtime/auth-client.ts";
 import { navigateTo } from "#runtime/ui-services.ts";
@@ -14,19 +15,8 @@ const UpdateUserForm = Schema.Struct({
 });
 
 const styles = stylex.create({
-  root: {
-    paddingBlock: $spacing[12],
-    display: "flex",
-    justifyContent: "center",
-    height: "100%",
-    width: "100%",
-  },
   content: {
     gap: $spacing[3],
-    alignItems: "center",
-    display: "flex",
-    flexDirection: "column",
-    marginTop: "max(0px, 50svh - 240px)",
   },
   title: {
     fontSize: $fontSize.lg,
@@ -66,8 +56,8 @@ export function UserSetupPage() {
   });
 
   return (
-    <div {...stylex.props(styles.root)}>
-      <div {...stylex.props(styles.content)}>
+    <div {...stylex.props(entryPageStyles.root)}>
+      <div {...stylex.props(entryPageStyles.content, styles.content)}>
         <h1 {...stylex.props(styles.title)}>Tell us about you</h1>
         <form.AppForm>
           <form.Form {...stylex.props(styles.form)}>

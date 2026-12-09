@@ -4,6 +4,7 @@ import { useId } from "react";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
+import { focusStyles } from "../mixins.stylex.ts";
 import {
   $color,
   $fontSize,
@@ -39,10 +40,7 @@ const styles = stylex.create({
     textDecoration: "none",
     alignItems: "center",
     color: "inherit",
-    outlineColor: $color.ring,
     outlineOffset: -2,
-    outlineStyle: "solid",
-    outlineWidth: { default: 0, ":focus-visible": 2 },
     borderBottomColor: $color.border,
     borderBottomStyle: "solid",
     borderBottomWidth: { default: 1, ":last-child": 0 },
@@ -143,6 +141,7 @@ export function ListRow({
       ...props,
       ...stylex.props(
         styles.subgrid,
+        focusStyles.ring,
         styles.row,
         variant === "body" && styles.bodyRow,
         xstyle

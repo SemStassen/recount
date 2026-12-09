@@ -34,8 +34,8 @@ const variantStyles = stylex.create({
     borderStyle: "solid",
     borderWidth: 1,
     paddingInline: $spacing[1],
-    height: 20,
-    minWidth: 20,
+    height: $spacing[5],
+    minWidth: $spacing[5],
   },
   ghost: {
     borderWidth: 0,

@@ -3,12 +3,12 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
+import { surfaceStyles } from "../mixins.stylex.ts";
 import {
   $boxShadow,
   $color,
   $fontSize,
   $fontWeight,
-  $radius,
   $spacing,
   $zIndex,
 } from "../tokens.stylex.ts";
@@ -21,13 +21,7 @@ const styles = stylex.create({
   },
   popup: {
     padding: $spacing[2.5],
-    borderColor: $color.border,
-    borderRadius: $radius.lg,
-    borderStyle: "solid",
-    borderWidth: 1,
-    backgroundColor: $color.popover,
     boxShadow: $boxShadow.md,
-    color: $color.popoverForeground,
     display: "flex",
     flexDirection: "column",
     minWidth: 240,
@@ -84,7 +78,9 @@ export function PopoverContent({
         sideOffset={sideOffset}
         {...stylex.props(styles.positioner)}
       >
-        <PopoverPrimitive.Popup {...stylex.props(styles.popup, xstyle)}>
+        <PopoverPrimitive.Popup
+          {...stylex.props(surfaceStyles.popover, styles.popup, xstyle)}
+        >
           {children}
         </PopoverPrimitive.Popup>
       </PopoverPrimitive.Positioner>

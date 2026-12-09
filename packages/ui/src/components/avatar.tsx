@@ -3,7 +3,13 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
-import { $color, $fontWeight, $radius } from "../tokens.stylex.ts";
+import {
+  $color,
+  $fontWeight,
+  $radius,
+  $fontSize,
+  $spacing,
+} from "../tokens.stylex.ts";
 
 const styles = stylex.create({
   root: {
@@ -27,9 +33,9 @@ export const avatarShapeStyles = stylex.create({
 });
 
 const sizeStyles = stylex.create({
-  sm: { fontSize: "0.625rem", height: 20, width: 20 },
-  md: { fontSize: "0.875rem", height: 32, width: 32 },
-  lg: { fontSize: "1.125rem", height: 48, width: 48 },
+  sm: { fontSize: $fontSize.xxs, height: $spacing[5], width: $spacing[5] },
+  md: { fontSize: $fontSize.sm, height: $spacing[8], width: $spacing[8] },
+  lg: { fontSize: $fontSize.lg, height: $spacing[12], width: $spacing[12] },
 });
 
 export interface AvatarProps extends BaseProps<AvatarPrimitive.Root.Props> {

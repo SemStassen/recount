@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
+import { surfaceStyles, textStyles } from "../mixins.stylex.ts";
 import {
   $boxShadow,
   $color,
@@ -25,23 +26,17 @@ const styles = stylex.create({
     zIndex: $zIndex.overlay,
   },
   popup: {
-    borderColor: $color.border,
-    borderRadius: $radius.lg,
-    borderStyle: "solid",
-    borderWidth: 1,
     overflow: "hidden",
-    backgroundColor: $color.popover,
     boxShadow: $boxShadow.lg,
-    color: $color.popoverForeground,
     display: "flex",
     flexDirection: "column",
     position: "fixed",
     translate: "-50% 0",
     zIndex: $zIndex.overlay,
     left: "50%",
-    maxHeight: "min(480px, calc(100dvh - 32px))",
+    maxHeight: `min(480px, calc(100dvh - ${$spacing[8]}))`,
     top: "min(15dvh, 120px)",
-    width: "min(600px, calc(100vw - 32px))",
+    width: `min(600px, calc(100vw - ${$spacing[8]}))`,
   },
   search: {
     gap: $spacing[2],
@@ -93,13 +88,10 @@ const styles = stylex.create({
     display: "flex",
     flexShrink: 0,
     justifyContent: "center",
-    width: 20,
+    width: $spacing[5],
   },
   itemLabel: {
-    overflow: "hidden",
     flexGrow: 1,
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
   },
   itemDetail: {
     color: $color.mutedForeground,
@@ -140,7 +132,10 @@ export function CommandMenuContent<Groups extends CommandMenuGroups>({
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop {...stylex.props(styles.backdrop)} />
-      <DialogPrimitive.Popup aria-label={label} {...stylex.props(styles.popup)}>
+      <DialogPrimitive.Popup
+        aria-label={label}
+        {...stylex.props(surfaceStyles.popover, styles.popup)}
+      >
         <AutocompletePrimitive.Root
           open={true}
           inline={true}
@@ -226,7 +221,9 @@ export function CommandMenuItemIcon(props: CommandMenuItemIconProps) {
 type CommandMenuItemLabelProps = BaseProps<React.ComponentProps<"span">>;
 
 export function CommandMenuItemLabel(props: CommandMenuItemLabelProps) {
-  return <span {...props} {...stylex.props(styles.itemLabel)} />;
+  return (
+    <span {...props} {...stylex.props(textStyles.truncate, styles.itemLabel)} />
+  );
 }
 
 type CommandMenuItemDetailProps = BaseProps<React.ComponentProps<"span">>;
