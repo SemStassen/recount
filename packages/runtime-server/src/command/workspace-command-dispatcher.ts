@@ -265,6 +265,11 @@ export class WorkspaceCommandDispatcher extends Context.Service<
         dispatchSyncGroup: Effect.fn(
           "WorkspaceCommandDispatcher.dispatchSyncGroup"
         )(function* ({ idempotencyKey, commands }) {
+          yield* Effect.annotateCurrentSpan({
+            idempotencyKey,
+            commandTags: commands.map((command) => command._tag),
+          });
+
           const operation = syncGroupOperationKey(commands);
 
           return yield* withIdempotentResponse(
