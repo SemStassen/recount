@@ -1,5 +1,5 @@
 import type { BaseProps, StyleXProps } from "@recount/ui/base-props";
-import { $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
+import { $fontWeight, $spacing, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps, ReactNode } from "react";
 
@@ -17,7 +17,7 @@ const styles = stylex.create({
     width: "100%",
   },
   title: {
-    fontSize: "1.5rem",
+    fontSize: $fontSize["2xl"],
     fontWeight: $fontWeight.medium,
     lineHeight: 1.3,
   },

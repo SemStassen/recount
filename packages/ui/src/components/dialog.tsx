@@ -39,9 +39,9 @@ export const dialogStyles = stylex.create({
     translate: "-50% -50%",
     zIndex: $zIndex.overlay,
     left: "50%",
-    maxHeight: "calc(100vh - 32px)",
+    maxHeight: `calc(100vh - ${$spacing[8]})`,
     top: "50%",
-    width: "min(512px, calc(100vw - 32px))",
+    width: `min(512px, calc(100vw - ${$spacing[8]}))`,
   },
   title: {
     fontSize: $fontSize.md,

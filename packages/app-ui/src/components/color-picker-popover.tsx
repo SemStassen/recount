@@ -29,8 +29,8 @@ const styles = stylex.create({
   valueSwatch: (color: string) => ({
     borderRadius: $radius.full,
     backgroundColor: color,
-    height: 24,
-    width: 24,
+    height: $spacing[6],
+    width: $spacing[6],
   }),
   popoverContent: {
     gap: $spacing[2],
@@ -51,8 +51,8 @@ const styles = stylex.create({
     display: "flex",
     justifyContent: "center",
     outlineOffset: 1,
-    height: 24,
-    width: 24,
+    height: $spacing[6],
+    width: $spacing[6],
   }),
   controlsLayout: {
     gap: $spacing[4],
@@ -68,7 +68,7 @@ const styles = stylex.create({
     width: "100%",
   },
   channelSlider: {
-    width: 8,
+    width: $spacing[2],
   },
   channelSliderTrack: {
     borderRadius: $radius.full,
@@ -85,14 +85,14 @@ const styles = stylex.create({
   },
   areaThumb: {
     borderRadius: $radius.full,
-    height: 14,
-    width: 14,
+    height: $spacing[3.5],
+    width: $spacing[3.5],
   },
   channelSliderThumb: {
     borderRadius: $radius.sm,
     transform: "translate(-50%, -50%)",
-    height: 10,
-    width: 20,
+    height: $spacing[2.5],
+    width: $spacing[5],
   },
 });
 

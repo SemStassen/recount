@@ -4,6 +4,7 @@ import {
   $fontSize,
   $fontWeight,
   $spacing,
+  $radius,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
@@ -33,7 +34,7 @@ const styles = stylex.create({
   },
   weekdayIsToday: { color: $color.foreground },
   dayNumber: {
-    borderRadius: "4px",
+    borderRadius: $radius.sm,
     paddingInline: $spacing[0.5],
   },
   dayNumberIsToday: {
