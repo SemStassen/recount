@@ -1,3 +1,3 @@
 export { SessionRepository } from "./session-repository.ts";
 
-export { userPreferencesRepositoryPgLayer } from "./user-preferences-repository.pg.ts";
+export { UserPreferencesRepository } from "./user-preferences-repository.ts";

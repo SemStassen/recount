@@ -8,7 +8,7 @@ import {
   Transaction,
   WorkspaceActor,
 } from "@recount/kernel";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option, Schema, Tracer } from "effect";
 import { TestClock } from "effect/testing";
 
 import { IdempotentResponses } from "#command";
@@ -24,6 +24,73 @@ const createClient = (name: string) =>
   CreateClientCommand.make({ name: ClientName.make(name) });
 
 describe(IdempotentResponses, () => {
+  it.effect("traces the original push and the stored response on retry", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
+
+      const { user } = yield* seedUserWithWorkspaceMember({
+        workspace,
+        role: "owner",
+      });
+
+      const envelope = {
+        idempotencyKey: IdempotencyKey.make(generateUuid()),
+        commands: [createClient("Acme")],
+      } as const;
+
+      const spans: Array<Tracer.NativeSpan> = [];
+
+      const tracer = Tracer.make({
+        span: (options) => {
+          const span = new Tracer.NativeSpan(options);
+          spans.push(span);
+
+          return span;
+        },
+      });
+
+      const push = Effect.gen(function* () {
+        const client = yield* appRpcClientAs(user);
+
+        return yield* client["sync/push"](envelope, inWorkspace(workspace.id));
+      }).pipe(Effect.scoped, Effect.provideService(Tracer.Tracer, tracer));
+
+      const first = yield* push;
+      const retry = yield* push;
+
+      expect(first._tag).toBe("Applied");
+      expect(retry).toStrictEqual(first);
+
+      const dispatches = spans.filter(
+        ({ name }) => name === "WorkspaceCommandDispatcher.dispatchSyncGroup"
+      );
+
+      expect(
+        dispatches.map(({ attributes }) => ({
+          idempotencyKey: attributes.get("idempotencyKey"),
+          commandTags: attributes.get("commandTags"),
+          returnedStoredResponse: attributes.get("returnedStoredResponse"),
+        }))
+      ).toStrictEqual([
+        {
+          idempotencyKey: envelope.idempotencyKey,
+          commandTags: [envelope.commands[0]._tag],
+          returnedStoredResponse: false,
+        },
+        {
+          idempotencyKey: envelope.idempotencyKey,
+          commandTags: [envelope.commands[0]._tag],
+          returnedStoredResponse: true,
+        },
+      ]);
+      expect(
+        spans.filter(
+          ({ name }) => name === "WorkspaceCommandDispatcher.applySync"
+        )
+      ).toHaveLength(1);
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
   it.effect("keeps the idempotency keys of each Workspace apart", () =>
     Effect.gen(function* () {
       const [first, second] = yield* Effect.all([

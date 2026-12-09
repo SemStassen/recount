@@ -2,8 +2,9 @@ import type {
   UserPreferences,
   UserPreferencesPatch,
 } from "@recount/domain/identity";
-import { UserPreferencesRepository } from "@recount/domain/identity/ports";
 import { Context, Effect, Layer } from "effect";
+
+import { UserPreferencesRepository } from "./user-preferences-repository.ts";
 
 interface UserPreferencesOperationsShape {
   readonly updateUserPreferences: (

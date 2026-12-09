@@ -11,8 +11,8 @@ import { ApiWorker, WebWorker } from "@recount/deployment/workers";
 import { FilesHosting, serverHttpLayer } from "@recount/runtime-server/http";
 import * as Alchemy from "alchemy";
 import * as Http from "alchemy/Http";
-import { Config, Effect, Layer } from "effect";
-import { HttpRouter } from "effect/http";
+import { Config, Effect, Layer, Option } from "effect";
+import { HttpMiddleware, HttpRouter, UrlParams } from "effect/http";
 
 import { fileStorageR2Layer } from "./adapters/file-storage.r2.ts";
 import { mailerViaWorkerLayer } from "./adapters/mailer.via-worker.ts";
@@ -32,6 +32,12 @@ export default ApiWorker.make(
     const domain = apiDomainForStage(stack.stage);
     const filesDomain = filesDomainForStage(stack.stage);
 
+    const tracesEndpoint = isLocalDev
+      ? yield* Config.option(
+          Config.NonEmptyString("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT")
+        )
+      : Option.none();
+
     return {
       main: import.meta.url,
       name: `client-api-${stack.stage}`,
@@ -43,6 +49,13 @@ export default ApiWorker.make(
       placement: workerPlacement,
       dev: { port: 8004, strictPort: true },
       env: {
+        ...Option.match(tracesEndpoint, {
+          onNone: () => ({}),
+          onSome: (endpoint) => ({
+            OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: endpoint,
+            OTEL_SERVICE_NAME: "recount-api",
+          }),
+        }),
         WEB_APP_ORIGIN: Effect.gen(function* () {
           const webWorker = yield* WebWorker;
 
@@ -136,6 +149,16 @@ export default ApiWorker.make(
       Cloudflare.Hyperdrive.ConnectBinding,
       Cloudflare.R2.ReadBucketBinding,
       Cloudflare.R2.PresignPutObjectToken,
+      Alchemy.Telemetry.layer(
+        Layer.merge(
+          Layer.succeed(UrlParams.CurrentRedactedNames, [/.*/u]),
+          Layer.succeed(HttpMiddleware.SpanNameGenerator, (request) => {
+            const [path] = request.url.split("?");
+
+            return path === "/rpc" ? `${request.method} /rpc` : request.method;
+          })
+        )
+      ),
     ])
   )
 );

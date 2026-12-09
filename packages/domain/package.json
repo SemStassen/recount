@@ -60,7 +60,6 @@
     "./file": "./src/file/index.ts",
     "./file/server-only-commands": "./src/file/server-only-commands.ts",
     "./identity": "./src/identity/index.ts",
-    "./identity/ports": "./src/identity/ports.ts",
     "./import": "./src/import/index.ts",
     "./import/server-only-commands": "./src/import/server-only-commands.ts",
     "./integration": "./src/integration/index.ts",
