@@ -25,8 +25,10 @@ export const invokeBridge = Effect.fn("invokeBridge")(function* <
   contract: IpcContract<DesktopIpcChannel, P, A, E>,
   ...payload: PayloadArgs<P>
 ) {
-  yield* Effect.annotateCurrentSpan("channel", contract.channel);
-  const bridge = yield* Effect.sync(preloadBridge);
+  const bridge = yield* Effect.sync(preloadBridge).pipe(
+    Effect.onExit(() => Effect.annotateCurrentSpan("channel", contract.channel))
+  );
+
   const args = yield* contract.encodeArgs(...payload);
 
   const raw = yield* Effect.promise(

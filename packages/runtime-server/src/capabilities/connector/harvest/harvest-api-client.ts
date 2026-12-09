@@ -94,44 +94,49 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
         );
 
         // Harvest pages clients and projects by cursor, so each page links the next one.
-        const listAll = Effect.fn("HarvestApi.listAll")(function* <
-          P extends { readonly links: { readonly next: string | null } },
-          I,
-          A,
-        >(
-          accountId: string,
-          request: HttpClientRequest.HttpClientRequest,
-          page: Schema.Codec<P, I>,
-          items: (page: P) => ReadonlyArray<A>
-        ) {
-          yield* Effect.annotateCurrentSpan("url", request.url);
+        const listAll = Effect.fn("HarvestApi.listAll")(
+          function* <
+            P extends { readonly links: { readonly next: string | null } },
+            I,
+            A,
+          >(
+            accountId: string,
+            request: HttpClientRequest.HttpClientRequest,
+            page: Schema.Codec<P, I>,
+            items: (page: P) => ReadonlyArray<A>
+          ) {
+            return yield* Stream.paginate(
+              // 2000 is Harvest's largest page.
+              HttpClientRequest.appendUrlParams(request, { per_page: 2000 }),
+              (pageRequest) =>
+                Effect.gen(function* () {
+                  const response = yield* harvestClient.execute(
+                    HttpClientRequest.setHeader(
+                      pageRequest,
+                      "Harvest-Account-Id",
+                      accountId
+                    )
+                  );
 
-          return yield* Stream.paginate(
-            // 2000 is Harvest's largest page.
-            HttpClientRequest.appendUrlParams(request, { per_page: 2000 }),
-            (pageRequest) =>
-              Effect.gen(function* () {
-                const response = yield* harvestClient.execute(
-                  HttpClientRequest.setHeader(
-                    pageRequest,
-                    "Harvest-Account-Id",
-                    accountId
-                  )
-                );
+                  const body = yield* HttpClientResponse.schemaBodyJson(page)(
+                    response
+                  ).pipe(Effect.orDie);
 
-                const body = yield* HttpClientResponse.schemaBodyJson(page)(
-                  response
-                ).pipe(Effect.orDie);
-
-                return [
-                  items(body),
-                  Option.map(Option.fromNullishOr(body.links.next), (next) =>
-                    HttpClientRequest.get(next)
-                  ),
-                ] as const;
-              })
-          ).pipe(Stream.runCollect);
-        });
+                  return [
+                    items(body),
+                    Option.map(Option.fromNullishOr(body.links.next), (next) =>
+                      HttpClientRequest.get(next)
+                    ),
+                  ] as const;
+                })
+            ).pipe(Stream.runCollect);
+          },
+          (effect, _accountId, request) =>
+            Effect.andThen(
+              Effect.annotateCurrentSpan("url", request.url),
+              effect
+            )
+        );
 
         return {
           // A personal access token belongs to a Harvest user, who can be in
