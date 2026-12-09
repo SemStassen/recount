@@ -10,27 +10,32 @@ import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceQuery } from "./rpc.ts";
 import { getWorkspaceQuery } from "./workspace.ts";
 
-const listProjectBurnsQuery = Atom.family(
-  ({
-    workspaceId,
-    timeZone,
-  }: {
-    readonly workspaceId: WorkspaceId;
-    readonly timeZone: DateTime.TimeZone;
-  }) =>
-    workspaceQuery("budget/list-project-burns", {
-      reactivityKeys: workspaceReactivityKeys(
-        "billing",
-        "projects",
-        "spends",
-        "timeEntries"
-      ),
-    })(workspaceId).pipe(
+const listProjectBurnsQuery = Atom.family((workspaceId: WorkspaceId) => {
+  const query = workspaceQuery("budget/list-project-burns", {
+    reactivityKeys: workspaceReactivityKeys(
+      "billing",
+      "projects",
+      "spends",
+      "timeEntries"
+    ),
+  })(workspaceId);
+
+  const queryInTimeZone = Atom.family((timeZone: DateTime.TimeZone) =>
+    query.pipe(
       Atom.makeRefreshOnSignal(
         Atom.make((get) => calendarMonthInZone(get(nowUtcMinuteAtom), timeZone))
       )
     )
-);
+  );
+
+  return Atom.make(
+    Effect.fnUntraced(function* (get) {
+      const workspace = yield* get.result(getWorkspaceQuery(workspaceId));
+
+      return yield* get.result(queryInTimeZone(workspace.timeZone));
+    })
+  );
+});
 
 export const listViewableProjectBurnsQuery = Atom.family(
   (workspaceId: WorkspaceId) =>
@@ -42,13 +47,8 @@ export const listViewableProjectBurnsQuery = Atom.family(
           return Option.none();
         }
 
-        const workspace = yield* get.result(getWorkspaceQuery(workspaceId));
-
         const projectBurns = yield* get.result(
-          listProjectBurnsQuery({
-            workspaceId,
-            timeZone: workspace.timeZone,
-          })
+          listProjectBurnsQuery(workspaceId)
         );
 
         return Option.some(
