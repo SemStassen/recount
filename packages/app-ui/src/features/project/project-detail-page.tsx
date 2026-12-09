@@ -3,13 +3,17 @@ import {
   ownHourlyRate,
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
-import { SetProjectBudgetCommand } from "@recount/domain/budget";
+import {
+  ProjectBudget,
+  ProjectBudgetBurn,
+  SetProjectBudgetCommand,
+} from "@recount/domain/budget";
 import { UpdateProjectCommand } from "@recount/domain/project";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
-import { Array, Option, Schema, Effect } from "effect";
+import { Array, Effect, Equal, Option, Schema } from "effect";
 
 import { RecordActions } from "#action/record-actions.tsx";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
@@ -28,16 +32,20 @@ import {
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
+import { useWorkspace } from "#hooks/use-workspace.ts";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
+import { currentMonth } from "#lib/date-time.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { projectActions } from "./project-actions.ts";
-import { ProjectBudgetSection } from "./project-budget-section.tsx";
+import { ProjectBudgetSummary } from "./project-budget-summary.tsx";
 import {
   ProjectPropertiesPanel,
   ProjectPropertiesPanelToggle,
 } from "./project-properties-panel.tsx";
+import { ProjectProperties } from "./project-properties.tsx";
+import { ProjectRetainerHistory } from "./project-retainer-history.tsx";
 import { ProjectSpendSection } from "./project-spend-section.tsx";
 import { UpdateProjectForm } from "./update-project-form-schema.ts";
 import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
@@ -48,7 +56,12 @@ const projectRoute = getRouteApi(
 
 const styles = stylex.create({
   content: {
-    gap: $spacing[3],
+    gap: $spacing[6],
+    display: "flex",
+    flexDirection: "column",
+  },
+  header: {
+    gap: $spacing[2],
     display: "flex",
     flexDirection: "column",
   },
@@ -86,18 +99,45 @@ export function ProjectDetailPage() {
     listViewableProjectBurnsQuery
   );
 
-  const projectBudget = Option.match(viewableProjectBurns, {
+  const savedProjectBudget = Option.match(viewableProjectBurns, {
     onNone: () => null,
-    onSome: (projectBurnByProject) =>
-      projectBurnByProject.get(project.id)?.budget ?? null,
+    onSome: (projectBurnByProject) => {
+      const budget = projectBurnByProject.get(project.id)?.budget ?? null;
+
+      if (budget === null) {
+        return null;
+      }
+
+      return ProjectBudgetBurn.match(budget, {
+        Fixed: ({ amount }) => ProjectBudget.cases.Fixed.make({ amount }),
+        UpcomingRetainer: ({ amount, startMonth }) =>
+          ProjectBudget.cases.MonthlyRetainer.make({ amount, startMonth }),
+        ActiveRetainer: ({ amount, startMonth }) =>
+          ProjectBudget.cases.MonthlyRetainer.make({ amount, startMonth }),
+      });
+    },
   });
+
+  const { timeZone } = useWorkspace();
+
+  const savedStartMonth =
+    savedProjectBudget === null
+      ? null
+      : ProjectBudget.match(savedProjectBudget, {
+          Fixed: () => null,
+          MonthlyRetainer: ({ startMonth }) => startMonth,
+        });
 
   const defaultValues: UpdateProjectFormValues = {
     clientId: project.clientId,
     name: project.name,
     isBillable: project.isBillable,
     hourlyRate: Schema.encodeSync(HourlyRateInput)(projectHourlyRate),
-    budget: Schema.encodeSync(ProjectBudgetInput)(projectBudget),
+    budget: Schema.encodeSync(ProjectBudgetInput)(
+      savedProjectBudget?.amount ?? null
+    ),
+    budgetKind: savedProjectBudget?._tag ?? "Fixed",
+    budgetStartMonth: savedStartMonth ?? currentMonth(timeZone),
     color: project.color,
     summary: project.summary,
   };
@@ -107,10 +147,27 @@ export function ProjectDetailPage() {
     schema: UpdateProjectForm,
     defaultValues,
     onSubmit: ({ value }) => {
-      const { hourlyRate, budget, ...patch } = changedValues(
-        { ...project, hourlyRate: projectHourlyRate, budget: projectBudget },
-        value
+      const { budget, budgetKind, budgetStartMonth, ...projectValues } = value;
+
+      const { hourlyRate, ...patch } = changedValues(
+        { ...project, hourlyRate: projectHourlyRate },
+        projectValues
       );
+
+      const nextProjectBudget = (() => {
+        if (budget === null) {
+          return null;
+        }
+
+        if (budgetKind === "MonthlyRetainer") {
+          return ProjectBudget.cases.MonthlyRetainer.make({
+            amount: budget,
+            startMonth: budgetStartMonth,
+          });
+        }
+
+        return ProjectBudget.cases.Fixed.make({ amount: budget });
+      })();
 
       const commands = [
         ...(Object.keys(patch).length === 0
@@ -124,12 +181,12 @@ export function ProjectDetailPage() {
                 amount: hourlyRate,
               }),
             ]),
-        ...(budget === undefined
+        ...(Equal.equals(savedProjectBudget, nextProjectBudget)
           ? []
           : [
               SetProjectBudgetCommand.make({
                 projectId: project.id,
-                amount: budget,
+                budget: nextProjectBudget,
               }),
             ]),
       ];
@@ -188,54 +245,59 @@ export function ProjectDetailPage() {
         <AppPageBody>
           <AppPageContent width="narrow" paddingTop="none">
             <div {...stylex.props(styles.content)}>
-              <div {...stylex.props(styles.projectHeading)}>
+              <div {...stylex.props(styles.header)}>
+                <div {...stylex.props(styles.projectHeading)}>
+                  <form.AppField
+                    name="color"
+                    children={(field) => (
+                      <field.ColorPicker
+                        label={{
+                          children: "Color",
+                          xstyle: a11yStyles.visuallyHidden,
+                        }}
+                      />
+                    )}
+                  />
+                  <form.AppField
+                    name="name"
+                    children={(field) => (
+                      <field.Input
+                        field={{
+                          xstyle: styles.nameField,
+                        }}
+                        label={{
+                          children: "Name",
+                          xstyle: a11yStyles.visuallyHidden,
+                        }}
+                        input={{ type: "text", size: "xl", variant: "ghost" }}
+                      />
+                    )}
+                  />
+                </div>
                 <form.AppField
-                  name="color"
+                  name="summary"
                   children={(field) => (
-                    <field.ColorPicker
+                    <field.Textarea
                       label={{
-                        children: "Color",
+                        children: "Summary",
                         xstyle: a11yStyles.visuallyHidden,
                       }}
-                    />
-                  )}
-                />
-                <form.AppField
-                  name="name"
-                  children={(field) => (
-                    <field.Input
-                      field={{
-                        xstyle: styles.nameField,
+                      textarea={{
+                        variant: "ghost",
+                        placeholder: "Add a short summary...",
                       }}
-                      label={{
-                        children: "Name",
-                        xstyle: a11yStyles.visuallyHidden,
-                      }}
-                      input={{ type: "text", size: "xl", variant: "ghost" }}
                     />
                   )}
                 />
               </div>
-              <form.AppField
-                name="summary"
-                children={(field) => (
-                  <field.Textarea
-                    label={{
-                      children: "Summary",
-                      xstyle: a11yStyles.visuallyHidden,
-                    }}
-                    textarea={{
-                      variant: "ghost",
-                      placeholder: "Add a short summary...",
-                    }}
-                  />
-                )}
-              />
-              <ProjectBudgetSection projectId={project.id} />
+              <ProjectBudgetSummary project={project} />
               <ProjectSpendSection projectId={project.id} />
             </div>
           </AppPageContent>
-          <ProjectPropertiesPanel form={form} />
+          <ProjectPropertiesPanel>
+            <ProjectProperties form={form} />
+            <ProjectRetainerHistory projectId={project.id} />
+          </ProjectPropertiesPanel>
         </AppPageBody>
       </AppPage>
     </form.AppForm>

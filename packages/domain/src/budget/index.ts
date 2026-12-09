@@ -5,11 +5,14 @@ export {
 } from "./project-budget.ts";
 
 export {
+  BurnTotals,
+  burnTotalsSpent,
   isProjectBudgetOverspent,
   makeProjectBurns,
+  ProjectBudgetBurn,
   ProjectBurn,
   projectBudgetSpentRatio,
-  projectBurnSpent,
+  RetainerPeriod,
 } from "./project-burn.ts";
 
 export { SetProjectBudgetCommand } from "./sync-commands.ts";

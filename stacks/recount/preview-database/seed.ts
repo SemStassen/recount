@@ -3,7 +3,12 @@ import type { Activity } from "@recount/domain/activity";
 import { HourlyRateTarget } from "@recount/domain/billing";
 import type { Project } from "@recount/domain/project";
 import { SpendTarget, SpendVendor } from "@recount/domain/spend";
-import { CalendarDate, HexColor, Weekday } from "@recount/kernel";
+import {
+  CalendarDate,
+  calendarMonthInZone,
+  HexColor,
+  Weekday,
+} from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { seedActivity } from "@recount/runtime-server/seed/activity";
 import { seedClient } from "@recount/runtime-server/seed/client";
@@ -196,11 +201,6 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
 
     yield* seedProjectBudget({
       workspace,
-      projectId: mobileApp.id,
-      amount: "12000",
-    });
-    yield* seedProjectBudget({
-      workspace,
       projectId: brandRefresh.id,
       amount: "16000",
     });
@@ -237,6 +237,13 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
     const today = DateTime.startOf(DateTime.setZone(now, workdayZone), "day");
 
     const firstDay = DateTime.subtract(today, { weeks: weeksOfHistory });
+
+    yield* seedProjectBudget({
+      workspace,
+      projectId: mobileApp.id,
+      amount: "6000",
+      startMonth: calendarMonthInZone(firstDay, workdayZone),
+    });
 
     const startOfMonth = DateTime.startOf(today, "month");
 

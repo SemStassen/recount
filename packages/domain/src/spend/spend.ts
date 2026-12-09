@@ -1,5 +1,5 @@
 import {
-  CalendarDate,
+  CalendarDateRange,
   ProjectId,
   SpendId,
   WorkspaceMemberId,
@@ -39,19 +39,7 @@ export const Spend = Schema.Struct({
   id: SpendId,
   target: SpendTarget,
   /** Both days count, in the Workspace time zone. */
-  period: Schema.Struct({
-    firstDay: CalendarDate,
-    lastDay: CalendarDate,
-  }).check(
-    Schema.makeFilter(({ firstDay, lastDay }) =>
-      firstDay <= lastDay
-        ? true
-        : {
-            path: ["lastDay"],
-            issue: "End the period on or after its first day",
-          }
-    )
-  ),
+  period: CalendarDateRange,
   amount: SpendAmount,
   vendor: SpendVendor,
   notes: Schema.Trim,

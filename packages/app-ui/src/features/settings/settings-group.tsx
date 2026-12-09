@@ -1,10 +1,10 @@
 import type { BaseProps, StyleXProps } from "@recount/ui/base-props";
+import { Card } from "@recount/ui/card";
 import { motionTransitions } from "@recount/ui/motion";
 import {
   $color,
   $fontSize,
   $fontWeight,
-  $radius,
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -15,13 +15,7 @@ type SettingsGroupProps = BaseProps<ComponentProps<"div">> & StyleXProps;
 
 const styles = stylex.create({
   group: {
-    borderColor: $color.border,
-    borderRadius: $radius.xl,
-    borderStyle: "solid",
-    borderWidth: 1,
     paddingInline: $spacing[4],
-    backgroundColor: $color.card,
-    color: $color.cardForeground,
   },
   row: {
     gap: $spacing[4],
@@ -62,7 +56,7 @@ const styles = stylex.create({
 });
 
 export function SettingsGroup({ xstyle, ...props }: SettingsGroupProps) {
-  return <div {...props} {...stylex.props(styles.group, xstyle)} />;
+  return <Card {...props} xstyle={[styles.group, xstyle]} />;
 }
 
 type SettingsGroupRowProps = BaseProps<ComponentProps<"div">> &

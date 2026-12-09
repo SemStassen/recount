@@ -11,7 +11,7 @@ import {
   MeterValue,
 } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { $color, $spacing } from "@recount/ui/tokens.stylex";
+import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { BigDecimal } from "effect";
 
@@ -23,6 +23,10 @@ const styles = stylex.create({
   },
   trackLarge: {
     height: $spacing[2],
+  },
+  value: {
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
   },
   valueOverspent: {
     color: $color.destructive,
@@ -74,7 +78,7 @@ export function ProjectBudgetMeter({
           }
         />
       </MeterTrack>
-      <MeterValue xstyle={isOverspent && styles.valueOverspent}>
+      <MeterValue xstyle={[styles.value, isOverspent && styles.valueOverspent]}>
         {(_formattedValue, value) => percentFormat.format(value)}
       </MeterValue>
     </Meter>
