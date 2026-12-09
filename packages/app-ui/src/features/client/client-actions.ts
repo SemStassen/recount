@@ -99,6 +99,7 @@ const deleteClientAction = defineAction<Client>({
         from: "/$workspaceSlug",
         to: "/$workspaceSlug/clients/$clientId",
         params: { clientId: client.id },
+        fuzzy: true,
       })
     ) {
       yield* navigateTo({

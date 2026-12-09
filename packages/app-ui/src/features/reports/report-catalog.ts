@@ -1,11 +1,13 @@
 import type { Activity } from "@recount/domain/activity";
 import {
   amountAtHourlyRate,
-  effectiveHourlyRate,
+  makeHourlyRateResolver,
 } from "@recount/domain/billing";
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
 import type { TimeEntry } from "@recount/domain/time-entry";
+import { calendarDateInZone } from "@recount/kernel";
+import type { CalendarDate, ProjectId } from "@recount/kernel";
 import type { BillingView } from "@recount/protocol/rpc/billing";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { BigDecimal, DateTime, Option } from "effect";
@@ -34,11 +36,13 @@ export function makeReportCatalog({
   projects,
   clients,
   activities,
+  workspaceTimeZone,
 }: {
   readonly billing: Option.Option<BillingView>;
   readonly projects: ReadonlyArray<ProjectView>;
   readonly clients: ReadonlyArray<Client>;
   readonly activities: ReadonlyArray<Activity>;
+  readonly workspaceTimeZone: DateTime.TimeZone;
 }): ReportCatalog {
   const projectsById = new Map(
     projects.map((project) => [project.id, project])
@@ -48,6 +52,30 @@ export function makeReportCatalog({
 
   const activitiesById = new Map(
     activities.map((activity) => [activity.id, activity])
+  );
+
+  const hourlyRateResolversByProject = Option.map(
+    billing,
+    ({ hourlyRates }) => {
+      const resolvers = new Map<
+        ProjectId,
+        (day: CalendarDate) => HourlyRateAmount | null
+      >();
+
+      for (const project of projects) {
+        if (project.isBillable) {
+          resolvers.set(
+            project.id,
+            makeHourlyRateResolver(hourlyRates, {
+              projectId: project.id,
+              clientId: project.clientId,
+            })
+          );
+        }
+      }
+
+      return resolvers;
+    }
   );
 
   return {
@@ -65,14 +93,20 @@ export function makeReportCatalog({
 
       const rate = Option.match(billing, {
         onNone: () => null,
-        onSome: ({ hourlyRates, settings }) => {
+        onSome: ({ settings }) => {
+          const resolveRate =
+            projectId === null
+              ? undefined
+              : Option.getOrUndefined(hourlyRateResolversByProject)?.get(
+                  projectId
+                );
+
           const hourlyRate =
-            project?.isBillable === true
-              ? effectiveHourlyRate(hourlyRates, {
-                  projectId,
-                  clientId: project.clientId,
-                })
-              : null;
+            resolveRate === undefined
+              ? null
+              : resolveRate(
+                  calendarDateInZone(interval.start, workspaceTimeZone)
+                );
 
           if (hourlyRate === null) {
             return null;

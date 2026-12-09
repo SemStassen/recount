@@ -40,6 +40,7 @@ export { OauthScope, parseOauthScopes } from "./oauth-scope.ts";
 export * from "./ids.ts";
 
 export {
+  calendarDateInZone,
   CalendarDate,
   EmailAddress,
   Slug,

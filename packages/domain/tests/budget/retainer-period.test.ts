@@ -236,6 +236,39 @@ describe("retainer periods", () => {
     ]);
   });
 
+  it("prices each Time Entry at the Hourly Rate of its day, so a rate change mid-month applies from that day", () => {
+    const retainer = activeRetainerFor(
+      makeProjectBurns({
+        ...sources,
+        hourlyRates: [
+          makeHourlyRateFixture({
+            target: HourlyRateTarget.cases.Workspace.make({}),
+            amount: "100",
+          }),
+          makeHourlyRateFixture({
+            target: HourlyRateTarget.cases.Workspace.make({}),
+            amount: "150",
+            effectiveFrom: CalendarDate.make("2026-11-15"),
+          }),
+        ],
+        timeEntries: [
+          timeEntry(retainerProject, "2026-11-10T09:00:00Z", Duration.hours(2)),
+          timeEntry(retainerProject, "2026-11-20T09:00:00Z", Duration.hours(2)),
+        ],
+        now: DateTime.makeUnsafe("2026-11-25T12:00:00Z"),
+      })
+    );
+
+    expect(retainer && summarize(retainer.currentPeriod)).toStrictEqual({
+      month: "2026-11",
+      trackedHours: 4,
+      time: "500",
+      exactSpend: "0",
+      estimatedSpend: "0",
+      spent: "500",
+    });
+  });
+
   it("marks a Retainer starting after this month as UpcomingRetainer, and a one-total budget as Fixed", () => {
     const projectBurns = makeProjectBurns({
       ...sources,

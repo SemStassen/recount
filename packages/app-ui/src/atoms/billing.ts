@@ -28,22 +28,3 @@ export const getViewableBillingQuery = Atom.family((workspaceId: WorkspaceId) =>
     })
   )
 );
-
-export const getManageableBillingQuery = Atom.family(
-  (workspaceId: WorkspaceId) =>
-    Atom.make(
-      Effect.fnUntraced(function* (get) {
-        const { role } = yield* get.result(
-          getSelfWorkspaceMemberQuery(workspaceId)
-        );
-
-        if (!hasPermission(role, "billing:write")) {
-          return Option.none();
-        }
-
-        const billing = yield* get.result(getBillingQuery(workspaceId));
-
-        return Option.some(billing);
-      })
-    )
-);

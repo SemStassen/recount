@@ -61,6 +61,12 @@ describe("retainer periods", () => {
           target: HourlyRateTarget.cases.Workspace.make({}),
           amount: "100",
         });
+        yield* seedHourlyRate({
+          workspace,
+          target: HourlyRateTarget.cases.Workspace.make({}),
+          effectiveFrom: CalendarDate.make("2026-12-08"),
+          amount: "120",
+        });
         yield* seedProjectBudget({
           workspace,
           projectId: retainerProject.id,
@@ -80,6 +86,14 @@ describe("retainer periods", () => {
           interval: {
             start: DateTime.makeUnsafe("2026-10-31T23:30:00Z"),
             end: DateTime.makeUnsafe("2026-11-01T01:30:00Z"),
+          },
+        });
+        yield* seedTimeEntry({
+          workspaceMember: owner,
+          projectId: retainerProject.id,
+          interval: {
+            start: DateTime.makeUnsafe("2026-12-09T09:00:00Z"),
+            end: DateTime.makeUnsafe("2026-12-09T10:00:00Z"),
           },
         });
         yield* seedTimeEntry({
@@ -143,8 +157,8 @@ describe("retainer periods", () => {
               },
               {
                 month: "2026-12",
-                trackedDuration: Duration.hours(3),
-                spent: "362",
+                trackedDuration: Duration.hours(4),
+                spent: "482",
               },
               {
                 month: "2027-01",

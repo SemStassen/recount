@@ -3,7 +3,7 @@ import {
   HourlyRateAmountFromString,
   HourlyRateTarget,
 } from "@recount/domain/billing";
-import { ClientId, ProjectId } from "@recount/kernel";
+import { CalendarDate, ClientId, ProjectId } from "@recount/kernel";
 import { Schema, SchemaTransformation } from "effect";
 
 /** A row stores its target as nullable columns: neither means the Workspace. */
@@ -13,6 +13,13 @@ export const HourlyRateTargetColumns = Schema.Struct({
 });
 
 export type HourlyRateTargetColumns = typeof HourlyRateTargetColumns.Type;
+
+export const HourlyRateKeyColumns = Schema.Struct({
+  ...HourlyRateTargetColumns.fields,
+  effectiveFrom: Schema.NullOr(CalendarDate),
+});
+
+export type HourlyRateKeyColumns = typeof HourlyRateKeyColumns.Type;
 
 export function hourlyRateTargetColumns(
   target: HourlyRateTarget
@@ -24,32 +31,46 @@ export function hourlyRateTargetColumns(
   });
 }
 
+function decodeHourlyRateTarget(
+  projectId: ProjectId | null,
+  clientId: ClientId | null
+): HourlyRateTarget {
+  if (projectId !== null) {
+    return HourlyRateTarget.cases.Project.make({ projectId });
+  }
+
+  if (clientId !== null) {
+    return HourlyRateTarget.cases.Client.make({ clientId });
+  }
+
+  return HourlyRateTarget.cases.Workspace.make({});
+}
+
 export const HourlyRateRow = Schema.Struct({
   ...HourlyRateTargetColumns.fields,
-  amount: HourlyRateAmountFromString,
+  effectiveFrom: Schema.NullOr(CalendarDate),
+  amount: Schema.NullOr(HourlyRateAmountFromString),
 }).pipe(
   Schema.decodeTo(
     Schema.toType(HourlyRate),
     SchemaTransformation.transform({
-      decode: ({ projectId, clientId, amount }): HourlyRate => {
-        if (projectId !== null) {
-          return {
-            target: HourlyRateTarget.cases.Project.make({ projectId }),
-            amount,
-          };
+      decode: ({ projectId, clientId, effectiveFrom, amount }): HourlyRate => {
+        const target = decodeHourlyRateTarget(projectId, clientId);
+
+        if (effectiveFrom === null && amount !== null) {
+          return { target, effectiveFrom: null, amount };
         }
 
-        if (clientId !== null) {
-          return {
-            target: HourlyRateTarget.cases.Client.make({ clientId }),
-            amount,
-          };
+        if (effectiveFrom !== null) {
+          return { target, effectiveFrom, amount };
         }
 
-        return { target: HourlyRateTarget.cases.Workspace.make({}), amount };
+        // Database check hourly_rates_effective_from_required_when_cleared_check prevents null/null.
+        throw new Error("Hourly rate row has neither effectiveFrom nor amount");
       },
-      encode: ({ target, amount }) => ({
+      encode: ({ target, effectiveFrom, amount }) => ({
         ...hourlyRateTargetColumns(target),
+        effectiveFrom,
         amount,
       }),
     })

@@ -1,9 +1,4 @@
 import {
-  HourlyRateTarget,
-  ownHourlyRate,
-  SetHourlyRateCommand,
-} from "@recount/domain/billing";
-import {
   ProjectBudget,
   ProjectBudgetBurn,
   SetProjectBudgetCommand,
@@ -15,30 +10,22 @@ import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
 import { Array, Effect, Equal, Option, Schema } from "effect";
 
-import { RecordActions } from "#action/record-actions.tsx";
-import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/project.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
 import {
-  AppPage,
   AppPageBody,
   AppPageContent,
-  AppPageHeader,
-  AppPageHeaderStart,
   AppPageToolbar,
-  AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { useWorkspace } from "#hooks/use-workspace.ts";
-import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
+import { ProjectBudgetInput } from "#lib/amount-input.ts";
 import { currentMonth } from "#lib/date-time.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
-import { projectActions } from "./project-actions.ts";
 import { ProjectBudgetSummary } from "./project-budget-summary.tsx";
 import {
   ProjectPropertiesPanel,
@@ -51,10 +38,16 @@ import { UpdateProjectForm } from "./update-project-form-schema.ts";
 import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
 
 const projectRoute = getRouteApi(
-  "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/"
+  "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId"
 );
 
 const styles = stylex.create({
+  form: {
+    flex: "1",
+    display: "flex",
+    flexDirection: "column",
+    minHeight: 0,
+  },
   content: {
     gap: $spacing[6],
     display: "flex",
@@ -81,19 +74,6 @@ export function ProjectDetailPage() {
   const project = useWorkspaceQuerySuspense((workspaceId) =>
     getProjectQuery(workspaceId, { id: projectId })
   );
-
-  const manageableBilling = useWorkspaceQuerySuspense(
-    getManageableBillingQuery
-  );
-
-  const rateTarget = HourlyRateTarget.cases.Project.make({
-    projectId: project.id,
-  });
-
-  const projectHourlyRate = Option.match(manageableBilling, {
-    onNone: () => null,
-    onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
-  });
 
   const viewableProjectBurns = useWorkspaceQuerySuspense(
     listViewableProjectBurnsQuery
@@ -132,7 +112,6 @@ export function ProjectDetailPage() {
     clientId: project.clientId,
     name: project.name,
     isBillable: project.isBillable,
-    hourlyRate: Schema.encodeSync(HourlyRateInput)(projectHourlyRate),
     budget: Schema.encodeSync(ProjectBudgetInput)(
       savedProjectBudget?.amount ?? null
     ),
@@ -149,10 +128,7 @@ export function ProjectDetailPage() {
     onSubmit: ({ value }) => {
       const { budget, budgetKind, budgetStartMonth, ...projectValues } = value;
 
-      const { hourlyRate, ...patch } = changedValues(
-        { ...project, hourlyRate: projectHourlyRate },
-        projectValues
-      );
+      const patch = changedValues(project, projectValues);
 
       const nextProjectBudget = (() => {
         if (budget === null) {
@@ -173,14 +149,6 @@ export function ProjectDetailPage() {
         ...(Object.keys(patch).length === 0
           ? []
           : [UpdateProjectCommand.make({ projectId: project.id, patch })]),
-        ...(hourlyRate === undefined
-          ? []
-          : [
-              SetHourlyRateCommand.make({
-                target: rateTarget,
-                amount: hourlyRate,
-              }),
-            ]),
         ...(Equal.equals(savedProjectBudget, nextProjectBudget)
           ? []
           : [
@@ -210,32 +178,7 @@ export function ProjectDetailPage() {
 
   return (
     <form.AppForm>
-      <AppPage render={<form.Form />}>
-        <AppPageHeader>
-          <AppPageHeaderStart>
-            <AppBreadcrumbs
-              links={[
-                {
-                  label: "Projects",
-                  linkOptions: {
-                    from: "/$workspaceSlug",
-                    to: "/$workspaceSlug/projects",
-                  },
-                },
-              ]}
-              page={project.name}
-            />
-          </AppPageHeaderStart>
-          <AppPageHeaderEnd>
-            <RecordActions
-              id={project.id}
-              title={project.name}
-              actions={projectActions}
-              subject={project}
-              variant="ghost"
-            />
-          </AppPageHeaderEnd>
-        </AppPageHeader>
+      <form.Form {...stylex.props(styles.form)}>
         <AppPageToolbar>
           <form.SubmitButton variant="primary" size="sm">
             Update project
@@ -299,7 +242,7 @@ export function ProjectDetailPage() {
             <ProjectRetainerHistory projectId={project.id} />
           </ProjectPropertiesPanel>
         </AppPageBody>
-      </AppPage>
+      </form.Form>
     </form.AppForm>
   );
 }

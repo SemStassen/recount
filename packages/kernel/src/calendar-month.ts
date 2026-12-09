@@ -1,7 +1,7 @@
 import { Array, DateTime, Option, Schema } from "effect";
 
 import type { CalendarDateRange } from "./calendar-date-range.ts";
-import { CalendarDate } from "./primitives.ts";
+import { CalendarDate, calendarDateInZone } from "./primitives.ts";
 
 export const CalendarMonth = Schema.String.check(
   Schema.isPattern(/^\d{4}-(?:0[1-9]|1[0-2])$/u),
@@ -20,9 +20,7 @@ export function calendarMonthInZone(
   instant: DateTime.DateTime,
   timeZone: DateTime.TimeZone
 ): CalendarMonth {
-  return CalendarMonth.make(
-    DateTime.formatIsoDate(DateTime.setZone(instant, timeZone)).slice(0, 7)
-  );
+  return calendarMonthFromDate(calendarDateInZone(instant, timeZone));
 }
 
 export function calendarMonthToDateRange(

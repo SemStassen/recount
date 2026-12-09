@@ -1,67 +1,360 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ClientId, generateUuid, ProjectId } from "@recount/kernel";
-import { BigDecimal, Duration, Schema } from "effect";
+import {
+  CalendarDate,
+  ClientId,
+  generateUuid,
+  ProjectId,
+} from "@recount/kernel";
+import { BigDecimal, Duration, Option, Schema } from "effect";
 
 import { CurrencyCode } from "#billing/currency.ts";
 import {
   amountAtHourlyRate,
-  effectiveHourlyRate,
+  effectiveHourlyRateAt,
+  hasHourlyRateOverrideFrom,
   HourlyRate,
+  hourlyRatesForTarget,
+  makeHourlyRateResolver,
+  nextHourlyRateChange,
+  ownHourlyRateAt,
   HourlyRateAmountFromString,
   HourlyRateTarget,
 } from "#billing/hourly-rate.ts";
+import type { HourlyRateAmount } from "#billing/hourly-rate.ts";
+
+import { makeHourlyRateFixture } from "../../fixtures/hourly-rate.ts";
 
 const clientId = ClientId.make(generateUuid());
 const projectId = ProjectId.make(generateUuid());
 
-const rate = (target: HourlyRateTarget, amount: string) =>
-  HourlyRate.make({
+const workspace = HourlyRateTarget.cases.Workspace.make({});
+const client = HourlyRateTarget.cases.Client.make({ clientId });
+const project = HourlyRateTarget.cases.Project.make({ projectId });
+
+const on = (day: string) => CalendarDate.make(day);
+
+const rate = (
+  target: HourlyRateTarget,
+  amount: string | null,
+  effectiveFrom: string | null = null
+): HourlyRate => {
+  if (effectiveFrom === null) {
+    if (amount === null) {
+      throw new Error("A starting rate needs an amount");
+    }
+
+    return makeHourlyRateFixture({ target, amount });
+  }
+
+  return makeHourlyRateFixture({
     target,
-    amount: Schema.decodeSync(HourlyRateAmountFromString)(amount),
+    amount,
+    effectiveFrom: on(effectiveFrom),
   });
+};
 
-const workspaceHourlyRate = rate(
-  HourlyRateTarget.cases.Workspace.make({}),
-  "100"
-);
+const format = (amount: HourlyRateAmount | null) =>
+  amount === null ? null : BigDecimal.format(amount);
 
-const clientHourlyRate = rate(
-  HourlyRateTarget.cases.Client.make({ clientId }),
-  "80"
-);
+const projectAndClient = { projectId, clientId };
 
-const projectHourlyRate = rate(
-  HourlyRateTarget.cases.Project.make({ projectId }),
-  "120"
-);
+const effectiveOn = (
+  hourlyRates: ReadonlyArray<HourlyRate>,
+  day: string,
+  ids: {
+    readonly projectId: ProjectId | null;
+    readonly clientId: ClientId | null;
+  } = projectAndClient
+) => format(effectiveHourlyRateAt(hourlyRates, ids, on(day)));
 
-describe("effective hourly rate", () => {
+describe("effective hourly rate on a day", () => {
+  const hourlyRates = [
+    rate(workspace, "100"),
+    rate(client, "80", "2026-03-01"),
+    rate(project, "120", "2026-06-01"),
+  ];
+
   it.each([
+    ["before the Client rate starts, the Workspace rate", "2026-02-28", "100"],
+    ["on the day the Client rate starts, the Client rate", "2026-03-01", "80"],
     [
-      "the Project's own rate",
-      [workspaceHourlyRate, clientHourlyRate, projectHourlyRate],
+      "before the Project rate starts, still the Client rate",
+      "2026-05-31",
+      "80",
+    ],
+    [
+      "on the day the Project rate starts, the Project rate",
+      "2026-06-01",
       "120",
     ],
-    ["its Client's rate", [workspaceHourlyRate, clientHourlyRate], "80"],
-    ["the Workspace rate", [workspaceHourlyRate], "100"],
-  ])("is %s when that is the most specific", (_, hourlyRates, expected) => {
-    const effective = effectiveHourlyRate(hourlyRates, {
-      projectId,
-      clientId,
-    });
-
-    expect(effective === null ? null : BigDecimal.format(effective)).toBe(
-      expected
-    );
+    ["long after, the most recent Project rate", "2027-01-15", "120"],
+  ])("is %s", (_, day, expected) => {
+    expect(effectiveOn(hourlyRates, day)).toBe(expected);
   });
 
-  it("is null when no rate applies", () => {
+  it("keeps the Project's rate over a Client raise that came after it", () => {
+    const withClientRaise = [
+      rate(workspace, "100"),
+      rate(client, "80", "2026-01-01"),
+      rate(client, "90", "2026-05-01"),
+      rate(project, "120", "2026-01-01"),
+    ];
+
+    expect(effectiveOn(withClientRaise, "2026-06-01")).toBe("120");
     expect(
-      effectiveHourlyRate([clientHourlyRate, projectHourlyRate], {
+      effectiveOn(withClientRaise, "2026-06-01", { projectId: null, clientId })
+    ).toBe("90");
+  });
+
+  it("is null before the first rate starts", () => {
+    expect(
+      effectiveOn([rate(workspace, "100", "2026-04-01")], "2026-03-31", {
         projectId: null,
         clientId: null,
       })
     ).toBeNull();
+  });
+
+  it("is null when no rate applies", () => {
+    expect(
+      effectiveOn([rate(client, "80"), rate(project, "120")], "2026-01-01", {
+        projectId: null,
+        clientId: null,
+      })
+    ).toBeNull();
+  });
+});
+
+describe("base rate and dated changes", () => {
+  const hourlyRates = [
+    rate(workspace, "100"),
+    rate(workspace, "110", "2026-04-01"),
+  ];
+
+  it.each([
+    ["before the change, the base rate", "2026-03-31", "100"],
+    ["on the change day, the new rate", "2026-04-01", "110"],
+    ["after the change, the new rate", "2026-12-31", "110"],
+  ])("is %s", (_, day, expected) => {
+    expect(
+      effectiveOn(hourlyRates, day, { projectId: null, clientId: null })
+    ).toBe(expected);
+  });
+});
+
+describe("clearing a rate from a day", () => {
+  it("falls back to the Client rate from that day on and keeps the earlier Project rate", () => {
+    const hourlyRates = [
+      rate(workspace, "100"),
+      rate(client, "80"),
+      rate(project, "120"),
+      rate(project, null, "2026-07-01"),
+    ];
+
+    expect(effectiveOn(hourlyRates, "2026-06-30")).toBe("120");
+    expect(effectiveOn(hourlyRates, "2026-07-01")).toBe("80");
+    expect(effectiveOn(hourlyRates, "2026-12-31")).toBe("80");
+    expect(
+      format(ownHourlyRateAt(hourlyRates, project, on("2026-07-01")))
+    ).toBeNull();
+  });
+
+  it("falls back to the Workspace rate when the Project has no Client", () => {
+    const hourlyRates = [
+      rate(workspace, "100"),
+      rate(project, "120"),
+      rate(project, null, "2026-07-01"),
+    ];
+
+    expect(
+      effectiveOn(hourlyRates, "2026-07-01", { projectId, clientId: null })
+    ).toBe("100");
+  });
+
+  it("clears the Workspace default from a day, so no rate applies from then on", () => {
+    const hourlyRates = [
+      rate(workspace, "100"),
+      rate(workspace, null, "2026-09-01"),
+    ];
+
+    expect(
+      effectiveOn(hourlyRates, "2026-08-31", {
+        projectId: null,
+        clientId: null,
+      })
+    ).toBe("100");
+    expect(
+      effectiveOn(hourlyRates, "2026-09-01", {
+        projectId: null,
+        clientId: null,
+      })
+    ).toBeNull();
+  });
+});
+
+describe("hourly rates for a target", () => {
+  it("orders the base rate first, then the dated rates ascending, and keeps only that target", () => {
+    const hourlyRates = [
+      rate(client, "70", "2026-05-01"),
+      rate(workspace, "100", "2026-05-01"),
+      rate(client, "60", "2026-02-01"),
+      rate(client, "50"),
+      rate(workspace, "90"),
+    ];
+
+    expect(
+      hourlyRatesForTarget(hourlyRates, client).map(
+        ({ effectiveFrom, amount }) => ({
+          effectiveFrom,
+          amount: format(amount),
+        })
+      )
+    ).toStrictEqual([
+      { effectiveFrom: null, amount: "50" },
+      { effectiveFrom: "2026-02-01", amount: "60" },
+      { effectiveFrom: "2026-05-01", amount: "70" },
+    ]);
+  });
+});
+
+describe("next hourly rate change", () => {
+  const hourlyRates = [
+    rate(workspace, "100"),
+    rate(workspace, "110", "2026-04-01"),
+    rate(workspace, null, "2026-09-01"),
+    rate(client, "70", "2026-06-01"),
+  ];
+
+  it.each([
+    [
+      "the first change after a day before it",
+      "2026-03-01",
+      "2026-04-01",
+      "110",
+    ],
+    [
+      "the next one after a day that is already a change",
+      "2026-04-01",
+      "2026-09-01",
+      null,
+    ],
+    ["the change after a day in the middle", "2026-05-15", "2026-09-01", null],
+  ])("is %s", (_, afterDay, changeDay, amount) => {
+    const change = nextHourlyRateChange(hourlyRates, workspace, on(afterDay));
+
+    expect(change?.effectiveFrom ?? null).toBe(changeDay);
+    expect(format(change?.amount ?? null)).toBe(amount);
+  });
+
+  it("ignores the base rate, which is not a change", () => {
+    expect(
+      nextHourlyRateChange(
+        [rate(workspace, "100")],
+        workspace,
+        on("2020-01-01")
+      )
+    ).toBeNull();
+  });
+
+  it("is null after the last change, and only looks at its own target", () => {
+    expect(
+      nextHourlyRateChange(hourlyRates, workspace, on("2026-09-01"))
+    ).toBeNull();
+    expect(
+      nextHourlyRateChange(hourlyRates, client, on("2026-01-01"))?.effectiveFrom
+    ).toBe("2026-06-01");
+  });
+});
+
+describe("has hourly rate override from a day", () => {
+  it("is false for a target with no rate", () => {
+    expect(
+      hasHourlyRateOverrideFrom(
+        [rate(workspace, "100")],
+        project,
+        on("2026-01-01")
+      )
+    ).toBe(false);
+    expect(
+      hasHourlyRateOverrideFrom([rate(workspace, "100")], project, null)
+    ).toBe(false);
+  });
+
+  it("is true from the beginning for a target with a base rate", () => {
+    const hourlyRates = [rate(project, "120")];
+
+    expect(hasHourlyRateOverrideFrom(hourlyRates, project, null)).toBe(true);
+    expect(
+      hasHourlyRateOverrideFrom(hourlyRates, project, on("2026-01-01"))
+    ).toBe(true);
+  });
+
+  it("is true from a day before a dated rate, and from a day it is active", () => {
+    const hourlyRates = [rate(project, "120", "2026-03-01")];
+
+    expect(
+      hasHourlyRateOverrideFrom(hourlyRates, project, on("2026-02-01"))
+    ).toBe(true);
+    expect(
+      hasHourlyRateOverrideFrom(hourlyRates, project, on("2026-04-01"))
+    ).toBe(true);
+  });
+
+  it("is false after a rate is cleared, and true before the clearing day", () => {
+    const hourlyRates = [
+      rate(project, "120"),
+      rate(project, null, "2026-07-01"),
+    ];
+
+    expect(
+      hasHourlyRateOverrideFrom(hourlyRates, project, on("2026-06-30"))
+    ).toBe(true);
+    expect(
+      hasHourlyRateOverrideFrom(hourlyRates, project, on("2026-07-01"))
+    ).toBe(false);
+    expect(hasHourlyRateOverrideFrom(hourlyRates, project, null)).toBe(true);
+  });
+
+  it("is false from the beginning when the only row clears a rate", () => {
+    expect(
+      hasHourlyRateOverrideFrom(
+        [rate(project, null, "2026-07-01")],
+        project,
+        null
+      )
+    ).toBe(false);
+  });
+});
+
+describe("hourly rate schema invariant", () => {
+  it("rejects a base rate with neither effectiveFrom nor amount", () => {
+    expect(
+      Option.isNone(
+        Schema.decodeUnknownOption(HourlyRate)({
+          target: workspace,
+          effectiveFrom: null,
+          amount: null,
+        })
+      )
+    ).toBe(true);
+  });
+});
+
+describe("hourly rate resolver", () => {
+  it("resolves multiple dates consistently with effectiveHourlyRateAt", () => {
+    const hourlyRates = [
+      rate(workspace, "100"),
+      rate(client, "80", "2026-02-01"),
+      rate(project, "120", "2026-03-01"),
+      rate(project, null, "2026-05-01"),
+    ];
+
+    const resolve = makeHourlyRateResolver(hourlyRates, projectAndClient);
+
+    expect(format(resolve(on("2026-01-15")))).toBe("100");
+    expect(format(resolve(on("2026-02-15")))).toBe("80");
+    expect(format(resolve(on("2026-04-01")))).toBe("120");
+    expect(format(resolve(on("2026-05-01")))).toBe("80");
   });
 });
 

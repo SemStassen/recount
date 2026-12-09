@@ -38,6 +38,7 @@ import {
 } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
+import { useWorkspace } from "#hooks/use-workspace.ts";
 import { startOfDayInZone, weekdayIndex } from "#lib/date-time.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
 import { runForkTrackEvent } from "#runtime/runtime.ts";
@@ -72,6 +73,7 @@ const styles = stylex.create({
 });
 
 export function ReportsPage() {
+  const workspace = useWorkspace();
   const workspaceId = useWorkspaceId();
   const [view, setView] = useAtom(reportViewAtom);
   const { period, grouping } = view;
@@ -90,6 +92,7 @@ export function ReportsPage() {
     projects,
     clients,
     activities,
+    workspaceTimeZone: workspace.timeZone,
   });
 
   const zone = DateTime.zoneMakeLocal();

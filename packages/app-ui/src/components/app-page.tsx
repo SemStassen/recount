@@ -1,10 +1,13 @@
 import { useRender } from "@base-ui/react/use-render";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
+import { focusStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
   $duration,
   $easing,
+  $fontSize,
+  $fontWeight,
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -87,6 +90,42 @@ const styles = stylex.create({
   },
   contentWide: {
     maxWidth: "72rem",
+  },
+  tabs: {
+    gap: $spacing[5],
+    display: "flex",
+    paddingInlineEnd: $appPageHeader.paddingInline,
+    paddingInlineStart: `calc(${$appPageHeader.paddingInline} + ${$appPage.headerInsetStart})`,
+    transitionDuration: $duration.normal,
+    transitionProperty: "padding-inline-start",
+    transitionTimingFunction: $easing.standard,
+    borderBottomColor: $color.border,
+    borderBottomStyle: "solid",
+    borderBottomWidth: 1,
+  },
+  tab: {
+    paddingBlock: $spacing[2.5],
+    textDecoration: "none",
+    alignItems: "center",
+    color: {
+      "[data-status='active']": $color.foreground,
+      default: $color.mutedForeground,
+      ":hover": $color.foreground,
+    },
+    display: "inline-flex",
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.medium,
+    transitionDuration: $duration.fast,
+    transitionProperty: "color, border-color",
+    transitionTimingFunction: $easing.standard,
+    whiteSpace: "nowrap",
+    borderBottomColor: {
+      "[data-status='active']": $color.foreground,
+      default: "transparent",
+    },
+    borderBottomStyle: "solid",
+    borderBottomWidth: 2,
+    marginBottom: -1,
   },
 });
 
@@ -201,4 +240,36 @@ interface AppPageBodyProps {
 /** The area below the header and toolbar: the content, and a panel beside it. */
 export function AppPageBody({ children }: AppPageBodyProps) {
   return <div {...stylex.props(styles.body)}>{children}</div>;
+}
+
+interface AppPageTabsProps {
+  children: React.ReactNode;
+  "aria-label": string;
+}
+
+export function AppPageTabs({
+  children,
+  "aria-label": ariaLabel,
+}: AppPageTabsProps) {
+  return (
+    <nav aria-label={ariaLabel} {...stylex.props(styles.tabs)}>
+      {children}
+    </nav>
+  );
+}
+
+type AppPageTabProps = Pick<
+  useRender.ComponentProps<"a">,
+  "children" | "render"
+>;
+
+export function AppPageTab({ children, render }: AppPageTabProps) {
+  return useRender({
+    defaultTagName: "a",
+    render,
+    props: {
+      children,
+      ...stylex.props(focusStyles.ring, styles.tab),
+    },
+  });
 }

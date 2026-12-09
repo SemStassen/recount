@@ -5,7 +5,12 @@ import { makeHourlyRateFixture } from "@recount/domain/fixtures/hourly-rate";
 import { makeTimeEntryFixture } from "@recount/domain/fixtures/time-entry";
 import { Project } from "@recount/domain/project";
 import type { TimeEntry } from "@recount/domain/time-entry";
-import { generateUuid, HexColor, ProjectId } from "@recount/kernel";
+import {
+  CalendarDate,
+  generateUuid,
+  HexColor,
+  ProjectId,
+} from "@recount/kernel";
 import { BigDecimal, DateTime, Duration, Option } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -41,11 +46,14 @@ const design = makeActivityFixture({ name: "Design" });
 
 const development = makeActivityFixture({ name: "Development" });
 
+const utcZone = DateTime.zoneMakeNamedUnsafe("UTC");
+
 const catalog = makeReportCatalog({
   billing: Option.some(billing),
   projects: [billableProject],
   clients: [client],
   activities: [design, development],
+  workspaceTimeZone: utcZone,
 });
 
 const entry = (
@@ -194,6 +202,7 @@ describe("report groups", () => {
         projects,
         clients: [client],
         activities: [],
+        workspaceTimeZone: utcZone,
       })
     );
 
@@ -219,5 +228,60 @@ describe("report groups", () => {
 
     // 7 minutes at 100 per hour is 11.666…, which rounds to 11.67 per entry.
     expect(BigDecimal.format(report.billableAmount)).toBe("35.01");
+  });
+
+  it("bills entries on the same Project before and after a rate change at their respective rates", () => {
+    const projectTarget = HourlyRateTarget.cases.Project.make({
+      projectId: billableProject.id,
+    });
+
+    const historicalCatalog = makeReportCatalog({
+      billing: Option.some({
+        settings: { currency: CurrencyCode.make("EUR") },
+        hourlyRates: [
+          makeHourlyRateFixture({
+            target: projectTarget,
+            effectiveFrom: null,
+            amount: "100",
+          }),
+          makeHourlyRateFixture({
+            target: projectTarget,
+            effectiveFrom: CalendarDate.make("2026-10-15"),
+            amount: "150",
+          }),
+        ],
+      }),
+      projects: [billableProject],
+      clients: [client],
+      activities: [],
+      workspaceTimeZone: utcZone,
+    });
+
+    const beforeChangeStart = DateTime.makeUnsafe("2026-10-14T09:00:00Z");
+    const afterChangeStart = DateTime.makeUnsafe("2026-10-15T09:00:00Z");
+
+    const entries = [
+      makeTimeEntryFixture({
+        interval: {
+          start: beforeChangeStart,
+          end: DateTime.add(beforeChangeStart, { hours: 2 }),
+        },
+        projectId: billableProject.id,
+        activityId: null,
+      }),
+      makeTimeEntryFixture({
+        interval: {
+          start: afterChangeStart,
+          end: DateTime.add(afterChangeStart, { hours: 2 }),
+        },
+        projectId: billableProject.id,
+        activityId: null,
+      }),
+    ];
+
+    const report = groupTimeEntries(entries, "project", historicalCatalog);
+
+    // 2h * 100 + 2h * 150 = 200 + 300 = 500
+    expect(BigDecimal.format(report.billableAmount)).toBe("500");
   });
 });

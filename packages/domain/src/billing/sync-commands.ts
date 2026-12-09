@@ -1,31 +1,46 @@
-import { workspaceMembersWith, WorkspaceCommand } from "@recount/kernel";
+import {
+  CalendarDate,
+  workspaceMembersWith,
+  WorkspaceCommand,
+} from "@recount/kernel";
 import { Schema } from "effect";
 
 import { ClientNotFoundError } from "#client";
 import { ProjectNotFoundError } from "#project";
 
 import { BillingSettings, BillingSettingsPatch } from "./billing-settings.ts";
-import {
-  HourlyRate,
-  HourlyRateAmount,
-  HourlyRateTarget,
-} from "./hourly-rate.ts";
+import { HourlyRate, HourlyRateTarget } from "./hourly-rate.ts";
 
 export const SetHourlyRateCommand = WorkspaceCommand(
   "billing/SetHourlyRate",
   {
-    target: HourlyRateTarget,
-    amount: Schema.NullOr(HourlyRateAmount),
+    hourlyRate: HourlyRate,
   },
   {
     lane: "sync",
     access: workspaceMembersWith("billing:write"),
     rejects: [ClientNotFoundError, ProjectNotFoundError],
-    success: Schema.NullOr(HourlyRate),
+    success: HourlyRate,
   }
 );
 
 export type SetHourlyRateCommand = typeof SetHourlyRateCommand.Type;
+
+export const DeleteHourlyRateCommand = WorkspaceCommand(
+  "billing/DeleteHourlyRate",
+  {
+    target: HourlyRateTarget,
+    effectiveFrom: Schema.NullOr(CalendarDate),
+  },
+  {
+    lane: "sync",
+    access: workspaceMembersWith("billing:write"),
+    rejects: [ClientNotFoundError, ProjectNotFoundError],
+    success: Schema.Void,
+  }
+);
+
+export type DeleteHourlyRateCommand = typeof DeleteHourlyRateCommand.Type;
 
 export const UpdateBillingSettingsCommand = WorkspaceCommand(
   "billing/UpdateBillingSettings",
