@@ -45,16 +45,21 @@ const styles = stylex.create({
     zIndex: $zIndex.overlay,
   },
   popup: {
-    padding: $spacing[1],
     borderColor: $color.border,
     borderRadius: $radius.lg,
     borderStyle: "solid",
     borderWidth: 1,
     outline: "none",
+    overflow: "hidden",
     backgroundColor: $color.popover,
     boxShadow: $boxShadow.md,
     color: $color.popoverForeground,
     minWidth: 180,
+  },
+  list: {
+    padding: $spacing[1],
+    maxHeight: "min(280px, var(--available-height))",
+    overflowY: "auto",
   },
   item: {
     borderRadius: $radius.md,
@@ -158,7 +163,7 @@ export function SelectPopup(props: SelectPopupProps) {
 export type SelectListProps = BaseProps<SelectPrimitive.List.Props>;
 
 export function SelectList(props: SelectListProps) {
-  return <SelectPrimitive.List {...props} />;
+  return <SelectPrimitive.List {...props} {...stylex.props(styles.list)} />;
 }
 
 export type SelectArrowProps = BaseProps<SelectPrimitive.Arrow.Props>;

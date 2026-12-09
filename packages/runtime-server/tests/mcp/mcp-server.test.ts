@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
 import { HourlyRate, HourlyRateTarget } from "@recount/domain/billing";
 import { ProjectBudget } from "@recount/domain/budget";
+import { makeProjectBudgetFixture } from "@recount/domain/fixtures/project-budget";
 import { CreateProjectCommand, ProjectName } from "@recount/domain/project";
 import { Spend, SpendTarget } from "@recount/domain/spend";
 import { generateUuid, IdempotencyKey, Transaction } from "@recount/kernel";
@@ -696,7 +697,9 @@ describe("MCP server", () => {
 
       const budgetText = yield* callTool("set_project_budget", {
         projectId: project.id,
-        amount: "1000.75",
+        budget: yield* Schema.encodeEffect(Schema.toCodecJson(ProjectBudget))(
+          makeProjectBudgetFixture({ amount: "1000.75" })
+        ),
       });
 
       const { projectBudget } = yield* Schema.decodeEffect(

@@ -1,23 +1,34 @@
 import { useAtomSet } from "@effect/atom-react";
+import type { IconComponent } from "@recount/ui/icons";
 import { Atom } from "effect/reactivity";
-import { useEffect, useMemo } from "react";
+import { useEffect, useId, useMemo } from "react";
 
 import type { ActionSectionId } from "./action-sections.ts";
 import { bindAction } from "./action.ts";
 import type { Action } from "./action.ts";
+
+export interface ActionSubmenu {
+  readonly kind: "submenu";
+  readonly id: string;
+  readonly title: string;
+  readonly icon: IconComponent;
+  readonly actions: ReadonlyArray<Action>;
+}
+
+export type ActionSectionItem = Action | ActionSubmenu;
 
 export type ActionRegistration =
   | {
       readonly kind: "record";
       readonly id: string;
       readonly title: string;
-      readonly actions: ReadonlyArray<Action<undefined>>;
+      readonly actions: ReadonlyArray<Action>;
     }
   | {
       readonly kind: "section";
       readonly id: string;
       readonly sectionId: ActionSectionId;
-      readonly action: Action<undefined>;
+      readonly items: ReadonlyArray<ActionSectionItem>;
     };
 
 export const registeredActionsAtom = Atom.make<
@@ -33,6 +44,20 @@ const upsertRegistration =
 
     if (index === -1) {
       return [...registrations, registration];
+    }
+
+    const previous = registrations[index];
+
+    if (
+      previous?.kind === "section" &&
+      registration.kind === "section" &&
+      previous.sectionId === registration.sectionId &&
+      previous.items.length === registration.items.length &&
+      previous.items.every(
+        (item, position) => item === registration.items[position]
+      )
+    ) {
+      return registrations;
     }
 
     return registrations.with(index, registration);
@@ -81,18 +106,15 @@ export function useRegisterRecordActions<Subject>({
   useActionRegistration(registration);
 }
 
-export function useRegisterSectionAction(
+export function useRegisterSectionItems(
   sectionId: ActionSectionId,
-  action: Action<undefined>
+  items: ReadonlyArray<ActionSectionItem>
 ) {
+  const id = useId();
+
   const registration = useMemo<ActionRegistration>(
-    () => ({
-      kind: "section",
-      id: action.id,
-      sectionId,
-      action,
-    }),
-    [sectionId, action]
+    () => ({ kind: "section", id, sectionId, items }),
+    [id, sectionId, items]
   );
 
   useActionRegistration(registration);

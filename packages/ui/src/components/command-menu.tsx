@@ -4,6 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
+import { textStyles } from "../mixins.stylex.ts";
 import {
   $boxShadow,
   $color,
@@ -39,9 +40,9 @@ const styles = stylex.create({
     translate: "-50% 0",
     zIndex: $zIndex.overlay,
     left: "50%",
-    maxHeight: "min(480px, calc(100dvh - 32px))",
+    maxHeight: `min(480px, calc(100dvh - ${$spacing[8]}))`,
     top: "min(15dvh, 120px)",
-    width: "min(600px, calc(100vw - 32px))",
+    width: `min(600px, calc(100vw - ${$spacing[8]}))`,
   },
   search: {
     gap: $spacing[2],
@@ -93,13 +94,10 @@ const styles = stylex.create({
     display: "flex",
     flexShrink: 0,
     justifyContent: "center",
-    width: 20,
+    width: $spacing[5],
   },
   itemLabel: {
-    overflow: "hidden",
     flexGrow: 1,
-    textOverflow: "ellipsis",
-    whiteSpace: "nowrap",
   },
   itemDetail: {
     color: $color.mutedForeground,
@@ -226,7 +224,9 @@ export function CommandMenuItemIcon(props: CommandMenuItemIconProps) {
 type CommandMenuItemLabelProps = BaseProps<React.ComponentProps<"span">>;
 
 export function CommandMenuItemLabel(props: CommandMenuItemLabelProps) {
-  return <span {...props} {...stylex.props(styles.itemLabel)} />;
+  return (
+    <span {...props} {...stylex.props(textStyles.truncate, styles.itemLabel)} />
+  );
 }
 
 type CommandMenuItemDetailProps = BaseProps<React.ComponentProps<"span">>;

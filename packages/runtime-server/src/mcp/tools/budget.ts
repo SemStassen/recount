@@ -35,7 +35,7 @@ export const budgetTools = {
       name: "set_project_budget",
       title: "Set Project Budget",
       description:
-        "Set or clear (null) the Project Budget for a Project (Admin or Owner).",
+        "Set or clear (null) a fixed or monthly retainer Project Budget (Admin or Owner).",
       annotations: destructiveUpdateAnnotations,
       mapSuccess: {
         schema: Schema.Struct({

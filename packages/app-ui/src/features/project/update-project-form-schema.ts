@@ -1,7 +1,11 @@
+import { ProjectBudget } from "@recount/domain/budget";
 import { Project } from "@recount/domain/project";
-import { Schema } from "effect";
+import { CalendarMonth } from "@recount/kernel";
+import { Schema, Struct } from "effect";
 
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
+
+const BudgetKind = Schema.Literals(Struct.keys(ProjectBudget.cases));
 
 export const UpdateProjectForm = Schema.Struct({
   clientId: Schema.toType(Project.fields.clientId),
@@ -9,6 +13,8 @@ export const UpdateProjectForm = Schema.Struct({
   isBillable: Project.fields.isBillable,
   hourlyRate: HourlyRateInput,
   budget: ProjectBudgetInput,
+  budgetKind: BudgetKind,
+  budgetStartMonth: Schema.toType(CalendarMonth),
   color: Project.fields.color,
   summary: Project.fields.summary,
 });
@@ -21,6 +27,8 @@ export const emptyUpdateProjectFormValues: UpdateProjectFormValues = {
   isBillable: false,
   hourlyRate: "",
   budget: "",
+  budgetKind: "Fixed",
+  budgetStartMonth: CalendarMonth.make("2000-01"),
   color: "",
   summary: "",
 };

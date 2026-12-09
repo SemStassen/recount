@@ -6,6 +6,7 @@ import {
 } from "@recount/kernel";
 import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { Button } from "@recount/ui/button";
+import { Card } from "@recount/ui/card";
 import { Icons } from "@recount/ui/icons";
 import { Separator } from "@recount/ui/separator";
 import {
@@ -61,15 +62,8 @@ const styles = stylex.create({
   },
   card: {
     padding: $spacing[6],
-    borderColor: $color.border,
-    borderRadius: $radius.lg,
-    borderStyle: "solid",
-    borderWidth: "1px",
     gap: $spacing[6],
-    backgroundColor: $color.card,
-    display: "flex",
-    flexDirection: "column",
-    maxWidth: "420px",
+    maxWidth: 420,
     width: "100%",
   },
   stack: {
@@ -206,7 +200,7 @@ function OauthConsentForm({ workspaces }: OauthConsentFormProps) {
 
   return (
     <form.AppForm>
-      <form.Form {...stylex.props(styles.card)}>
+      <Card render={<form.Form />} xstyle={styles.card}>
         <div {...stylex.props(styles.stack)}>
           <h1 {...stylex.props(styles.title)}>
             <strong {...stylex.props(styles.clientName)}>
@@ -269,7 +263,7 @@ function OauthConsentForm({ workspaces }: OauthConsentFormProps) {
             Allow access
           </form.SubmitButton>
         </div>
-      </form.Form>
+      </Card>
     </form.AppForm>
   );
 }
@@ -282,11 +276,11 @@ export function OauthConsentPage() {
       {Array.isReadonlyArrayNonEmpty(workspaces) ? (
         <OauthConsentForm workspaces={workspaces} />
       ) : (
-        <div {...stylex.props(styles.card)}>
+        <Card xstyle={styles.card}>
           <p {...stylex.props(styles.mutedText)}>
             Create a workspace before authorizing an application.
           </p>
-        </div>
+        </Card>
       )}
     </div>
   );

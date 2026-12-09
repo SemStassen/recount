@@ -58,6 +58,20 @@ export {
 } from "./primitives.ts";
 
 export {
+  CalendarDateRange,
+  calendarDateRangeOverlapDays,
+} from "./calendar-date-range.ts";
+
+export {
+  CalendarMonth,
+  addCalendarMonths,
+  calendarMonthFromDate,
+  calendarMonthInZone,
+  calendarMonthsInclusive,
+  calendarMonthToDateRange,
+} from "./calendar-month.ts";
+
+export {
   subtractTimeRanges,
   timeRangeContains,
   TimeRange,

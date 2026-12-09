@@ -47,7 +47,7 @@ const styles = stylex.create({
     backgroundColor: $color.primary,
     position: "absolute",
     transform: "translateY(-50%)",
-    height: 2,
+    height: $spacing[0.5],
     top: "50%",
   },
   currentPosition: (leftPercent: number, widthPercent: number) => ({
@@ -59,10 +59,10 @@ const styles = stylex.create({
     backgroundColor: $color.primary,
     position: "absolute",
     transform: "translateY(-50%)",
-    height: 8,
+    height: $spacing[2],
     left: -4,
     top: "50%",
-    width: 8,
+    width: $spacing[2],
   },
   label: {
     color: $color.primary,

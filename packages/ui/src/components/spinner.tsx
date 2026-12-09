@@ -2,6 +2,8 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
+import { $spacing } from "../tokens.stylex.ts";
+
 const spin = stylex.keyframes({
   to: { transform: "rotate(360deg)" },
 });
@@ -23,8 +25,8 @@ const styles = stylex.create({
 });
 
 const sizeStyles = stylex.create({
-  sm: { height: 14, width: 14 },
-  md: { height: 18, width: 18 },
+  sm: { height: $spacing[3.5], width: $spacing[3.5] },
+  md: { height: $spacing[4.5], width: $spacing[4.5] },
 });
 
 export interface SpinnerProps extends BaseProps<React.ComponentProps<"span">> {

@@ -1,13 +1,14 @@
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
 import {
+  ProjectBudgetBurn,
   projectBudgetSpentRatio,
-  projectBurnSpent,
+  burnTotalsSpent,
 } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { textStyles } from "@recount/ui/mixins.stylex";
-import { $spacing } from "@recount/ui/tokens.stylex";
+import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import { BigDecimal, Option } from "effect";
@@ -19,6 +20,7 @@ import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
+import { formatLongMonthYear } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { projectActions } from "./project-actions.ts";
@@ -40,6 +42,15 @@ const styles = stylex.create({
     gap: $spacing[2],
     alignItems: "center",
     display: "flex",
+  },
+  budgetColumnCell: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
+  budgetNote: {
+    color: $color.mutedForeground,
+    whiteSpace: "nowrap",
   },
 });
 
@@ -93,10 +104,21 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                 return undefined;
               }
 
-              return projectBudgetSpentRatio({
-                budget: projectBurn.budget,
-                spent: projectBurnSpent(projectBurn),
+              const ratio = ProjectBudgetBurn.match(projectBurn.budget, {
+                UpcomingRetainer: () => null,
+                Fixed: ({ amount }) =>
+                  projectBudgetSpentRatio({
+                    budget: amount,
+                    spent: burnTotalsSpent(projectBurn.total),
+                  }),
+                ActiveRetainer: ({ amount, currentPeriod }) =>
+                  projectBudgetSpentRatio({
+                    budget: amount,
+                    spent: burnTotalsSpent(currentPeriod.total),
+                  }),
               });
+
+              return ratio ?? undefined;
             },
             {
               id: "budget",
@@ -110,13 +132,30 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                   return "—";
                 }
 
-                return (
-                  <ProjectBudgetMeter
-                    budget={projectBurn.budget}
-                    spent={projectBurnSpent(projectBurn)}
-                    size="small"
-                  />
-                );
+                return ProjectBudgetBurn.match(projectBurn.budget, {
+                  UpcomingRetainer: ({ startMonth }) => (
+                    <span {...stylex.props(styles.budgetNote)}>
+                      Starts {formatLongMonthYear(startMonth)}
+                    </span>
+                  ),
+                  Fixed: ({ amount }) => (
+                    <ProjectBudgetMeter
+                      budget={amount}
+                      spent={burnTotalsSpent(projectBurn.total)}
+                      size="small"
+                    />
+                  ),
+                  ActiveRetainer: ({ amount, currentPeriod }) => (
+                    <div {...stylex.props(styles.budgetColumnCell)}>
+                      <ProjectBudgetMeter
+                        budget={amount}
+                        spent={burnTotalsSpent(currentPeriod.total)}
+                        size="small"
+                      />
+                      <span {...stylex.props(styles.budgetNote)}>/ month</span>
+                    </div>
+                  ),
+                });
               },
             }
           ),

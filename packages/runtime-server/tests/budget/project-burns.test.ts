@@ -2,7 +2,8 @@ import { describe, expect, it } from "@effect/vitest";
 import { HourlyRateTarget } from "@recount/domain/billing";
 import {
   isProjectBudgetOverspent,
-  projectBurnSpent,
+  ProjectBudgetBurn,
+  burnTotalsSpent,
 } from "@recount/domain/budget";
 import { SpendTarget, SpendVendor } from "@recount/domain/spend";
 import { CalendarDate } from "@recount/kernel";
@@ -174,14 +175,28 @@ describe("project burns", () => {
         const summary = projectBurns
           .map((projectBurn) => ({
             projectId: projectBurn.projectId,
-            isOverspent: isProjectBudgetOverspent({
-              budget: projectBurn.budget,
-              spent: projectBurnSpent(projectBurn),
-            }),
-            trackedDuration: projectBurn.time.duration,
-            time: BigDecimal.format(projectBurn.time.atHourlyRate),
-            exactSpend: BigDecimal.format(projectBurn.spend.exact),
-            estimatedSpend: BigDecimal.format(projectBurn.spend.estimated),
+            isOverspent:
+              projectBurn.budget === null
+                ? false
+                : ProjectBudgetBurn.match(projectBurn.budget, {
+                    UpcomingRetainer: () => false,
+                    Fixed: ({ amount }) =>
+                      isProjectBudgetOverspent({
+                        budget: amount,
+                        spent: burnTotalsSpent(projectBurn.total),
+                      }),
+                    ActiveRetainer: ({ amount, currentPeriod }) =>
+                      isProjectBudgetOverspent({
+                        budget: amount,
+                        spent: burnTotalsSpent(currentPeriod.total),
+                      }),
+                  }),
+            trackedDuration: projectBurn.total.time.duration,
+            time: BigDecimal.format(projectBurn.total.time.atHourlyRate),
+            exactSpend: BigDecimal.format(projectBurn.total.spend.exact),
+            estimatedSpend: BigDecimal.format(
+              projectBurn.total.spend.estimated
+            ),
           }))
           .toSorted((a, b) => a.projectId.localeCompare(b.projectId));
 

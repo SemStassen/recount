@@ -13,7 +13,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 
 import { ActionIconButton } from "#action/action-icon-button.tsx";
-import { useRegisterSectionAction } from "#action/registered-actions.ts";
+import { useRegisterSectionItems } from "#action/registered-actions.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
@@ -38,7 +38,7 @@ const styles = stylex.create({
   main: {
     margin: { default: $appShell.margin, [$breakpoint.mobile]: "0px" },
     borderColor: $color.border,
-    borderRadius: { default: $radius.lg, [$breakpoint.mobile]: "0px" },
+    borderRadius: { default: $radius.lg, [$breakpoint.mobile]: $radius.none },
     borderStyle: "solid",
     borderWidth: { default: "0.5px", [$breakpoint.mobile]: "0px" },
     flex: "1",
@@ -52,7 +52,10 @@ const styles = stylex.create({
     paddingInline: $appPageHeader.paddingInline,
     alignItems: "center",
     display: "flex",
-    insetBlockStart: { default: $appShell.margin, [$breakpoint.mobile]: "0px" },
+    insetBlockStart: {
+      default: $appShell.margin,
+      [$breakpoint.mobile]: "0px",
+    },
     insetInlineStart: {
       default: $appShell.margin,
       [$breakpoint.mobile]: "0px",
@@ -111,7 +114,7 @@ function NavigationSidebarToggle({ isOpen }: NavigationSidebarToggleProps) {
     ? closeNavigationSidebarAction
     : openNavigationSidebarAction;
 
-  useRegisterSectionAction("navigation", action);
+  useRegisterSectionItems("navigation", [action]);
 
   return (
     <div {...stylex.props(styles.toggle)}>

@@ -16,7 +16,7 @@ import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { useWorkspaceForm } from "#components/app-form.tsx";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
-import { ImportAssistantCard } from "./import-assistant-card.tsx";
+import { ImportAssistantLayout } from "./import-assistant-layout.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
 import type { ClientChoice } from "./import-clients-step.tsx";
 import { ImportClientsStep, planClientImport } from "./import-clients-step.tsx";
@@ -166,7 +166,7 @@ export function TogglImportAssistant() {
     });
 
   return (
-    <ImportAssistantCard
+    <ImportAssistantLayout
       steps={[
         { id: "credentials", label: "API token" },
         { id: "externalScope", label: "Workspace" },
@@ -294,6 +294,6 @@ export function TogglImportAssistant() {
           }}
         />
       )}
-    </ImportAssistantCard>
+    </ImportAssistantLayout>
   );
 }
