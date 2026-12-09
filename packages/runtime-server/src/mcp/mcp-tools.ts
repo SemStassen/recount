@@ -1,10 +1,8 @@
 import { TooManyRequestsError, WorkspaceActor } from "@recount/kernel";
-import type { Context } from "effect";
 import { Effect, Layer } from "effect";
 import { McpServer, Toolkit } from "effect/ai";
 
-import { withWorkspaceExecution } from "#execution";
-import type { WorkspaceExecutionDependencies } from "#execution";
+import { makeWorkspaceExecution } from "#execution";
 import { RateLimits } from "#rate-limits";
 
 import {
@@ -13,8 +11,6 @@ import {
 } from "./mcp-tool-definitions.ts";
 import { internalToolError, toMcpToolError } from "./mcp-tool-errors.ts";
 import type { McpToolDomainError } from "./mcp-tool-errors.ts";
-
-type McpToolServerServices = RateLimits | WorkspaceExecutionDependencies;
 
 const McpToolkit = Toolkit.make(
   ...Object.values(mcpToolDefinitions).map((operation) => operation.tool)
@@ -28,42 +24,40 @@ const roleToolVisibility = McpServer.visibility(
   })
 );
 
-const runMcpTool = Effect.fnUntraced(
-  function* <A, R>(
-    toolName: string,
-    serverContext: Context.Context<McpToolServerServices>,
-    execute: Effect.Effect<A, McpToolDomainError, R>
-  ) {
-    const workspaceActor = yield* WorkspaceActor;
-    const rateLimits = yield* RateLimits;
-
-    const isAllowed = yield* rateLimits.allows(
-      "mcpCall",
-      workspaceActor.workspaceMemberId
-    );
-
-    if (!isAllowed) {
-      return yield* new TooManyRequestsError();
-    }
-
-    return yield* withWorkspaceExecution(execute);
-  },
-  (effect, toolName, serverContext) =>
-    effect.pipe(
-      Effect.provide(serverContext),
-      Effect.withSpan(`Mcp.Tool.${toolName}`),
-      Effect.mapError(toMcpToolError),
-      Effect.catchDefect((defect) =>
-        Effect.logError("MCP tool defect", { tool: toolName, defect }).pipe(
-          Effect.andThen(Effect.fail(internalToolError))
-        )
-      )
-    )
-);
-
 const mcpToolkitHandlersLayer = McpToolkit.toLayer(
   Effect.gen(function* () {
-    const serverContext = yield* Effect.context<McpToolServerServices>();
+    const runInWorkspace = yield* makeWorkspaceExecution;
+    const rateLimits = yield* RateLimits;
+
+    const runMcpTool = Effect.fnUntraced(
+      function* <A, R>(
+        toolName: string,
+        execute: Effect.Effect<A, McpToolDomainError, R>
+      ) {
+        const workspaceActor = yield* WorkspaceActor;
+
+        const isAllowed = yield* rateLimits.allows(
+          "mcpCall",
+          workspaceActor.workspaceMemberId
+        );
+
+        if (!isAllowed) {
+          return yield* new TooManyRequestsError();
+        }
+
+        return yield* runInWorkspace(execute);
+      },
+      (effect, toolName) =>
+        effect.pipe(
+          Effect.withSpan(`Mcp.Tool.${toolName}`),
+          Effect.mapError(toMcpToolError),
+          Effect.catchDefect((defect) =>
+            Effect.logError("MCP tool defect", { tool: toolName, defect }).pipe(
+              Effect.andThen(Effect.fail(internalToolError))
+            )
+          )
+        )
+    );
 
     const makeHandler =
       <Params, A, R>(operation: {
@@ -73,7 +67,7 @@ const mcpToolkitHandlersLayer = McpToolkit.toLayer(
         ) => Effect.Effect<A, McpToolDomainError, R>;
       }) =>
       (params: Params) =>
-        runMcpTool(operation.name, serverContext, operation.run(params));
+        runMcpTool(operation.name, operation.run(params));
 
     return {
       list_time_entries: makeHandler(mcpToolDefinitions.list_time_entries),
