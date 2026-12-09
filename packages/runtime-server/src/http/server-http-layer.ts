@@ -37,17 +37,6 @@ import { wellKnownRouterLayer } from "./routes/well-known.ts";
  */
 const minimumDesktopVersion = SemVersion.make({ major: 0, minor: 1, patch: 0 });
 
-const httpRoutesLayer = (allowedOrigins: ReadonlyArray<string>) =>
-  Layer.mergeAll(
-    rpcHttpLayer.pipe(
-      Layer.provide(desktopVersionMiddleware(minimumDesktopVersion).layer)
-    ),
-    mcpHttpLayer(allowedOrigins),
-    betterAuthRouterLayer,
-    wellKnownRouterLayer,
-    healthRouterLayer
-  );
-
 const runtimeServicesLayer = Layer.succeed(
   HttpMiddleware.TracerDisabledWhen,
   (request) => request.method === "OPTIONS"
@@ -145,7 +134,15 @@ export const serverHttpLayer = (config: ServerHttpConfig) => {
     LinearApiClient.layer
   ).pipe(Layer.provideMerge(FetchHttpClient.layer));
 
-  const baseRoutesLayer = httpRoutesLayer(config.auth.trustedOrigins);
+  const baseRoutesLayer = Layer.mergeAll(
+    rpcHttpLayer.pipe(
+      Layer.provide(desktopVersionMiddleware(minimumDesktopVersion).layer)
+    ),
+    mcpHttpLayer(config.auth.trustedOrigins),
+    betterAuthRouterLayer,
+    wellKnownRouterLayer,
+    healthRouterLayer
+  );
 
   const routesLayer = FilesHosting.match(config.files, {
     Local: ({ path }) =>
