@@ -1,5 +1,20 @@
-import { CalendarDate, ClientId, ProjectId } from "@recount/kernel";
-import { BigDecimal, Duration, Equal, Schema } from "effect";
+import {
+  CalendarDate,
+  ClientId,
+  makeEffectiveSchedule,
+  ProjectId,
+} from "@recount/kernel";
+import type { EffectiveEntryStatus } from "@recount/kernel";
+import {
+  Array,
+  BigDecimal,
+  Duration,
+  Equal,
+  Option,
+  Order,
+  Record as EffectRecord,
+  Schema,
+} from "effect";
 
 import { roundToCurrency } from "./currency.ts";
 import type { CurrencyCode } from "./currency.ts";
@@ -23,6 +38,16 @@ export const HourlyRateTarget = Schema.TaggedUnion({
 
 export type HourlyRateTarget = typeof HourlyRateTarget.Type;
 
+export interface HourlyRateContext {
+  readonly projectId: ProjectId | null;
+  readonly clientId: ClientId | null;
+}
+
+interface ResolvedHourlyRate {
+  readonly source: HourlyRateTarget;
+  readonly amount: HourlyRateAmount;
+}
+
 const BaseHourlyRate = Schema.Struct({
   target: HourlyRateTarget,
   effectiveFrom: Schema.Null,
@@ -43,23 +68,80 @@ export const HourlyRate = Schema.Union([
 
 export type HourlyRate = typeof HourlyRate.Type;
 
-function compareEffectiveFrom(
-  left: CalendarDate | null,
-  right: CalendarDate | null
-): number {
-  if (left === right) {
-    return 0;
-  }
+const hourlyRateSchedule = makeEffectiveSchedule<CalendarDate>(Order.String);
 
-  if (left === null) {
-    return -1;
-  }
+/**
+ * Single source of truth for Hourly Rate precedence (`Workspace < Client < Project`).
+ * Adding a new target tag forces placing both its priority here and its extractor in `targetFromContext`.
+ */
+const hourlyRateTargetPriority: Record<HourlyRateTarget["_tag"], number> = {
+  Workspace: 0,
+  Client: 1,
+  Project: 2,
+};
 
-  if (right === null) {
-    return 1;
-  }
+const hourlyRateTargetOrder: Order.Order<HourlyRateTarget> = Order.mapInput(
+  Order.Number,
+  (target: HourlyRateTarget) => hourlyRateTargetPriority[target._tag]
+);
 
-  return left < right ? -1 : 1;
+const hourlyRateTargetPrecedenceOrder = Order.flip(hourlyRateTargetOrder);
+
+const isHigherPriorityTarget = Order.isGreaterThan(hourlyRateTargetOrder);
+
+const targetFromContext: Record<
+  HourlyRateTarget["_tag"],
+  (context: HourlyRateContext) => Option.Option<HourlyRateTarget>
+> = {
+  Workspace: () => Option.some(HourlyRateTarget.cases.Workspace.make({})),
+  Client: ({ clientId }) =>
+    clientId === null
+      ? Option.none()
+      : Option.some(HourlyRateTarget.cases.Client.make({ clientId })),
+  Project: ({ projectId }) =>
+    projectId === null
+      ? Option.none()
+      : Option.some(HourlyRateTarget.cases.Project.make({ projectId })),
+};
+
+const targetTags = EffectRecord.keys(hourlyRateTargetPriority);
+
+function hourlyRateTargetsByPrecedence(
+  context: HourlyRateContext
+): ReadonlyArray<HourlyRateTarget> {
+  const candidates = Array.getSomes(
+    targetTags.map((tag) => targetFromContext[tag](context))
+  );
+
+  return Array.sort(candidates, hourlyRateTargetPrecedenceOrder);
+}
+
+/** Resolves the inheritance context for a single target so callers do not repeat target-to-parent rules. */
+export function hourlyRateContextForTarget(
+  target: HourlyRateTarget,
+  {
+    clientIdOfProject,
+  }: {
+    readonly clientIdOfProject: (projectId: ProjectId) => ClientId | null;
+  }
+): HourlyRateContext {
+  return HourlyRateTarget.match(target, {
+    Workspace: () => ({ projectId: null, clientId: null }),
+    Client: ({ clientId }) => ({ projectId: null, clientId }),
+    Project: ({ projectId }) => ({
+      projectId,
+      clientId: clientIdOfProject(projectId),
+    }),
+  });
+}
+
+function entriesForTarget(
+  hourlyRates: ReadonlyArray<HourlyRate>,
+  target: HourlyRateTarget
+): ReadonlyArray<HourlyRate> {
+  return hourlyRates.filter((hourlyRate) =>
+    Equal.equals(hourlyRate.target, target)
+  );
 }
 
 /** The rows of one target, oldest first. The row from the beginning comes first. */
@@ -67,92 +149,82 @@ export function hourlyRatesForTarget(
   hourlyRates: ReadonlyArray<HourlyRate>,
   target: HourlyRateTarget
 ): ReadonlyArray<HourlyRate> {
-  return hourlyRates
-    .filter((hourlyRate) => Equal.equals(hourlyRate.target, target))
-    .toSorted((left, right) =>
-      compareEffectiveFrom(left.effectiveFrom, right.effectiveFrom)
+  return hourlyRateSchedule.toSorted(entriesForTarget(hourlyRates, target));
+}
+
+function resolveFirst(
+  targets: ReadonlyArray<HourlyRateTarget>,
+  entryAt: (target: HourlyRateTarget) => Option.Option<HourlyRate>
+): ResolvedHourlyRate | null {
+  return Option.getOrNull(
+    Array.findFirst(targets, (source) =>
+      Option.flatMap(entryAt(source), ({ amount }) =>
+        Option.map(Option.fromNullOr(amount), (resolvedAmount) => ({
+          source,
+          amount: resolvedAmount,
+        }))
+      )
+    )
+  );
+}
+
+/** Pre-indexes a context's candidate schedules once so repeated day lookups avoid rescanning all rates. */
+export function makeHourlyRateResolver(
+  hourlyRates: ReadonlyArray<HourlyRate>,
+  context: HourlyRateContext
+): (day: CalendarDate) => HourlyRateAmount | null {
+  const schedules = hourlyRateTargetsByPrecedence(context).map((source) => ({
+    source,
+    entries: hourlyRatesForTarget(hourlyRates, source),
+  }));
+
+  return (day) =>
+    Option.getOrNull(
+      Array.findFirst(schedules, ({ entries }) =>
+        Option.flatMap(
+          hourlyRateSchedule.atSorted(entries, day),
+          ({ amount }) => Option.fromNullOr(amount)
+        )
+      )
     );
 }
 
-function ownHourlyRateFromSorted(
-  entries: ReadonlyArray<HourlyRate>,
-  day: CalendarDate
-): HourlyRateAmount | null {
-  const latest = entries.findLast(
-    ({ effectiveFrom }) => effectiveFrom === null || effectiveFrom <= day
-  );
-
-  return latest?.amount ?? null;
-}
-
-/** The rate set on this target itself on that day, not one it inherits. */
-export function ownHourlyRateAt(
+/** Resolves the active rate and the target it came from on a single day, stopping at the first match. */
+export function resolveEffectiveHourlyRateAt(
   hourlyRates: ReadonlyArray<HourlyRate>,
-  target: HourlyRateTarget,
+  context: HourlyRateContext,
   day: CalendarDate
-): HourlyRateAmount | null {
-  return ownHourlyRateFromSorted(
-    hourlyRatesForTarget(hourlyRates, target),
-    day
+): ResolvedHourlyRate | null {
+  return resolveFirst(hourlyRateTargetsByPrecedence(context), (target) =>
+    hourlyRateSchedule.at(entriesForTarget(hourlyRates, target), day)
   );
 }
 
-/** Pre-indexes a Project's candidate schedules once so many days resolve without rescanning all Workspace rates. */
-export function makeHourlyRateResolver(
+/** Resolves the rate that applies beneath the context's most specific target on that day. */
+export function resolveInheritedHourlyRateAt(
   hourlyRates: ReadonlyArray<HourlyRate>,
-  {
-    projectId,
-    clientId,
-  }: {
-    readonly projectId: ProjectId | null;
-    readonly clientId: ClientId | null;
-  }
-): (day: CalendarDate) => HourlyRateAmount | null {
-  const schedules = [
-    projectId === null
-      ? null
-      : hourlyRatesForTarget(
-          hourlyRates,
-          HourlyRateTarget.cases.Project.make({ projectId })
-        ),
-    clientId === null
-      ? null
-      : hourlyRatesForTarget(
-          hourlyRates,
-          HourlyRateTarget.cases.Client.make({ clientId })
-        ),
-    hourlyRatesForTarget(
-      hourlyRates,
-      HourlyRateTarget.cases.Workspace.make({})
-    ),
-  ].filter(
-    (entries): entries is ReadonlyArray<HourlyRate> =>
-      entries !== null && entries.length > 0
+  context: HourlyRateContext,
+  day: CalendarDate
+): ResolvedHourlyRate | null {
+  const inheritedTargets = Array.drop(
+    hourlyRateTargetsByPrecedence(context),
+    1
   );
 
-  return (day) => {
-    for (const entries of schedules) {
-      const amount = ownHourlyRateFromSorted(entries, day);
-
-      if (amount !== null) {
-        return amount;
-      }
-    }
-
-    return null;
-  };
+  return resolveFirst(inheritedTargets, (target) =>
+    hourlyRateSchedule.at(entriesForTarget(hourlyRates, target), day)
+  );
 }
 
-/** The most specific rate applies on that day: Project, then Client, then Workspace. */
+/** The active Hourly Rate amount on that day for a context. */
 export function effectiveHourlyRateAt(
   hourlyRates: ReadonlyArray<HourlyRate>,
-  target: {
-    readonly projectId: ProjectId | null;
-    readonly clientId: ClientId | null;
-  },
+  context: HourlyRateContext,
   day: CalendarDate
 ): HourlyRateAmount | null {
-  return makeHourlyRateResolver(hourlyRates, target)(day);
+  return (
+    resolveEffectiveHourlyRateAt(hourlyRates, context, day)?.amount ?? null
+  );
 }
 
 /** The first change to this target after that day. */
@@ -161,32 +233,50 @@ export function nextHourlyRateChange(
   target: HourlyRateTarget,
   afterDay: CalendarDate
 ): HourlyRate | null {
-  return (
-    hourlyRatesForTarget(hourlyRates, target).find(
-      ({ effectiveFrom }) => effectiveFrom !== null && effectiveFrom > afterDay
-    ) ?? null
+  return Option.getOrNull(
+    hourlyRateSchedule.nextAfter(
+      entriesForTarget(hourlyRates, target),
+      afterDay
+    )
   );
 }
 
-/** Whether this target has its own rate for any day on or after `fromDay`, or on any day when `fromDay` is null. */
-export function hasHourlyRateOverrideFrom(
+function hasHourlyRateOverrideFrom(
   hourlyRates: ReadonlyArray<HourlyRate>,
   target: HourlyRateTarget,
   fromDay: CalendarDate | null
 ): boolean {
-  const entries = hourlyRatesForTarget(hourlyRates, target);
-
-  if (fromDay === null) {
-    return entries.some(({ amount }) => amount !== null);
-  }
-
-  return (
-    ownHourlyRateFromSorted(entries, fromDay) !== null ||
-    entries.some(
-      ({ effectiveFrom, amount }) =>
-        effectiveFrom !== null && effectiveFrom > fromDay && amount !== null
-    )
+  return hourlyRateSchedule.hasFrom(
+    entriesForTarget(hourlyRates, target),
+    fromDay,
+    ({ amount }) => amount !== null
   );
+}
+
+/** Higher-priority targets within scope that have their own rate on or after `fromDay`. */
+export function overridingHourlyRateTargetsFrom(
+  hourlyRates: ReadonlyArray<HourlyRate>,
+  target: HourlyRateTarget,
+  fromDay: CalendarDate | null,
+  isWithinScope: (candidate: HourlyRateTarget) => boolean
+): ReadonlyArray<HourlyRateTarget> {
+  return Array.dedupeWith(
+    hourlyRates.map((hourlyRate) => hourlyRate.target),
+    Equal.equals
+  ).filter(
+    (candidate) =>
+      isHigherPriorityTarget(candidate, target) &&
+      isWithinScope(candidate) &&
+      hasHourlyRateOverrideFrom(hourlyRates, candidate, fromDay)
+  );
+}
+
+/** Classifies entries of one target's schedule as upcoming, current, or past relative to `atDay`. */
+export function makeHourlyRateStatusClassifier(
+  entries: ReadonlyArray<HourlyRate>,
+  atDay: CalendarDate
+): (entry: HourlyRate) => EffectiveEntryStatus {
+  return hourlyRateSchedule.statusesAt(entries, atDay);
 }
 
 /** What time is worth at an Hourly Rate, rounded per Time Entry so the lines of a bill add up to its total. */

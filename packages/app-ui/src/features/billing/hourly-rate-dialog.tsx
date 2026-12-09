@@ -1,10 +1,11 @@
-import type { HourlyRate, HourlyRateAmount } from "@recount/domain/billing";
+import type { HourlyRate } from "@recount/domain/billing";
 import {
   DeleteHourlyRateCommand,
-  hasHourlyRateOverrideFrom,
+  hourlyRateContextForTarget,
   hourlyRatesForTarget,
   HourlyRateTarget,
-  ownHourlyRateAt,
+  overridingHourlyRateTargetsFrom,
+  resolveInheritedHourlyRateAt,
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
 import { CalendarDate } from "@recount/kernel";
@@ -187,127 +188,106 @@ function buildOverrideNotice({
     readonly archivedAt: unknown;
   }>;
 }): string | null {
-  return HourlyRateTarget.match(target, {
-    Project: () => null,
-    Client: ({ clientId }) => {
-      const overridden = projects.filter(
-        (project) =>
-          project.archivedAt === null &&
-          project.clientId === clientId &&
-          hasHourlyRateOverrideFrom(
-            hourlyRates,
-            HourlyRateTarget.cases.Project.make({ projectId: project.id }),
-            effectiveDate
-          )
-      );
+  const activeClientsById = new Map(
+    clients
+      .filter((client) => client.archivedAt === null)
+      .map((client) => [client.id, client])
+  );
 
-      if (overridden.length === 0) {
-        return null;
-      }
+  const activeProjectsById = new Map(
+    projects
+      .filter((project) => project.archivedAt === null)
+      .map((project) => [project.id, project])
+  );
 
-      const noun = overridden.length === 1 ? "project has" : "projects have";
-      const possessive = overridden.length === 1 ? "its" : "their";
+  const isWithinScope = (candidate: HourlyRateTarget): boolean =>
+    HourlyRateTarget.match(candidate, {
+      Workspace: () => false,
+      Client: ({ clientId }) =>
+        activeClientsById.has(clientId) &&
+        HourlyRateTarget.isAnyOf(["Workspace"])(target),
+      Project: ({ projectId }) => {
+        const project = activeProjectsById.get(projectId);
 
-      return `${overridden.length} ${noun} ${possessive} own rate for some or all of this period: ${formatNameList(overridden.map((p) => p.name))}.`;
-    },
-    Workspace: () => {
-      const overriddenClients = clients.filter(
-        (client) =>
-          client.archivedAt === null &&
-          hasHourlyRateOverrideFrom(
-            hourlyRates,
-            HourlyRateTarget.cases.Client.make({ clientId: client.id }),
-            effectiveDate
-          )
-      );
-
-      const overriddenProjects = projects.filter(
-        (project) =>
-          project.archivedAt === null &&
-          hasHourlyRateOverrideFrom(
-            hourlyRates,
-            HourlyRateTarget.cases.Project.make({ projectId: project.id }),
-            effectiveDate
-          )
-      );
-
-      const totalCount = overriddenClients.length + overriddenProjects.length;
-
-      if (totalCount === 0) {
-        return null;
-      }
-
-      const parts: Array<string> = [];
-
-      if (overriddenClients.length > 0) {
-        parts.push(
-          `${overriddenClients.length} ${overriddenClients.length === 1 ? "client" : "clients"}`
-        );
-      }
-
-      if (overriddenProjects.length > 0) {
-        parts.push(
-          `${overriddenProjects.length} ${overriddenProjects.length === 1 ? "project" : "projects"}`
-        );
-      }
-
-      const verb = totalCount === 1 ? "has" : "have";
-      const possessive = totalCount === 1 ? "its" : "their";
-
-      const allNames = [
-        ...overriddenClients.map((c) => c.name),
-        ...overriddenProjects.map((p) => p.name),
-      ];
-
-      return `${parts.join(" and ")} ${verb} ${possessive} own rate for some or all of this period: ${formatNameList(allNames)}.`;
-    },
-  });
-}
-
-function resolveInheritedRate({
-  target,
-  hourlyRates,
-  projects,
-  day,
-}: {
-  readonly target: HourlyRateTarget;
-  readonly hourlyRates: ReadonlyArray<HourlyRate>;
-  readonly projects: ReadonlyArray<{
-    readonly id: ProjectId;
-    readonly clientId: ClientId | null;
-  }>;
-  readonly day: CalendarDate;
-}): HourlyRateAmount | null {
-  return HourlyRateTarget.match(target, {
-    Workspace: () => null,
-    Client: () =>
-      ownHourlyRateAt(
-        hourlyRates,
-        HourlyRateTarget.cases.Workspace.make({}),
-        day
-      ),
-    Project: ({ projectId }) => {
-      const project = projects.find((p) => p.id === projectId);
-
-      if (project?.clientId != null) {
-        const clientRate = ownHourlyRateAt(
-          hourlyRates,
-          HourlyRateTarget.cases.Client.make({ clientId: project.clientId }),
-          day
-        );
-
-        if (clientRate !== null) {
-          return clientRate;
+        if (project === undefined) {
+          return false;
         }
-      }
 
-      return ownHourlyRateAt(
-        hourlyRates,
-        HourlyRateTarget.cases.Workspace.make({}),
-        day
-      );
-    },
-  });
+        return HourlyRateTarget.match(target, {
+          Workspace: () => true,
+          Client: ({ clientId }) => project.clientId === clientId,
+          Project: () => false,
+        });
+      },
+    });
+
+  const overridingTargets = overridingHourlyRateTargetsFrom(
+    hourlyRates,
+    target,
+    effectiveDate,
+    isWithinScope
+  );
+
+  if (overridingTargets.length === 0) {
+    return null;
+  }
+
+  const overriddenClientNames: Array<string> = [];
+  const overriddenProjectNames: Array<string> = [];
+
+  for (const overridingTarget of overridingTargets) {
+    const resolved = HourlyRateTarget.match(overridingTarget, {
+      Workspace: () => null,
+      Client: ({ clientId }) => {
+        const client = activeClientsById.get(clientId);
+
+        return client === undefined
+          ? null
+          : { kind: "client" as const, name: client.name };
+      },
+      Project: ({ projectId }) => {
+        const project = activeProjectsById.get(projectId);
+
+        return project === undefined
+          ? null
+          : { kind: "project" as const, name: project.name };
+      },
+    });
+
+    if (resolved?.kind === "client") {
+      overriddenClientNames.push(resolved.name);
+    } else if (resolved?.kind === "project") {
+      overriddenProjectNames.push(resolved.name);
+    }
+  }
+
+  const totalCount =
+    overriddenClientNames.length + overriddenProjectNames.length;
+
+  if (totalCount === 0) {
+    return null;
+  }
+
+  const parts: Array<string> = [];
+
+  if (overriddenClientNames.length > 0) {
+    parts.push(
+      `${overriddenClientNames.length} ${overriddenClientNames.length === 1 ? "client" : "clients"}`
+    );
+  }
+
+  if (overriddenProjectNames.length > 0) {
+    parts.push(
+      `${overriddenProjectNames.length} ${overriddenProjectNames.length === 1 ? "project" : "projects"}`
+    );
+  }
+
+  const verb = totalCount === 1 ? "has" : "have";
+  const possessive = totalCount === 1 ? "its" : "their";
+
+  const allNames = [...overriddenClientNames, ...overriddenProjectNames];
+
+  return `${parts.join(" and ")} ${verb} ${possessive} own rate for some or all of this period: ${formatNameList(allNames)}.`;
 }
 
 interface HourlyRateDialogFormProps {
@@ -467,12 +447,15 @@ function HourlyRateDialogForm({ payload }: HourlyRateDialogFormProps) {
 
                 const lookupDay = effectiveDate ?? today;
 
-                const inheritedRate = resolveInheritedRate({
-                  target,
-                  hourlyRates,
-                  projects,
-                  day: lookupDay,
+                const context = hourlyRateContextForTarget(target, {
+                  clientIdOfProject: (projectId) =>
+                    projects.find((project) => project.id === projectId)
+                      ?.clientId ?? null,
                 });
+
+                const inheritedRate =
+                  resolveInheritedHourlyRateAt(hourlyRates, context, lookupDay)
+                    ?.amount ?? null;
 
                 const notice = buildOverrideNotice({
                   target,

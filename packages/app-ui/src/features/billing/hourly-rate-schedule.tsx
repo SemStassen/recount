@@ -1,25 +1,29 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { HourlyRate } from "@recount/domain/billing";
+import type { HourlyRate, HourlyRateAmount } from "@recount/domain/billing";
 import {
-  effectiveHourlyRateAt,
+  hourlyRateContextForTarget,
   hourlyRatesForTarget,
   HourlyRateTarget,
+  makeHourlyRateStatusClassifier,
   nextHourlyRateChange,
-  ownHourlyRateAt,
+  resolveEffectiveHourlyRateAt,
 } from "@recount/domain/billing";
-import { calendarDateInZone } from "@recount/kernel";
-import type { CalendarDate, ClientId } from "@recount/kernel";
+import { CalendarDate, calendarDateInZone } from "@recount/kernel";
+import type { ClientId, EffectiveEntryStatus } from "@recount/kernel";
 import { Badge } from "@recount/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@recount/ui/card";
 import { Icons } from "@recount/ui/icons";
 import {
   $color,
+  $duration,
+  $easing,
   $fontSize,
   $fontWeight,
+  $radius,
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Equal, Option } from "effect";
+import { DateTime, Equal, Option } from "effect";
 
 import { ActionButton } from "#action/action-button.tsx";
 import { ActionMenu } from "#action/action-menu.tsx";
@@ -50,9 +54,14 @@ const styles = stylex.create({
     justifyContent: "space-between",
   },
   summaryMain: {
-    gap: $spacing[1.5],
+    gap: $spacing[1],
     display: "flex",
     flexDirection: "column",
+  },
+  summaryEyebrow: {
+    color: $color.mutedForeground,
+    fontSize: $fontSize.xs,
+    fontWeight: $fontWeight.medium,
   },
   rateValue: {
     fontSize: $fontSize["2xl"],
@@ -71,18 +80,28 @@ const styles = stylex.create({
   },
   upcomingBadge: {
     alignSelf: "flex-start",
-    marginTop: $spacing[1],
+    marginTop: $spacing[1.5],
   },
   historyList: {
     display: "flex",
     flexDirection: "column",
   },
   historyRow: {
+    borderRadius: $radius.md,
     gap: $spacing[3],
+    marginInline: `calc(${$spacing[2]} * -1)`,
     paddingBlock: $spacing[2.5],
+    paddingInline: $spacing[2],
     alignItems: "center",
+    backgroundColor: {
+      default: "transparent",
+      ":hover": $color.muted,
+    },
     display: "flex",
     justifyContent: "space-between",
+    transitionDuration: $duration.fast,
+    transitionProperty: "background-color",
+    transitionTimingFunction: $easing.standard,
     borderTopColor: $color.border,
     borderTopStyle: "solid",
     borderTopWidth: {
@@ -91,10 +110,28 @@ const styles = stylex.create({
     },
   },
   historyRowInfo: {
-    gap: $spacing[2.5],
+    gap: $spacing[3],
     alignItems: "center",
     display: "flex",
     minWidth: 0,
+  },
+  timelineDot: {
+    borderRadius: $radius.full,
+    flexShrink: 0,
+    height: $spacing[2],
+    width: $spacing[2],
+  },
+  timelineDotCurrent: {
+    backgroundColor: $color.primary,
+  },
+  timelineDotUpcoming: {
+    borderColor: $color.primary,
+    borderStyle: "solid",
+    borderWidth: 1.5,
+    backgroundColor: "transparent",
+  },
+  timelineDotPast: {
+    backgroundColor: $color.borderStrong,
   },
   historyRowMeta: {
     gap: $spacing[0.5],
@@ -114,6 +151,7 @@ const styles = stylex.create({
   historyDate: {
     color: $color.mutedForeground,
     fontSize: $fontSize.xs,
+    fontVariantNumeric: "tabular-nums",
   },
   historyRowEnd: {
     gap: $spacing[2],
@@ -123,82 +161,80 @@ const styles = stylex.create({
   },
 });
 
-function resolveSourceLabel({
-  target,
-  clientId,
-  hourlyRates,
-  clients,
-  today,
-}: {
-  readonly target: HourlyRateTarget;
-  readonly clientId: ClientId | null;
-  readonly hourlyRates: ReadonlyArray<HourlyRate>;
-  readonly clients: ReadonlyArray<{
-    readonly id: ClientId;
-    readonly name: string;
-  }>;
-  readonly today: CalendarDate;
-}): string {
-  const workspaceTarget = HourlyRateTarget.cases.Workspace.make({});
+const statusLabels: Record<EffectiveEntryStatus, string> = {
+  upcoming: "Upcoming",
+  current: "Current",
+  past: "Past",
+};
 
-  return HourlyRateTarget.match(target, {
-    Workspace: () =>
-      ownHourlyRateAt(hourlyRates, target, today) === null
-        ? "No default rate set"
-        : "Workspace default rate",
-    Client: () => {
-      if (ownHourlyRateAt(hourlyRates, target, today) !== null) {
-        return "Set on this client";
-      }
+const timelineDotStyles: Record<
+  EffectiveEntryStatus,
+  | typeof styles.timelineDotCurrent
+  | typeof styles.timelineDotUpcoming
+  | typeof styles.timelineDotPast
+> = {
+  current: styles.timelineDotCurrent,
+  upcoming: styles.timelineDotUpcoming,
+  past: styles.timelineDotPast,
+};
 
-      if (ownHourlyRateAt(hourlyRates, workspaceTarget, today) !== null) {
-        return "Inherited from workspace default";
-      }
-
-      return "No rate set";
-    },
-    Project: () => {
-      if (ownHourlyRateAt(hourlyRates, target, today) !== null) {
-        return "Set on this project";
-      }
-
-      if (clientId !== null) {
-        const clientTarget = HourlyRateTarget.cases.Client.make({ clientId });
-
-        if (ownHourlyRateAt(hourlyRates, clientTarget, today) !== null) {
-          const clientName =
-            clients.find((client) => client.id === clientId)?.name ?? "client";
-
-          return `Inherited from ${clientName}`;
-        }
-      }
-
-      if (ownHourlyRateAt(hourlyRates, workspaceTarget, today) !== null) {
-        return "Inherited from workspace default";
-      }
-
-      return "No rate set";
-    },
-  });
+function previousCalendarDay(day: CalendarDate): CalendarDate {
+  return CalendarDate.make(
+    DateTime.formatIsoDateUtc(
+      DateTime.subtract(DateTime.makeUnsafe(`${day}T00:00:00Z`), { days: 1 })
+    )
+  );
 }
 
-function resolveEntryStatus(
+function formatEffectiveSpan(
   entry: HourlyRate,
-  activeEntry: HourlyRate | undefined,
-  today: CalendarDate
-): "Upcoming" | "Current" | "Past" {
-  if (entry.effectiveFrom !== null && entry.effectiveFrom > today) {
-    return "Upcoming";
+  nextEntry: HourlyRate | undefined
+): string {
+  const startLabel =
+    entry.effectiveFrom === null
+      ? "From the beginning"
+      : formatDay(entry.effectiveFrom);
+
+  if (nextEntry?.effectiveFrom == null) {
+    return entry.effectiveFrom === null
+      ? startLabel
+      : `From ${formatDay(entry.effectiveFrom)}`;
   }
 
-  if (
-    activeEntry !== undefined &&
-    Equal.equals(entry.effectiveFrom, activeEntry.effectiveFrom)
-  ) {
-    return "Current";
+  const endDay = previousCalendarDay(nextEntry.effectiveFrom);
+
+  if (entry.effectiveFrom !== null && entry.effectiveFrom === endDay) {
+    return formatDay(entry.effectiveFrom);
   }
 
-  return "Past";
+  return `${startLabel} – ${formatDay(endDay)}`;
+}
+
+function formatSourceLabel(
+  resolved: {
+    readonly source: HourlyRateTarget;
+    readonly amount: HourlyRateAmount;
+  } | null,
+  target: HourlyRateTarget,
+  clients: ReadonlyArray<{ readonly id: ClientId; readonly name: string }>
+): string {
+  if (resolved === null) {
+    return HourlyRateTarget.isAnyOf(["Workspace"])(target)
+      ? "No default rate set"
+      : "No rate set";
+  }
+
+  const isOwn = Equal.equals(resolved.source, target);
+
+  return HourlyRateTarget.match(resolved.source, {
+    Workspace: () =>
+      isOwn ? "Workspace default rate" : "Inherited from workspace default",
+    Client: ({ clientId }) =>
+      isOwn
+        ? "Set on this client"
+        : `Inherited from ${clients.find((client) => client.id === clientId)?.name ?? "client"}`,
+    Project: () => "Set on this project",
+  });
 }
 
 export interface HourlyRateScheduleProps {
@@ -222,38 +258,27 @@ export function HourlyRateSchedule({
   const { settings, hourlyRates } = viewableBilling.value;
   const moneyFormat = makeMoneyFormat(settings.currency);
   const today = calendarDateInZone(nowUtc, workspace.timeZone);
-
-  const activeRate = effectiveHourlyRateAt(
-    hourlyRates,
-    HourlyRateTarget.match(target, {
-      Workspace: () => ({ projectId: null, clientId }),
-      Client: ({ clientId: targetClientId }) => ({
-        projectId: null,
-        clientId: targetClientId,
-      }),
-      Project: ({ projectId }) => ({ projectId, clientId }),
-    }),
-    today
-  );
-
   const isWorkspaceTarget = HourlyRateTarget.isAnyOf(["Workspace"])(target);
 
-  const sourceLabel = resolveSourceLabel({
-    target,
-    clientId,
-    hourlyRates,
-    clients,
-    today,
+  const context = hourlyRateContextForTarget(target, {
+    clientIdOfProject: () => clientId,
   });
+
+  const resolved = resolveEffectiveHourlyRateAt(hourlyRates, context, today);
+  const activeRate = resolved?.amount ?? null;
+  const sourceLabel = formatSourceLabel(resolved, target, clients);
 
   const nextChange = nextHourlyRateChange(hourlyRates, target, today);
   const entries = hourlyRatesForTarget(hourlyRates, target);
+  const statusOf = makeHourlyRateStatusClassifier(entries, today);
 
-  const activeEntry = entries.findLast(
-    ({ effectiveFrom }) => effectiveFrom === null || effectiveFrom <= today
-  );
-
-  const reversedEntries = entries.toReversed();
+  const displayRows = entries
+    .map((entry, index) => ({
+      entry,
+      nextEntry: entries[index + 1],
+      status: statusOf(entry),
+    }))
+    .toReversed();
 
   return (
     <div {...stylex.props(styles.root)}>
@@ -261,6 +286,11 @@ export function HourlyRateSchedule({
         <CardContent>
           <div {...stylex.props(styles.summaryHeader)}>
             <div {...stylex.props(styles.summaryMain)}>
+              <span {...stylex.props(styles.summaryEyebrow)}>
+                {isWorkspaceTarget
+                  ? "Current default rate"
+                  : "Current hourly rate"}
+              </span>
               {activeRate === null ? (
                 <span {...stylex.props(styles.rateEmpty)}>No rate set</span>
               ) : (
@@ -294,7 +324,7 @@ export function HourlyRateSchedule({
           <CardTitle>Rate history</CardTitle>
         </CardHeader>
         <CardContent>
-          {reversedEntries.length === 0 ? (
+          {displayRows.length === 0 ? (
             <AppEmptyState
               icon={<Icons.Clock />}
               title="No rate history"
@@ -302,51 +332,50 @@ export function HourlyRateSchedule({
             />
           ) : (
             <div {...stylex.props(styles.historyList)}>
-              {reversedEntries.map((entry) => {
-                const status = resolveEntryStatus(entry, activeEntry, today);
-
-                return (
-                  <div
-                    key={entry.effectiveFrom ?? "always"}
-                    {...stylex.props(styles.historyRow)}
-                  >
-                    <div {...stylex.props(styles.historyRowInfo)}>
-                      <div {...stylex.props(styles.historyRowMeta)}>
-                        {entry.amount === null ? (
-                          <span
-                            {...stylex.props(styles.historyAmountInherited)}
-                          >
-                            {isWorkspaceTarget
-                              ? "No default rate"
-                              : "Inherited rate"}
-                          </span>
-                        ) : (
-                          <span {...stylex.props(styles.historyAmount)}>
-                            {moneyFormat.formatHourlyRate(entry.amount)}
-                          </span>
-                        )}
-                        <span {...stylex.props(styles.historyDate)}>
-                          {entry.effectiveFrom === null
-                            ? "From the beginning"
-                            : `From ${formatDay(entry.effectiveFrom)}`}
+              {displayRows.map(({ entry, nextEntry, status }) => (
+                <div
+                  key={entry.effectiveFrom ?? "always"}
+                  {...stylex.props(styles.historyRow)}
+                >
+                  <div {...stylex.props(styles.historyRowInfo)}>
+                    <span
+                      aria-hidden={true}
+                      {...stylex.props(
+                        styles.timelineDot,
+                        timelineDotStyles[status]
+                      )}
+                    />
+                    <div {...stylex.props(styles.historyRowMeta)}>
+                      {entry.amount === null ? (
+                        <span {...stylex.props(styles.historyAmountInherited)}>
+                          {isWorkspaceTarget
+                            ? "No default rate"
+                            : "Inherited rate"}
                         </span>
-                      </div>
-                    </div>
-                    <div {...stylex.props(styles.historyRowEnd)}>
-                      <Badge
-                        variant={status === "Current" ? "primary" : "secondary"}
-                      >
-                        {status}
-                      </Badge>
-                      <ActionMenu
-                        label={`Actions for ${entry.effectiveFrom === null ? "starting" : formatDay(entry.effectiveFrom)} rate`}
-                        actions={hourlyRateActions}
-                        subject={entry}
-                      />
+                      ) : (
+                        <span {...stylex.props(styles.historyAmount)}>
+                          {moneyFormat.formatHourlyRate(entry.amount)}
+                        </span>
+                      )}
+                      <span {...stylex.props(styles.historyDate)}>
+                        {formatEffectiveSpan(entry, nextEntry)}
+                      </span>
                     </div>
                   </div>
-                );
-              })}
+                  <div {...stylex.props(styles.historyRowEnd)}>
+                    <Badge
+                      variant={status === "current" ? "primary" : "secondary"}
+                    >
+                      {statusLabels[status]}
+                    </Badge>
+                    <ActionMenu
+                      label={`Actions for ${entry.effectiveFrom === null ? "starting" : formatDay(entry.effectiveFrom)} rate`}
+                      actions={hourlyRateActions}
+                      subject={entry}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           )}
         </CardContent>

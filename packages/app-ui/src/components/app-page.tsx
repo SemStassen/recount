@@ -102,6 +102,7 @@ const styles = stylex.create({
     borderBottomColor: $color.border,
     borderBottomStyle: "solid",
     borderBottomWidth: 1,
+    overflowX: "auto",
   },
   tab: {
     paddingBlock: $spacing[2.5],

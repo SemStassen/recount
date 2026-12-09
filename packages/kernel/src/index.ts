@@ -81,4 +81,8 @@ export {
   semVersionOrder,
 } from "./sem-version.ts";
 
+export { makeEffectiveSchedule } from "./effective-schedule.ts";
+
+export type { EffectiveEntryStatus } from "./effective-schedule.ts";
+
 export { generateUuid, plural } from "./utils.ts";

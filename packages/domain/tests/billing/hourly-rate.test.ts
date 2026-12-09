@@ -11,16 +11,22 @@ import { CurrencyCode } from "#billing/currency.ts";
 import {
   amountAtHourlyRate,
   effectiveHourlyRateAt,
-  hasHourlyRateOverrideFrom,
   HourlyRate,
+  hourlyRateContextForTarget,
   hourlyRatesForTarget,
   makeHourlyRateResolver,
+  makeHourlyRateStatusClassifier,
   nextHourlyRateChange,
-  ownHourlyRateAt,
+  overridingHourlyRateTargetsFrom,
+  resolveEffectiveHourlyRateAt,
+  resolveInheritedHourlyRateAt,
   HourlyRateAmountFromString,
   HourlyRateTarget,
 } from "#billing/hourly-rate.ts";
-import type { HourlyRateAmount } from "#billing/hourly-rate.ts";
+import type {
+  HourlyRateAmount,
+  HourlyRateContext,
+} from "#billing/hourly-rate.ts";
 
 import { makeHourlyRateFixture } from "../../fixtures/hourly-rate.ts";
 
@@ -55,6 +61,11 @@ const rate = (
 
 const format = (amount: HourlyRateAmount | null) =>
   amount === null ? null : BigDecimal.format(amount);
+
+const alwaysInScope = () => true;
+
+const clientIdOfTestProject = (id: ProjectId) =>
+  id === projectId ? clientId : null;
 
 const projectAndClient = { projectId, clientId };
 
@@ -155,8 +166,12 @@ describe("clearing a rate from a day", () => {
     expect(effectiveOn(hourlyRates, "2026-07-01")).toBe("80");
     expect(effectiveOn(hourlyRates, "2026-12-31")).toBe("80");
     expect(
-      format(ownHourlyRateAt(hourlyRates, project, on("2026-07-01")))
-    ).toBeNull();
+      resolveEffectiveHourlyRateAt(
+        hourlyRates,
+        projectAndClient,
+        on("2026-07-01")
+      )?.source
+    ).toStrictEqual(client);
   });
 
   it("falls back to the Workspace rate when the Project has no Client", () => {
@@ -266,63 +281,85 @@ describe("next hourly rate change", () => {
   });
 });
 
-describe("has hourly rate override from a day", () => {
-  it("is false for a target with no rate", () => {
+describe("overriding hourly rate targets from a day", () => {
+  it("returns no overrides when no higher-priority target has a rate", () => {
     expect(
-      hasHourlyRateOverrideFrom(
+      overridingHourlyRateTargetsFrom(
         [rate(workspace, "100")],
-        project,
-        on("2026-01-01")
+        workspace,
+        on("2026-01-01"),
+        alwaysInScope
       )
-    ).toBe(false);
+    ).toStrictEqual([]);
     expect(
-      hasHourlyRateOverrideFrom([rate(workspace, "100")], project, null)
-    ).toBe(false);
+      overridingHourlyRateTargetsFrom(
+        [rate(workspace, "100"), rate(client, "80"), rate(project, "120")],
+        project,
+        null,
+        alwaysInScope
+      )
+    ).toStrictEqual([]);
   });
 
-  it("is true from the beginning for a target with a base rate", () => {
-    const hourlyRates = [rate(project, "120")];
-
-    expect(hasHourlyRateOverrideFrom(hourlyRates, project, null)).toBe(true);
-    expect(
-      hasHourlyRateOverrideFrom(hourlyRates, project, on("2026-01-01"))
-    ).toBe(true);
-  });
-
-  it("is true from a day before a dated rate, and from a day it is active", () => {
-    const hourlyRates = [rate(project, "120", "2026-03-01")];
-
-    expect(
-      hasHourlyRateOverrideFrom(hourlyRates, project, on("2026-02-01"))
-    ).toBe(true);
-    expect(
-      hasHourlyRateOverrideFrom(hourlyRates, project, on("2026-04-01"))
-    ).toBe(true);
-  });
-
-  it("is false after a rate is cleared, and true before the clearing day", () => {
+  it("finds higher-priority targets active on or after the day and respects scope", () => {
     const hourlyRates = [
-      rate(project, "120"),
+      rate(workspace, "100"),
+      rate(client, "80"),
+      rate(project, "120", "2026-03-01"),
       rate(project, null, "2026-07-01"),
     ];
 
     expect(
-      hasHourlyRateOverrideFrom(hourlyRates, project, on("2026-06-30"))
-    ).toBe(true);
+      overridingHourlyRateTargetsFrom(
+        hourlyRates,
+        workspace,
+        on("2026-02-01"),
+        alwaysInScope
+      )
+    ).toStrictEqual([client, project]);
+
     expect(
-      hasHourlyRateOverrideFrom(hourlyRates, project, on("2026-07-01"))
-    ).toBe(false);
-    expect(hasHourlyRateOverrideFrom(hourlyRates, project, null)).toBe(true);
+      overridingHourlyRateTargetsFrom(
+        hourlyRates,
+        client,
+        on("2026-07-01"),
+        alwaysInScope
+      )
+    ).toStrictEqual([]);
+
+    expect(
+      overridingHourlyRateTargetsFrom(
+        hourlyRates,
+        workspace,
+        on("2026-06-30"),
+        HourlyRateTarget.isAnyOf(["Project"])
+      )
+    ).toStrictEqual([project]);
   });
 
-  it("is false from the beginning when the only row clears a rate", () => {
+  it("ignores targets whose only row clears a rate", () => {
     expect(
-      hasHourlyRateOverrideFrom(
+      overridingHourlyRateTargetsFrom(
         [rate(project, null, "2026-07-01")],
-        project,
-        null
+        workspace,
+        null,
+        alwaysInScope
       )
-    ).toBe(false);
+    ).toStrictEqual([]);
+  });
+});
+
+describe("hourly rate status classifier", () => {
+  it("classifies a target's schedule entries relative to a day", () => {
+    const base = rate(project, "100");
+    const active = rate(project, "120", "2026-03-01");
+    const upcoming = rate(project, "140", "2026-09-01");
+    const entries = [base, active, upcoming];
+    const statusOf = makeHourlyRateStatusClassifier(entries, on("2026-06-01"));
+
+    expect(statusOf(base)).toBe("past");
+    expect(statusOf(active)).toBe("current");
+    expect(statusOf(upcoming)).toBe("upcoming");
   });
 });
 
@@ -372,5 +409,136 @@ describe("amount at hourly rate", () => {
     );
 
     expect(BigDecimal.format(amount)).toBe(expected);
+  });
+});
+
+describe("hourly rate context for target", () => {
+  it("builds the inheritance context for each target kind", () => {
+    expect(
+      hourlyRateContextForTarget(workspace, {
+        clientIdOfProject: clientIdOfTestProject,
+      })
+    ).toStrictEqual({ projectId: null, clientId: null });
+    expect(
+      hourlyRateContextForTarget(client, {
+        clientIdOfProject: clientIdOfTestProject,
+      })
+    ).toStrictEqual({ projectId: null, clientId });
+    expect(
+      hourlyRateContextForTarget(project, {
+        clientIdOfProject: clientIdOfTestProject,
+      })
+    ).toStrictEqual({ projectId, clientId });
+  });
+});
+
+describe("resolve effective hourly rate", () => {
+  const hourlyRates = [
+    rate(workspace, "100"),
+    rate(client, "80", "2026-03-01"),
+    rate(project, "120", "2026-06-01"),
+    rate(project, null, "2026-07-01"),
+  ];
+
+  const resolved = (
+    day: string,
+    context: HourlyRateContext = projectAndClient
+  ) => {
+    const result = resolveEffectiveHourlyRateAt(hourlyRates, context, on(day));
+
+    return result === null
+      ? null
+      : { source: result.source._tag, amount: format(result.amount) };
+  };
+
+  it.each([
+    [
+      "before the Client rate, the Workspace",
+      "2026-02-28",
+      { source: "Workspace", amount: "100" },
+    ],
+    [
+      "once the Client rate starts, the Client",
+      "2026-03-01",
+      { source: "Client", amount: "80" },
+    ],
+    [
+      "once the Project rate starts, the Project",
+      "2026-06-01",
+      { source: "Project", amount: "120" },
+    ],
+    [
+      "after the Project rate is cleared, the Client",
+      "2026-07-01",
+      { source: "Client", amount: "80" },
+    ],
+  ])("is %s", (_, day, expected) => {
+    expect(resolved(day)).toStrictEqual(expected);
+  });
+
+  it("falls back to the Workspace when a cleared Project has no Client", () => {
+    expect(resolved("2026-07-01", { projectId, clientId: null })).toStrictEqual(
+      {
+        source: "Workspace",
+        amount: "100",
+      }
+    );
+  });
+
+  it("is null when no target has a rate", () => {
+    expect(
+      resolveEffectiveHourlyRateAt([], projectAndClient, on("2026-01-01"))
+    ).toBeNull();
+  });
+});
+
+describe("resolve inherited hourly rate", () => {
+  const hourlyRates = [
+    rate(workspace, "100"),
+    rate(client, "80", "2026-03-01"),
+    rate(project, "120"),
+  ];
+
+  const inherited = (context: HourlyRateContext, day: string) => {
+    const result = resolveInheritedHourlyRateAt(hourlyRates, context, on(day));
+
+    return result === null
+      ? null
+      : { source: result.source._tag, amount: format(result.amount) };
+  };
+
+  it("gives a Project the Client rate, ignoring its own rate", () => {
+    expect(inherited(projectAndClient, "2026-06-01")).toStrictEqual({
+      source: "Client",
+      amount: "80",
+    });
+  });
+
+  it("gives a Project the Workspace rate before the Client rate starts", () => {
+    expect(inherited(projectAndClient, "2026-02-28")).toStrictEqual({
+      source: "Workspace",
+      amount: "100",
+    });
+  });
+
+  it("gives a Project the Workspace rate when it has no Client", () => {
+    expect(
+      inherited({ projectId, clientId: null }, "2026-06-01")
+    ).toStrictEqual({ source: "Workspace", amount: "100" });
+  });
+
+  it("gives a Client the Workspace rate", () => {
+    expect(
+      inherited({ projectId: null, clientId }, "2026-06-01")
+    ).toStrictEqual({
+      source: "Workspace",
+      amount: "100",
+    });
+  });
+
+  it("gives the Workspace nothing to inherit", () => {
+    expect(
+      inherited({ projectId: null, clientId: null }, "2026-06-01")
+    ).toBeNull();
   });
 });
