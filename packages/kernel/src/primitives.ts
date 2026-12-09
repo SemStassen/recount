@@ -70,12 +70,3 @@ export const CalendarDate = Schema.String.check(
 ).pipe(Schema.brand("CalendarDate"));
 
 export type CalendarDate = typeof CalendarDate.Type;
-
-export const CalendarMonth = Schema.String.check(
-  Schema.isPattern(/^\d{4}-(?:0[1-9]|1[0-2])$/u),
-  Schema.makeFilter((value) => !value.startsWith("0000"), {
-    message: "Expected a month such as 2026-11",
-  })
-).pipe(Schema.brand("CalendarMonth"));
-
-export type CalendarMonth = typeof CalendarMonth.Type;
