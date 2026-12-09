@@ -11,7 +11,7 @@ import { createWorkspaceAction } from "#features/workspace/workspace-actions.ts"
 
 export const commandMenuCatalogue: Record<
   ActionSectionId,
-  ReadonlyArray<Action<undefined>>
+  ReadonlyArray<Action>
 > = {
   navigation: [],
   workspace: [createWorkspaceAction],

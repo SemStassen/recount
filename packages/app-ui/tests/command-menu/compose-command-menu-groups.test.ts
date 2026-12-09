@@ -51,10 +51,7 @@ const actionRunner: ActionRunner = {
   run: () => {},
 };
 
-const emptyCatalogue: Record<
-  ActionSectionId,
-  ReadonlyArray<Action<undefined>>
-> = {
+const emptyCatalogue: Record<ActionSectionId, ReadonlyArray<Action>> = {
   navigation: [],
   workspace: [],
   project: [],
@@ -296,9 +293,10 @@ describe(composeCommandMenuGroups, () => {
       actionRunner,
     });
 
-    expect(
-      boundActions.map((action) => action.runKey(undefined))
-    ).toStrictEqual(["record-status.change:1", "record-status.change:1"]);
+    expect(boundActions.map((action) => action.runKey())).toStrictEqual([
+      "record-status.change:1",
+      "record-status.change:1",
+    ]);
     expect(groups[0]?.items.map((item) => item.id)).toStrictEqual([
       "record:record:1:record-status.change:0",
       "record:record:1:record-status.change:1",

@@ -41,7 +41,7 @@ export interface CommandMenuEntryGroup {
 export function toActionEntries(
   groupId: string,
   groupLabel: string,
-  actions: ReadonlyArray<Action<undefined>>,
+  actions: ReadonlyArray<Action>,
   actionRunner: ActionRunner
 ): ReadonlyArray<CommandMenuEntry> {
   return toActionListItems(actions).flatMap(
@@ -50,7 +50,7 @@ export function toActionEntries(
         return [];
       }
 
-      const label = action.label(undefined).full;
+      const label = action.label().full;
 
       return [
         {

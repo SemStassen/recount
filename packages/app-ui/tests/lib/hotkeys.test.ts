@@ -18,7 +18,7 @@ import {
 } from "../../src/features/time-entry/calendar/calendar-view-actions.ts";
 import { hotkeys } from "../../src/lib/hotkeys.ts";
 
-const actionsOnNothing: ReadonlyArray<Action<undefined>> = [
+const actionsOnNothing: ReadonlyArray<Action> = [
   ...Object.values(commandMenuCatalogue).flat(),
   openNavigationSidebarAction,
   closeNavigationSidebarAction,

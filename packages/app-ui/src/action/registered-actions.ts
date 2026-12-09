@@ -12,17 +12,17 @@ export interface ActionSubmenu {
   readonly id: string;
   readonly title: string;
   readonly icon: IconComponent;
-  readonly actions: ReadonlyArray<Action<undefined>>;
+  readonly actions: ReadonlyArray<Action>;
 }
 
-export type ActionSectionItem = Action<undefined> | ActionSubmenu;
+export type ActionSectionItem = Action | ActionSubmenu;
 
 export type ActionRegistration =
   | {
       readonly kind: "record";
       readonly id: string;
       readonly title: string;
-      readonly actions: ReadonlyArray<Action<undefined>>;
+      readonly actions: ReadonlyArray<Action>;
     }
   | {
       readonly kind: "section";

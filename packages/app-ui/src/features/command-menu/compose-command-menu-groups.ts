@@ -15,7 +15,7 @@ import type {
 
 interface ComposeCommandMenuGroupsOptions {
   readonly registeredActions: ReadonlyArray<ActionRegistration>;
-  readonly catalogue: Record<ActionSectionId, ReadonlyArray<Action<undefined>>>;
+  readonly catalogue: Record<ActionSectionId, ReadonlyArray<Action>>;
   readonly leadingEntries: Partial<
     Record<ActionSectionId, ReadonlyArray<CommandMenuEntry>>
   >;
