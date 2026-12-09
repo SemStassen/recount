@@ -44,8 +44,11 @@ export const projectBudgetRepositoryPgLayer = Layer.effect(
 
     return ProjectBudgetRepository.of({
       upsert: Effect.fn("ProjectBudgetRepository.upsert")(
-        function* (projectBudget) {
-          return yield* upsertProjectBudget(projectBudget).pipe(Effect.orDie);
+        function* (projectId, budget) {
+          return yield* upsertProjectBudget({ projectId, budget }).pipe(
+            Effect.map((row) => row.budget),
+            Effect.orDie
+          );
         }
       ),
       delete: Effect.fn("ProjectBudgetRepository.delete")(

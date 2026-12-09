@@ -10,7 +10,7 @@ import { previewImportRequest } from "#atoms/import.ts";
 import { useWorkspaceForm } from "#components/app-form.tsx";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
-import { ImportAssistantCard } from "./import-assistant-card.tsx";
+import { ImportAssistantLayout } from "./import-assistant-layout.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
 import { ImportConfirmStep } from "./import-confirm-step.tsx";
 import { ImportIntroStep } from "./import-intro-step.tsx";
@@ -143,7 +143,7 @@ export function EarlyImportAssistant() {
   >(new Set());
 
   return (
-    <ImportAssistantCard
+    <ImportAssistantLayout
       steps={[
         { id: "credentials", label: "API key" },
         { id: "projects", label: "Projects" },
@@ -204,6 +204,6 @@ export function EarlyImportAssistant() {
           }}
         />
       )}
-    </ImportAssistantCard>
+    </ImportAssistantLayout>
   );
 }

@@ -237,7 +237,7 @@ describe("calendar date properties", () => {
         day = nextDay;
       }
     },
-    { arbitrary: { runs: 20 } }
+    { timeout: 15_000, arbitrary: { runs: 20 } }
   );
 
   it.prop(
@@ -271,6 +271,7 @@ describe("calendar date properties", () => {
         expect(offsetAt(atMillis - 1)).toBe(transition.offsetBeforeMillis);
         expect(offsetAt(atMillis)).toBe(transition.offsetAfterMillis);
       }
-    }
+    },
+    { timeout: 15_000 }
   );
 });

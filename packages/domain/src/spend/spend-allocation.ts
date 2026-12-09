@@ -12,7 +12,7 @@ import {
   Schema,
 } from "effect";
 
-import { currencyMinorUnits } from "#billing";
+import { splitAmountByWeights } from "#billing";
 import type { CurrencyCode } from "#billing";
 import type { TimeEntry } from "#time-entry";
 
@@ -44,11 +44,7 @@ const SpendShare = Schema.Struct({
 
 export type SpendShare = typeof SpendShare.Type;
 
-/**
- * Each share is the running total rounded down to the currency, minus the running total before it,
- * so the shares add up to the Spend and each is within one minor unit of its exact part. Projects
- * go in id order, so a spare unit stays on the same Project between reads.
- */
+/** Projects go in id order, so a spare minor unit stays on the same Project between reads. */
 function splitByTime(
   amount: SpendAmount,
   projectTime: ReadonlyArray<{
@@ -63,40 +59,20 @@ function splitByTime(
     Order.String
   );
 
-  const totalMillis = Number.sumAll(projectMillis.map(({ millis }) => millis));
-
-  const [, shares] = Array.mapAccum(
-    projectMillis,
-    { millis: 0, allocated: BigDecimal.fromBigInt(0n) },
-    (soFar, { projectId, millis }) => {
-      const millisSoFar = soFar.millis + millis;
-
-      // The last share takes the rest exactly, also when the amount is finer than the currency.
-      const allocated =
-        millisSoFar === totalMillis
-          ? amount
-          : BigDecimal.round(
-              BigDecimal.divideUnsafe(
-                BigDecimal.multiply(
-                  amount,
-                  BigDecimal.fromNumberUnsafe(millisSoFar)
-                ),
-                BigDecimal.fromNumberUnsafe(totalMillis)
-              ),
-              { scale: currencyMinorUnits(currency), mode: "floor" }
-            );
-
-      return [
-        { millis: millisSoFar, allocated },
-        {
-          projectId,
-          amount: BigDecimal.subtract(allocated, soFar.allocated),
-        },
-      ];
-    }
+  const amounts = splitAmountByWeights(
+    amount,
+    projectMillis.map(({ millis }) => millis),
+    currency
   );
 
-  return shares.filter((share) => !BigDecimal.isZero(share.amount));
+  return Array.zipWith(
+    projectMillis,
+    amounts,
+    ({ projectId }, shareAmount) => ({
+      projectId,
+      amount: shareAmount,
+    })
+  ).filter((share) => !BigDecimal.isZero(share.amount));
 }
 
 export const SpendAllocation = Schema.Struct({

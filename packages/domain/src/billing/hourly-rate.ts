@@ -94,3 +94,16 @@ export function amountAtHourlyRate(
     currency
   );
 }
+
+export function durationAtHourlyRate(
+  amount: BigDecimal.BigDecimal,
+  hourlyRate: HourlyRateAmount
+): Duration.Duration | null {
+  if (BigDecimal.isZero(hourlyRate)) {
+    return null;
+  }
+
+  return Duration.hours(
+    BigDecimal.toNumberUnsafe(amount) / BigDecimal.toNumberUnsafe(hourlyRate)
+  );
+}
