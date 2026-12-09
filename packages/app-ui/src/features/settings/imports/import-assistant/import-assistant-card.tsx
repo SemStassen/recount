@@ -1,9 +1,5 @@
-import {
-  $color,
-  $fontSize,
-  $radius,
-  $spacing,
-} from "@recount/ui/tokens.stylex";
+import { Card } from "@recount/ui/card";
+import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
 interface ImportAssistantCardProps {
@@ -15,14 +11,6 @@ interface ImportAssistantCardProps {
 
 const styles = stylex.create({
   card: {
-    borderColor: $color.border,
-    borderRadius: $radius.xl,
-    borderStyle: "solid",
-    borderWidth: 1,
-    backgroundColor: $color.card,
-    color: $color.cardForeground,
-    display: "flex",
-    flexDirection: "column",
     height: "32rem",
   },
   steps: {
@@ -59,7 +47,7 @@ export function ImportAssistantCard({
   const stepIndex = steps.findIndex((step) => step.id === currentStepId);
 
   return (
-    <div {...stylex.props(styles.card)}>
+    <Card xstyle={styles.card}>
       <ol {...stylex.props(styles.steps)}>
         {steps.map((step, index) => (
           <li
@@ -75,6 +63,6 @@ export function ImportAssistantCard({
         ))}
       </ol>
       {children}
-    </div>
+    </Card>
   );
 }

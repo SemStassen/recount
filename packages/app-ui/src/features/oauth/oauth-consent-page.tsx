@@ -2,6 +2,7 @@ import { Workspace } from "@recount/domain/workspace";
 import { HttpUrlFromString, parseOauthScopes } from "@recount/kernel";
 import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { Button } from "@recount/ui/button";
+import { Card, CardContent } from "@recount/ui/card";
 import { Icons } from "@recount/ui/icons";
 import { Separator } from "@recount/ui/separator";
 import {
@@ -56,17 +57,12 @@ const styles = stylex.create({
     width: "100%",
   },
   card: {
-    padding: $spacing[6],
-    borderColor: $color.border,
-    borderRadius: $radius.lg,
-    borderStyle: "solid",
-    borderWidth: "1px",
-    gap: $spacing[6],
-    backgroundColor: $color.card,
-    display: "flex",
-    flexDirection: "column",
-    maxWidth: "420px",
+    maxWidth: 420,
     width: "100%",
+  },
+  cardContent: {
+    padding: $spacing[6],
+    gap: $spacing[6],
   },
   stack: {
     gap: $spacing[2],
@@ -202,70 +198,72 @@ function OauthConsentForm({ workspaces }: OauthConsentFormProps) {
 
   return (
     <form.AppForm>
-      <form.Form {...stylex.props(styles.card)}>
-        <div {...stylex.props(styles.stack)}>
-          <h1 {...stylex.props(styles.title)}>
-            <strong {...stylex.props(styles.clientName)}>
-              {clientDisplayName}
-            </strong>{" "}
-            wants to access your workspace
-          </h1>
-          <p {...stylex.props(styles.mutedText)}>
-            Signed in as {auth.user.email}
-          </p>
-        </div>
-        <form.AppField
-          name="workspaceId"
-          children={(field) => (
-            <field.Combobox
-              label={{ children: "Workspace" }}
-              combobox={{
-                items: workspaces.map((workspace) => ({
-                  value: workspace.id,
-                  ...workspaceOption(workspace),
-                })),
-              }}
-            />
-          )}
-        />
-        <OauthPermissions scope={scope} />
-        <div {...stylex.props(styles.stack)}>
-          <p {...stylex.props(styles.footnote)}>
-            {clientDisplayName} handles what it reads under its own terms, not
-            ours.
-          </p>
-          {Option.match(
-            Schema.decodeUnknownOption(HttpUrlFromString)(redirectUri),
-            {
-              onNone: () => null,
-              onSome: ({ host }) => (
-                <p {...stylex.props(styles.footnote)}>
-                  You&apos;ll be sent back to {host} after you choose.
-                </p>
-              ),
-            }
-          )}
-        </div>
-        <div {...stylex.props(styles.actions)}>
-          <form.Subscribe selector={(state) => state.isSubmitting}>
-            {(isSubmitting) => (
-              <Button
-                variant="secondary"
-                disabled={isSubmitting || isDenyPending}
-                aria-busy={isDenyPending}
-                onClick={() => {
-                  void runEffect(submitOauthConsent(false));
+      <Card render={<form.Form />} xstyle={styles.card}>
+        <CardContent xstyle={styles.cardContent}>
+          <div {...stylex.props(styles.stack)}>
+            <h1 {...stylex.props(styles.title)}>
+              <strong {...stylex.props(styles.clientName)}>
+                {clientDisplayName}
+              </strong>{" "}
+              wants to access your workspace
+            </h1>
+            <p {...stylex.props(styles.mutedText)}>
+              Signed in as {auth.user.email}
+            </p>
+          </div>
+          <form.AppField
+            name="workspaceId"
+            children={(field) => (
+              <field.Combobox
+                label={{ children: "Workspace" }}
+                combobox={{
+                  items: workspaces.map((workspace) => ({
+                    value: workspace.id,
+                    ...workspaceOption(workspace),
+                  })),
                 }}
-              >
-                Deny
-              </Button>
+              />
             )}
-          </form.Subscribe>
-          <form.SubmitButton disabled={isDenyPending}>
-            Allow access
-          </form.SubmitButton>
-        </div>
-      </form.Form>
+          />
+          <OauthPermissions scope={scope} />
+          <div {...stylex.props(styles.stack)}>
+            <p {...stylex.props(styles.footnote)}>
+              {clientDisplayName} handles what it reads under its own terms, not
+              ours.
+            </p>
+            {Option.match(
+              Schema.decodeUnknownOption(HttpUrlFromString)(redirectUri),
+              {
+                onNone: () => null,
+                onSome: ({ host }) => (
+                  <p {...stylex.props(styles.footnote)}>
+                    You&apos;ll be sent back to {host} after you choose.
+                  </p>
+                ),
+              }
+            )}
+          </div>
+          <div {...stylex.props(styles.actions)}>
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Button
+                  variant="secondary"
+                  disabled={isSubmitting || isDenyPending}
+                  aria-busy={isDenyPending}
+                  onClick={() => {
+                    void runEffect(submitOauthConsent(false));
+                  }}
+                >
+                  Deny
+                </Button>
+              )}
+            </form.Subscribe>
+            <form.SubmitButton disabled={isDenyPending}>
+              Allow access
+            </form.SubmitButton>
+          </div>
+        </CardContent>
+      </Card>
     </form.AppForm>
   );
 }
@@ -278,11 +276,13 @@ export function OauthConsentPage() {
       {Array.isReadonlyArrayNonEmpty(workspaces) ? (
         <OauthConsentForm workspaces={workspaces} />
       ) : (
-        <div {...stylex.props(styles.card)}>
-          <p {...stylex.props(styles.mutedText)}>
-            Create a workspace before authorizing an application.
-          </p>
-        </div>
+        <Card xstyle={styles.card}>
+          <CardContent xstyle={styles.cardContent}>
+            <p {...stylex.props(styles.mutedText)}>
+              Create a workspace before authorizing an application.
+            </p>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

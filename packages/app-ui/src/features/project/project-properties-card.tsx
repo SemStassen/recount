@@ -10,13 +10,7 @@ import {
   TabsPanel,
   TabsTab,
 } from "@recount/ui/tabs";
-import {
-  $color,
-  $fontSize,
-  $fontWeight,
-  $radius,
-  $spacing,
-} from "@recount/ui/tokens.stylex";
+import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useSelector } from "@tanstack/react-form";
 import { Array, Option, Order } from "effect";
@@ -31,26 +25,10 @@ import { formatLongMonthYear } from "#lib/date-time-format.ts";
 import { currentMonth } from "#lib/date-time.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
+import { ProjectCard } from "./project-card.tsx";
 import { emptyUpdateProjectFormValues } from "./update-project-form-schema.ts";
 
 const styles = stylex.create({
-  card: {
-    padding: $spacing[4],
-    borderColor: $color.border,
-    borderRadius: $radius.xl,
-    borderStyle: "solid",
-    borderWidth: 1,
-    gap: $spacing[4],
-    backgroundColor: $color.card,
-    color: $color.cardForeground,
-    display: "flex",
-    flexDirection: "column",
-  },
-  title: {
-    margin: 0,
-    fontSize: $fontSize.md,
-    fontWeight: $fontWeight.medium,
-  },
   collapsible: {
     overflow: "hidden",
   },
@@ -73,8 +51,7 @@ export const ProjectPropertiesCard = withForm({
     const clientId = useSelector(form.store, (state) => state.values.clientId);
 
     return (
-      <section {...stylex.props(styles.card)}>
-        <h2 {...stylex.props(styles.title)}>Properties</h2>
+      <ProjectCard title="Properties">
         <form.AppField
           name="clientId"
           children={(field) => (
@@ -149,11 +126,7 @@ export const ProjectPropertiesCard = withForm({
                                   : "Budget",
                               }}
                               prefix={makeMoneyFormat(settings.currency).symbol}
-                              input={{
-                                placeholder: isRetainer
-                                  ? "No retainer"
-                                  : "No budget",
-                              }}
+                              input={{ placeholder: "0" }}
                             />
                           )}
                         />
@@ -205,7 +178,7 @@ export const ProjectPropertiesCard = withForm({
             </>
           ),
         })}
-      </section>
+      </ProjectCard>
     );
   },
 });
