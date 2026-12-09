@@ -180,91 +180,76 @@ export class WorkspaceCommandDispatcher extends Context.Service<
 
       const runServerOnlyCommand = Effect.fn(
         "WorkspaceCommandDispatcher.dispatchServerOnly"
-      )(
-        function* ({
-          command,
+      )(function* ({
+        command,
+        idempotencyKey,
+      }: CommandEnvelopeOf<ServerOnlyCommand>) {
+        yield* Effect.annotateCurrentSpan({
+          commandTag: command._tag,
           idempotencyKey,
-        }: CommandEnvelopeOf<ServerOnlyCommand>) {
-          const codec = commandCodec(command);
+        });
 
-          const responseRequest = {
-            idempotencyKey,
-            operation: command._tag,
-            codec,
-          };
+        const codec = commandCodec(command);
 
-          const findStored = workspaceTransaction
-            .withTransaction(idempotentResponses.find(responseRequest))
-            .pipe(
-              Effect.tap(
-                Option.match({
-                  onNone: () => Effect.void,
-                  onSome: () =>
-                    Effect.annotateCurrentSpan({
-                      returnedStoredResponse: true,
-                    }),
-                })
-              )
-            );
+        const responseRequest = {
+          idempotencyKey,
+          operation: command._tag,
+          codec,
+        };
 
-          const applyServerOnlyCommand = (
-            apply: Effect.Effect<
-              CommandResultOf<ServerOnlyCommand>,
-              CommandRejectionOf<ServerOnlyCommand>
-            >,
-            expiresAt?: DateTime.Utc
-          ) =>
-            withIdempotentResponse(
-              { ...responseRequest, expiresAt },
-              apply
-            ).pipe(
-              // Work after commit, such as mail, logs its failure with these annotations.
-              Effect.annotateLogs({ commandTag: command._tag, idempotencyKey })
-            );
+        const findStored = idempotentResponses.find(responseRequest);
 
-          const operation = bindServerOnlyCommand(command._tag, command);
-
-          if (operation.prepare === undefined) {
-            return yield* applyServerOnlyCommand(
-              Effect.suspend(operation.apply)
-            );
-          }
-
-          const stored = yield* findStored;
-
-          if (Option.isSome(stored)) {
-            return stored.value;
-          }
-
-          const prepared = yield* Effect.result(operation.prepare());
-
-          if (Result.isFailure(prepared)) {
-            const storedMeanwhile = yield* findStored;
-
-            if (Option.isSome(storedMeanwhile)) {
-              return storedMeanwhile.value;
-            }
-
-            return yield* prepared.failure;
-          }
-
-          const { apply, responseExpiresAt } = prepared.success;
-
-          // Another delivery of this envelope may have applied while this one prepared.
-          return yield* applyServerOnlyCommand(
-            Effect.suspend(() => apply({ dispatch: dispatchNested })),
-            responseExpiresAt
+        const applyServerOnlyCommand = (
+          apply: Effect.Effect<
+            CommandResultOf<ServerOnlyCommand>,
+            CommandRejectionOf<ServerOnlyCommand>
+          >,
+          expiresAt?: DateTime.Utc
+        ) =>
+          withIdempotentResponse({ ...responseRequest, expiresAt }, apply).pipe(
+            // Work after commit, such as mail, logs its failure with these annotations.
+            Effect.annotateLogs({ commandTag: command._tag, idempotencyKey })
           );
-        },
-        (effect, { command, idempotencyKey }) =>
-          Effect.andThen(
-            Effect.annotateCurrentSpan({
-              commandTag: command._tag,
-              idempotencyKey,
-            }),
-            effect
-          )
-      );
+
+        const operation = bindServerOnlyCommand(command._tag, command);
+
+        if (operation.prepare === undefined) {
+          return yield* applyServerOnlyCommand(Effect.suspend(operation.apply));
+        }
+
+        const stored = yield* workspaceTransaction.withTransaction(findStored);
+
+        if (Option.isSome(stored)) {
+          yield* Effect.annotateCurrentSpan({ returnedStoredResponse: true });
+
+          return stored.value;
+        }
+
+        const prepared = yield* Effect.result(operation.prepare());
+
+        if (Result.isFailure(prepared)) {
+          const storedMeanwhile =
+            yield* workspaceTransaction.withTransaction(findStored);
+
+          if (Option.isSome(storedMeanwhile)) {
+            yield* Effect.annotateCurrentSpan({
+              returnedStoredResponse: true,
+            });
+
+            return storedMeanwhile.value;
+          }
+
+          return yield* prepared.failure;
+        }
+
+        const { apply, responseExpiresAt } = prepared.success;
+
+        // Another delivery of this envelope may have applied while this one prepared.
+        return yield* applyServerOnlyCommand(
+          Effect.suspend(() => apply({ dispatch: dispatchNested })),
+          responseExpiresAt
+        );
+      });
 
       function dispatchServerOnly<Command extends ServerOnlyCommand>(
         envelope: CommandEnvelopeOf<Command>
@@ -279,46 +264,41 @@ export class WorkspaceCommandDispatcher extends Context.Service<
         dispatchServerOnly,
         dispatchSyncGroup: Effect.fn(
           "WorkspaceCommandDispatcher.dispatchSyncGroup"
-        )(
-          function* ({ idempotencyKey, commands }) {
-            const operation = syncGroupOperationKey(commands);
+        )(function* ({ idempotencyKey, commands }) {
+          yield* Effect.annotateCurrentSpan({
+            idempotencyKey,
+            commandTags: commands.map((command) => command._tag),
+          });
 
-            return yield* withIdempotentResponse(
-              { idempotencyKey, operation, codec: syncGroupCodec },
-              Effect.forEach(
-                commands,
-                (command, index) =>
-                  syncCommandOperations.apply(command).pipe(
-                    Effect.flatMap((result) =>
-                      commandCodec(command)
-                        .encode(result)
-                        .pipe(
-                          Effect.map((encoded) => ({
-                            tag: command._tag,
-                            result: encoded,
-                          }))
-                        )
-                    ),
-                    Effect.mapError(
-                      (error) => new GroupNotAppliedError({ index, error })
-                    ),
-                    Effect.withSpan("WorkspaceCommandDispatcher.applySync", {
-                      attributes: { commandTag: command._tag },
-                    })
+          const operation = syncGroupOperationKey(commands);
+
+          return yield* withIdempotentResponse(
+            { idempotencyKey, operation, codec: syncGroupCodec },
+            Effect.forEach(
+              commands,
+              (command, index) =>
+                syncCommandOperations.apply(command).pipe(
+                  Effect.flatMap((result) =>
+                    commandCodec(command)
+                      .encode(result)
+                      .pipe(
+                        Effect.map((encoded) => ({
+                          tag: command._tag,
+                          result: encoded,
+                        }))
+                      )
                   ),
-                { concurrency: 1 }
-              )
-            );
-          },
-          (effect, { idempotencyKey, commands }) =>
-            Effect.andThen(
-              Effect.annotateCurrentSpan({
-                idempotencyKey,
-                commandTags: commands.map((command) => command._tag),
-              }),
-              effect
+                  Effect.mapError(
+                    (error) => new GroupNotAppliedError({ index, error })
+                  ),
+                  Effect.withSpan("WorkspaceCommandDispatcher.applySync", {
+                    attributes: { commandTag: command._tag },
+                  })
+                ),
+              { concurrency: 1 }
             )
-        ),
+          );
+        }),
       });
     })
   );
