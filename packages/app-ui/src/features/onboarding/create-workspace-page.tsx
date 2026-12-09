@@ -8,10 +8,6 @@ import { Link, getRouteApi } from "@tanstack/react-router";
 import { DateTime, Effect, Schema } from "effect";
 
 import { createWorkspaceRequest } from "#atoms/workspace.ts";
-import {
-  AppEntryLayout,
-  AppEntryLayoutContent,
-} from "#components/app-entry-layout.tsx";
 import { FormField, useUserForm } from "#components/app-form.tsx";
 import { trackEvent } from "#runtime/analytics.ts";
 import { navigateTo } from "#runtime/ui-services.ts";
@@ -28,6 +24,13 @@ const createWorkspaceRoute = getRouteApi(
 );
 
 const styles = stylex.create({
+  root: {
+    paddingBlock: $spacing[12],
+    display: "flex",
+    justifyContent: "center",
+    height: "100%",
+    width: "100%",
+  },
   returnButton: {
     position: "absolute",
     left: $spacing[3],
@@ -35,6 +38,10 @@ const styles = stylex.create({
   },
   content: {
     gap: $spacing[3],
+    alignItems: "center",
+    display: "flex",
+    flexDirection: "column",
+    marginTop: "max(0px, 50svh - 240px)",
   },
   title: {
     fontSize: $fontSize.lg,
@@ -81,7 +88,7 @@ export function CreateWorkspacePage() {
   });
 
   return (
-    <AppEntryLayout>
+    <div {...stylex.props(styles.root)}>
       {auth.session.lastActiveWorkspaceId != null && (
         <Button
           nativeButton={false}
@@ -94,7 +101,7 @@ export function CreateWorkspacePage() {
           }
         />
       )}
-      <AppEntryLayoutContent xstyle={styles.content}>
+      <div {...stylex.props(styles.content)}>
         <h1 {...stylex.props(styles.title)}>Create a workspace</h1>
         <form.AppForm>
           <form.Form {...stylex.props(styles.form)}>
@@ -134,7 +141,7 @@ export function CreateWorkspacePage() {
             <form.SubmitButton size="xl">Create workspace</form.SubmitButton>
           </form.Form>
         </form.AppForm>
-      </AppEntryLayoutContent>
-    </AppEntryLayout>
+      </div>
+    </div>
   );
 }
