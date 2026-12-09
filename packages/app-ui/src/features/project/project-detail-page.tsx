@@ -296,7 +296,7 @@ export function ProjectDetailPage() {
           </AppPageContent>
           <ProjectPropertiesPanel>
             <ProjectPropertiesCard form={form} />
-            <ProjectRetainerHistoryCard project={project} />
+            <ProjectRetainerHistoryCard projectId={project.id} />
           </ProjectPropertiesPanel>
         </AppPageBody>
       </AppPage>

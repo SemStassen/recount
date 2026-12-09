@@ -3,7 +3,7 @@ import {
   ProjectBudgetBurn,
   burnTotalsSpent,
 } from "@recount/domain/budget";
-import type { ProjectView } from "@recount/protocol/rpc/project";
+import type { ProjectId } from "@recount/kernel";
 import { Card, CardContent, CardHeader, CardTitle } from "@recount/ui/card";
 import {
   Collapsible,
@@ -57,18 +57,18 @@ const styles = stylex.create({
 });
 
 interface ProjectRetainerHistoryCardProps {
-  readonly project: ProjectView;
+  readonly projectId: ProjectId;
 }
 
 export function ProjectRetainerHistoryCard({
-  project,
+  projectId,
 }: ProjectRetainerHistoryCardProps) {
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
 
   const maybeProjectBurn = Option.flatMapNullishOr(
     projectBurns,
-    (projectBurnByProject) => projectBurnByProject.get(project.id)
+    (projectBurnByProject) => projectBurnByProject.get(projectId)
   );
 
   if (Option.isNone(billing) || Option.isNone(maybeProjectBurn)) {
