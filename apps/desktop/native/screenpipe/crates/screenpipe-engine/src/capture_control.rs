@@ -122,7 +122,7 @@ impl CaptureControl {
             };
             workers.as_mut().expect("capture workers owned").ui = ui;
             workers.as_mut().expect("capture workers owned").watcher =
-                Some(start_monitor_watcher(vision, None));
+                Some(start_monitor_watcher(vision));
             self.enabled.store(true, Ordering::SeqCst);
         } else {
             self.enabled.store(false, Ordering::SeqCst);

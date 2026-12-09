@@ -174,15 +174,14 @@ async fn run_compaction_cycle(
 }
 
 /// Encode a batch of JPEG snapshots into a single MP4 chunk.
-/// Returns cache update info: Vec<(frame_id, mp4_path, offset_index, fps)>.
 async fn compact_chunk(
     db: &DatabaseManager,
     device_name: &str,
     frames: &[(i64, String, String)], // (frame_id, snapshot_path, timestamp_str)
     video_quality: &str,
-) -> Result<Option<Vec<(i64, String, i64, f64)>>> {
+) -> Result<()> {
     if frames.is_empty() {
-        return Ok(None);
+        return Ok(());
     }
 
     let first_path = Path::new(&frames[0].1);
@@ -227,7 +226,7 @@ async fn compact_chunk(
                 for batch in ids.chunks(100) {
                     let _ = db.clear_snapshot_paths_queued(batch.to_vec()).await;
                 }
-                return Ok(None);
+                return Ok(());
             }
         }
     };
@@ -291,7 +290,7 @@ async fn compact_chunk(
 
     if encoded_frames.is_empty() {
         let _ = tokio::fs::remove_file(&mp4_path).await;
-        return Ok(None);
+        return Ok(());
     }
 
     // Verify MP4 output
@@ -352,14 +351,7 @@ async fn compact_chunk(
         deleted
     );
 
-    // Return cache update info so hot_frame_cache can be patched
-    // Only include frames that were actually encoded, with correct video positions
-    let cache_updates: Vec<(i64, String, i64, f64)> = encoded_frames
-        .iter()
-        .map(|(frame_id, pos)| (*frame_id, mp4_path_str.clone(), *pos as i64, fps))
-        .collect();
-
-    Ok(Some(cache_updates))
+    Ok(())
 }
 
 /// Spawn ffmpeg with low CPU priority for background compaction.

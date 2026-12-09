@@ -22,9 +22,7 @@ pub struct DeleteTimeRangeRequest {
     pub start: DateTime<Utc>,
     #[serde(deserialize_with = "super::time::deserialize_flexible_datetime")]
     pub end: DateTime<Utc>,
-    /// When true, also delete local-only mp4/wav files that haven't been
-    /// uploaded to cloud yet. The default (`false`) preserves the original
-    /// cloud-archive-aware behavior used by sync flows.
+    /// When true, also delete local-only mp4/wav files on disk.
     #[serde(default)]
     pub local_only: bool,
 }

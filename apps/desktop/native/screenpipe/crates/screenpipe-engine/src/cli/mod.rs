@@ -224,13 +224,6 @@ pub struct RecordArgs {
     #[arg(long, default_value_t = 150)]
     pub pause_extraction_on_input_ms: u64,
 
-    /// Pause screen and audio capture when a DRM-protected streaming app
-    /// (Netflix, Disney+, etc.) or a remote-desktop client (Omnissa/VMware
-    /// Horizon) is focused — these blank their windows while any app is
-    /// recording the screen.
-    #[arg(long, default_value_t = false)]
-    pub pause_on_drm_content: bool,
-
     /// Disable clipboard capture entirely. The UI recorder will not record
     /// clipboard copy/paste events or contents — useful when piping
     /// ~/.screenpipe data into a remote LLM (passwords, keys, secrets often
@@ -257,12 +250,6 @@ pub struct RecordArgs {
     /// accidentally expose an unauthenticated API on your network.
     #[arg(long, default_value_t = false)]
     pub listen_on_lan: bool,
-
-    /// Encrypt secrets (API keys, OAuth tokens) at rest using the OS keychain.
-    /// Creates a keychain key if one doesn't exist. Without this flag, the CLI
-    /// will use an existing key (created by the desktop app) but won't create one.
-    #[arg(long, default_value_t = false)]
-    pub encrypt_secrets: bool,
 
     /// Local data retention in days. Old screen/audio data is auto-deleted after this period.
     /// Set to 0 to disable retention (keep data forever).
@@ -297,12 +284,10 @@ pub struct RecordArgSources {
     pub included_windows: bool,
     pub ignored_urls: bool,
     pub video_quality: bool,
-    pub pause_on_drm_content: bool,
     pub disable_clipboard_capture: bool,
     pub disable_keyboard_capture: bool,
     pub api_auth: bool,
     pub listen_on_lan: bool,
-    pub encrypt_secrets: bool,
     pub disable_snapshot_compaction: bool,
 }
 
@@ -324,12 +309,10 @@ impl RecordArgSources {
             included_windows: from_command_line(record, "included_windows"),
             ignored_urls: from_command_line(record, "ignored_urls"),
             video_quality: from_command_line(record, "video_quality"),
-            pause_on_drm_content: from_command_line(record, "pause_on_drm_content"),
             disable_clipboard_capture: from_command_line(record, "disable_clipboard_capture"),
             disable_keyboard_capture: from_command_line(record, "disable_keyboard_capture"),
             api_auth: from_command_line(record, "api_auth"),
             listen_on_lan: from_command_line(record, "listen_on_lan"),
-            encrypt_secrets: from_command_line(record, "encrypt_secrets"),
             disable_snapshot_compaction: from_command_line(record, "disable_snapshot_compaction"),
         }
     }
@@ -346,12 +329,10 @@ impl RecordArgSources {
             || self.included_windows
             || self.ignored_urls
             || self.video_quality
-            || self.pause_on_drm_content
             || self.disable_clipboard_capture
             || self.disable_keyboard_capture
             || self.api_auth
             || self.listen_on_lan
-            || self.encrypt_secrets
             || self.disable_snapshot_compaction
     }
 }
@@ -444,7 +425,6 @@ impl RecordArgs {
             // The recording engine never sends telemetry.
             analytics_enabled: false,
             ignore_incognito_windows: true,
-            pause_on_drm_content: self.pause_on_drm_content,
             disable_clipboard_capture: self.disable_clipboard_capture,
             disable_keyboard_capture: self.disable_keyboard_capture,
             listen_on_lan: self.listen_on_lan,
@@ -546,10 +526,7 @@ impl RecordArgs {
             } else {
                 Some(settings.api_key.as_str())
             };
-            match crate::auth_key::resolve_api_auth_key(&config.data_dir, settings_key).await {
-                Ok(key) => config.api_auth_key = Some(key),
-                Err(e) => tracing::error!("failed to resolve api auth key: {}", e),
-            }
+            config.api_auth_key = Some(crate::auth_key::resolve_api_auth_key(settings_key)?);
         }
 
         if !loaded_from_store || sources.has_recording_override() {
@@ -616,9 +593,6 @@ impl RecordArgs {
         }
         if sources.video_quality {
             settings.video_quality = self.video_quality.clone();
-        }
-        if sources.pause_on_drm_content {
-            settings.pause_on_drm_content = self.pause_on_drm_content;
         }
         if sources.disable_clipboard_capture {
             settings.disable_clipboard_capture = self.disable_clipboard_capture;
@@ -867,58 +841,6 @@ mod tests {
     fn record_sources<const N: usize>(args: [&str; N]) -> RecordArgSources {
         let matches = Cli::command().try_get_matches_from(args).unwrap();
         RecordArgSources::from_cli_matches(&matches)
-    }
-
-    #[test]
-    fn test_pause_on_drm_content_default_false() {
-        let cli = Cli::try_parse_from(["screenpipe", "record"]).unwrap();
-        match cli.command {
-            Command::Record(args) => {
-                assert!(!args.pause_on_drm_content, "default should be false");
-            }
-            _ => panic!("expected Record command"),
-        }
-    }
-
-    #[test]
-    fn test_pause_on_drm_content_flag_sets_true() {
-        let cli = Cli::try_parse_from(["screenpipe", "record", "--pause-on-drm-content"]).unwrap();
-        match cli.command {
-            Command::Record(args) => {
-                assert!(args.pause_on_drm_content, "flag should set to true");
-            }
-            _ => panic!("expected Record command"),
-        }
-    }
-
-    #[test]
-    fn test_pause_on_drm_content_flows_to_recording_settings() {
-        let cli = Cli::try_parse_from(["screenpipe", "record", "--pause-on-drm-content"]).unwrap();
-        match cli.command {
-            Command::Record(args) => {
-                let settings = args.to_recording_settings();
-                assert!(
-                    settings.pause_on_drm_content,
-                    "flag should propagate to RecordingSettings"
-                );
-            }
-            _ => panic!("expected Record command"),
-        }
-    }
-
-    #[test]
-    fn test_pause_on_drm_content_absent_flows_false() {
-        let cli = Cli::try_parse_from(["screenpipe", "record"]).unwrap();
-        match cli.command {
-            Command::Record(args) => {
-                let settings = args.to_recording_settings();
-                assert!(
-                    !settings.pause_on_drm_content,
-                    "absent flag should be false in settings"
-                );
-            }
-            _ => panic!("expected Record command"),
-        }
     }
 
     #[test]

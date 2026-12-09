@@ -4,38 +4,40 @@
 
 //! Single source of truth for resolving the local HTTP server's API auth key.
 
-use anyhow::Result;
-use std::path::Path;
+use anyhow::{bail, Result};
 
 /// Resolve the API auth key. Priority:
 ///
 /// 1. `SCREENPIPE_API_KEY` env var
 /// 2. `settings_key` (non-empty)
 /// 3. legacy `~/.screenpipe/auth.json`
-/// 4. auto-generated `sp-<uuid8>`
-pub async fn resolve_api_auth_key(_data_dir: &Path, settings_key: Option<&str>) -> Result<String> {
+///
+/// Fails if no key is configured so standalone callers do not start an
+/// authenticated server with an unretrievable ephemeral token.
+pub fn resolve_api_auth_key(settings_key: Option<&str>) -> Result<String> {
     let (key, source) = if let Ok(k) = std::env::var("SCREENPIPE_API_KEY") {
         if !k.is_empty() {
             (k, "SCREENPIPE_API_KEY env")
         } else {
-            resolve_without_env(settings_key)
+            resolve_without_env(settings_key)?
         }
     } else {
-        resolve_without_env(settings_key)
+        resolve_without_env(settings_key)?
     };
     tracing::info!("api auth: key resolved via {}", source);
     Ok(key)
 }
 
-fn resolve_without_env(settings_key: Option<&str>) -> (String, &'static str) {
+fn resolve_without_env(settings_key: Option<&str>) -> Result<(String, &'static str)> {
     if let Some(k) = settings_key.filter(|s| !s.is_empty()) {
-        return (k.to_string(), "settings");
+        return Ok((k.to_string(), "settings"));
     }
     if let Some(k) = read_legacy_auth_json() {
-        return (k, "legacy auth.json");
+        return Ok((k, "legacy auth.json"));
     }
-    let k = format!("sp-{}", &uuid::Uuid::new_v4().simple().to_string()[..8]);
-    (k, "auto-generated")
+    bail!(
+        "API authentication is enabled, but no key is configured. Set SCREENPIPE_API_KEY before starting `screenpipe record` (or pass `--api-auth=false` on loopback)."
+    )
 }
 
 fn read_legacy_auth_json() -> Option<String> {
@@ -46,22 +48,4 @@ fn read_legacy_auth_json() -> Option<String> {
         .as_str()
         .filter(|s| !s.is_empty())
         .map(|s| s.to_string())
-}
-
-/// Read-only counterpart to `resolve_api_auth_key`.
-pub async fn find_api_auth_key() -> Option<String> {
-    if let Ok(k) = std::env::var("SCREENPIPE_API_KEY") {
-        if !k.is_empty() {
-            return Some(k);
-        }
-    }
-    for var in ["SCREENPIPE_LOCAL_API_KEY", "SCREENPIPE_API_AUTH_KEY"] {
-        if let Ok(k) = std::env::var(var) {
-            if !k.is_empty() {
-                return Some(k);
-            }
-        }
-    }
-
-    read_legacy_auth_json()
 }

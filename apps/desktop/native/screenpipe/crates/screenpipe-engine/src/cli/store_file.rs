@@ -52,6 +52,12 @@ fn write_store_to(path: &Path, store: &Value) -> Result<()> {
     let dir = path
         .parent()
         .ok_or_else(|| anyhow::anyhow!("cannot resolve parent of {}", path.display()))?;
+    if dir.join(".encrypt-store").exists() {
+        bail!(
+            "{} is marked for store encryption (.encrypt-store), which is no longer supported. Refusing to write plaintext store.bin.",
+            dir.display()
+        );
+    }
     std::fs::create_dir_all(dir)?;
 
     let bytes = serde_json::to_vec_pretty(store)?;
@@ -158,6 +164,18 @@ mod tests {
             Some(&json!("tok"))
         );
         assert!(!is_encrypted_bytes(&std::fs::read(path).unwrap()));
+    }
+
+    #[test]
+    fn refuses_write_when_encrypt_marker_exists() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("store.bin");
+        std::fs::write(dir.path().join(".encrypt-store"), b"1").unwrap();
+
+        let err = write_store_to(&path, &json!({})).unwrap_err().to_string();
+
+        assert!(err.contains(".encrypt-store"));
+        assert!(!path.exists());
     }
 
     #[test]

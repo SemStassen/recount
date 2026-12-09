@@ -102,9 +102,6 @@ async fn doctor_check_system_audio_capture() -> bool {
                 "    grant or re-toggle \"{}\" in System Settings > Privacy & Security > Screen & System Audio Recording, then fully restart it.",
                 terminal
             );
-            eprintln!(
-                "    if you only need a workaround: screenpipe record --experimental-coreaudio-system-audio"
-            );
             eprintln!("    underlying error: {e}");
             false
         }

@@ -105,5 +105,5 @@ These requirements remain open. Keep them here until a durable release tracker o
 
 - Developer ID signing, notarization, updates, uninstall, Linux login items, respecting OS-disabled background execution, and a crash-restart supervisor.
 - Electron security review: CSP, redirects and subframes, packaging, and IPC.
-- Screenpipe hardening: each launch gets a random `SCREENPIPE_API_KEY` sent as a Bearer token and never exposed to the renderer, but Screenpipe stores it in plaintext SQLite, still exempts `/health` and some routes from auth, and its CORS accepts any origin starting with `http://localhost`. Audit those and the recording directory's permissions.
+- Screenpipe hardening: each launch receives a random `SCREENPIPE_API_KEY` in memory as a Bearer token and never exposes it to the renderer, but Screenpipe still exempts `/health` and `/audio/device/status` from auth, and its CORS accepts any origin starting with `http://localhost`. Audit those and the recording directory's permissions.
 - Verify with the built product: capture after closing the dashboard, Dock icon hiding, login launches, classifier quality and resource use on target hardware.

@@ -82,8 +82,6 @@ pub struct RecordingConfig {
     pub ignored_urls: Vec<String>,
     /// Automatically detect and skip incognito / private browsing windows.
     pub ignore_incognito_windows: bool,
-    /// Pause all screen capture when a DRM streaming app (Netflix, etc.) is focused.
-    pub pause_on_drm_content: bool,
     /// Skip persisting clipboard rows/content in the UI recorder. Clipboard
     /// operations can still wake event-driven capture when clipboard-triggered
     /// capture is enabled.
@@ -203,10 +201,6 @@ pub struct RecordingConfig {
     /// Set to 0.0.0.0 to allow access from other devices on the network.
     /// When set to 0.0.0.0, api_auth should be enabled for security.
     pub listen_address: std::net::Ipv4Addr,
-
-    /// When true, create a keychain encryption key if one doesn't exist.
-    /// Without this, the CLI only uses an existing key (created by the desktop app).
-    pub encrypt_secrets: bool,
 }
 
 impl RecordingConfig {
@@ -272,7 +266,6 @@ impl RecordingConfig {
             included_windows: settings.included_windows.clone(),
             ignored_urls: settings.ignored_urls.clone(),
             ignore_incognito_windows: settings.ignore_incognito_windows,
-            pause_on_drm_content: settings.pause_on_drm_content,
             disable_clipboard_capture: settings.disable_clipboard_capture,
             disable_keyboard_capture: settings.disable_keyboard_capture,
             languages: settings
@@ -353,7 +346,6 @@ impl RecordingConfig {
             } else {
                 std::net::Ipv4Addr::LOCALHOST
             },
-            encrypt_secrets: false, // desktop app handles keychain via Tauri commands
         }
     }
 
@@ -441,7 +433,6 @@ impl RecordingConfig {
             monitor_ids: self.monitor_ids.clone(),
             use_all_monitors: self.use_all_monitors,
             ignore_incognito_windows: self.ignore_incognito_windows,
-            pause_on_drm_content: self.pause_on_drm_content,
             languages: self.languages.clone(),
             video_quality: self.video_quality.clone(),
             idle_capture_interval_ms: self.idle_capture_interval_ms,
@@ -602,7 +593,6 @@ mod tests {
             included_windows: vec!["Editor".to_string()],
             ignored_urls: vec!["https://private.example".to_string()],
             ignore_incognito_windows: true,
-            pause_on_drm_content: true,
             monitor_ids: vec!["MONITOR-1".to_string()],
             use_all_monitors: false,
             video_quality: "high".to_string(),
@@ -628,7 +618,6 @@ mod tests {
         assert_eq!(vision.monitor_ids, settings.monitor_ids);
         assert!(!vision.use_all_monitors);
         assert!(vision.ignore_incognito_windows);
-        assert!(vision.pause_on_drm_content);
         assert_eq!(vision.video_quality, "high");
         assert_eq!(vision.idle_capture_interval_ms, Some(2_000));
         assert_eq!(vision.visual_check_interval_ms, Some(350));

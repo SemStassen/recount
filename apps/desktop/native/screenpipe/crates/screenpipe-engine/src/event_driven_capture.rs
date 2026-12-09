@@ -220,8 +220,6 @@ fn should_run_visual_check(
     trigger: &Option<CaptureTrigger>,
     visual_check_enabled: bool,
     can_capture: bool,
-    drm_paused: bool,
-    schedule_paused: bool,
     elapsed_since_visual_check: Duration,
     visual_check_interval: Duration,
     keyboard_idle_ms: u64,
@@ -229,8 +227,6 @@ fn should_run_visual_check(
     trigger.is_none()
         && visual_check_enabled
         && can_capture
-        && !drm_paused
-        && !schedule_paused
         && elapsed_since_visual_check >= visual_check_interval
         && keyboard_idle_ms >= quiet_activity_window_ms(visual_check_interval)
 }
@@ -603,7 +599,6 @@ pub(crate) async fn event_driven_capture_loop(
                 None, // first capture — no elements ref
                 &mut walk_budget,
                 false, // screenshot enabled on startup
-                false, // hd not active at startup (Manual is dedup-exempt anyway)
             ),
         )
         .await
@@ -1037,8 +1032,6 @@ pub(crate) async fn event_driven_capture_loop(
             &trigger,
             visual_check_enabled,
             state.can_capture(),
-            false,
-            false,
             last_visual_check.elapsed(),
             visual_check_interval,
             activity_feed.keyboard_idle_ms(),
@@ -1137,7 +1130,6 @@ pub(crate) async fn event_driven_capture_loop(
                         elements_ref,
                         &mut walk_budget,
                         screenshot_disabled,
-                        false,
                     ),
                 )
                 .await;
@@ -1487,21 +1479,13 @@ fn terminal_ocr_throttled(app_name: &str) -> bool {
 /// Decide whether content dedup applies to this capture attempt.
 ///
 /// Dedup skips a capture when the accessibility-tree hash matches the previous
-/// frame. It is suppressed in three cases:
-/// - `hd_active`: an HD (high-FPS) session is running. HD exists to produce
-///   dense replay (video, slide flips, demos), and that content frequently
-///   moves pixels while leaving the AX-tree text unchanged — exactly what the
-///   hash dedup would otherwise drop. While HD is on we capture every change
-///   at the HD interval and let the visual-change trigger + `min_capture_
-///   interval_ms` debounce be the only rate limiters.
+/// frame. It is suppressed in two cases:
 /// - semantic workflow-boundary triggers: focus changes, typing/scroll stops,
 ///   clipboard actions, and shortcut keypresses must leave a durable checkpoint
 ///   even when visible text is unchanged.
 /// - the 30s time-floor has elapsed: forces a write even if the hash matches.
-fn dedup_applies(trigger: &CaptureTrigger, hd_active: bool, since_last_db_write: Duration) -> bool {
-    !hd_active
-        && !is_workflow_checkpoint_trigger(trigger)
-        && since_last_db_write < Duration::from_secs(30)
+fn dedup_applies(trigger: &CaptureTrigger, since_last_db_write: Duration) -> bool {
+    !is_workflow_checkpoint_trigger(trigger) && since_last_db_write < Duration::from_secs(30)
 }
 
 fn is_workflow_checkpoint_trigger(trigger: &CaptureTrigger) -> bool {
@@ -1537,9 +1521,6 @@ fn bypasses_capture_throttles(trigger: &CaptureTrigger) -> bool {
 /// tree hash, the capture is skipped (content dedup). The returned
 /// `CaptureOutput.result` will be `None` in that case — the caller should still
 /// update the frame comparer with the image but skip DB/metrics work.
-///
-/// `hd_active` bypasses content dedup entirely for this capture — see
-/// [`dedup_applies`].
 #[allow(clippy::too_many_arguments)]
 async fn do_capture(
     params: &CaptureParams<'_>,
@@ -1549,7 +1530,6 @@ async fn do_capture(
     elements_ref_frame_id: Option<i64>,
     walk_budget: &mut screenpipe_a11y::budget::AppWalkBudget,
     screenshot_disabled: bool,
-    hd_active: bool,
 ) -> Result<CaptureOutput> {
     let captured_at = Utc::now();
     let bypass_capture_throttles = bypasses_capture_throttles(trigger);
@@ -1742,7 +1722,7 @@ async fn do_capture(
     // Content dedup: skip capture if accessibility text hasn't changed.
     // Never dedup Idle/Manual triggers, bypass entirely during HD sessions, and
     // force a write every 30s even if the hash matches — see `dedup_applies`.
-    let dedup_eligible = dedup_applies(trigger, hd_active, last_db_write.elapsed());
+    let dedup_eligible = dedup_applies(trigger, last_db_write.elapsed());
     if dedup_eligible {
         if let Some(ref snap) = tree_snapshot {
             if !snap.text_content.is_empty() {
@@ -2055,10 +2035,9 @@ mod tests {
         let stale = Duration::from_secs(31);
 
         // Baseline: a change-driven trigger within the 30s floor → dedup applies.
-        assert!(dedup_applies(&CaptureTrigger::VisualChange, false, recent));
+        assert!(dedup_applies(&CaptureTrigger::VisualChange, recent));
         assert!(dedup_applies(
             &CaptureTrigger::Click { x: 10, y: 20 },
-            false,
             recent
         ));
         assert!(!dedup_applies(
@@ -2066,7 +2045,6 @@ mod tests {
                 app_name: "Code".into(),
                 target: None,
             },
-            false,
             recent
         ));
         assert!(!dedup_applies(
@@ -2074,30 +2052,19 @@ mod tests {
                 window_name: "main.rs".into(),
                 target: None,
             },
-            false,
             recent
         ));
-        assert!(!dedup_applies(&CaptureTrigger::TypingPause, false, recent));
-        assert!(!dedup_applies(&CaptureTrigger::ScrollStop, false, recent));
-        assert!(!dedup_applies(&CaptureTrigger::KeyPress, false, recent));
-        assert!(!dedup_applies(&CaptureTrigger::Clipboard, false, recent));
+        assert!(!dedup_applies(&CaptureTrigger::TypingPause, recent));
+        assert!(!dedup_applies(&CaptureTrigger::ScrollStop, recent));
+        assert!(!dedup_applies(&CaptureTrigger::KeyPress, recent));
+        assert!(!dedup_applies(&CaptureTrigger::Clipboard, recent));
 
-        // HD active → dedup is bypassed even for an otherwise-eligible trigger.
-        // This is the fix: video/demo replay moves pixels but not AX text, so
-        // the hash would dedup it away without this bypass.
-        assert!(!dedup_applies(&CaptureTrigger::VisualChange, true, recent));
-        assert!(!dedup_applies(
-            &CaptureTrigger::Click { x: 10, y: 20 },
-            true,
-            recent
-        ));
-
-        // Idle/Manual are always dedup-exempt (timeline floor), HD or not.
-        assert!(!dedup_applies(&CaptureTrigger::Idle, false, recent));
-        assert!(!dedup_applies(&CaptureTrigger::Manual, false, recent));
+        // Idle/Manual are always dedup-exempt (timeline floor).
+        assert!(!dedup_applies(&CaptureTrigger::Idle, recent));
+        assert!(!dedup_applies(&CaptureTrigger::Manual, recent));
 
         // 30s time-floor: once it elapses, write through regardless.
-        assert!(!dedup_applies(&CaptureTrigger::VisualChange, false, stale));
+        assert!(!dedup_applies(&CaptureTrigger::VisualChange, stale));
     }
 
     #[test]
@@ -2334,8 +2301,6 @@ mod tests {
             &None,
             true,
             true,
-            false,
-            false,
             Duration::from_secs(4),
             interval,
             quiet_activity_window_ms(interval) - 1,
@@ -2349,8 +2314,6 @@ mod tests {
             &None,
             true,
             true,
-            false,
-            false,
             Duration::from_secs(4),
             interval,
             quiet_activity_window_ms(interval),
@@ -2364,8 +2327,6 @@ mod tests {
             &Some(CaptureTrigger::Click { x: 10, y: 20 }),
             true,
             true,
-            false,
-            false,
             Duration::from_secs(4),
             interval,
             quiet_activity_window_ms(interval),

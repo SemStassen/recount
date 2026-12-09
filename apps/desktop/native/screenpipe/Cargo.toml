@@ -2,10 +2,6 @@
 members = [
     "crates/*",
 ]
-exclude = [
-    "crates/screenpipe-integrations",
-    "ee/sdk",
-]
 resolver = "2"
 
 [workspace.package]

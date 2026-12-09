@@ -38,8 +38,6 @@ pub struct VisionManagerConfig {
     pub use_all_monitors: bool,
     /// Automatically detect and skip incognito / private browsing windows.
     pub ignore_incognito_windows: bool,
-    /// Pause all screen capture when a DRM streaming app (Netflix, etc.) is focused.
-    pub pause_on_drm_content: bool,
     /// Languages for OCR recognition.
     pub languages: Vec<screenpipe_core::Language>,
     /// Single user-facing quality preset that drives both JPEG quality and
@@ -620,7 +618,6 @@ mod tests {
             monitor_ids,
             use_all_monitors: false,
             ignore_incognito_windows: false,
-            pause_on_drm_content: false,
             languages: vec![Language::English],
             video_quality: "balanced".to_string(),
             idle_capture_interval_ms: None,

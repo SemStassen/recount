@@ -722,9 +722,8 @@ pub(crate) async fn stop_meeting_handler(
 
 /// Export request: pass `meeting_id` to export a meeting (its window is resolved
 /// from the DB), or `start`/`end` for an arbitrary wall-clock range (`end` defaults
-/// to now). `start`/`end` accept ISO 8601 or relative (`"2h ago"`, `"now"`). Same
-/// `meeting_id` XOR `start`/`end` contract as the `screenpipe export` CLI and the
-/// in-app `export_recording` Tauri command.
+/// to now). `start`/`end` accept ISO 8601 or relative (`"2h ago"`, `"now"`).
+/// Supply `meeting_id` XOR `start`/`end`.
 #[derive(OaSchema, Deserialize, Debug)]
 pub struct ExportRequest {
     #[serde(default)]
@@ -750,8 +749,7 @@ pub struct ExportResponse {
 /// Render a recording to a single MP4 (screen frames + synced audio) via the engine
 /// export core. Pass `meeting_id` (window resolved from the DB) or `start`/`end` for an
 /// arbitrary range. Long-running: the caller should show a progress indicator. Writes to
-/// `output_path` if given, else the data dir's `exports/` folder. This is the HTTP twin of
-/// the `screenpipe export` CLI — same `meeting_id` XOR `start`/`end` contract.
+/// `output_path` if given, else the data dir's `exports/` folder.
 #[oasgen]
 pub(crate) async fn export_handler(
     State(state): State<Arc<AppState>>,

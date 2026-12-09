@@ -17,12 +17,7 @@ use super::manager::{VisionManager, VisionManagerStatus};
 use crate::permission_monitor;
 
 /// Start the monitor watcher that polls for monitor changes.
-/// When `audio_manager` is provided, SCK-based (output) audio devices are also
-/// stopped/restarted alongside vision during DRM pause/resume.
-pub fn start_monitor_watcher(
-    vision_manager: Arc<VisionManager>,
-    _audio_manager: Option<screenpipe_audio::audio_manager::AudioManager>,
-) -> JoinHandle<()> {
+pub fn start_monitor_watcher(vision_manager: Arc<VisionManager>) -> JoinHandle<()> {
     #[cfg(target_os = "macos")]
     info!(
         "Starting monitor watcher (event-driven via CGDisplayRegisterReconfigurationCallback, 60s backstop poll)"
@@ -38,8 +33,6 @@ pub fn start_monitor_watcher(
         let mut known_monitors: HashMap<u32, String> = HashMap::new();
         // Track permission state to avoid log spam
         let mut permission_denied_logged = false;
-        // Suppresses the topology-changed event for the next reconcile pass.
-        let mut suppress_next_topology_event = false;
         // Warn once per recovery episode, then keep repeated retries quiet.
         let mut recovery_retry_warned = false;
 
@@ -228,9 +221,7 @@ pub fn start_monitor_watcher(
                 }
             }
 
-            if suppress_next_topology_event {
-                suppress_next_topology_event = false;
-            } else if !initial_pass && (!added.is_empty() || !removed.is_empty()) {
+            if !initial_pass && (!added.is_empty() || !removed.is_empty()) {
                 let active_count = vision_manager.active_monitors().await.len();
                 let _ = screenpipe_events::send_event(
                     "monitor_topology_changed",

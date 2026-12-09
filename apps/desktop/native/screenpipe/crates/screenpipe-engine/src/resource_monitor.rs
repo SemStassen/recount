@@ -346,11 +346,7 @@ impl ResourceMonitor {
         }
     }
 
-    pub fn start_monitoring(
-        self: &Arc<Self>,
-        interval: Duration,
-        _posthog_interval: Option<Duration>,
-    ) {
+    pub fn start_monitoring(self: &Arc<Self>, interval: Duration) {
         let monitor = Arc::clone(self);
 
         tokio::spawn(async move {

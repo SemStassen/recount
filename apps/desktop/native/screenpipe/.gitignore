@@ -38,7 +38,7 @@ onnxruntime-win-x64*/
 # JavaScript stuff
 node_modules/
 
-# Swift build artifacts (ee/sdk)
+# Swift build artifacts
 .build/
 
 # Python stuff
@@ -72,10 +72,6 @@ crates/screenpipe-audio/openblas-0.3.31-x64.zip
 crates/screenpipe-audio/openblas-0.3.31-woa64-dll.zip
 .serena/
 .worktrees/
-
-# Preserve assets tracked in the imported snapshot despite parent dist ignores.
-!packages/browser-extension/dist/
-!packages/browser-extension/dist/**
 
 # Keep native-scoped development skills tracked despite the parent agent-directory ignore.
 !.agents/
