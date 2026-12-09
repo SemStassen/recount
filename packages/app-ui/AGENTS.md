@@ -103,11 +103,11 @@ A pending run shows on the control that started it: `ActionButton`, `ActionIconB
 
 ### The command menu
 
-The menu lists sections in the order of [actionSections](src/action/action-sections.ts). Each section shows, in order: its leading entries (the "Go to" links and the Switch workspace submenu, which are links and not actions), the actions of [commandMenuCatalogue](src/features/command-menu/command-menu-catalogue.ts) in array order, then the actions on screen that registered to it. Above the sections come the record groups on screen, the most recent first, and below them the record search groups when the query is not empty. An empty group is not shown. [composeCommandMenuGroups](src/features/command-menu/compose-command-menu-groups.ts) composes these groups as a pure function a test calls without React.
+The menu lists sections in the order of [actionSections](src/action/action-sections.ts). Each section shows, in order: its leading entries (the "Go to" links and the Switch workspace submenu, which are links and not actions), the actions of [commandMenuCatalogue](src/features/command-menu/command-menu-catalogue.ts) in array order, then the section items registered by mounted callers. Above the sections come the record groups on screen, the most recent first, and below them the record search groups when the query is not empty. An empty group is not shown. [composeCommandMenuGroups](src/features/command-menu/compose-command-menu-groups.ts) composes these groups as a pure function a test calls without React.
 
 An action that works from anywhere goes in the catalogue under its section. An action that needs what is on screen registers while it is shown, through [registered-actions.ts](src/action/registered-actions.ts): `useRegisterRecordActions` adds a record group (`RecordActions` calls it for you), and `useRegisterSectionItems(sectionId, items)` adds one ordered list of actions and action submenus to a section. Each mounted caller owns one registration. The list keeps its position when its contents change.
 
-Submenus nest to any depth; Backspace on an empty query goes back one level.
+The command-menu entry tree supports nested submenus. Registered action submenus contain actions. Backspace on an empty query goes back one level.
 
 Keyboard shortcuts use `@tanstack/react-hotkeys`, never a `keydown` listener. [main.tsx](src/main.tsx) mounts the root `HotkeysProvider`. Every shortcut is a value of `hotkeys` in [hotkeys.ts](src/lib/hotkeys.ts). Only page shortcuts start with `G`, and no shortcut starts another ([hotkeys.test.ts](tests/lib/hotkeys.test.ts)). The command menu registers the shortcut of every action it lists, so the menu always prints the keys that work.
 

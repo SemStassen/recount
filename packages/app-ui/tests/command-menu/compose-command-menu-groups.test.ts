@@ -129,7 +129,7 @@ describe(composeCommandMenuGroups, () => {
     expect(after[0]?.items[0]?.id).toBe(before[0]?.items[1]?.id);
   });
 
-  it("preserves mixed item order and hides unavailable submenu choices", () => {
+  it("preserves mixed item order and hides empty submenus", () => {
     expect(
       groupSummary([
         {
