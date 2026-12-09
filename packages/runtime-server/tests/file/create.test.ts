@@ -12,7 +12,7 @@ import { Effect, Exit } from "effect";
 
 import { FileStorage } from "#file-storage";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   dispatchAsWorkspaceMember,
@@ -32,7 +32,7 @@ describe("creating a File", () => {
       const database = yield* Database;
       const workspace = yield* seedWorkspace();
 
-      const workspaceMember = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "member",
       });
@@ -69,7 +69,7 @@ describe("creating a File", () => {
         const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
 
-        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
@@ -105,7 +105,7 @@ describe("creating a File", () => {
         const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
 
-        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
@@ -138,12 +138,12 @@ describe("creating a File", () => {
       const workspace = yield* seedWorkspace();
       const otherWorkspace = yield* seedWorkspace();
 
-      const workspaceMember = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "member",
       });
 
-      const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
+      const otherWorkspaceMember = yield* seedUserWithWorkspaceMember({
         workspace: otherWorkspace,
         role: "owner",
       });

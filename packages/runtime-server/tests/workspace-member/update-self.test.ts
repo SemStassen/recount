@@ -18,7 +18,7 @@ import {
   dispatchAsWorkspaceMember,
 } from "../harness/runtime.ts";
 
-describe("updating one's own Workspace membership", () => {
+describe("updating one's own Workspace Member", () => {
   it.effect("updates self while preserving Workspace isolation", () =>
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
@@ -39,10 +39,10 @@ describe("updating one's own Workspace membership", () => {
         role: "member",
       });
 
-      const otherWorkspaceMembership = yield* seedWorkspaceMember({
+      const otherWorkspaceMember = yield* seedWorkspaceMember({
         workspace: otherWorkspace,
         user: actingUser,
-        username: "Other workspace membership",
+        username: "Other workspace member",
         role: "member",
       });
 
@@ -97,7 +97,7 @@ describe("updating one's own Workspace membership", () => {
 
       expect(
         workspaceMembers.map((workspaceMember) => workspaceMember.id)
-      ).not.toContain(otherWorkspaceMembership.activeWorkspaceMember.id);
+      ).not.toContain(otherWorkspaceMember.activeWorkspaceMember.id);
       yield* dispatch(
         UpdateSelfWorkspaceMemberCommand.make({
           patch: {},
@@ -111,7 +111,7 @@ describe("updating one's own Workspace membership", () => {
       const updateExit = yield* workspaceMemberRepository
         .update({
           ...updated,
-          id: otherWorkspaceMembership.activeWorkspaceMember.id,
+          id: otherWorkspaceMember.activeWorkspaceMember.id,
           username: WorkspaceMemberUsername.make("Blocked"),
         })
         .pipe(Effect.exit);
@@ -127,9 +127,9 @@ describe("updating one's own Workspace membership", () => {
 
       expect(
         stored.find(
-          (row) => row.id === otherWorkspaceMembership.activeWorkspaceMember.id
+          (row) => row.id === otherWorkspaceMember.activeWorkspaceMember.id
         )?.username
-      ).toBe("Other workspace membership");
+      ).toBe("Other workspace member");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

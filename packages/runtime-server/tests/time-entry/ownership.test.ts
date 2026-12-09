@@ -19,7 +19,7 @@ import { eq } from "drizzle-orm";
 import { Cause, DateTime, Effect, Exit } from "effect";
 
 import { seedTimeEntry } from "../../seed/time-entry.ts";
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
 import { timeEntryRepositoryPgLayer } from "../../src/capabilities/time-entry/time-entry-repository.pg.ts";
@@ -47,12 +47,12 @@ describe("Time Entry ownership in one Workspace", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const entryOwner = yield* seedUserWithWorkspaceMembership({
+        const entryOwner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
 
-        const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
+        const otherWorkspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
@@ -130,12 +130,12 @@ describe("Time Entry ownership in one Workspace", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const workspaceMember = yield* seedUserWithWorkspaceMembership({
+        const workspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
 
-        const admin = yield* seedUserWithWorkspaceMembership({
+        const admin = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "admin",
         });
@@ -198,7 +198,7 @@ describe("Time Entry ownership in one Workspace", () => {
 
   it.effect("refuses an entry for a Workspace Member that does not exist", () =>
     Effect.gen(function* () {
-      const admin = yield* seedUserWithWorkspaceMembership({
+      const admin = yield* seedUserWithWorkspaceMember({
         workspace: yield* seedWorkspace(),
         role: "admin",
       });
@@ -226,12 +226,12 @@ describe("Time Entry ownership in one Workspace", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const entryOwner = yield* seedUserWithWorkspaceMembership({
+        const entryOwner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
 
-        const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
+        const otherWorkspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "member",
         });
@@ -276,7 +276,7 @@ describe("Time Entry ownership in one Workspace", () => {
       const transaction = yield* Transaction;
       const workspace = yield* seedWorkspace();
 
-      const workspaceMember = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "member",
       });

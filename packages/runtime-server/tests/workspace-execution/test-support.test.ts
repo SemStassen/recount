@@ -11,7 +11,7 @@ import { Cause, Context, DateTime, Effect, Exit } from "effect";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUser } from "../../seed/user.ts";
 import {
-  seedUserWithWorkspaceMembership,
+  seedUserWithWorkspaceMember,
   seedWorkspaceMember,
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -53,23 +53,23 @@ describe("runtime test harness", () => {
         const secondWorkspace = yield* seedWorkspace();
         const sharedUser = yield* seedUser();
 
-        const firstWorkspaceMembership = yield* seedWorkspaceMember({
+        const firstWorkspaceMember = yield* seedWorkspaceMember({
           workspace: firstWorkspace,
           user: sharedUser,
           role: "member",
         });
 
-        const secondWorkspaceMembership = yield* seedWorkspaceMember({
+        const secondWorkspaceMember = yield* seedWorkspaceMember({
           workspace: secondWorkspace,
           user: sharedUser,
           role: "admin",
         });
 
         const actor = yield* WorkspaceActor.pipe(
-          asWorkspaceMember(secondWorkspaceMembership)
+          asWorkspaceMember(secondWorkspaceMember)
         );
 
-        expect(actor).toStrictEqual(secondWorkspaceMembership.actor);
+        expect(actor).toStrictEqual(secondWorkspaceMember.actor);
 
         const users = yield* database.drizzle
           .select({
@@ -99,7 +99,7 @@ describe("runtime test harness", () => {
 
         assert.sameDeepMembers(
           workspaceMembers,
-          [firstWorkspaceMembership, secondWorkspaceMembership].map(
+          [firstWorkspaceMember, secondWorkspaceMember].map(
             ({ actor: { workspaceId, workspaceMemberId, role } }) => ({
               workspaceId,
               workspaceMemberId,
@@ -193,18 +193,15 @@ describe("runtime test harness", () => {
       return Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const workspaceMemberWithEntry = yield* seedUserWithWorkspaceMembership(
-          {
-            workspace,
-            role: "member",
-          }
-        );
+        const workspaceMemberWithEntry = yield* seedUserWithWorkspaceMember({
+          workspace,
+          role: "member",
+        });
 
-        const workspaceMemberWithoutEntry =
-          yield* seedUserWithWorkspaceMembership({
-            workspace,
-            role: "member",
-          });
+        const workspaceMemberWithoutEntry = yield* seedUserWithWorkspaceMember({
+          workspace,
+          role: "member",
+        });
 
         const asWorkspaceMemberWithEntry = asWorkspaceMember(
           workspaceMemberWithEntry

@@ -8,7 +8,7 @@ import { Effect, Schema } from "effect";
 
 import { WorkspaceRow } from "#capabilities/workspace/adapters";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   dispatchAsWorkspaceMember,
@@ -24,7 +24,7 @@ describe("renaming a Workspace", () => {
         const workspace = yield* seedWorkspace();
         const otherWorkspace = yield* seedWorkspace();
 
-        const selfWorkspaceMember = yield* seedUserWithWorkspaceMembership({
+        const selfWorkspaceMember = yield* seedUserWithWorkspaceMember({
           workspace,
           role,
         });
@@ -61,7 +61,7 @@ describe("renaming a Workspace", () => {
       const database = yield* Database;
       const workspace = yield* seedWorkspace();
 
-      const workspaceMember = yield* seedUserWithWorkspaceMembership({
+      const workspaceMember = yield* seedUserWithWorkspaceMember({
         workspace,
         role: "member",
       });

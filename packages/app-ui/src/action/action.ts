@@ -17,7 +17,7 @@ interface ActionLabel {
   readonly full: string;
 }
 
-export interface Action<Subject> {
+export interface Action<Subject = void> {
   readonly id: ActionId;
   readonly label: (subject: Subject) => ActionLabel;
   readonly icon: IconComponent;
@@ -31,13 +31,13 @@ export interface Action<Subject> {
   readonly runKey: (subject: Subject) => string;
 }
 
-type RunKeyOption<Subject> = [Subject] extends [
-  undefined | { readonly id: string },
+type RunKeyOption<Subject> = [Exclude<Subject, void>] extends [
+  { readonly id: string },
 ]
   ? { readonly runKey?: (subject: Subject) => string }
   : { readonly runKey: (subject: Subject) => string };
 
-type HotkeyOption<Subject> = [Subject] extends [undefined]
+type HotkeyOption<Subject> = [Exclude<Subject, void>] extends [never]
   ? { readonly hotkey?: Hotkey }
   : { readonly hotkey?: never };
 
@@ -54,7 +54,7 @@ type ActionDefinition<Subject> = Omit<
     readonly confirmation?: (subject: Subject) => ConfirmationQuestion | null;
   };
 
-export const defineAction = <Subject = undefined>(
+export const defineAction = <Subject = void>(
   definition: ActionDefinition<Subject>
 ): Action<Subject> => {
   const { label, confirmation = () => null } = definition;
@@ -89,7 +89,7 @@ export const defineAction = <Subject = undefined>(
 export function bindAction<Subject>(
   action: Action<Subject>,
   subject: Subject
-): Action<undefined> {
+): Action {
   return {
     ...action,
     label: () => action.label(subject),

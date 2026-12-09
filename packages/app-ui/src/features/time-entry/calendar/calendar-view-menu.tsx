@@ -1,4 +1,4 @@
-import { useAtom } from "@effect/atom-react";
+import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
@@ -12,13 +12,25 @@ import {
   MenuTrigger,
 } from "@recount/ui/menu";
 
+import { useActionRunner } from "#action/action-runner.tsx";
+import { useRegisterSectionItems } from "#action/registered-actions.ts";
 import {
   CalendarDayCount,
   calendarDayCountAtom,
 } from "#atoms/device-settings.ts";
 
+import {
+  calendarDayCountSubmenu,
+  calendarViewItems,
+  setCalendarDayCountAction,
+  showCalendarDayViewAction,
+  showCalendarWeekViewAction,
+} from "./calendar-view-actions.ts";
+
 export function CalendarViewMenu() {
-  const [dayCount, setDayCount] = useAtom(calendarDayCountAtom);
+  const dayCount = useAtomValue(calendarDayCountAtom);
+  const actionRunner = useActionRunner();
+  useRegisterSectionItems("navigation", calendarViewItems);
 
   return (
     <Menu>
@@ -33,28 +45,35 @@ export function CalendarViewMenu() {
         <MenuRadioGroup
           value={dayCount}
           onValueChange={(nextDayCount: CalendarDayCount) => {
-            setDayCount(nextDayCount);
+            actionRunner.run(
+              nextDayCount === 1
+                ? showCalendarDayViewAction
+                : showCalendarWeekViewAction,
+              undefined
+            );
           }}
         >
           <MenuRadioItem value={1} closeOnClick={true}>
-            Day view
+            {showCalendarDayViewAction.label().short}
           </MenuRadioItem>
           <MenuRadioItem value={7} closeOnClick={true}>
-            Week view
+            {showCalendarWeekViewAction.label().short}
           </MenuRadioItem>
         </MenuRadioGroup>
         <MenuSubmenu>
-          <MenuSubmenuTrigger>Display number of days</MenuSubmenuTrigger>
+          <MenuSubmenuTrigger>
+            {calendarDayCountSubmenu.title}
+          </MenuSubmenuTrigger>
           <MenuSubmenuContent>
             <MenuRadioGroup
               value={dayCount}
               onValueChange={(nextDayCount: CalendarDayCount) => {
-                setDayCount(nextDayCount);
+                actionRunner.run(setCalendarDayCountAction, nextDayCount);
               }}
             >
               {CalendarDayCount.literals.map((count) => (
                 <MenuRadioItem key={count} value={count} closeOnClick={true}>
-                  {count}
+                  {setCalendarDayCountAction.label(count).short}
                 </MenuRadioItem>
               ))}
             </MenuRadioGroup>

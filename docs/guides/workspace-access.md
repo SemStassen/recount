@@ -1,21 +1,21 @@
 # Workspace access
 
-This guide covers Workspace creation, membership self-updates, invitations, suspension and leaving. For request authority, refer to [architecture](../architecture.md#server-execution).
+This guide covers Workspace creation, Workspace Member self-updates, invitations, suspension and leaving. For request authority, refer to [architecture](../architecture.md#server-execution).
 
 ## Authority and entry points
 
 | Request | Trusted scope | Implementation |
 | --- | --- | --- |
-| Create/list Workspaces | User, without existing membership | [Workspace runtime](../../packages/runtime-server/src/capabilities/workspace/index.ts) |
+| Create/list Workspaces | User, without an existing Workspace Member | [Workspace runtime](../../packages/runtime-server/src/capabilities/workspace/index.ts) |
 | Rename Workspace | Admin or Owner (`manageWorkspace`) | [Shared Workspace operations](../../packages/domain/src/workspace/workspace-sync-operations.ts) |
-| Update own username | Workspace Member. The actor gives the target. | [Shared membership operations](../../packages/domain/src/workspace-member/workspace-member-sync-operations.ts) |
+| Update own username | Workspace Member. The actor gives the target. | [Shared Workspace Member operations](../../packages/domain/src/workspace-member/workspace-member-sync-operations.ts) |
 | Send, resend, revoke, list invitations | Admin or Owner (`manageWorkspaceMembers`) | [Invitation runtime](../../packages/runtime-server/src/capabilities/workspace-invitation/index.ts) |
 | Leave Workspace | Every Workspace role. The actor gives the target. | [Workspace Member Server-only Operations](../../packages/runtime-server/src/capabilities/workspace-member/workspace-member-server-only-operations.ts) |
 | Suspend a Workspace Member | Admin or Owner (`manageWorkspaceMembers`), with a role at least as high as the target's | Workspace Member Server-only Operations |
 | Change a role | Admin or Owner (`manageWorkspaceMembers`), up to its own role, for a Workspace Member whose role is not above its own | Workspace Member Server-only Operations |
 | List Workspace Members | Every Workspace role | Workspace Member queries |
 | Preview invitation | Public, by invitation ID | Recipient queries via the preview RPC group |
-| Accept invitation | User with a verified matching email. No membership is necessary. | [Invitation Recipient Operations](../../packages/runtime-server/src/capabilities/workspace-invitation/workspace-invitation-recipient-operations.ts) via `withUserExecution` |
+| Accept invitation | User with a verified matching email. No Workspace Member is necessary. | [Invitation Recipient Operations](../../packages/runtime-server/src/capabilities/workspace-invitation/workspace-invitation-recipient-operations.ts) via `withUserExecution` |
 
 Workspace Permissions restrict actions by role ([ADR-0013](../adr/0013-workspace-permissions.md)). Query services check no action policy, except for rates, Project Budgets and Spend (`viewRates`), pending invitations (`manageWorkspaceMembers`), Integrations (`manageIntegrations`) and Import previews (`manageImports`).
 

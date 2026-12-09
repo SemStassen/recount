@@ -3,7 +3,7 @@ import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
 import { ActionIconButton } from "#action/action-icon-button.tsx";
-import { useRegisterSectionAction } from "#action/registered-actions.ts";
+import { useRegisterSectionItems } from "#action/registered-actions.ts";
 import { isProjectPropertiesPanelOpenAtom } from "#atoms/device-settings.ts";
 import { AppPanel } from "#components/app-panel.tsx";
 
@@ -32,7 +32,7 @@ export function ProjectPropertiesPanelToggle() {
     ? closeProjectPropertiesPanelAction
     : openProjectPropertiesPanelAction;
 
-  useRegisterSectionAction("navigation", action);
+  useRegisterSectionItems("navigation", [action]);
 
   return (
     <ActionIconButton

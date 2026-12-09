@@ -14,7 +14,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import { Encryption } from "#encryption";
 
 import { seedClient } from "../../seed/client.ts";
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
@@ -98,7 +98,7 @@ const setup = Effect.gen(function* () {
 
   return {
     workspace,
-    ownerWorkspaceMember: yield* seedUserWithWorkspaceMembership({
+    ownerWorkspaceMember: yield* seedUserWithWorkspaceMember({
       workspace,
       role: "owner",
     }),

@@ -19,7 +19,7 @@ import { DateTime, Effect } from "effect";
 
 import { seedActivity } from "../../seed/activity.ts";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ActivityQueries } from "../../src/capabilities/activity/activity-queries.ts";
 import {
@@ -34,7 +34,7 @@ const setup = Effect.gen(function* () {
 
   return {
     workspace,
-    ownerWorkspaceMember: yield* seedUserWithWorkspaceMembership({
+    ownerWorkspaceMember: yield* seedUserWithWorkspaceMember({
       workspace,
       role: "owner",
     }),

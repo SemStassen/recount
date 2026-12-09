@@ -9,7 +9,7 @@ import { generateUuid, ProjectId, TimeEntryId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
 import { seedProject } from "../../seed/project.ts";
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
 import {
@@ -31,7 +31,7 @@ const setup = Effect.gen(function* () {
   const otherWorkspace = yield* seedWorkspace();
 
   return {
-    workspaceMember: yield* seedUserWithWorkspaceMembership({
+    workspaceMember: yield* seedUserWithWorkspaceMember({
       workspace,
       role: "member",
     }),

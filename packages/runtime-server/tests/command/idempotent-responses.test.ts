@@ -13,7 +13,7 @@ import { TestClock } from "effect/testing";
 
 import { IdempotentResponses } from "#command";
 
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { makeResponseCodec } from "../../src/command/idempotent-responses.ts";
 import { storedResponses } from "../harness/idempotent-responses.ts";
@@ -32,8 +32,8 @@ describe(IdempotentResponses, () => {
       ]);
 
       const [firstOwner, secondOwner] = yield* Effect.all([
-        seedUserWithWorkspaceMembership({ workspace: first, role: "owner" }),
-        seedUserWithWorkspaceMembership({ workspace: second, role: "owner" }),
+        seedUserWithWorkspaceMember({ workspace: first, role: "owner" }),
+        seedUserWithWorkspaceMember({ workspace: second, role: "owner" }),
       ]);
 
       const [firstClient, secondClient] = yield* Effect.all([
@@ -72,7 +72,7 @@ describe(IdempotentResponses, () => {
         const database = yield* Database;
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
@@ -132,7 +132,7 @@ describe(IdempotentResponses, () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
+        const owner = yield* seedUserWithWorkspaceMember({
           workspace,
           role: "owner",
         });
