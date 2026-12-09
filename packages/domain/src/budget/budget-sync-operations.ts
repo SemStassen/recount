@@ -5,7 +5,6 @@ import { Context, Effect, Layer } from "effect";
 import { ProjectLookupRepository } from "#project/operations";
 
 import { ProjectBudgetRepository } from "./project-budget-repository.ts";
-import { ProjectBudget } from "./project-budget.ts";
 import * as syncCommands from "./sync-commands.ts";
 
 export class BudgetSyncOperations extends Context.Service<
@@ -21,18 +20,16 @@ export class BudgetSyncOperations extends Context.Service<
       return BudgetSyncOperations.of({
         "budget/SetProjectBudget": yield* makeWorkspaceSyncOperation(
           syncCommands.SetProjectBudgetCommand,
-          function* ({ projectId, amount }) {
+          function* ({ projectId, budget }) {
             yield* projectLookupRepository.getById(projectId);
 
-            if (amount === null) {
+            if (budget === null) {
               yield* projectBudgetRepository.delete(projectId);
 
               return null;
             }
 
-            return yield* projectBudgetRepository.upsert(
-              ProjectBudget.make({ projectId, amount })
-            );
+            return yield* projectBudgetRepository.upsert(projectId, budget);
           }
         ),
       });
