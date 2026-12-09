@@ -5,12 +5,12 @@ import type { ReactNode } from "react";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
-import { surfaceStyles } from "../mixins.stylex.ts";
 import {
   $boxShadow,
   $color,
   $fontSize,
   $fontWeight,
+  $radius,
   $spacing,
   $zIndex,
 } from "../tokens.stylex.ts";
@@ -32,7 +32,13 @@ const styles = stylex.create({
     width: `min(360px, calc(100vw - ${$spacing[8]}))`,
   },
   root: {
+    borderColor: $color.border,
+    borderRadius: $radius.lg,
+    borderStyle: "solid",
+    borderWidth: 1,
+    backgroundColor: $color.popover,
     boxShadow: $boxShadow.md,
+    color: $color.popoverForeground,
     display: {
       default: "block",
       ":is([data-limited], [data-ending-style])": "none",
@@ -151,7 +157,7 @@ export function Toast({ xstyle, ...props }: ToastProps) {
     <ToastPrimitive.Root
       swipeDirection={[]}
       {...props}
-      {...stylex.props(surfaceStyles.popover, styles.root, xstyle)}
+      {...stylex.props(styles.root, xstyle)}
     />
   );
 }

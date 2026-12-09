@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
-import { focusStyles, surfaceStyles } from "../mixins.stylex.ts";
+import { focusStyles } from "../mixins.stylex.ts";
 import {
   $boxShadow,
   $color,
@@ -46,8 +46,14 @@ const styles = stylex.create({
   },
   popup: {
     padding: $spacing[1],
+    borderColor: $color.border,
+    borderRadius: $radius.lg,
+    borderStyle: "solid",
+    borderWidth: 1,
     outline: "none",
+    backgroundColor: $color.popover,
     boxShadow: $boxShadow.md,
+    color: $color.popoverForeground,
     minWidth: 180,
   },
   item: {
@@ -146,12 +152,7 @@ export function SelectPositioner(props: SelectPositionerProps) {
 export type SelectPopupProps = BaseProps<SelectPrimitive.Popup.Props>;
 
 export function SelectPopup(props: SelectPopupProps) {
-  return (
-    <SelectPrimitive.Popup
-      {...props}
-      {...stylex.props(surfaceStyles.popover, styles.popup)}
-    />
-  );
+  return <SelectPrimitive.Popup {...props} {...stylex.props(styles.popup)} />;
 }
 
 export type SelectListProps = BaseProps<SelectPrimitive.List.Props>;

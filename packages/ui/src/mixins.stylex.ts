@@ -1,6 +1,6 @@
 import * as stylex from "@stylexjs/stylex";
 
-import { $color, $radius } from "./tokens.stylex.ts";
+import { $color } from "./tokens.stylex.ts";
 
 export const a11yStyles = stylex.create({
   visuallyHidden: {
@@ -62,16 +62,5 @@ export const textStyles = stylex.create({
     overflow: "hidden",
     textOverflow: "ellipsis",
     whiteSpace: "nowrap",
-  },
-});
-
-export const surfaceStyles = stylex.create({
-  popover: {
-    borderColor: $color.border,
-    borderRadius: $radius.lg,
-    borderStyle: "solid",
-    borderWidth: 1,
-    backgroundColor: $color.popover,
-    color: $color.popoverForeground,
   },
 });

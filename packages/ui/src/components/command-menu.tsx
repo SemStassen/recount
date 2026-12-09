@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
-import { surfaceStyles, textStyles } from "../mixins.stylex.ts";
+import { textStyles } from "../mixins.stylex.ts";
 import {
   $boxShadow,
   $color,
@@ -26,8 +26,14 @@ const styles = stylex.create({
     zIndex: $zIndex.overlay,
   },
   popup: {
+    borderColor: $color.border,
+    borderRadius: $radius.lg,
+    borderStyle: "solid",
+    borderWidth: 1,
     overflow: "hidden",
+    backgroundColor: $color.popover,
     boxShadow: $boxShadow.lg,
+    color: $color.popoverForeground,
     display: "flex",
     flexDirection: "column",
     position: "fixed",
@@ -132,10 +138,7 @@ export function CommandMenuContent<Groups extends CommandMenuGroups>({
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop {...stylex.props(styles.backdrop)} />
-      <DialogPrimitive.Popup
-        aria-label={label}
-        {...stylex.props(surfaceStyles.popover, styles.popup)}
-      >
+      <DialogPrimitive.Popup aria-label={label} {...stylex.props(styles.popup)}>
         <AutocompletePrimitive.Root
           open={true}
           inline={true}

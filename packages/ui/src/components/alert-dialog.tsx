@@ -3,7 +3,6 @@ import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
 
-import { surfaceStyles } from "../mixins.stylex.ts";
 import { dialogStyles } from "./dialog.tsx";
 
 type AlertDialogProps = BaseProps<AlertDialogPrimitive.Root.Props>;
@@ -49,9 +48,7 @@ export function AlertDialogContent({ children }: AlertDialogContentProps) {
   return (
     <AlertDialogPrimitive.Portal>
       <AlertDialogPrimitive.Backdrop {...stylex.props(dialogStyles.backdrop)} />
-      <AlertDialogPrimitive.Popup
-        {...stylex.props(surfaceStyles.popover, dialogStyles.popup)}
-      >
+      <AlertDialogPrimitive.Popup {...stylex.props(dialogStyles.popup)}>
         {children}
       </AlertDialogPrimitive.Popup>
     </AlertDialogPrimitive.Portal>
