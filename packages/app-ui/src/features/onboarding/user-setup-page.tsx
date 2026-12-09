@@ -3,8 +3,11 @@ import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Effect, Schema } from "effect";
 
+import {
+  AppEntryLayout,
+  AppEntryLayoutContent,
+} from "#components/app-entry-layout.tsx";
 import { useUserForm } from "#components/app-form.tsx";
-import { entryPageStyles } from "#components/entry-page.stylex.ts";
 import { useResumeNavigationOptions } from "#hooks/use-resume-navigation-options.ts";
 import { AuthClient } from "#runtime/auth-client.ts";
 import { navigateTo } from "#runtime/ui-services.ts";
@@ -56,8 +59,8 @@ export function UserSetupPage() {
   });
 
   return (
-    <div {...stylex.props(entryPageStyles.root)}>
-      <div {...stylex.props(entryPageStyles.content, styles.content)}>
+    <AppEntryLayout>
+      <AppEntryLayoutContent xstyle={styles.content}>
         <h1 {...stylex.props(styles.title)}>Tell us about you</h1>
         <form.AppForm>
           <form.Form {...stylex.props(styles.form)}>
@@ -76,7 +79,7 @@ export function UserSetupPage() {
             <form.SubmitButton size="xl">Confirm</form.SubmitButton>
           </form.Form>
         </form.AppForm>
-      </div>
-    </div>
+      </AppEntryLayoutContent>
+    </AppEntryLayout>
   );
 }

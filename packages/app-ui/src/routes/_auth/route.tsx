@@ -6,16 +6,19 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 import type { SearchSchemaInput } from "@tanstack/react-router";
 import { Option, Schema } from "effect";
 
-import { entryPageStyles } from "#components/entry-page.stylex.ts";
+import {
+  AppEntryLayout,
+  AppEntryLayoutContent,
+} from "#components/app-entry-layout.tsx";
 
 function RouteComponent() {
   return (
-    <div {...stylex.props(entryPageStyles.root)}>
-      <div {...stylex.props(entryPageStyles.content, styles.content)}>
+    <AppEntryLayout>
+      <AppEntryLayoutContent xstyle={styles.content}>
         <Logo size={80} />
         <Outlet />
-      </div>
-    </div>
+      </AppEntryLayoutContent>
+    </AppEntryLayout>
   );
 }
 
