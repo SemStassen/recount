@@ -82,7 +82,7 @@ export function ProjectRetainerHistoryCard({
   }
 
   return (
-    <ProjectCard title="Retainer history">
+    <ProjectCard title="Retainer history" collapsible={true}>
       <ul {...stylex.props(styles.retainerPeriods)}>
         {budget.finishedPeriods.map((retainerPeriod) => {
           const spent = burnTotalsSpent(retainerPeriod.total);
