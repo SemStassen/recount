@@ -958,8 +958,8 @@ async fn health_check_inner(state: &Arc<AppState>) -> HealthCheckResponse {
         },
         vision_db_write_stalled,
         audio_db_write_stalled,
-        drm_content_paused: crate::drm_detector::drm_content_paused(),
-        schedule_paused: crate::schedule_monitor::schedule_paused(),
+        drm_content_paused: false,
+        schedule_paused: false,
         hostname: hostname::get().ok().and_then(|h| h.into_string().ok()),
         version: Some(env!("CARGO_PKG_VERSION").to_string()),
     }

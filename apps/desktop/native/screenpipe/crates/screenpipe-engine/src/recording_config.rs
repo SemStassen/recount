@@ -171,13 +171,6 @@ pub struct RecordingConfig {
     pub visual_check_interval_ms: Option<u64>,
     pub visual_change_threshold: Option<f64>,
     pub min_capture_interval_ms: Option<u64>,
-    /// User preference for what happens when a meeting is detected.
-    /// Seeds `HighFpsController.default_mode`; runtime-mutable via
-    /// `POST /capture/hd/settings`. See `RecordingSettings.hd_recording_default`.
-    pub hd_recording_default: crate::high_fps_controller::DefaultMode,
-    /// Capture debounce (ms) installed while an HD session is active.
-    /// Clamped to >= 33 ms by the controller.
-    pub hd_recording_interval_ms: u64,
     /// Legacy key-trigger override. Recording sessions keep keyboard-triggered
     /// capture on; raw key/text DB rows are controlled separately by
     /// `disable_keyboard_capture`.
@@ -341,12 +334,6 @@ impl RecordingConfig {
             visual_check_interval_ms: settings.visual_check_interval_ms,
             visual_change_threshold: settings.visual_change_threshold,
             min_capture_interval_ms: settings.min_capture_interval_ms,
-            hd_recording_default: match settings.hd_recording_default.as_str() {
-                "always" => crate::high_fps_controller::DefaultMode::Always,
-                "never" => crate::high_fps_controller::DefaultMode::Never,
-                _ => crate::high_fps_controller::DefaultMode::Ask,
-            },
-            hd_recording_interval_ms: settings.hd_recording_interval_ms,
             capture_on_keystroke: settings.capture_on_keystroke,
             capture_on_clipboard: settings.capture_on_clipboard,
             capture_scroll: settings.capture_scroll,
