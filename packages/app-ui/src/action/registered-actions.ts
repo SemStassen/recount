@@ -81,6 +81,45 @@ export function useRegisterRecordActions<Subject>({
   useActionRegistration(registration);
 }
 
+export function useRegisterSectionActions(
+  sectionId: ActionSectionId,
+  actions: ReadonlyArray<Action<undefined>>
+) {
+  const setRegisteredActions = useAtomSet(registeredActionsAtom);
+
+  const registrations = useMemo<ReadonlyArray<ActionRegistration>>(
+    () =>
+      actions.map((action) => ({
+        kind: "section",
+        id: action.runKey(undefined),
+        sectionId,
+        action,
+      })),
+    [sectionId, actions]
+  );
+
+  useEffect(() => {
+    setRegisteredActions((current) => {
+      let result = current;
+
+      for (const registration of registrations) {
+        result = upsertRegistration(registration)(result);
+      }
+
+      return result;
+    });
+
+    return () => {
+      setRegisteredActions((current) =>
+        current.filter(
+          (registration) =>
+            !registrations.some((other) => other.id === registration.id)
+        )
+      );
+    };
+  }, [setRegisteredActions, registrations]);
+}
+
 export function useRegisterSectionAction(
   sectionId: ActionSectionId,
   action: Action<undefined>
