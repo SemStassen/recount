@@ -1,3 +1,5 @@
+import { createElement } from "react";
+
 import type { ActionRunner } from "#action/action-runner.tsx";
 import { actionSections } from "#action/action-sections.ts";
 import type { ActionSectionId } from "#action/action-sections.ts";
@@ -64,6 +66,45 @@ export function composeCommandMenuGroups({
             ),
           ],
           actionRunner
+        ),
+        ...registeredActions.flatMap(
+          (registration): ReadonlyArray<CommandMenuEntry> => {
+            if (
+              registration.kind !== "submenu" ||
+              registration.sectionId !== section.id
+            ) {
+              return [];
+            }
+
+            const { submenu } = registration;
+
+            const items = toActionEntries(
+              submenu.id,
+              submenu.title,
+              submenu.actions,
+              actionRunner
+            );
+
+            if (items.length === 0) {
+              return [];
+            }
+
+            return [
+              {
+                kind: "submenu",
+                id: submenu.id,
+                label: submenu.title,
+                searchText: `${submenu.title} ${section.label}`,
+                icon: createElement(submenu.icon),
+                submenu: {
+                  id: submenu.id,
+                  title: submenu.title,
+                  placeholder: `${submenu.title}…`,
+                  groups: [{ id: submenu.id, label: submenu.title, items }],
+                },
+              },
+            ];
+          }
         ),
       ],
     })

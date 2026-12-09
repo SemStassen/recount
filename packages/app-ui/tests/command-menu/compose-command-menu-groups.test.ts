@@ -8,7 +8,12 @@ import { bindAction, defineAction } from "../../src/action/action.ts";
 import type { Action } from "../../src/action/action.ts";
 import type { ActionRegistration } from "../../src/action/registered-actions.ts";
 import type { CommandMenuEntry } from "../../src/features/command-menu/command-menu-entry.tsx";
+import { resolveActiveSubmenu } from "../../src/features/command-menu/command-menu-entry.tsx";
 import { composeCommandMenuGroups } from "../../src/features/command-menu/compose-command-menu-groups.ts";
+import {
+  calendarDayCountSubmenu,
+  calendarViewActions,
+} from "../../src/features/time-entry/calendar/calendar-view-actions.ts";
 import { ownerWorkspaceMember } from "../harness/action.ts";
 
 const archiveRecordAction = defineAction({
@@ -95,6 +100,49 @@ const groupSummary = (
   }));
 
 describe(composeCommandMenuGroups, () => {
+  it("keeps day counts in a submenu beside the day and week shortcuts", () => {
+    const groups = composeCommandMenuGroups({
+      registeredActions: [
+        ...calendarViewActions.map((action): ActionRegistration => ({
+          kind: "section",
+          id: action.id,
+          sectionId: "navigation",
+          action,
+        })),
+        {
+          kind: "submenu",
+          id: calendarDayCountSubmenu.id,
+          sectionId: "navigation",
+          submenu: calendarDayCountSubmenu,
+        },
+      ],
+      catalogue: emptyCatalogue,
+      leadingEntries: {},
+      actionRunner,
+    });
+
+    expect(
+      groups[0]?.items.map((entry) => [entry.label, entry.hotkey])
+    ).toStrictEqual([
+      ["Day view", "Shift+D"],
+      ["Week view", "Shift+W"],
+      ["Display number of days", undefined],
+    ]);
+
+    const submenu = resolveActiveSubmenu(groups, [calendarDayCountSubmenu.id]);
+    expect(submenu?.groups[0]?.items.map((entry) => entry.label)).toStrictEqual(
+      [
+        "Display 1 day",
+        "Display 2 days",
+        "Display 3 days",
+        "Display 4 days",
+        "Display 5 days",
+        "Display 6 days",
+        "Display 7 days",
+      ]
+    );
+  });
+
   it("keeps a record titled Navigation in its own group", () => {
     expect(
       groupSummary([
