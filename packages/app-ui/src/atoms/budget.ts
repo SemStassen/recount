@@ -1,6 +1,6 @@
 import { calendarMonthInZone } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
-import { Array, Effect, Option } from "effect";
+import { Effect, Option } from "effect";
 import type { DateTime } from "effect";
 import { Atom } from "effect/reactivity";
 
@@ -8,7 +8,7 @@ import { getViewableBillingQuery } from "./billing.ts";
 import { nowUtcMinuteAtom } from "./clock.ts";
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceQuery } from "./rpc.ts";
-import { listWorkspacesQuery } from "./workspace.ts";
+import { getWorkspaceQuery } from "./workspace.ts";
 
 const listProjectBurnsQuery = workspaceQuery("budget/list-project-burns", {
   reactivityKeys: workspaceReactivityKeys(
@@ -44,12 +44,7 @@ export const listViewableProjectBurnsQuery = Atom.family(
           return Option.none();
         }
 
-        const workspaces = yield* get.result(listWorkspacesQuery);
-
-        const workspace = Array.findFirst(
-          workspaces,
-          ({ id }) => id === workspaceId
-        ).pipe(Option.getOrThrow);
+        const workspace = yield* get.result(getWorkspaceQuery(workspaceId));
 
         const projectBurns = yield* get.result(
           listCurrentProjectBurnsQuery({
