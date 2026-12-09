@@ -11,9 +11,10 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { useSelector } from "@tanstack/react-form";
 import { Option } from "effect";
+import { useMemo } from "react";
 
 import { ActionIconButton } from "#action/action-icon-button.tsx";
-import { useRegisterSectionAction } from "#action/registered-actions.ts";
+import { useRegisterSectionItems } from "#action/registered-actions.ts";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/client.ts";
 import { isProjectPropertiesPanelOpenAtom } from "#atoms/device-settings.ts";
@@ -60,7 +61,10 @@ export function ProjectPropertiesPanelToggle() {
     ? closeProjectPropertiesPanelAction
     : openProjectPropertiesPanelAction;
 
-  useRegisterSectionAction("navigation", action);
+  useRegisterSectionItems(
+    "navigation",
+    useMemo(() => [action], [action])
+  );
 
   return (
     <ActionIconButton

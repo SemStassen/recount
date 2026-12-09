@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type { ActionRunner } from "#action/action-runner.tsx";
 import { toActionListItems } from "#action/action.ts";
 import type { Action } from "#action/action.ts";
+import type { ActionSectionItem } from "#action/registered-actions.ts";
 
 interface CommandMenuEntryBase {
   readonly id: string;
@@ -66,6 +67,43 @@ export function toActionEntries(
       ];
     }
   );
+}
+
+export function toSectionItemEntries(
+  groupId: string,
+  groupLabel: string,
+  items: ReadonlyArray<ActionSectionItem>,
+  actionRunner: ActionRunner
+): ReadonlyArray<CommandMenuEntry> {
+  return items.flatMap((item, position): ReadonlyArray<CommandMenuEntry> => {
+    const id = `${groupId}:${position}`;
+
+    if (!("kind" in item)) {
+      return toActionEntries(id, groupLabel, [item], actionRunner);
+    }
+
+    const entries = toActionEntries(id, item.title, item.actions, actionRunner);
+
+    if (entries.length === 0) {
+      return [];
+    }
+
+    return [
+      {
+        kind: "submenu",
+        id: `${id}:submenu:${item.id}`,
+        label: item.title,
+        searchText: `${item.title} ${groupLabel}`,
+        icon: <item.icon />,
+        submenu: {
+          id: item.id,
+          title: item.title,
+          placeholder: `${item.title}…`,
+          groups: [{ id, label: item.title, items: entries }],
+        },
+      },
+    ];
+  });
 }
 
 export function resolveActiveSubmenu(
