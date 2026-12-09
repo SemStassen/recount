@@ -88,57 +88,55 @@ export function ProjectRetainerHistory({
   }
 
   return (
-    <Card render={<section />}>
-      <Collapsible defaultOpen={true}>
-        <CardHeader>
-          <CardTitle>
-            <CollapsibleTrigger>
-              Retainer history
-              <CollapsibleIndicator />
-            </CollapsibleTrigger>
-          </CardTitle>
-        </CardHeader>
-        <CollapsiblePanel keepMounted={true}>
-          <CardContent>
-            <ul {...stylex.props(styles.retainerPeriods)}>
-              {budget.finishedPeriods.map((retainerPeriod) => {
-                const spent = burnTotalsSpent(retainerPeriod.total);
+    <Collapsible defaultOpen={true} render={<Card render={<section />} />}>
+      <CardHeader>
+        <CardTitle>
+          <CollapsibleTrigger>
+            Retainer history
+            <CollapsibleIndicator />
+          </CollapsibleTrigger>
+        </CardTitle>
+      </CardHeader>
+      <CollapsiblePanel keepMounted={true}>
+        <CardContent>
+          <ul {...stylex.props(styles.retainerPeriods)}>
+            {budget.finishedPeriods.map((retainerPeriod) => {
+              const spent = burnTotalsSpent(retainerPeriod.total);
 
-                const isOverspent = isProjectBudgetOverspent({
-                  budget: budget.amount,
-                  spent,
-                });
+              const isOverspent = isProjectBudgetOverspent({
+                budget: budget.amount,
+                spent,
+              });
 
-                return (
-                  <li
-                    key={retainerPeriod.month}
-                    {...stylex.props(styles.retainerPeriod)}
-                  >
-                    <div {...stylex.props(styles.summary)}>
-                      <span>{formatLongMonthYear(retainerPeriod.month)}</span>
-                      <span
-                        {...stylex.props(
-                          styles.balance,
-                          isOverspent && styles.balanceOverspent
-                        )}
-                      >
-                        {isOverspent
-                          ? `${moneyFormat.format(BigDecimal.subtract(spent, budget.amount))} over`
-                          : `${moneyFormat.format(BigDecimal.subtract(budget.amount, spent))} unused`}
-                      </span>
-                    </div>
-                    <ProjectBudgetMeter
-                      budget={budget.amount}
-                      spent={spent}
-                      size="small"
-                    />
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </CollapsiblePanel>
-      </Collapsible>
-    </Card>
+              return (
+                <li
+                  key={retainerPeriod.month}
+                  {...stylex.props(styles.retainerPeriod)}
+                >
+                  <div {...stylex.props(styles.summary)}>
+                    <span>{formatLongMonthYear(retainerPeriod.month)}</span>
+                    <span
+                      {...stylex.props(
+                        styles.balance,
+                        isOverspent && styles.balanceOverspent
+                      )}
+                    >
+                      {isOverspent
+                        ? `${moneyFormat.format(BigDecimal.subtract(spent, budget.amount))} over`
+                        : `${moneyFormat.format(BigDecimal.subtract(budget.amount, spent))} unused`}
+                    </span>
+                  </div>
+                  <ProjectBudgetMeter
+                    budget={budget.amount}
+                    spent={spent}
+                    size="small"
+                  />
+                </li>
+              );
+            })}
+          </ul>
+        </CardContent>
+      </CollapsiblePanel>
+    </Collapsible>
   );
 }

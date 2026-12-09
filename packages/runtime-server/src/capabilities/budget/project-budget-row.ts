@@ -4,7 +4,6 @@ import {
 } from "@recount/domain/budget";
 import {
   CalendarDate,
-  CalendarMonth,
   calendarMonthFromDate,
   ProjectId,
 } from "@recount/kernel";
@@ -26,14 +25,6 @@ const MonthlyRetainerProjectBudgetRow = Schema.Struct({
   renewal: Schema.Literal("monthly"),
   retainerFirstDay: CalendarDate.check(
     Schema.makeFilter((day: string) => day.endsWith("-01"))
-  ).pipe(
-    Schema.decodeTo(
-      Schema.toType(CalendarMonth),
-      SchemaTransformation.transform({
-        decode: calendarMonthFromDate,
-        encode: (month) => CalendarDate.make(`${month}-01`),
-      })
-    )
   ),
 });
 
@@ -58,7 +49,7 @@ export const ProjectBudgetRow = Schema.Union([
               })
             : ProjectBudget.cases.MonthlyRetainer.make({
                 amount: row.amount,
-                startMonth: row.retainerFirstDay,
+                startMonth: calendarMonthFromDate(row.retainerFirstDay),
               }),
       }),
       encode: ({ projectId, budget }) =>
@@ -76,7 +67,7 @@ export const ProjectBudgetRow = Schema.Union([
             projectId,
             amount,
             renewal: "monthly",
-            retainerFirstDay: startMonth,
+            retainerFirstDay: CalendarDate.make(`${startMonth}-01`),
           }),
         }),
     })
