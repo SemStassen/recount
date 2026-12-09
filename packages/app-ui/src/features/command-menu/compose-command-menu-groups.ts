@@ -1,12 +1,13 @@
-import { createElement } from "react";
-
 import type { ActionRunner } from "#action/action-runner.tsx";
 import { actionSections } from "#action/action-sections.ts";
 import type { ActionSectionId } from "#action/action-sections.ts";
 import type { Action } from "#action/action.ts";
 import type { ActionRegistration } from "#action/registered-actions.ts";
 
-import { toActionEntries } from "./command-menu-entry.tsx";
+import {
+  toActionEntries,
+  toSectionItemEntries,
+} from "./command-menu-entry.tsx";
 import type {
   CommandMenuEntry,
   CommandMenuEntryGroup,
@@ -53,7 +54,7 @@ export function composeCommandMenuGroups({
       label: section.label,
       items: [
         ...(leadingEntries[section.id] ?? []),
-        ...toActionEntries(
+        ...toSectionItemEntries(
           `section:${section.id}`,
           section.label,
           [
@@ -61,50 +62,11 @@ export function composeCommandMenuGroups({
             ...registeredActions.flatMap((registration) =>
               registration.kind === "section" &&
               registration.sectionId === section.id
-                ? [registration.action]
+                ? registration.items
                 : []
             ),
           ],
           actionRunner
-        ),
-        ...registeredActions.flatMap(
-          (registration): ReadonlyArray<CommandMenuEntry> => {
-            if (
-              registration.kind !== "submenu" ||
-              registration.sectionId !== section.id
-            ) {
-              return [];
-            }
-
-            const { submenu } = registration;
-
-            const items = toActionEntries(
-              submenu.id,
-              submenu.title,
-              submenu.actions,
-              actionRunner
-            );
-
-            if (items.length === 0) {
-              return [];
-            }
-
-            return [
-              {
-                kind: "submenu",
-                id: submenu.id,
-                label: submenu.title,
-                searchText: `${submenu.title} ${section.label}`,
-                icon: createElement(submenu.icon),
-                submenu: {
-                  id: submenu.id,
-                  title: submenu.title,
-                  placeholder: `${submenu.title}…`,
-                  groups: [{ id: submenu.id, label: submenu.title, items }],
-                },
-              },
-            ];
-          }
         ),
       ],
     })

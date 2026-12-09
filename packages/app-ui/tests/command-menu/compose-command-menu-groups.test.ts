@@ -10,10 +10,7 @@ import type { ActionRegistration } from "../../src/action/registered-actions.ts"
 import type { CommandMenuEntry } from "../../src/features/command-menu/command-menu-entry.tsx";
 import { resolveActiveSubmenu } from "../../src/features/command-menu/command-menu-entry.tsx";
 import { composeCommandMenuGroups } from "../../src/features/command-menu/compose-command-menu-groups.ts";
-import {
-  calendarDayCountSubmenu,
-  calendarViewActions,
-} from "../../src/features/time-entry/calendar/calendar-view-actions.ts";
+import { calendarViewItems } from "../../src/features/time-entry/calendar/calendar-view-actions.ts";
 import { ownerWorkspaceMember } from "../harness/action.ts";
 
 const archiveRecordAction = defineAction({
@@ -100,20 +97,50 @@ const groupSummary = (
   }));
 
 describe(composeCommandMenuGroups, () => {
+  it("preserves mixed item order and hides unavailable submenu choices", () => {
+    expect(
+      groupSummary([
+        {
+          kind: "section",
+          id: "controls",
+          sectionId: "navigation",
+          items: [
+            createRecordAction,
+            {
+              kind: "submenu",
+              id: "choices",
+              title: "Choices",
+              icon: Icons.Calendar,
+              actions: [archiveRecordAction, deleteRecordAction],
+            },
+            openPanelAction,
+            {
+              kind: "submenu",
+              id: "empty",
+              title: "Empty",
+              icon: Icons.Calendar,
+              actions: [deleteRecordAction],
+            },
+          ],
+        },
+      ])
+    ).toStrictEqual([
+      {
+        id: "section:navigation",
+        label: "Navigation",
+        items: ["Go to Reports", "New record", "Choices", "Open panel"],
+      },
+    ]);
+  });
+
   it("keeps day counts in a submenu beside the day and week shortcuts", () => {
     const groups = composeCommandMenuGroups({
       registeredActions: [
-        ...calendarViewActions.map((action): ActionRegistration => ({
-          kind: "section",
-          id: action.id,
-          sectionId: "navigation",
-          action,
-        })),
         {
-          kind: "submenu",
-          id: calendarDayCountSubmenu.id,
+          kind: "section",
+          id: "calendar-view",
           sectionId: "navigation",
-          submenu: calendarDayCountSubmenu,
+          items: calendarViewItems,
         },
       ],
       catalogue: emptyCatalogue,
@@ -129,7 +156,7 @@ describe(composeCommandMenuGroups, () => {
       ["Display number of days", undefined],
     ]);
 
-    const submenu = resolveActiveSubmenu(groups, [calendarDayCountSubmenu.id]);
+    const submenu = resolveActiveSubmenu(groups, ["calendar-day-count"]);
     expect(submenu?.groups[0]?.items.map((entry) => entry.label)).toStrictEqual(
       [
         "Display 1 day",
@@ -151,7 +178,7 @@ describe(composeCommandMenuGroups, () => {
           kind: "section",
           id: openPanelAction.id,
           sectionId: "navigation",
-          action: openPanelAction,
+          items: [openPanelAction],
         },
       ])
     ).toStrictEqual([

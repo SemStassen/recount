@@ -10,10 +10,10 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { useRouter } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { ActionIconButton } from "#action/action-icon-button.tsx";
-import { useRegisterSectionAction } from "#action/registered-actions.ts";
+import { useRegisterSectionItems } from "#action/registered-actions.ts";
 
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
@@ -111,7 +111,10 @@ function NavigationSidebarToggle({ isOpen }: NavigationSidebarToggleProps) {
     ? closeNavigationSidebarAction
     : openNavigationSidebarAction;
 
-  useRegisterSectionAction("navigation", action);
+  useRegisterSectionItems(
+    "navigation",
+    useMemo(() => [action], [action])
+  );
 
   return (
     <div {...stylex.props(styles.toggle)}>

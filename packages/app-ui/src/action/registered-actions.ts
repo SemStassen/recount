@@ -1,17 +1,21 @@
 import { useAtomSet } from "@effect/atom-react";
+import type { IconComponent } from "@recount/ui/icons";
 import { Atom } from "effect/reactivity";
-import { useEffect, useMemo } from "react";
+import { useEffect, useId, useMemo } from "react";
 
 import type { ActionSectionId } from "./action-sections.ts";
 import { bindAction } from "./action.ts";
 import type { Action } from "./action.ts";
 
 export interface ActionSubmenu {
+  readonly kind: "submenu";
   readonly id: string;
   readonly title: string;
-  readonly icon: Action<undefined>["icon"];
+  readonly icon: IconComponent;
   readonly actions: ReadonlyArray<Action<undefined>>;
 }
+
+export type ActionSectionItem = Action<undefined> | ActionSubmenu;
 
 export type ActionRegistration =
   | {
@@ -24,13 +28,7 @@ export type ActionRegistration =
       readonly kind: "section";
       readonly id: string;
       readonly sectionId: ActionSectionId;
-      readonly action: Action<undefined>;
-    }
-  | {
-      readonly kind: "submenu";
-      readonly id: string;
-      readonly sectionId: ActionSectionId;
-      readonly submenu: ActionSubmenu;
+      readonly items: ReadonlyArray<ActionSectionItem>;
     };
 
 export const registeredActionsAtom = Atom.make<
@@ -94,69 +92,15 @@ export function useRegisterRecordActions<Subject>({
   useActionRegistration(registration);
 }
 
-export function useRegisterSectionActions(
+export function useRegisterSectionItems(
   sectionId: ActionSectionId,
-  actions: ReadonlyArray<Action<undefined>>
+  items: ReadonlyArray<ActionSectionItem>
 ) {
-  const setRegisteredActions = useAtomSet(registeredActionsAtom);
+  const id = useId();
 
-  const registrations = useMemo<ReadonlyArray<ActionRegistration>>(
-    () =>
-      actions.map((action) => ({
-        kind: "section",
-        id: action.runKey(undefined),
-        sectionId,
-        action,
-      })),
-    [sectionId, actions]
-  );
-
-  useEffect(() => {
-    setRegisteredActions((current) => {
-      let result = current;
-
-      for (const registration of registrations) {
-        result = upsertRegistration(registration)(result);
-      }
-
-      return result;
-    });
-
-    return () => {
-      setRegisteredActions((current) =>
-        current.filter(
-          (registration) =>
-            !registrations.some((other) => other.id === registration.id)
-        )
-      );
-    };
-  }, [setRegisteredActions, registrations]);
-}
-
-export function useRegisterSectionAction(
-  sectionId: ActionSectionId,
-  action: Action<undefined>
-) {
   const registration = useMemo<ActionRegistration>(
-    () => ({
-      kind: "section",
-      id: action.id,
-      sectionId,
-      action,
-    }),
-    [sectionId, action]
-  );
-
-  useActionRegistration(registration);
-}
-
-export function useRegisterActionSubmenu(
-  sectionId: ActionSectionId,
-  submenu: ActionSubmenu
-) {
-  const registration = useMemo<ActionRegistration>(
-    () => ({ kind: "submenu", id: submenu.id, sectionId, submenu }),
-    [sectionId, submenu]
+    () => ({ kind: "section", id, sectionId, items }),
+    [id, sectionId, items]
   );
 
   useActionRegistration(registration);
