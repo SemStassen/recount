@@ -2,8 +2,11 @@ import { Database, sessionsTable } from "@recount/db";
 import { generateUuid } from "@recount/kernel";
 import type { EmailAddress, UserId, WorkspaceId } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { Clock, Effect, Layer, Ref, Schema } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import { Clock, Effect, Layer, Redacted, Ref, Schema } from "effect";
+import { Digest, SecureRandom, Signature } from "effect/crypto";
+import { Base64Url } from "effect/encoding";
+import { Cookies, HttpClient, HttpClientResponse } from "effect/http";
+import { Jwk, Jwt } from "effect/jose";
 
 import { BetterAuth } from "#auth";
 
@@ -16,25 +19,6 @@ const TokenResponse = Schema.Struct({
   access_token: Schema.NonEmptyString,
 });
 
-interface DpopHeader {
-  readonly typ: "dpop+jwt";
-  readonly alg: "ES256";
-  readonly jwk: {
-    readonly kty: string | undefined;
-    readonly crv: string | undefined;
-    readonly x: string | undefined;
-    readonly y: string | undefined;
-  };
-}
-
-interface DpopClaims {
-  readonly jti: string;
-  readonly htm: string;
-  readonly htu: string;
-  readonly iat: number;
-  readonly ath?: string;
-}
-
 export interface DpopClient {
   readonly signProof: (options: {
     readonly method: string;
@@ -42,9 +26,6 @@ export interface DpopClient {
     readonly accessToken?: string;
   }) => Effect.Effect<string>;
 }
-
-const encodeBase64UrlJson = (value: DpopHeader | DpopClaims) =>
-  Buffer.from(JSON.stringify(value)).toString("base64url");
 
 export const decodeJsonResponse = <A>(
   response: Response,
@@ -55,73 +36,47 @@ export const decodeJsonResponse = <A>(
   );
 
 export const sha256Base64Url = (input: string) =>
-  Effect.promise(async () => {
-    const digest = await crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(input)
-    );
+  Digest.Digest.use((digest) =>
+    digest.digest(Digest.sha256, new TextEncoder().encode(input))
+  ).pipe(Effect.map(Base64Url.encode), Effect.provide(Digest.layerWebCrypto));
 
-    return Buffer.from(digest).toString("base64url");
-  });
+const signatureLayer = Signature.layerWebCrypto.pipe(
+  Layer.provide(SecureRandom.layerWebCrypto)
+);
 
-export const makeDpopClient: Effect.Effect<DpopClient> = Effect.promise(
-  async () => {
-    const keyPair = await crypto.subtle.generateKey(
-      { name: "ECDSA", namedCurve: "P-256" },
-      true,
-      ["sign", "verify"]
-    );
-
-    const exported = await crypto.subtle.exportKey("jwk", keyPair.publicKey);
-
-    const jwk = {
-      kty: exported.kty,
-      crv: exported.crv,
-      x: exported.x,
-      y: exported.y,
-    };
+export const makeDpopClient: Effect.Effect<DpopClient> = Effect.gen(
+  function* () {
+    const keyPair = yield* Jwk.generateKeyPair({ algorithm: "ES256" });
+    const privateKey = yield* Jwk.importPrivate(keyPair.privateKey, "ES256");
 
     const signProof: DpopClient["signProof"] = Effect.fnUntraced(
       function* (options) {
-        const header = encodeBase64UrlJson({
-          typ: "dpop+jwt",
-          alg: "ES256",
-          jwk,
-        });
-
-        const iat = Math.floor((yield* Clock.currentTimeMillis) / 1000);
-
-        const claims: DpopClaims = {
+        const claims = {
           jti: generateUuid(),
           htm: options.method,
           htu: options.url,
-          iat,
+          iat: Math.floor((yield* Clock.currentTimeMillis) / 1000),
         };
 
-        const payload = encodeBase64UrlJson(
+        return yield* Jwt.sign(
+          Schema.JsonObject,
           options.accessToken === undefined
             ? claims
-            : { ...claims, ath: yield* sha256Base64Url(options.accessToken) }
-        );
-
-        const signingInput = `${header}.${payload}`;
-
-        const signature = yield* Effect.promise(
-          async () =>
-            await crypto.subtle.sign(
-              { name: "ECDSA", hash: "SHA-256" },
-              keyPair.privateKey,
-              new TextEncoder().encode(signingInput)
-            )
-        );
-
-        return `${signingInput}.${Buffer.from(signature).toString("base64url")}`;
-      }
+            : { ...claims, ath: yield* sha256Base64Url(options.accessToken) },
+          privateKey,
+          {
+            typ: "dpop+jwt",
+            jwk: keyPair.publicKey,
+          }
+        ).pipe(Effect.map(Redacted.value));
+      },
+      Effect.provide(signatureLayer),
+      Effect.orDie
     );
 
-    return { signProof } satisfies DpopClient;
+    return { signProof };
   }
-);
+).pipe(Effect.provide(signatureLayer), Effect.orDie);
 
 export const makeCimdHttpClientLayer = (options: {
   readonly clientId: string;
@@ -212,10 +167,9 @@ export const mintOauthAccessToken = Effect.fnUntraced(function* (options: {
     );
   }
 
-  const cookieHeader = signInRes.headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(";")[0] ?? "")
-    .join("; ");
+  const cookieHeader = Cookies.toCookieHeader(
+    Cookies.fromSetCookie(signInRes.headers.getSetCookie())
+  );
 
   yield* database.drizzle
     .update(sessionsTable)

@@ -12,14 +12,16 @@ export const IdempotencyKeyParameter = Schema.optionalKey(
 );
 
 export const dispatchSyncCommand = Effect.fnUntraced(function* <
+  Command extends SyncCommand,
   Rejection,
   Success extends Schema.Top & { readonly DecodingServices: never },
 >(
   commandDefinition: {
+    readonly Type: Command;
     readonly rejection: Schema.Codec<Rejection, unknown>;
     readonly success: Success;
   },
-  command: SyncCommand,
+  command: NoInfer<Command>,
   idempotencyKey?: IdempotencyKey
 ) {
   const workspaceCommandDispatcher = yield* WorkspaceCommandDispatcher;

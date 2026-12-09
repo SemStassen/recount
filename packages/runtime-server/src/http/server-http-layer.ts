@@ -6,7 +6,6 @@ import {
   PgPool,
 } from "@recount/db";
 import { SemVersion } from "@recount/kernel";
-import { AppRpcs } from "@recount/protocol/rpc";
 import { Effect, Layer, Option, Schema } from "effect";
 import {
   FetchHttpClient,
@@ -14,8 +13,6 @@ import {
   HttpRouter,
   HttpServerRequest,
 } from "effect/http";
-import { RpcSerialization, RpcServer } from "effect/rpc";
-import type { RpcGroup } from "effect/rpc";
 
 import { BetterAuth, WorkspaceActorResolver } from "#auth";
 import type { AuthOptions } from "#auth";
@@ -25,8 +22,7 @@ import { Encryption } from "#encryption";
 import type { EncryptionOptions } from "#encryption";
 import { statelessCapabilitiesLayer } from "#execution";
 import { mcpHttpLayer } from "#mcp";
-import { appRpcHandlersLayer } from "#rpc";
-import { sessionRpcMiddlewareLayer } from "#rpc/session";
+import { rpcHttpLayer } from "#rpc";
 
 import { desktopVersionMiddleware } from "./desktop-version-middleware.ts";
 import { serverErrorReporterLayer } from "./error-reporter.ts";
@@ -41,19 +37,11 @@ import { wellKnownRouterLayer } from "./routes/well-known.ts";
  */
 const minimumDesktopVersion = SemVersion.make({ major: 0, minor: 1, patch: 0 });
 
-const rpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
-  group: AppRpcs,
-  path: "/rpc",
-  protocol: "http",
-}).pipe(
-  Layer.provide(desktopVersionMiddleware(minimumDesktopVersion).layer),
-  Layer.provide(RpcSerialization.layerNdjson),
-  Layer.provide(Layer.merge(appRpcHandlersLayer, sessionRpcMiddlewareLayer))
-);
-
 const httpRoutesLayer = (allowedOrigins: ReadonlyArray<string>) =>
   Layer.mergeAll(
-    rpcRoutesLayer,
+    rpcHttpLayer.pipe(
+      Layer.provide(desktopVersionMiddleware(minimumDesktopVersion).layer)
+    ),
     mcpHttpLayer(allowedOrigins),
     betterAuthRouterLayer,
     wellKnownRouterLayer,

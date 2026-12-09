@@ -108,6 +108,7 @@ const IdempotencyKeyField = Schema.Struct({
 });
 
 interface SyncCommandForMcp<
+  Command extends SyncCommand,
   Fields extends McpCommandFields,
   Rejection,
   Success extends Schema.Top & {
@@ -116,10 +117,14 @@ interface SyncCommandForMcp<
   },
 >
   extends Schema.Top {
-  readonly Type: SyncCommand;
+  readonly Type: Command;
   readonly DecodingServices: never;
-  readonly tag: SyncCommand["_tag"];
-  readonly fields: Fields;
+  readonly tag: Command["_tag"];
+  readonly fields: Fields & {
+    readonly [
+      Key in Exclude<keyof Fields, "_tag">
+    ]: Schema.WithoutConstructorDefault;
+  };
   readonly access: {
     readonly permissions: Array.NonEmptyReadonlyArray<WorkspacePermission>;
   };
@@ -128,6 +133,7 @@ interface SyncCommandForMcp<
 }
 
 export const makeMcpToolDefinitionFromCommand = <
+  Command extends SyncCommand,
   const Name extends string,
   const Fields extends McpCommandFields,
   Rejection,
@@ -140,7 +146,7 @@ export const makeMcpToolDefinitionFromCommand = <
     readonly EncodingServices: never;
   } = Success,
 >(
-  command: SyncCommandForMcp<Fields, Rejection, Success>,
+  command: SyncCommandForMcp<Command, Fields, Rejection, Success>,
   options: {
     readonly name: Name;
     readonly title: string;

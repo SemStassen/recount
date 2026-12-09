@@ -4,6 +4,8 @@ import { Transaction } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Redacted, Ref, Schema } from "effect";
+import { Cookies } from "effect/http";
+import { Jwt } from "effect/jose";
 
 import { BetterAuth, WorkspaceActorResolver } from "#auth";
 
@@ -43,13 +45,12 @@ const AccessTokenClaims = Schema.Struct({
   "urn:recount:workspace_id": Schema.String,
 });
 
-const decodeJwtClaims = (jwt: string) => {
-  const [, payload = ""] = jwt.split(".");
-
-  return Schema.decodeEffect(Schema.fromJsonString(AccessTokenClaims))(
-    Buffer.from(payload, "base64url").toString("utf-8")
+const decodeJwtClaims = (jwt: string) =>
+  Jwt.decodeUnverified(jwt).pipe(
+    Effect.flatMap(({ claims }) =>
+      Schema.decodeUnknownEffect(AccessTokenClaims)(claims)
+    )
   );
-};
 
 describe("OAuth 2.1 + CIMD end-to-end flow", () => {
   it.effect(
@@ -101,7 +102,6 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
           const handle = (req: Request) =>
             betterAuth.use(async (client) => await client.handler(req));
 
-          // 0. Sign in via real emailOTP flow and set lastActiveWorkspaceId on the session
           const sendOtpRes = yield* handle(
             new Request(`${baseUrl}/api/auth/email-otp/send-verification-otp`, {
               method: "POST",
@@ -136,10 +136,9 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
 
           expect(signInRes.status).toBe(200);
 
-          const cookieHeader = signInRes.headers
-            .getSetCookie()
-            .map((cookie) => cookie.split(";")[0] ?? "")
-            .join("; ");
+          const cookieHeader = Cookies.toCookieHeader(
+            Cookies.fromSetCookie(signInRes.headers.getSetCookie())
+          );
 
           yield* database.drizzle
             .update(sessionsTable)
@@ -147,7 +146,6 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
             .where(eq(sessionsTable.userId, workspaceMember.user.id))
             .execute();
 
-          // 1. Authorization server & protected resource discovery metadata
           const asMetaRes = yield* handle(
             new Request(
               `${baseUrl}/.well-known/oauth-authorization-server/api/auth`
@@ -176,7 +174,6 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
 
           expect(prMeta.resource).toBe(`${baseUrl}/mcp`);
 
-          // 2. Authorize with CIMD client_id + PKCE S256
           const codeVerifier =
             "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk-extra-entropy-12345";
 
@@ -205,7 +202,6 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
 
           const oauthQuery = new URL(consentLocation).search.slice(1);
 
-          // 3. Approve consent (reads session.lastActiveWorkspaceId via postLogin.consentReferenceId)
           const consentRes = yield* handle(
             new Request(`${baseUrl}/api/auth/oauth2/consent`, {
               method: "POST",
@@ -233,7 +229,6 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
           const code = new URL(consentBody.url).searchParams.get("code");
           expect(code).toBeTruthy();
 
-          // 4. Exchange authorization code for JWT access token + refresh token
           const tokenRes = yield* handle(
             new Request(`${baseUrl}/api/auth/oauth2/token`, {
               method: "POST",
@@ -255,9 +250,9 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
 
           const initialClaims = yield* decodeJwtClaims(tokenBody.access_token);
           expect(initialClaims["urn:recount:workspace_id"]).toBe(workspace.id);
-          expect(initialClaims.scope).toContain("read");
+          expect(initialClaims.scope.split(" ")).toContain("read");
+          expect([initialClaims.aud].flat()).toContain(`${baseUrl}/mcp`);
 
-          // 5. Refresh token succeeds for active Workspace Member
           const refreshRes = yield* handle(
             new Request(`${baseUrl}/api/auth/oauth2/token`, {
               method: "POST",
@@ -284,11 +279,12 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
             refreshedBody.access_token
           );
 
+          expect([refreshedClaims.aud].flat()).toContain(`${baseUrl}/mcp`);
+          expect(refreshedClaims.scope.split(" ")).toContain("read");
           expect(refreshedClaims["urn:recount:workspace_id"]).toBe(
             workspace.id
           );
 
-          // 6. Deactivate Workspace Member -> refresh must fail with 403
           yield* transaction.withTransaction(workspace.id)(
             database.drizzle
               .update(workspaceMembersTable)
