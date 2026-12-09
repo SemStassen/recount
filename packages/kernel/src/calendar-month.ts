@@ -1,7 +1,16 @@
-import { Array, DateTime, Option } from "effect";
+import { Array, DateTime, Option, Schema } from "effect";
 
 import type { CalendarDateRange } from "./calendar-date-range.ts";
-import { CalendarDate, CalendarMonth } from "./primitives.ts";
+import { CalendarDate } from "./primitives.ts";
+
+export const CalendarMonth = Schema.String.check(
+  Schema.isPattern(/^\d{4}-(?:0[1-9]|1[0-2])$/u),
+  Schema.makeFilter((value) => !value.startsWith("0000"), {
+    message: "Expected a month such as 2026-11",
+  })
+).pipe(Schema.brand("CalendarMonth"));
+
+export type CalendarMonth = typeof CalendarMonth.Type;
 
 export function calendarMonthFromDate(day: CalendarDate): CalendarMonth {
   return CalendarMonth.make(day.slice(0, 7));

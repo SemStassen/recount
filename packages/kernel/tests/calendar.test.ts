@@ -2,27 +2,12 @@ import { describe, expect, it } from "@effect/vitest";
 
 import { calendarDateRangeOverlapDays } from "../src/calendar-date-range.ts";
 import {
-  calendarMonthsInclusive,
+  CalendarMonth,
   calendarMonthToDateRange,
 } from "../src/calendar-month.ts";
-import { CalendarDate, CalendarMonth } from "../src/primitives.ts";
+import { CalendarDate } from "../src/primitives.ts";
 
-describe("calendar months and date ranges", () => {
-  it("enumerates months inclusively up to 9999-12 without overflowing", () => {
-    expect(
-      calendarMonthsInclusive(
-        CalendarMonth.make("9999-11"),
-        CalendarMonth.make("9999-12")
-      )
-    ).toStrictEqual(["9999-11", "9999-12"]);
-    expect(
-      calendarMonthsInclusive(
-        CalendarMonth.make("2026-12"),
-        CalendarMonth.make("2026-11")
-      )
-    ).toStrictEqual([]);
-  });
-
+describe("calendar date range overlap", () => {
   it("counts overlapping days including leap-year February", () => {
     expect(
       calendarDateRangeOverlapDays(

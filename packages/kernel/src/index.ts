@@ -45,7 +45,6 @@ export * from "./ids.ts";
 
 export {
   CalendarDate,
-  CalendarMonth,
   EmailAddress,
   Slug,
   HexColor,
@@ -62,6 +61,7 @@ export {
 } from "./calendar-date-range.ts";
 
 export {
+  CalendarMonth,
   addCalendarMonths,
   calendarMonthFromDate,
   calendarMonthInZone,
