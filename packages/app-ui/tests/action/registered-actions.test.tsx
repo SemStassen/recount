@@ -22,6 +22,14 @@ const openPanelAction = defineAction({
   run: () => Effect.void,
 });
 
+const closePanelAction = defineAction({
+  id: "panel.close",
+  label: "Close panel",
+  icon: Icons.PanelRight,
+  isAvailable: () => true,
+  run: () => Effect.void,
+});
+
 interface SectionProps {
   readonly items: ReadonlyArray<ActionSectionItem>;
 }
@@ -65,6 +73,9 @@ describe(useRegisterSectionItems, () => {
       items: [openPanelAction, openPanelAction],
     });
 
+    render([openPanelAction, openPanelAction]);
+    expect(registry.get(registeredActionsAtom)).toBe(original);
+
     render([openPanelAction]);
     const updated = registry.get(registeredActionsAtom);
     expect(updated.map((registration) => registration.id)).toStrictEqual(
@@ -73,6 +84,16 @@ describe(useRegisterSectionItems, () => {
     expect(updated[0]).toMatchObject({
       kind: "section",
       items: [openPanelAction],
+    });
+
+    render([closePanelAction]);
+    const replaced = registry.get(registeredActionsAtom);
+    expect(replaced.map((registration) => registration.id)).toStrictEqual(
+      original.map((registration) => registration.id)
+    );
+    expect(replaced[0]).toMatchObject({
+      kind: "section",
+      items: [closePanelAction],
     });
 
     render([], false);

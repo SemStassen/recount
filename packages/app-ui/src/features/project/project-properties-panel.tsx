@@ -11,7 +11,6 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { useSelector } from "@tanstack/react-form";
 import { Option } from "effect";
-import { useMemo } from "react";
 
 import { ActionIconButton } from "#action/action-icon-button.tsx";
 import { useRegisterSectionItems } from "#action/registered-actions.ts";
@@ -61,10 +60,7 @@ export function ProjectPropertiesPanelToggle() {
     ? closeProjectPropertiesPanelAction
     : openProjectPropertiesPanelAction;
 
-  useRegisterSectionItems(
-    "navigation",
-    useMemo(() => [action], [action])
-  );
+  useRegisterSectionItems("navigation", [action]);
 
   return (
     <ActionIconButton

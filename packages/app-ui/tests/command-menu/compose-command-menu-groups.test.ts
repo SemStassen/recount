@@ -97,6 +97,38 @@ const groupSummary = (
   }));
 
 describe(composeCommandMenuGroups, () => {
+  it("keeps entry identities when another section owner unmounts", () => {
+    const first: ActionRegistration = {
+      kind: "section",
+      id: "first",
+      sectionId: "navigation",
+      items: [createRecordAction],
+    };
+
+    const second: ActionRegistration = {
+      kind: "section",
+      id: "second",
+      sectionId: "navigation",
+      items: [openPanelAction],
+    };
+
+    const before = composeCommandMenuGroups({
+      registeredActions: [first, second],
+      catalogue: emptyCatalogue,
+      leadingEntries: {},
+      actionRunner,
+    });
+
+    const after = composeCommandMenuGroups({
+      registeredActions: [second],
+      catalogue: emptyCatalogue,
+      leadingEntries: {},
+      actionRunner,
+    });
+
+    expect(after[0]?.items[0]?.id).toBe(before[0]?.items[1]?.id);
+  });
+
   it("preserves mixed item order and hides unavailable submenu choices", () => {
     expect(
       groupSummary([

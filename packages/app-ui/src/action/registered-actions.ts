@@ -46,6 +46,20 @@ const upsertRegistration =
       return [...registrations, registration];
     }
 
+    const previous = registrations[index];
+
+    if (
+      previous?.kind === "section" &&
+      registration.kind === "section" &&
+      previous.sectionId === registration.sectionId &&
+      previous.items.length === registration.items.length &&
+      previous.items.every(
+        (item, position) => item === registration.items[position]
+      )
+    ) {
+      return registrations;
+    }
+
     return registrations.with(index, registration);
   };
 
