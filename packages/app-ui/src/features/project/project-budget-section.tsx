@@ -55,12 +55,12 @@ function formatHoursAtRate(
 }
 
 const styles = stylex.create({
-  hero: {
+  summary: {
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
   },
-  heroRow: {
+  summaryRow: {
     gap: $spacing[4],
     alignItems: "baseline",
     display: "flex",
@@ -204,8 +204,8 @@ function BurnSummary({
 
   return (
     <>
-      <div {...stylex.props(styles.hero)}>
-        <div {...stylex.props(styles.heroRow)}>
+      <div {...stylex.props(styles.summary)}>
+        <div {...stylex.props(styles.summaryRow)}>
           <p {...stylex.props(styles.spent)}>
             {moneyFormat.format(spent)}{" "}
             <span {...stylex.props(styles.spentDetail)}>
