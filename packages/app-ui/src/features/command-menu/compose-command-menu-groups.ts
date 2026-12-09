@@ -54,20 +54,27 @@ export function composeCommandMenuGroups({
       label: section.label,
       items: [
         ...(leadingEntries[section.id] ?? []),
-        ...toSectionItemEntries(
+        ...toActionEntries(
           `section:${section.id}`,
           section.label,
-          [
-            ...catalogue[section.id],
-            ...registeredActions.flatMap((registration) =>
-              registration.kind === "section" &&
-              registration.sectionId === section.id
-                ? registration.items
-                : []
-            ),
-          ],
+          catalogue[section.id],
           actionRunner
         ),
+        ...registeredActions.flatMap((registration) => {
+          if (
+            registration.kind !== "section" ||
+            registration.sectionId !== section.id
+          ) {
+            return [];
+          }
+
+          return toSectionItemEntries(
+            `section:${section.id}:${registration.id}`,
+            section.label,
+            registration.items,
+            actionRunner
+          );
+        }),
       ],
     })
   );
