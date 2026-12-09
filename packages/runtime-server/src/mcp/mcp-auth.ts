@@ -1,14 +1,15 @@
 import { requireMcpAuth } from "@better-auth/mcp";
+import type { RequireMcpAuthOptions } from "@better-auth/mcp";
 import {
   AuthorizationError,
-  OauthScope,
   oauthScopesSatisfy,
   resolveOauthPermissions,
   UserId,
   WorkspaceActor,
   WorkspaceId,
 } from "@recount/kernel";
-import type { WorkspaceActorShape } from "@recount/kernel";
+import type { OauthScope, WorkspaceActorShape } from "@recount/kernel";
+import { createInsufficientScopeError } from "better-auth/oauth2";
 import { Effect, Option, Ref, Result, Schema } from "effect";
 import { McpServer } from "effect/ai";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
@@ -19,7 +20,7 @@ import {
   WorkspaceActorResolver,
 } from "#auth";
 
-import { mcpToolScopeByName } from "./mcp-operations.ts";
+import { isMcpToolVisible, mcpToolScope } from "./mcp-tool-definitions.ts";
 
 type VerifiedMcpClaims = Parameters<Parameters<typeof requireMcpAuth>[1]>[1];
 
@@ -41,19 +42,23 @@ const resolveAuthenticatedMcpActor = Effect.fn(
     Effect.mapError(() => new AuthorizationError())
   );
 
-  const workspaceMember = yield* workspaceActorResolver.resolve({
+  const workspaceActor = yield* workspaceActorResolver.resolve({
     userId: claims.sub,
     workspaceId: claims[oauthWorkspaceIdClaim],
   });
 
   return {
-    ...workspaceMember,
-    grantedPermissions: resolveOauthPermissions(claims.scope ?? ""),
-  } satisfies WorkspaceActorShape;
+    workspaceActor: {
+      ...workspaceActor,
+      grantedPermissions: resolveOauthPermissions(claims.scope ?? ""),
+    } satisfies WorkspaceActorShape,
+    scopes: (claims.scope ?? "").split(" "),
+  };
 });
 
 const requiredScopeForRequest = (
-  headers: HttpServerRequest.HttpServerRequest["headers"]
+  headers: HttpServerRequest.HttpServerRequest["headers"],
+  workspaceActor: WorkspaceActorShape
 ): OauthScope | undefined => {
   if (headers["mcp-method"] !== "tools/call") {
     return undefined;
@@ -67,23 +72,22 @@ const requiredScopeForRequest = (
 
   const toolName = McpServer.decodeNameHeader(nameHeader);
 
-  return toolName === undefined ? undefined : mcpToolScopeByName[toolName];
+  if (
+    toolName === undefined ||
+    !isMcpToolVisible(toolName, workspaceActor.role)
+  ) {
+    return undefined;
+  }
+
+  return mcpToolScope(toolName);
 };
 
-/**
- * Verifies the OAuth 2.1 access token in-process via Better Auth's `requireMcpAuth`,
- * enforces per-tool OAuth scopes from the `Mcp-Name` header with RFC 6750 `403 insufficient_scope`
- * challenges, and resolves the live active Workspace Member.
- */
-export const makeMcpAuthMiddleware = (options?: {
-  readonly allowedOrigins?: ReadonlyArray<string>;
-}) =>
+export const mcpAuthMiddlewareLayer = (allowedOrigins: ReadonlyArray<string>) =>
   HttpRouter.middleware<{
     provides: WorkspaceActor;
   }>()(
     Effect.gen(function* () {
       const betterAuth = yield* BetterAuth;
-      const workspaceActorResolver = yield* WorkspaceActorResolver;
       const services = yield* Effect.context<WorkspaceActorResolver>();
       const runPromise = Effect.runPromiseWith(services);
 
@@ -93,11 +97,7 @@ export const makeMcpAuthMiddleware = (options?: {
 
           const { origin } = httpServerRequest.headers;
 
-          if (
-            origin !== undefined &&
-            options?.allowedOrigins !== undefined &&
-            !options.allowedOrigins.includes(origin)
-          ) {
+          if (origin !== undefined && !allowedOrigins.includes(origin)) {
             return HttpServerResponse.empty({ status: 403 });
           }
 
@@ -109,22 +109,10 @@ export const makeMcpAuthMiddleware = (options?: {
                   Option.getOrElse(() => httpServerRequest.originalUrl)
                 );
 
-          const authHeaders = new Headers();
-
-          for (const [key, value] of Object.entries(
-            httpServerRequest.headers
-          )) {
-            authHeaders.set(key, value);
-          }
-
           const authCheckRequest = new Request(requestUrl, {
             method: httpServerRequest.method,
-            headers: authHeaders,
+            headers: new Headers(httpServerRequest.headers),
           });
-
-          const requiredScope = requiredScopeForRequest(
-            httpServerRequest.headers
-          );
 
           const actorRef = yield* Ref.make<Option.Option<WorkspaceActorShape>>(
             Option.none()
@@ -133,28 +121,16 @@ export const makeMcpAuthMiddleware = (options?: {
           const authGateResponse = yield* betterAuth.use(async (auth) => {
             const { baseURL } = await auth.$context;
 
-            const requireOptions: Parameters<typeof requireMcpAuth>[2] = {
+            const requireOptions: RequireMcpAuthOptions = {
               resource: new URL("/mcp", baseURL).toString(),
               challengeScopes: ["read"],
-              isScopeSatisfied: (scope, grantedScopes) =>
-                Schema.is(OauthScope)(scope)
-                  ? oauthScopesSatisfy(grantedScopes, scope)
-                  : grantedScopes.has(scope),
             };
-
-            if (requiredScope !== undefined) {
-              requireOptions.requiredScopes = [requiredScope];
-            }
 
             return await requireMcpAuth(
               auth,
               async (_req, accessTokenClaims) => {
                 const resolvedResult = await runPromise(
                   resolveAuthenticatedMcpActor(accessTokenClaims).pipe(
-                    Effect.provideService(
-                      WorkspaceActorResolver,
-                      workspaceActorResolver
-                    ),
                     Effect.result
                   )
                 );
@@ -176,8 +152,26 @@ export const makeMcpAuthMiddleware = (options?: {
                   );
                 }
 
+                const requiredScope = requiredScopeForRequest(
+                  httpServerRequest.headers,
+                  resolvedResult.success.workspaceActor
+                );
+
+                if (
+                  requiredScope !== undefined &&
+                  !oauthScopesSatisfy(
+                    resolvedResult.success.scopes,
+                    requiredScope
+                  )
+                ) {
+                  throw createInsufficientScopeError([requiredScope]);
+                }
+
                 await runPromise(
-                  Ref.set(actorRef, Option.some(resolvedResult.success))
+                  Ref.set(
+                    actorRef,
+                    Option.some(resolvedResult.success.workspaceActor)
+                  )
                 );
 
                 return HttpServerResponse.toWeb(HttpServerResponse.empty());
@@ -194,4 +188,4 @@ export const makeMcpAuthMiddleware = (options?: {
           });
         });
     })
-  );
+  ).layer;

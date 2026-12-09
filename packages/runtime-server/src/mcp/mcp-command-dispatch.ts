@@ -4,14 +4,14 @@ import { Array, Effect, Option, Schema } from "effect";
 
 import { WorkspaceCommandDispatcher } from "#command";
 
-export const idempotencyKeyParameter = Schema.optionalKey(
+export const IdempotencyKeyParameter = Schema.optionalKey(
   IdempotencyKey.annotate({
     description:
       "Optional UUIDv7 idempotency key. Reuse the same key only when retrying the exact same write after a timeout or network failure; never reuse a key for a different write.",
   })
 );
 
-export const dispatchSingleSyncCommand = Effect.fnUntraced(function* <
+export const dispatchSyncCommand = Effect.fnUntraced(function* <
   Rejection,
   Success extends Schema.Top & { readonly DecodingServices: never },
 >(

@@ -28,7 +28,6 @@ import type {
 } from "@recount/kernel";
 import { Schema } from "effect";
 
-/** Every domain failure an MCP tool can return. A tool that fails with another error does not compile. */
 export type McpToolDomainError =
   | AuthorizationError
   | TooManyRequestsError

@@ -39,7 +39,7 @@
     "#encryption": "./src/encryption/encryption.ts",
     "#execution": "./src/execution/request-execution.ts",
     "#file-storage": "./src/file-storage/file-storage.ts",
-    "#mcp": "./src/mcp/mcp-router.ts",
+    "#mcp": "./src/mcp/mcp-http-layer.ts",
     "#rate-limits": "./src/rate-limits/rate-limits.ts",
     "#rpc": "./src/rpc/app-rpc-handlers.ts",
     "#rpc/session": "./src/rpc/middleware/session.ts",

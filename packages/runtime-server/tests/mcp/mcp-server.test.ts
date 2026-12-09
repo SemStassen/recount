@@ -1,16 +1,19 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
+import { HourlyRate, HourlyRateTarget } from "@recount/domain/billing";
+import { ProjectBudget } from "@recount/domain/budget";
 import { CreateProjectCommand, ProjectName } from "@recount/domain/project";
+import { Spend, SpendTarget } from "@recount/domain/spend";
 import { generateUuid, IdempotencyKey, Transaction } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
-import { Effect, Layer, Redacted, Ref, Schema } from "effect";
+import { BigDecimal, Effect, Layer, Redacted, Ref, Schema } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 
 import { BetterAuth, WorkspaceActorResolver } from "#auth";
 import { statelessCapabilitiesLayer } from "#execution";
-import { makeMcpRouterLayer } from "#mcp";
+import { mcpHttpLayer } from "#mcp";
 import { RateLimits } from "#rate-limits";
 
 import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
@@ -142,7 +145,7 @@ const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
   );
 
   const { handler: webHandler, dispose } = HttpRouter.toWebHandler(
-    makeMcpRouterLayer({ allowedOrigins: [webAppOrigin] }).pipe(
+    mcpHttpLayer([webAppOrigin]).pipe(
       Layer.provide(Layer.succeedContext(sharedContext))
     )
   );
@@ -245,6 +248,61 @@ describe("MCP server", () => {
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 
+  it.effect("treats prototype-property tool names as unknown tools", () =>
+    Effect.gen(function* () {
+      const { mintAccessToken, postMcp } = yield* makeMcpTestHarness();
+      const token = yield* mintAccessToken("openid read");
+
+      for (const name of [
+        "constructor",
+        "toString",
+        "valueOf",
+        "hasOwnProperty",
+        "__proto__",
+      ]) {
+        const request = {
+          method: "tools/call" as const,
+          params: { name, arguments: {} },
+        };
+
+        const unauthenticated = yield* postMcp(request);
+        expect(unauthenticated.status).toBe(401);
+        const authenticated = yield* postMcp(request, token);
+        expect(authenticated.status).not.toBe(500);
+        expect(authenticated.headers.get("www-authenticate")).toBeNull();
+        expect(
+          yield* Effect.promise(async () => await authenticated.text())
+        ).toContain('"error"');
+      }
+    }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("does not challenge members to grant scopes for hidden tools", () =>
+    Effect.gen(function* () {
+      const { mintAccessToken, postMcp } = yield* makeMcpTestHarness({
+        role: "member",
+      });
+
+      const token = yield* mintAccessToken("openid read");
+
+      const response = yield* postMcp(
+        {
+          method: "tools/call",
+          params: {
+            name: "create_project",
+            arguments: { name: "Hidden project" },
+          },
+        },
+        token
+      );
+
+      expect(response.headers.get("www-authenticate")).toBeNull();
+      expect(
+        yield* Effect.promise(async () => await response.text())
+      ).toContain('"error"');
+    }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
   it.effect(
     "rejects untrusted Origins with 403 before OAuth and accepts trusted Origins",
     () =>
@@ -304,6 +362,17 @@ describe("MCP server", () => {
       );
 
       expect(byName.has("get_billing")).toBe(true);
+
+      for (const name of [
+        "delete_time_entry",
+        "delete_project",
+        "delete_client",
+        "delete_activity",
+        "delete_spend",
+      ]) {
+        expect(byName.get(name)?.annotations?.idempotentHint).toBe(true);
+      }
+
       expect(byName.get("list_projects")?.annotations?.readOnlyHint).toBe(true);
       expect(byName.get("list_projects")?.annotations?.openWorldHint).toBe(
         false
@@ -454,7 +523,215 @@ describe("MCP server", () => {
         expect(secondBody.result.content[0]?.text).toBe(
           firstBody.result.content[0]?.text
         );
+
+        const conflictResponse = yield* postMcp(
+          {
+            method: "tools/call",
+            params: {
+              name: "create_project",
+              arguments: { name: "Different operation", idempotencyKey },
+            },
+          },
+          writeToken
+        );
+
+        const conflict = yield* decodeJsonResponse(
+          conflictResponse,
+          JsonRpcToolCallResponse
+        );
+
+        expect(conflict.result.isError).toBe(true);
+        expect(conflict.result.content[0]?.text).toContain(
+          "idempotency_key_reused"
+        );
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "updates, unarchives and deletes through the shared Command adapter",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceMember, mintAccessToken, postMcp } =
+          yield* makeMcpTestHarness();
+
+        const project = yield* dispatchAsWorkspaceMember(workspaceMember)(
+          yield* CreateProjectCommand.makeEffect({
+            name: ProjectName.make("Original project"),
+          }).pipe(Effect.orDie)
+        );
+
+        const token = yield* mintAccessToken("openid write");
+
+        const update = yield* postMcp(
+          {
+            method: "tools/call",
+            params: {
+              name: "update_project",
+              arguments: {
+                projectId: project.id,
+                patch: { name: "Renamed project" },
+              },
+            },
+          },
+          token
+        );
+
+        const updated = yield* decodeJsonResponse(
+          update,
+          JsonRpcToolCallResponse
+        );
+
+        expect(updated.result.isError).not.toBe(true);
+        expect(updated.result.content[0]?.text).toContain("Renamed project");
+
+        for (const name of ["archive_project", "unarchive_project"]) {
+          const response = yield* postMcp(
+            {
+              method: "tools/call",
+              params: { name, arguments: { projectId: project.id } },
+            },
+            token
+          );
+
+          const body = yield* decodeJsonResponse(
+            response,
+            JsonRpcToolCallResponse
+          );
+
+          expect(body.result.isError).not.toBe(true);
+        }
+
+        const deletion = {
+          method: "tools/call" as const,
+          params: {
+            name: "delete_project",
+            arguments: {
+              projectId: project.id,
+              idempotencyKey: IdempotencyKey.make(generateUuid()),
+            },
+          },
+        };
+
+        for (const response of [
+          yield* postMcp(deletion, token),
+          yield* postMcp(deletion, token),
+        ]) {
+          const body = yield* decodeJsonResponse(
+            response,
+            JsonRpcToolCallResponse
+          );
+
+          expect(body.result.isError).not.toBe(true);
+          expect(body.result.content[0]?.text).toBe('{"deleted":true}');
+        }
+
+        const read = yield* postMcp(
+          {
+            method: "tools/call",
+            params: {
+              name: "get_project",
+              arguments: { projectId: project.id },
+            },
+          },
+          token
+        );
+
+        const missing = yield* decodeJsonResponse(
+          read,
+          JsonRpcToolCallResponse
+        );
+
+        expect(missing.result.isError).toBe(true);
+        expect(missing.result.content[0]?.text).toContain("project_not_found");
+      }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("preserves decimal amounts across MCP write codecs", () =>
+    Effect.gen(function* () {
+      const { workspaceMember, mintAccessToken, postMcp } =
+        yield* makeMcpTestHarness();
+
+      const project = yield* dispatchAsWorkspaceMember(workspaceMember)(
+        yield* CreateProjectCommand.makeEffect({
+          name: ProjectName.make("Budgeted project"),
+        }).pipe(Effect.orDie)
+      );
+
+      const token = yield* mintAccessToken("openid write");
+
+      const callTool = Effect.fnUntraced(function* (
+        name: string,
+        args: Extract<
+          McpPostRequest,
+          { readonly method: "tools/call" }
+        >["params"]["arguments"]
+      ) {
+        const response = yield* postMcp(
+          { method: "tools/call", params: { name, arguments: args } },
+          token
+        );
+
+        const body = yield* decodeJsonResponse(
+          response,
+          JsonRpcToolCallResponse
+        );
+
+        expect(body.result.isError).not.toBe(true);
+
+        return body.result.content[0]?.text ?? "";
+      });
+
+      const rateText = yield* callTool("set_hourly_rate", {
+        target: HourlyRateTarget.cases.Project.make({ projectId: project.id }),
+        amount: "125.25",
+      });
+
+      const { hourlyRate } = yield* Schema.decodeEffect(
+        Schema.fromJsonString(
+          Schema.toCodecJson(Schema.Struct({ hourlyRate: HourlyRate }))
+        )
+      )(rateText);
+
+      expect(BigDecimal.format(hourlyRate.amount)).toBe("125.25");
+
+      const budgetText = yield* callTool("set_project_budget", {
+        projectId: project.id,
+        amount: "1000.75",
+      });
+
+      const { projectBudget } = yield* Schema.decodeEffect(
+        Schema.fromJsonString(
+          Schema.toCodecJson(Schema.Struct({ projectBudget: ProjectBudget }))
+        )
+      )(budgetText);
+
+      expect(BigDecimal.format(projectBudget.amount)).toBe("1000.75");
+
+      const spendText = yield* callTool("create_spend", {
+        target: SpendTarget.cases.Project.make({ projectId: project.id }),
+        period: { firstDay: "2026-06-01", lastDay: "2026-06-01" },
+        amount: "12.34",
+        vendor: "Supplier",
+      });
+
+      const spend = yield* Schema.decodeEffect(
+        Schema.fromJsonString(Schema.toCodecJson(Spend))
+      )(spendText);
+
+      expect(BigDecimal.format(spend.amount)).toBe("12.34");
+
+      const updatedText = yield* callTool("update_spend", {
+        spendId: spend.id,
+        patch: { amount: "56.78" },
+      });
+
+      const updatedSpend = yield* Schema.decodeEffect(
+        Schema.fromJsonString(Schema.toCodecJson(Spend))
+      )(updatedText);
+
+      expect(BigDecimal.format(updatedSpend.amount)).toBe("56.78");
+      expect(updatedSpend.vendor).toBe(spend.vendor);
+    }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(

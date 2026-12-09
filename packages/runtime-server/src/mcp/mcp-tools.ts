@@ -1,8 +1,4 @@
-import {
-  hasPermission,
-  TooManyRequestsError,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { TooManyRequestsError, WorkspaceActor } from "@recount/kernel";
 import type { Context } from "effect";
 import { Effect, Layer } from "effect";
 import { McpServer, Toolkit } from "effect/ai";
@@ -11,69 +7,33 @@ import { withWorkspaceExecution } from "#execution";
 import type { WorkspaceExecutionDependencies } from "#execution";
 import { RateLimits } from "#rate-limits";
 
-import { mcpOperations, mcpToolPermissionsByName } from "./mcp-operations.ts";
+import {
+  mcpToolDefinitions,
+  isMcpToolVisible,
+} from "./mcp-tool-definitions.ts";
 import { internalToolError, toMcpToolError } from "./mcp-tool-errors.ts";
 import type { McpToolDomainError } from "./mcp-tool-errors.ts";
 
 type McpToolServerServices = RateLimits | WorkspaceExecutionDependencies;
 
 const McpToolkit = Toolkit.make(
-  mcpOperations.list_time_entries.tool,
-  mcpOperations.create_time_entry.tool,
-  mcpOperations.update_time_entry.tool,
-  mcpOperations.delete_time_entry.tool,
-  mcpOperations.list_projects.tool,
-  mcpOperations.get_project.tool,
-  mcpOperations.create_project.tool,
-  mcpOperations.update_project.tool,
-  mcpOperations.archive_project.tool,
-  mcpOperations.unarchive_project.tool,
-  mcpOperations.delete_project.tool,
-  mcpOperations.list_clients.tool,
-  mcpOperations.get_client.tool,
-  mcpOperations.create_client.tool,
-  mcpOperations.update_client.tool,
-  mcpOperations.archive_client.tool,
-  mcpOperations.unarchive_client.tool,
-  mcpOperations.delete_client.tool,
-  mcpOperations.list_activities.tool,
-  mcpOperations.get_activity.tool,
-  mcpOperations.create_activity.tool,
-  mcpOperations.update_activity.tool,
-  mcpOperations.archive_activity.tool,
-  mcpOperations.unarchive_activity.tool,
-  mcpOperations.delete_activity.tool,
-  mcpOperations.get_billing.tool,
-  mcpOperations.set_hourly_rate.tool,
-  mcpOperations.list_project_burns.tool,
-  mcpOperations.set_project_budget.tool,
-  mcpOperations.list_spends.tool,
-  mcpOperations.create_spend.tool,
-  mcpOperations.update_spend.tool,
-  mcpOperations.delete_spend.tool,
-  mcpOperations.get_self_workspace_member.tool,
-  mcpOperations.list_workspace_members.tool
+  ...Object.values(mcpToolDefinitions).map((operation) => operation.tool)
 );
 
 const roleToolVisibility = McpServer.visibility(
   Effect.fnUntraced(function* ({ target }: McpServer.MiddlewareOptions) {
     const workspaceActor = yield* WorkspaceActor;
-    const permissions = mcpToolPermissionsByName[target];
 
-    return (
-      permissions?.every((permission) =>
-        hasPermission(workspaceActor.role, permission)
-      ) ?? false
-    );
+    return isMcpToolVisible(target, workspaceActor.role);
   })
 );
 
-const runOperationWithGuards = Effect.fnUntraced(function* <A, R>(
-  operation: { readonly name: string },
-  serverContext: Context.Context<McpToolServerServices>,
-  execute: Effect.Effect<A, McpToolDomainError, R>
-) {
-  return yield* Effect.gen(function* () {
+const runMcpTool = Effect.fnUntraced(
+  function* <A, R>(
+    toolName: string,
+    serverContext: Context.Context<McpToolServerServices>,
+    execute: Effect.Effect<A, McpToolDomainError, R>
+  ) {
     const workspaceActor = yield* WorkspaceActor;
     const rateLimits = yield* RateLimits;
 
@@ -87,18 +47,19 @@ const runOperationWithGuards = Effect.fnUntraced(function* <A, R>(
     }
 
     return yield* withWorkspaceExecution(execute);
-  }).pipe(
-    Effect.provide(serverContext),
-    Effect.withSpan(`Mcp.Tool.${operation.name}`),
-    Effect.mapError(toMcpToolError),
-    Effect.catchDefect((defect) =>
-      Effect.logError("MCP tool defect", {
-        tool: operation.name,
-        defect,
-      }).pipe(Effect.andThen(Effect.fail(internalToolError)))
+  },
+  (effect, toolName, serverContext) =>
+    effect.pipe(
+      Effect.provide(serverContext),
+      Effect.withSpan(`Mcp.Tool.${toolName}`),
+      Effect.mapError(toMcpToolError),
+      Effect.catchDefect((defect) =>
+        Effect.logError("MCP tool defect", { tool: toolName, defect }).pipe(
+          Effect.andThen(Effect.fail(internalToolError))
+        )
+      )
     )
-  );
-});
+);
 
 const mcpToolkitHandlersLayer = McpToolkit.toLayer(
   Effect.gen(function* () {
@@ -112,51 +73,53 @@ const mcpToolkitHandlersLayer = McpToolkit.toLayer(
         ) => Effect.Effect<A, McpToolDomainError, R>;
       }) =>
       (params: Params) =>
-        runOperationWithGuards(operation, serverContext, operation.run(params));
+        runMcpTool(operation.name, serverContext, operation.run(params));
 
     return {
-      list_time_entries: makeHandler(mcpOperations.list_time_entries),
-      create_time_entry: makeHandler(mcpOperations.create_time_entry),
-      update_time_entry: makeHandler(mcpOperations.update_time_entry),
-      delete_time_entry: makeHandler(mcpOperations.delete_time_entry),
-      list_projects: makeHandler(mcpOperations.list_projects),
-      get_project: makeHandler(mcpOperations.get_project),
-      create_project: makeHandler(mcpOperations.create_project),
-      update_project: makeHandler(mcpOperations.update_project),
-      archive_project: makeHandler(mcpOperations.archive_project),
-      unarchive_project: makeHandler(mcpOperations.unarchive_project),
-      delete_project: makeHandler(mcpOperations.delete_project),
-      list_clients: makeHandler(mcpOperations.list_clients),
-      get_client: makeHandler(mcpOperations.get_client),
-      create_client: makeHandler(mcpOperations.create_client),
-      update_client: makeHandler(mcpOperations.update_client),
-      archive_client: makeHandler(mcpOperations.archive_client),
-      unarchive_client: makeHandler(mcpOperations.unarchive_client),
-      delete_client: makeHandler(mcpOperations.delete_client),
-      list_activities: makeHandler(mcpOperations.list_activities),
-      get_activity: makeHandler(mcpOperations.get_activity),
-      create_activity: makeHandler(mcpOperations.create_activity),
-      update_activity: makeHandler(mcpOperations.update_activity),
-      archive_activity: makeHandler(mcpOperations.archive_activity),
-      unarchive_activity: makeHandler(mcpOperations.unarchive_activity),
-      delete_activity: makeHandler(mcpOperations.delete_activity),
-      get_billing: makeHandler(mcpOperations.get_billing),
-      set_hourly_rate: makeHandler(mcpOperations.set_hourly_rate),
-      list_project_burns: makeHandler(mcpOperations.list_project_burns),
-      set_project_budget: makeHandler(mcpOperations.set_project_budget),
-      list_spends: makeHandler(mcpOperations.list_spends),
-      create_spend: makeHandler(mcpOperations.create_spend),
-      update_spend: makeHandler(mcpOperations.update_spend),
-      delete_spend: makeHandler(mcpOperations.delete_spend),
+      list_time_entries: makeHandler(mcpToolDefinitions.list_time_entries),
+      create_time_entry: makeHandler(mcpToolDefinitions.create_time_entry),
+      update_time_entry: makeHandler(mcpToolDefinitions.update_time_entry),
+      delete_time_entry: makeHandler(mcpToolDefinitions.delete_time_entry),
+      list_projects: makeHandler(mcpToolDefinitions.list_projects),
+      get_project: makeHandler(mcpToolDefinitions.get_project),
+      create_project: makeHandler(mcpToolDefinitions.create_project),
+      update_project: makeHandler(mcpToolDefinitions.update_project),
+      archive_project: makeHandler(mcpToolDefinitions.archive_project),
+      unarchive_project: makeHandler(mcpToolDefinitions.unarchive_project),
+      delete_project: makeHandler(mcpToolDefinitions.delete_project),
+      list_clients: makeHandler(mcpToolDefinitions.list_clients),
+      get_client: makeHandler(mcpToolDefinitions.get_client),
+      create_client: makeHandler(mcpToolDefinitions.create_client),
+      update_client: makeHandler(mcpToolDefinitions.update_client),
+      archive_client: makeHandler(mcpToolDefinitions.archive_client),
+      unarchive_client: makeHandler(mcpToolDefinitions.unarchive_client),
+      delete_client: makeHandler(mcpToolDefinitions.delete_client),
+      list_activities: makeHandler(mcpToolDefinitions.list_activities),
+      get_activity: makeHandler(mcpToolDefinitions.get_activity),
+      create_activity: makeHandler(mcpToolDefinitions.create_activity),
+      update_activity: makeHandler(mcpToolDefinitions.update_activity),
+      archive_activity: makeHandler(mcpToolDefinitions.archive_activity),
+      unarchive_activity: makeHandler(mcpToolDefinitions.unarchive_activity),
+      delete_activity: makeHandler(mcpToolDefinitions.delete_activity),
+      get_billing: makeHandler(mcpToolDefinitions.get_billing),
+      set_hourly_rate: makeHandler(mcpToolDefinitions.set_hourly_rate),
+      list_project_burns: makeHandler(mcpToolDefinitions.list_project_burns),
+      set_project_budget: makeHandler(mcpToolDefinitions.set_project_budget),
+      list_spends: makeHandler(mcpToolDefinitions.list_spends),
+      create_spend: makeHandler(mcpToolDefinitions.create_spend),
+      update_spend: makeHandler(mcpToolDefinitions.update_spend),
+      delete_spend: makeHandler(mcpToolDefinitions.delete_spend),
       get_self_workspace_member: makeHandler(
-        mcpOperations.get_self_workspace_member
+        mcpToolDefinitions.get_self_workspace_member
       ),
-      list_workspace_members: makeHandler(mcpOperations.list_workspace_members),
+      list_workspace_members: makeHandler(
+        mcpToolDefinitions.list_workspace_members
+      ),
     };
   })
 );
 
-export const mcpToolsRegistrationsLayer = McpServer.toolkit(McpToolkit).pipe(
+export const mcpToolsLayer = McpServer.toolkit(McpToolkit).pipe(
   Layer.provide(roleToolVisibility.layer),
   Layer.provide(mcpToolkitHandlersLayer)
 );
