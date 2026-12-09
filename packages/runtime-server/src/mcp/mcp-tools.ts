@@ -29,45 +29,37 @@ const mcpToolkitHandlersLayer = McpToolkit.toLayer(
     const runInWorkspace = yield* makeWorkspaceExecution;
     const rateLimits = yield* RateLimits;
 
-    const runMcpTool = Effect.fnUntraced(
-      function* <A, R>(
-        toolName: string,
-        execute: Effect.Effect<A, McpToolDomainError, R>
-      ) {
-        const workspaceActor = yield* WorkspaceActor;
+    const makeHandler = <Params, A, R>(operation: {
+      readonly name: string;
+      readonly run: (params: Params) => Effect.Effect<A, McpToolDomainError, R>;
+    }) =>
+      Effect.fnUntraced(
+        function* (params: Params) {
+          const workspaceActor = yield* WorkspaceActor;
 
-        const isAllowed = yield* rateLimits.allows(
-          "mcpCall",
-          workspaceActor.workspaceMemberId
-        );
+          const isAllowed = yield* rateLimits.allows(
+            "mcpCall",
+            workspaceActor.workspaceMemberId
+          );
 
-        if (!isAllowed) {
-          return yield* new TooManyRequestsError();
-        }
+          if (!isAllowed) {
+            return yield* new TooManyRequestsError();
+          }
 
-        return yield* runInWorkspace(execute);
-      },
-      (effect, toolName) =>
-        effect.pipe(
-          Effect.withSpan(`Mcp.Tool.${toolName}`),
-          Effect.mapError(toMcpToolError),
-          Effect.catchDefect((defect) =>
-            Effect.logError("MCP tool defect", { tool: toolName, defect }).pipe(
-              Effect.andThen(Effect.fail(internalToolError))
+          return yield* runInWorkspace(operation.run(params));
+        },
+        (effect) =>
+          effect.pipe(
+            Effect.withSpan(`Mcp.Tool.${operation.name}`),
+            Effect.mapError(toMcpToolError),
+            Effect.catchDefect((defect) =>
+              Effect.logError("MCP tool defect", {
+                tool: operation.name,
+                defect,
+              }).pipe(Effect.andThen(Effect.fail(internalToolError)))
             )
           )
-        )
-    );
-
-    const makeHandler =
-      <Params, A, R>(operation: {
-        readonly name: string;
-        readonly run: (
-          params: Params
-        ) => Effect.Effect<A, McpToolDomainError, R>;
-      }) =>
-      (params: Params) =>
-        runMcpTool(operation.name, operation.run(params));
+      );
 
     return {
       list_time_entries: makeHandler(mcpToolDefinitions.list_time_entries),

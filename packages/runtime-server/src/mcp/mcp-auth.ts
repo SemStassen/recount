@@ -1,8 +1,7 @@
 import { requireMcpAuth } from "@better-auth/mcp";
-import type { RequireMcpAuthOptions } from "@better-auth/mcp";
 import {
-  AuthorizationError,
   oauthScopesSatisfy,
+  parseOauthScopes,
   resolveOauthPermissions,
   UserId,
   WorkspaceActor,
@@ -10,8 +9,8 @@ import {
 } from "@recount/kernel";
 import type { OauthScope, WorkspaceActorShape } from "@recount/kernel";
 import { createInsufficientScopeError } from "better-auth/oauth2";
-import { Effect, Option, Ref, Result, Schema } from "effect";
-import { McpServer } from "effect/ai";
+import { Effect, Option, Result, Schema } from "effect";
+import { McpSchema, McpServer } from "effect/ai";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import {
@@ -22,8 +21,6 @@ import {
 
 import { isMcpToolVisible, mcpToolScope } from "./mcp-tool-definitions.ts";
 
-type VerifiedMcpClaims = Parameters<Parameters<typeof requireMcpAuth>[1]>[1];
-
 const OauthAccessTokenClaims = Schema.Struct({
   sub: UserId,
   scope: Schema.optionalKey(Schema.String),
@@ -32,27 +29,22 @@ const OauthAccessTokenClaims = Schema.Struct({
 
 const resolveAuthenticatedMcpActor = Effect.fn(
   "McpAuth.resolveAuthenticatedMcpActor"
-)(function* (payload: VerifiedMcpClaims) {
+)(function* (claims: typeof OauthAccessTokenClaims.Type) {
   const workspaceActorResolver = yield* WorkspaceActorResolver;
-
-  const claims = yield* Schema.decodeUnknownEffect(OauthAccessTokenClaims)(
-    payload
-  ).pipe(
-    // oxlint-disable-next-line anti-slop-effect/require-cause-when-narrowing -- Wire AuthorizationError intentionally omits JWT claim parse internals.
-    Effect.mapError(() => new AuthorizationError())
-  );
 
   const workspaceActor = yield* workspaceActorResolver.resolve({
     userId: claims.sub,
     workspaceId: claims[oauthWorkspaceIdClaim],
   });
 
+  const scope = claims.scope ?? "";
+
   return {
-    workspaceActor: {
+    workspaceActor: WorkspaceActor.of({
       ...workspaceActor,
-      grantedPermissions: resolveOauthPermissions(claims.scope ?? ""),
-    } satisfies WorkspaceActorShape,
-    scopes: (claims.scope ?? "").split(" "),
+      grantedPermissions: resolveOauthPermissions(scope),
+    }),
+    scopes: parseOauthScopes(scope),
   };
 });
 
@@ -60,7 +52,7 @@ const requiredScopeForRequest = (
   headers: HttpServerRequest.HttpServerRequest["headers"],
   workspaceActor: WorkspaceActorShape
 ): OauthScope | undefined => {
-  if (headers["mcp-method"] !== "tools/call") {
+  if (headers["mcp-method"] !== McpSchema.CallTool._tag) {
     return undefined;
   }
 
@@ -114,42 +106,25 @@ export const mcpAuthMiddlewareLayer = (allowedOrigins: ReadonlyArray<string>) =>
             headers: new Headers(httpServerRequest.headers),
           });
 
-          const actorRef = yield* Ref.make<Option.Option<WorkspaceActorShape>>(
-            Option.none()
-          );
+          let authenticatedActor: WorkspaceActorShape | undefined;
 
           const authGateResponse = yield* betterAuth.use(async (auth) => {
             const { baseURL } = await auth.$context;
-
-            const requireOptions: RequireMcpAuthOptions = {
-              resource: new URL("/mcp", baseURL).toString(),
-              challengeScopes: ["read"],
-            };
 
             return await requireMcpAuth(
               auth,
               async (_req, accessTokenClaims) => {
                 const resolvedResult = await runPromise(
-                  resolveAuthenticatedMcpActor(accessTokenClaims).pipe(
+                  Schema.decodeUnknownEffect(OauthAccessTokenClaims)(
+                    accessTokenClaims
+                  ).pipe(
+                    Effect.flatMap(resolveAuthenticatedMcpActor),
                     Effect.result
                   )
                 );
 
                 if (Result.isFailure(resolvedResult)) {
-                  return HttpServerResponse.toWeb(
-                    HttpServerResponse.jsonUnsafe(
-                      {
-                        jsonrpc: "2.0",
-                        id: null,
-                        error: {
-                          code: -32_001,
-                          message:
-                            "Access to the authorized Workspace was denied.",
-                        },
-                      },
-                      { status: 403 }
-                    )
-                  );
+                  return new Response(null, { status: 403 });
                 }
 
                 const requiredScope = requiredScopeForRequest(
@@ -167,25 +142,22 @@ export const mcpAuthMiddlewareLayer = (allowedOrigins: ReadonlyArray<string>) =>
                   throw createInsufficientScopeError([requiredScope]);
                 }
 
-                await runPromise(
-                  Ref.set(
-                    actorRef,
-                    Option.some(resolvedResult.success.workspaceActor)
-                  )
-                );
+                authenticatedActor = resolvedResult.success.workspaceActor;
 
-                return HttpServerResponse.toWeb(HttpServerResponse.empty());
+                return new Response(null);
               },
-              requireOptions
+              {
+                resource: new URL("/mcp", baseURL).toString(),
+                challengeScopes: ["read"],
+              }
             )(authCheckRequest);
           });
 
-          return yield* Option.match(yield* Ref.get(actorRef), {
-            onNone: () =>
-              Effect.succeed(HttpServerResponse.fromWeb(authGateResponse)),
-            onSome: (actor) =>
-              httpEffect.pipe(Effect.provideService(WorkspaceActor, actor)),
-          });
+          return authenticatedActor === undefined
+            ? HttpServerResponse.fromWeb(authGateResponse)
+            : yield* httpEffect.pipe(
+                Effect.provideService(WorkspaceActor, authenticatedActor)
+              );
         });
     })
   ).layer;

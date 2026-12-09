@@ -848,6 +848,7 @@ describe("MCP server", () => {
       );
 
       expect(res.status).toBe(403);
+      expect(yield* Effect.promise(async () => await res.text())).toBe("");
     }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 

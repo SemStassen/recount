@@ -12,7 +12,7 @@ import {
   makeMcpToolDefinition,
   makeSyncCommandMcpToolDefinition,
   readAnnotations,
-  destructiveUpdateAnnotations,
+  destructiveAnnotations,
 } from "../mcp-tool-definition.ts";
 
 const BillingOverview = Schema.Struct({
@@ -42,7 +42,7 @@ export const billingTools = {
     title: "Set Hourly Rate",
     description:
       "Set or clear (null) the Hourly Rate for the Workspace, a Client, or a Project (Admin or Owner).",
-    annotations: destructiveUpdateAnnotations,
+    annotations: destructiveAnnotations,
     mapSuccess: {
       schema: Schema.Struct({ hourlyRate: SetHourlyRateCommand.success }),
       map: (hourlyRate) => ({ hourlyRate }),

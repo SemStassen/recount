@@ -8,7 +8,7 @@ import {
   makeMcpToolDefinition,
   makeSyncCommandMcpToolDefinition,
   readAnnotations,
-  destructiveUpdateAnnotations,
+  destructiveAnnotations,
 } from "../mcp-tool-definition.ts";
 
 export const budgetTools = {
@@ -36,7 +36,7 @@ export const budgetTools = {
       title: "Set Project Budget",
       description:
         "Set or clear (null) a fixed or monthly retainer Project Budget (Admin or Owner).",
-      annotations: destructiveUpdateAnnotations,
+      annotations: destructiveAnnotations,
       mapSuccess: {
         schema: Schema.Struct({
           projectBudget: SetProjectBudgetCommand.success,

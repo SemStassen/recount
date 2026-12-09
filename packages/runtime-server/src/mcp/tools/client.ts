@@ -22,7 +22,7 @@ import {
   readAnnotations,
   createAnnotations,
   updateAnnotations,
-  deleteAnnotations,
+  destructiveAnnotations,
   deletedSuccess,
 } from "../mcp-tool-definition.ts";
 
@@ -126,7 +126,7 @@ export const clientTools = {
     title: "Delete Client",
     description:
       "Permanently delete a Client that has no Projects (Admin or Owner).",
-    annotations: deleteAnnotations,
+    annotations: destructiveAnnotations,
     mapSuccess: deletedSuccess,
   }),
 } as const;

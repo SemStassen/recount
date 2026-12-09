@@ -91,13 +91,7 @@ export const updateAnnotations: McpToolAnnotations = {
   isIdempotent: true,
 };
 
-export const destructiveUpdateAnnotations: McpToolAnnotations = {
-  isReadonly: false,
-  isDestructive: true,
-  isIdempotent: true,
-};
-
-export const deleteAnnotations: McpToolAnnotations = {
+export const destructiveAnnotations: McpToolAnnotations = {
   isReadonly: false,
   isDestructive: true,
   isIdempotent: true,

@@ -19,7 +19,7 @@ import {
   readAnnotations,
   createAnnotations,
   updateAnnotations,
-  deleteAnnotations,
+  destructiveAnnotations,
   deletedSuccess,
 } from "../mcp-tool-definition.ts";
 
@@ -82,7 +82,7 @@ export const timeEntryTools = {
     name: "delete_time_entry",
     title: "Delete Time Entry",
     description: "Permanently delete a Time Entry.",
-    annotations: deleteAnnotations,
+    annotations: destructiveAnnotations,
     mapSuccess: deletedSuccess,
   }),
 } as const;

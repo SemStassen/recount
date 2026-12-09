@@ -20,7 +20,7 @@ import {
   readAnnotations,
   createAnnotations,
   updateAnnotations,
-  deleteAnnotations,
+  destructiveAnnotations,
   deletedSuccess,
 } from "../mcp-tool-definition.ts";
 
@@ -82,7 +82,7 @@ export const spendTools = {
     name: "delete_spend",
     title: "Delete Spend",
     description: "Permanently delete a Spend entry (Admin or Owner).",
-    annotations: deleteAnnotations,
+    annotations: destructiveAnnotations,
     mapSuccess: deletedSuccess,
   }),
 } as const;

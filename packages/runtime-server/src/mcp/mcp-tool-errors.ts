@@ -4,12 +4,10 @@ import { Schema } from "effect";
 
 import type { mcpToolDefinitions } from "./mcp-tool-definitions.ts";
 
+type McpTool = (typeof mcpToolDefinitions)[keyof typeof mcpToolDefinitions];
+
 export type McpToolDomainError =
-  | Effect.Error<
-      ReturnType<
-        (typeof mcpToolDefinitions)[keyof typeof mcpToolDefinitions]["run"]
-      >
-    >
+  | Effect.Error<ReturnType<McpTool["run"]>>
   | TooManyRequestsError;
 
 /** Plain struct rather than an Error: MCP serializes only the message of an Error. */
