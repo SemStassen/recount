@@ -1,12 +1,8 @@
-import {
-  $color,
-  $fontSize,
-  $radius,
-  $spacing,
-} from "@recount/ui/tokens.stylex";
+import { Card } from "@recount/ui/card";
+import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-interface ImportAssistantCardProps {
+interface ImportAssistantLayoutProps {
   /** The steps in the progress row, in order. Steps before the first, such as the intro, are left out. */
   steps: ReadonlyArray<{ readonly id: string; readonly label: string }>;
   currentStepId: string;
@@ -15,14 +11,6 @@ interface ImportAssistantCardProps {
 
 const styles = stylex.create({
   card: {
-    borderColor: $color.border,
-    borderRadius: $radius.xl,
-    borderStyle: "solid",
-    borderWidth: 1,
-    backgroundColor: $color.card,
-    color: $color.cardForeground,
-    display: "flex",
-    flexDirection: "column",
     height: "32rem",
   },
   steps: {
@@ -51,15 +39,15 @@ const styles = stylex.create({
   },
 });
 
-export function ImportAssistantCard({
+export function ImportAssistantLayout({
   steps,
   currentStepId,
   children,
-}: ImportAssistantCardProps) {
+}: ImportAssistantLayoutProps) {
   const stepIndex = steps.findIndex((step) => step.id === currentStepId);
 
   return (
-    <div {...stylex.props(styles.card)}>
+    <Card xstyle={styles.card}>
       <ol {...stylex.props(styles.steps)}>
         {steps.map((step, index) => (
           <li
@@ -75,6 +63,6 @@ export function ImportAssistantCard({
         ))}
       </ol>
       {children}
-    </div>
+    </Card>
   );
 }

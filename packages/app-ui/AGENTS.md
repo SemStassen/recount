@@ -47,6 +47,8 @@ Controls convert between widget values and form input. An option value is an id 
 
 `@recount/ui` owns generic accessibility, positioning and control anatomy. Features own text, actions and outcomes. A repeated complete product pattern becomes an `App…` component in app-ui. Wrappers keep the props and children of the wrapped primitive through `BaseProps`. `StyleXProps` is the separate styling contract. Use Base UI `render` to substitute an element. When you change interactive rows, verify keyboard, focus and roles.
 
+Name feature content for what it shows, such as `ProjectBudgetSummary`, `ProjectProperties` and `ProjectRetainerHistory`. Use a structural suffix when structure is the component's job, such as `ImportAssistantLayout`, `ProjectPropertiesPanel` or `SettingsSection`. A feature does not take a `Card` or `Collapsible` suffix only because it renders that primitive.
+
 Compose with children before you add config props. Pass state and handlers as props before you use context. Context is for values that many unrelated descendants read, such as the app host. State lives in the component whose behavior it controls. Name props after state that the caller already has (`isSidebarOpen`), not after layout outcomes. Follow the documented composition of the library. If you do not follow it, say why.
 
 A variant prop such as `size` sets only the look, never which parts show. It has a default only when one option is the clear middle (`md` of `sm`, `md`, `lg`). With two options, every caller names one, unless one option is the plain base look (`default` of `default`, `ghost`; `md` of `md`, `xl`; `body` of `body`, `header`).

@@ -18,7 +18,7 @@ import {
 } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { and, eq, isNotNull } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
@@ -149,14 +149,19 @@ export class BudgetQueries extends Context.Service<
               { concurrency: 1 }
             ).pipe(Effect.orDie);
 
+          const now = yield* DateTime.now;
+
           return makeProjectBurns({
             currency: settings.currency,
             hourlyRates,
             projects,
-            projectBudgets,
+            projectBudgets: new Map(
+              projectBudgets.map(({ projectId, budget }) => [projectId, budget])
+            ),
             spends,
             timeEntries,
             timeZone,
+            now,
           });
         }).pipe(Effect.withSpan("BudgetQueries.listProjectBurns")),
       });

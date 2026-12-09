@@ -129,7 +129,7 @@ export function ClockMenu() {
         render={({ children, ...props }) => (
           <Button variant="ghost" size="sm" {...props}>
             <StatusDot state={isLive ? "success" : "warning"} />
-            {isLive ? "Clock: live" : "Clock: shifted"}
+            {isLive ? "Client clock: live" : "Client clock: shifted"}
             {children}
           </Button>
         )}

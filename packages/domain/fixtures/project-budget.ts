@@ -1,17 +1,28 @@
+import type { CalendarMonth } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { ProjectBudget, ProjectBudgetAmountFromString } from "#budget";
 
-export type ProjectBudgetFixtureInput = Pick<ProjectBudget, "projectId"> & {
+export interface ProjectBudgetFixtureInput {
   readonly amount: string;
-};
+  readonly startMonth?: CalendarMonth;
+}
 
 /** A Project Budget from its amount as typed in a form, such as "12000". */
 export const makeProjectBudgetFixture = ({
-  projectId,
   amount,
-}: ProjectBudgetFixtureInput) =>
-  ProjectBudget.make({
-    projectId,
-    amount: Schema.decodeSync(ProjectBudgetAmountFromString)(amount),
-  });
+  startMonth,
+}: ProjectBudgetFixtureInput): ProjectBudget => {
+  const projectBudgetAmount = Schema.decodeSync(ProjectBudgetAmountFromString)(
+    amount
+  );
+
+  return startMonth === undefined
+    ? ProjectBudget.cases.Fixed.make({
+        amount: projectBudgetAmount,
+      })
+    : ProjectBudget.cases.MonthlyRetainer.make({
+        amount: projectBudgetAmount,
+        startMonth,
+      });
+};

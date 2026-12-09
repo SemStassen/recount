@@ -6,7 +6,8 @@ import type { ProjectBudget } from "./project-budget.ts";
 
 interface ProjectBudgetRepositoryShape {
   readonly upsert: (
-    projectBudget: ProjectBudget
+    projectId: ProjectId,
+    budget: ProjectBudget
   ) => Effect.Effect<ProjectBudget>;
   readonly delete: (projectId: ProjectId) => Effect.Effect<void>;
 }

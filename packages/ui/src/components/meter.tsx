@@ -32,6 +32,9 @@ const styles = stylex.create({
   indicator: {
     backgroundColor: $color.primary,
   },
+  value: {
+    fontVariantNumeric: "tabular-nums",
+  },
 });
 
 type MeterProps = BaseProps<MeterPrimitive.Root.Props>;
@@ -74,5 +77,7 @@ interface MeterValueProps
   extends BaseProps<MeterPrimitive.Value.Props>, StyleXProps {}
 
 export function MeterValue({ xstyle, ...props }: MeterValueProps) {
-  return <MeterPrimitive.Value {...props} {...stylex.props(xstyle)} />;
+  return (
+    <MeterPrimitive.Value {...props} {...stylex.props(styles.value, xstyle)} />
+  );
 }

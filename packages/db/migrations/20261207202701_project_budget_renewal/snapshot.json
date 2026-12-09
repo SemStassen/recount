@@ -1,0 +1,143 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6f9e0e6f-738b-4cd8-889b-68bc0141b060",
+  "prevIds": ["8c2bb198-95ce-4e3f-a5e3-0c731f7ee2ee"],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": ["enum", "public", "project_budget_renewal"],
+      "writes": [
+        "s|enum|public.project_budget_renewal",
+        "n|enum|public.project_budget_renewal",
+        "e|enum|public.project_budget_renewal",
+        "n|type|public.project_budget_renewal"
+      ],
+      "reads": ["n|sch|public"]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "project_budgets", "renewal"],
+      "writes": [
+        "s|col|public.project_budgets.renewal",
+        "n|col|public.project_budgets.renewal",
+        "e|col|public.project_budgets.renewal"
+      ],
+      "reads": [
+        "n|tbl|public.project_budgets",
+        "n|sch|public",
+        "n|enum|public.project_budget_renewal"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project_budgets",
+        "retainer_first_day"
+      ],
+      "writes": [
+        "s|col|public.project_budgets.retainer_first_day",
+        "n|col|public.project_budgets.retainer_first_day",
+        "e|col|public.project_budgets.retainer_first_day"
+      ],
+      "reads": ["n|tbl|public.project_budgets", "n|sch|public"]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "project_budgets"],
+      "writes": [
+        "s|ck|public.project_budgets.project_budgets_retainer_first_day_when_renewing_check",
+        "n|ck|public.project_budgets.project_budgets_retainer_first_day_when_renewing_check",
+        "e|ck|public.project_budgets.project_budgets_retainer_first_day_when_renewing_check",
+        "n|con|public.project_budgets.project_budgets_retainer_first_day_when_renewing_check"
+      ],
+      "reads": [
+        "n|tbl|public.project_budgets",
+        "n|sch|public",
+        "n|col|public.project_budgets.renewal",
+        "n|col|public.project_budgets.retainer_first_day"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "project_budgets"],
+      "writes": [
+        "s|ck|public.project_budgets.project_budgets_retainer_first_day_of_month_check",
+        "n|ck|public.project_budgets.project_budgets_retainer_first_day_of_month_check",
+        "e|ck|public.project_budgets.project_budgets_retainer_first_day_of_month_check",
+        "n|con|public.project_budgets.project_budgets_retainer_first_day_of_month_check"
+      ],
+      "reads": [
+        "n|tbl|public.project_budgets",
+        "n|sch|public",
+        "n|col|public.project_budgets.retainer_first_day"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "project_budget_renewal",
+        "values": ["never", "monthly"],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_budgets",
+        "name": "renewal",
+        "type": "project_budget_renewal",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_budgets",
+        "name": "retainer_first_day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_budgets",
+        "name": "project_budgets_retainer_first_day_when_renewing_check",
+        "value": "(\"renewal\" = 'never') = (\"retainer_first_day\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_budgets",
+        "name": "project_budgets_retainer_first_day_of_month_check",
+        "value": "extract(day from \"retainer_first_day\") = 1",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

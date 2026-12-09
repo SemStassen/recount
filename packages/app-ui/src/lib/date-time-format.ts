@@ -1,4 +1,4 @@
-import type { ClockFormat } from "@recount/kernel";
+import type { CalendarMonth, ClockFormat } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
 import { dayToUtcDate } from "./date-time.ts";
@@ -120,4 +120,24 @@ export function formatDayRange({ firstDay, lastDay }: DayRange) {
     dayToUtcDate(firstDay),
     dayToUtcDate(lastDay)
   );
+}
+
+const longMonthYearFormat = new Intl.DateTimeFormat(undefined, {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+export function formatLongMonthYear(month: CalendarMonth) {
+  return longMonthYearFormat.format(dayToUtcDate(`${month}-01`));
+}
+
+const dayMonthFormat = new Intl.DateTimeFormat(undefined, {
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
+
+export function formatMonthFirstDay(month: CalendarMonth) {
+  return dayMonthFormat.format(dayToUtcDate(`${month}-01`));
 }

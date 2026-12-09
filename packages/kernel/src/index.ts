@@ -35,11 +35,7 @@ export {
   WorkspacePermission,
 } from "./permission.ts";
 
-export {
-  OauthScope,
-  parseOauthScopes,
-  resolveOauthPermissions,
-} from "./oauth-scope.ts";
+export { OauthScope, parseOauthScopes } from "./oauth-scope.ts";
 
 export * from "./ids.ts";
 
@@ -54,6 +50,20 @@ export {
   HttpUrlString,
   HttpUrlFromString,
 } from "./primitives.ts";
+
+export {
+  CalendarDateRange,
+  calendarDateRangeOverlapDays,
+} from "./calendar-date-range.ts";
+
+export {
+  CalendarMonth,
+  addCalendarMonths,
+  calendarMonthFromDate,
+  calendarMonthInZone,
+  calendarMonthsInclusive,
+  calendarMonthToDateRange,
+} from "./calendar-month.ts";
 
 export {
   subtractTimeRanges,

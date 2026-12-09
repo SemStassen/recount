@@ -2,9 +2,74 @@ import {
   ProjectBudget,
   ProjectBudgetAmountFromString,
 } from "@recount/domain/budget";
-import { Schema } from "effect";
+import {
+  CalendarDate,
+  calendarMonthFromDate,
+  ProjectId,
+} from "@recount/kernel";
+import { Schema, SchemaTransformation } from "effect";
 
-export const ProjectBudgetRow = Schema.Struct({
-  ...ProjectBudget.fields,
+const ProjectBudgetRowFields = Schema.Struct({
+  projectId: ProjectId,
   amount: ProjectBudgetAmountFromString,
 });
+
+const FixedProjectBudgetRow = Schema.Struct({
+  ...ProjectBudgetRowFields.fields,
+  renewal: Schema.Literal("never"),
+  retainerFirstDay: Schema.Null,
+});
+
+const MonthlyRetainerProjectBudgetRow = Schema.Struct({
+  ...ProjectBudgetRowFields.fields,
+  renewal: Schema.Literal("monthly"),
+  retainerFirstDay: CalendarDate.check(
+    Schema.makeFilter((day: string) => day.endsWith("-01"))
+  ),
+});
+
+export const ProjectBudgetRow = Schema.Union([
+  FixedProjectBudgetRow,
+  MonthlyRetainerProjectBudgetRow,
+]).pipe(
+  Schema.decodeTo(
+    Schema.toType(
+      Schema.Struct({
+        projectId: ProjectId,
+        budget: Schema.toType(ProjectBudget),
+      })
+    ),
+    SchemaTransformation.transform({
+      decode: (row) => ({
+        projectId: row.projectId,
+        budget:
+          row.renewal === "never"
+            ? ProjectBudget.cases.Fixed.make({
+                amount: row.amount,
+              })
+            : ProjectBudget.cases.MonthlyRetainer.make({
+                amount: row.amount,
+                startMonth: calendarMonthFromDate(row.retainerFirstDay),
+              }),
+      }),
+      encode: ({ projectId, budget }) =>
+        ProjectBudget.match(budget, {
+          Fixed: ({ amount }): typeof FixedProjectBudgetRow.Type => ({
+            projectId,
+            amount,
+            renewal: "never",
+            retainerFirstDay: null,
+          }),
+          MonthlyRetainer: ({
+            amount,
+            startMonth,
+          }): typeof MonthlyRetainerProjectBudgetRow.Type => ({
+            projectId,
+            amount,
+            renewal: "monthly",
+            retainerFirstDay: CalendarDate.make(`${startMonth}-01`),
+          }),
+        }),
+    })
+  )
+);
