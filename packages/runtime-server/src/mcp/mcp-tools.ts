@@ -9,7 +9,7 @@ import {
   mcpToolDefinitions,
   isMcpToolVisible,
 } from "./mcp-tool-definitions.ts";
-import { internalToolError, toMcpToolError } from "./mcp-tool-errors.ts";
+import { toMcpToolError } from "./mcp-tool-errors.ts";
 import type { McpToolDomainError } from "./mcp-tool-errors.ts";
 
 const McpToolkit = Toolkit.make(
@@ -51,13 +51,7 @@ const mcpToolkitHandlersLayer = McpToolkit.toLayer(
         (effect) =>
           effect.pipe(
             Effect.withSpan(`Mcp.Tool.${operation.name}`),
-            Effect.mapError(toMcpToolError),
-            Effect.catchDefect((defect) =>
-              Effect.logError("MCP tool defect", {
-                tool: operation.name,
-                defect,
-              }).pipe(Effect.andThen(Effect.fail(internalToolError)))
-            )
+            Effect.mapError(toMcpToolError)
           )
       );
 

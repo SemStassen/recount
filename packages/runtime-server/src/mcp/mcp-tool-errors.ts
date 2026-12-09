@@ -115,9 +115,3 @@ const mcpToolErrors: Record<McpToolDomainError["_tag"], McpToolError> = {
 
 export const toMcpToolError = (error: McpToolDomainError): McpToolError =>
   mcpToolErrors[error._tag];
-
-export const internalToolError: McpToolError = {
-  code: "internal_error",
-  message: "The operation failed on the server.",
-  hint: "Read the current state to check whether a write applied, then try again.",
-};

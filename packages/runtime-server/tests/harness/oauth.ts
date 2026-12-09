@@ -14,8 +14,6 @@ const ConsentResponse = Schema.Struct({
 
 const TokenResponse = Schema.Struct({
   access_token: Schema.NonEmptyString,
-  refresh_token: Schema.optionalKey(Schema.NonEmptyString),
-  token_type: Schema.optionalKey(Schema.String),
 });
 
 interface DpopHeader {
@@ -93,23 +91,19 @@ export const makeDpopClient: Effect.Effect<DpopClient> = Effect.promise(
 
         const iat = Math.floor((yield* Clock.currentTimeMillis) / 1000);
 
-        const claims: DpopClaims =
-          options.accessToken === undefined
-            ? {
-                jti: generateUuid(),
-                htm: options.method,
-                htu: options.url,
-                iat,
-              }
-            : {
-                jti: generateUuid(),
-                htm: options.method,
-                htu: options.url,
-                iat,
-                ath: yield* sha256Base64Url(options.accessToken),
-              };
+        const claims: DpopClaims = {
+          jti: generateUuid(),
+          htm: options.method,
+          htu: options.url,
+          iat,
+        };
 
-        const payload = encodeBase64UrlJson(claims);
+        const payload = encodeBase64UrlJson(
+          options.accessToken === undefined
+            ? claims
+            : { ...claims, ath: yield* sha256Base64Url(options.accessToken) }
+        );
+
         const signingInput = `${header}.${payload}`;
 
         const signature = yield* Effect.promise(

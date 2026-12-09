@@ -9,7 +9,15 @@ import { generateUuid, IdempotencyKey, Transaction } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
-import { BigDecimal, Effect, Layer, Redacted, Ref, Schema } from "effect";
+import {
+  BigDecimal,
+  Effect,
+  ErrorReporter,
+  Layer,
+  Redacted,
+  Ref,
+  Schema,
+} from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 
 import { BetterAuth, WorkspaceActorResolver } from "#auth";
@@ -95,7 +103,7 @@ const redirectUri = "https://client.example/callback";
 
 const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
   readonly role?: WorkspaceRole;
-  readonly allowRateLimit?: boolean;
+  readonly rateLimitResult?: Effect.Effect<boolean>;
 }) {
   const baseUrl = `https://api-${generateUuid()}.recount.test`;
   const workspace = yield* seedWorkspace();
@@ -118,11 +126,11 @@ const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
     redirectUri,
   });
 
-  const allowRateLimit = options?.allowRateLimit ?? true;
+  const rateLimitResult = options?.rateLimitResult ?? Effect.succeed(true);
 
   const rateLimitsLayer = Layer.succeed(
     RateLimits,
-    RateLimits.of({ allows: () => Effect.succeed(allowRateLimit) })
+    RateLimits.of({ allows: () => rateLimitResult })
   );
 
   const baseTestContext =
@@ -914,7 +922,7 @@ describe("MCP server", () => {
     () =>
       Effect.gen(function* () {
         const { mintAccessToken, postMcp } = yield* makeMcpTestHarness({
-          allowRateLimit: false,
+          rateLimitResult: Effect.succeed(false),
         });
 
         const token = yield* mintAccessToken("openid read");
@@ -937,6 +945,44 @@ describe("MCP server", () => {
 
         expect(error.code).toBe("rate_limited");
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("reports tool defects and returns a sanitized error", () =>
+    Effect.gen(function* () {
+      const defect = new Error("private rate-limit backend credentials");
+      const reportedErrors: Array<Error> = [];
+
+      const reporter = ErrorReporter.make(({ error }) => {
+        reportedErrors.push(error);
+      });
+
+      const { mintAccessToken, postMcp } = yield* makeMcpTestHarness({
+        rateLimitResult: Effect.die(defect),
+      }).pipe(Effect.provide(ErrorReporter.layer([reporter])));
+
+      const token = yield* mintAccessToken("openid read");
+
+      const res = yield* postMcp(
+        {
+          method: "tools/call",
+          params: { name: "list_projects", arguments: {} },
+        },
+        token
+      );
+
+      expect(res.status).toBe(200);
+      const body = yield* decodeJsonResponse(res, JsonRpcToolCallResponse);
+      expect(body.result.isError).toBe(true);
+      expect(body.result.content).toStrictEqual([
+        {
+          type: "text",
+          text: "Tool execution failed due to an internal server error.",
+        },
+      ]);
+      expect(reportedErrors.map((error) => error.message)).toStrictEqual([
+        defect.message,
+      ]);
+    }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.live(
