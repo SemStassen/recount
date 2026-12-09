@@ -12,7 +12,6 @@ import { Mailer } from "@recount/notifications-shared";
 import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { bearer, emailOTP, jwt } from "better-auth/plugins";
-import type { BetterAuthOptions } from "better-auth/types";
 import {
   Context,
   Effect,
@@ -62,8 +61,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
 
       const runPromise = Effect.runPromiseWith(services);
 
-      // @better-auth/mcp's requireMcpAuth constrains $context to BetterAuthOptions; widening here lets betterAuth.use pass auth directly.
-      const betterAuthClient = betterAuth<BetterAuthOptions>({
+      const betterAuthClient = betterAuth({
         appName: "Recount",
         secret: Redacted.value(config.secret),
         baseURL: config.baseUrl,
