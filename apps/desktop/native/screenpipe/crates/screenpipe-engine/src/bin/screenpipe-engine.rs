@@ -20,9 +20,8 @@ use screenpipe_audio::core::device::{
 use screenpipe_core::find_ffmpeg_path;
 use screenpipe_engine::{
     cli::{
-        audio::handle_audio_command, mcp::handle_mcp_command, pipe::handle_pipe_command,
-        search::handle_search_command, status::handle_status_command, sync::handle_sync_command,
-        team::handle_team_command, vision::handle_vision_command, Cli, Command, RecordArgSources,
+        audio::handle_audio_command, search::handle_search_command, status::handle_status_command,
+        vision::handle_vision_command, Cli, Command, RecordArgSources,
     },
     recording_engine,
 };
@@ -103,9 +102,6 @@ async fn doctor_check_system_audio_capture() -> bool {
                 "    grant or re-toggle \"{}\" in System Settings > Privacy & Security > Screen & System Audio Recording, then fully restart it.",
                 terminal
             );
-            eprintln!(
-                "    if you only need a workaround: screenpipe record --experimental-coreaudio-system-audio"
-            );
             eprintln!("    underlying error: {e}");
             false
         }
@@ -182,41 +178,10 @@ async fn main() -> anyhow::Result<()> {
             handle_status_command(json, data_dir, port).await
         }
         Command::Search(ref args) => handle_search_command(args).await,
-        Command::Team { ref subcommand } => handle_team_command(subcommand).await,
-        Command::Pipe { ref subcommand } => handle_pipe_command(subcommand).await,
         Command::Audio { ref subcommand } => handle_audio_command(subcommand).await,
         Command::Vision { ref subcommand } => handle_vision_command(subcommand).await,
-        Command::Mcp { ref subcommand } => {
-            let local_data_dir = recording_engine::data_directory(&None)?;
-            handle_mcp_command(subcommand, &local_data_dir).await
-        }
-        Command::Sync { ref subcommand } => handle_sync_command(subcommand).await,
-        Command::Connection { ref subcommand } => {
-            screenpipe_engine::cli::connection::handle_connection_command(subcommand).await
-        }
-        Command::Vault { ref subcommand } => {
-            screenpipe_engine::cli::vault::handle_vault_command(subcommand).await
-        }
-        Command::Install {
-            ref url,
-            allow_untrusted,
-        } => screenpipe_engine::cli::install::handle_install(url, allow_untrusted).await,
-        Command::Login => screenpipe_engine::cli::login::handle_login_command().await,
-        Command::Logout => screenpipe_engine::cli::login::handle_logout_command().await,
-        Command::Whoami => screenpipe_engine::cli::login::handle_whoami_command().await,
-        Command::Survey => screenpipe_engine::cli::survey::handle_survey_command().await,
-        Command::Auth { ref subcommand } => {
-            screenpipe_engine::cli::auth::handle_auth_command(subcommand).await
-        }
         Command::Db { ref subcommand } => {
             screenpipe_engine::cli::db::handle_db_command(subcommand).await
-        }
-        Command::Backup {
-            ref subcommand,
-            ref data_dir,
-        } => screenpipe_engine::cli::backup::handle_backup_command(subcommand, data_dir).await,
-        Command::Export(ref args) => {
-            screenpipe_engine::cli::export::handle_export_command(args).await
         }
         Command::Doctor => run_doctor().await,
     }

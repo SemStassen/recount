@@ -4,4 +4,4 @@ This directory is independently maintained native source. Read `UPSTREAM.md` for
 
 Use `vp run @recount/desktop#native:build:screenpipe:dev` during development and `vp run @recount/desktop#native:build:screenpipe` for full release builds. It invokes locked Cargo compilation in this directory and never starts capture. Native development uses this Cargo workspace, lockfile, toolchain, and `.cargo/config.toml`; keep generated `target/` output untracked. Recount's JavaScript workspace, lint, and format checks exclude this imported source. Read the [build guide](../../scripts/screenpipe/AGENTS.md) for native checks, scoped tests, profile staging, and editor prerequisites before changing build or verification behavior.
 
-Native development skills live in `.agents/skills/`. These are repository helpers; `crates/screenpipe-core/assets/skills/` remains the engine-owned source for embedded runtime skills.
+Native development skills live in `.agents/skills/`.

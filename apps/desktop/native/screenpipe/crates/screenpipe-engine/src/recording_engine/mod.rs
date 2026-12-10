@@ -35,7 +35,6 @@ use screenpipe_db::DatabaseManager;
 use tracing::{info, warn};
 
 use crate::{
-    analytics,
     capture_control::CaptureControl,
     cli::{RecordArgSources, RecordArgs},
     start_power_manager, start_sleep_monitor, start_snapshot_compaction, SCServer,
@@ -71,10 +70,6 @@ pub async fn run(record_args: RecordArgs, sources: RecordArgSources) -> anyhow::
     let _log_guard = init_logging(&data_dir, record_args.debug)?;
     crash_report::install(&data_dir);
 
-    // Telemetry stays off regardless of `--disable-telemetry`.
-    analytics::init(false);
-    screenpipe_connect::mdns::set_enabled(false);
-
     anyhow::ensure!(
         is_local_ipv4_port_free(config.port),
         "port {} is already in use",
@@ -107,7 +102,6 @@ pub async fn run(record_args: RecordArgs, sources: RecordArgSources) -> anyhow::
             config.video_quality.clone(),
             shutdown.subscribe(),
             power_manager.clone(),
-            None,
         );
     }
 
@@ -143,8 +137,6 @@ pub async fn run(record_args: RecordArgs, sources: RecordArgSources) -> anyhow::
     server.power_manager = Some(power_manager);
     server.api_auth = config.api_auth;
     server.api_auth_key = config.api_auth_key.clone();
-    // Recount reads history through /search and /activity-summary only.
-    server.timeline_disabled = true;
 
     if !config.listen_address.is_loopback() {
         warn!(

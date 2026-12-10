@@ -22,9 +22,7 @@ pub struct DeleteTimeRangeRequest {
     pub start: DateTime<Utc>,
     #[serde(deserialize_with = "super::time::deserialize_flexible_datetime")]
     pub end: DateTime<Utc>,
-    /// When true, also delete local-only mp4/wav files that haven't been
-    /// uploaded to cloud yet. The default (`false`) preserves the original
-    /// cloud-archive-aware behavior used by sync flows.
+    /// When true, also delete local-only mp4/wav files on disk.
     #[serde(default)]
     pub local_only: bool,
 }
@@ -92,15 +90,6 @@ pub(crate) async fn delete_time_range_handler(
             warn!("failed to delete snapshot file {}: {}", path, e);
         }
     }
-
-    // Evict the range from the in-memory hot frame cache. Without this the
-    // /stream/frames WS keeps re-emitting cached entries that point at
-    // mp4/jpeg files we just unlinked — which made the timeline "jump
-    // backward" right after the user clicked delete-last-15-min.
-    state
-        .hot_frame_cache
-        .evict_range(payload.start, payload.end)
-        .await;
 
     Ok(JsonResponse(DeleteTimeRangeResponse {
         frames_deleted: result.frames_deleted,
@@ -214,13 +203,6 @@ pub(crate) async fn evict_media_handler(
             }
         }
     }
-
-    // Hot cache holds frame metadata that points at the evicted media files;
-    // drop those entries so streaming consumers don't get 404s on /frames/:id.
-    state
-        .hot_frame_cache
-        .evict_range(payload.start, payload.end)
-        .await;
 
     Ok(JsonResponse(EvictMediaResponse {
         video_chunks_evicted: result.video_chunks_evicted,

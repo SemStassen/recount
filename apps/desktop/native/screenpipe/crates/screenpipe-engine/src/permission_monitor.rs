@@ -120,10 +120,7 @@ pub fn start() -> Option<JoinHandle<()>> {
         state.screen = LastKnown::new(perms.screen_recording.is_granted());
         state.mic = LastKnown::new(perms.microphone.is_granted());
         state.accessibility = LastKnown::new(perms.accessibility.is_granted());
-        // For keychain, avoid probing the keychain key until encryption is actually
-        // requested by the app (via encrypted settings/explicit opt-in). Otherwise
-        // macOS can show a keychain permission modal before onboarding.
-        state.keychain = LastKnown::new(keychain_accessible());
+        state.keychain = LastKnown::new(true);
         info!(
             screen = state.screen.granted,
             mic = state.mic.granted,
@@ -238,44 +235,9 @@ async fn run() {
             granted(perms.accessibility),
             Some("poll".to_string()),
         );
-        report_state(
-            PermissionKind::Keychain,
-            keychain_accessible(),
-            Some("poll".to_string()),
-        );
     }
 }
 
 fn granted(status: PermissionStatus) -> bool {
     status.is_granted()
-}
-
-/// Read-only probe of the OS keychain. Returns `true` if the encryption key
-/// is currently readable (user has opted into encryption AND the keychain
-/// hasn't locked us out). Non-macOS or missing-keychain environments report
-/// `true` — the permission doesn't apply there, so "no transition" is the
-/// correct semantic.
-fn keychain_accessible() -> bool {
-    use screenpipe_secrets::keychain::{get_key, is_keychain_available, KeyResult};
-    if !is_keychain_available() {
-        return true;
-    }
-    // Only check the keychain when encryption is opted in.
-    // This avoids showing the macOS keychain permission modal before onboarding for
-    // users who haven't opted into secrets encryption yet.
-    if !screenpipe_secrets::is_encryption_requested(
-        &screenpipe_core::paths::default_screenpipe_data_dir(),
-    ) {
-        return true;
-    }
-    match get_key() {
-        KeyResult::Found(_) => true,
-        // NotFound = user never opted in (not a loss). Treat as "granted" so
-        // we don't fire `permission_lost` every poll for users who simply
-        // haven't enabled encryption.
-        KeyResult::NotFound => true,
-        KeyResult::Unavailable => true,
-        // AccessDenied = had access, now don't. This is the only real loss.
-        KeyResult::AccessDenied => false,
-    }
 }

@@ -22,12 +22,10 @@ The Windows audio build now caches the same pinned Microsoft ONNX Runtime 1.22.0
 
 ## Local-source maintenance
 
-Recount retired unused Tauri permission variants/origins, shell-only test suites, the obsolete combined coverage report, and upstream promotional/update reminders. Native capture, extraction, enrichment/labelling, audio, sync, agents, pipes, storage, and queries are retained. Calendar and notification/focus product integration remain deferred.
+Recount maintains only the local capture and query crates in this fork. The retained crates provide screen capture, OCR, accessibility capture, audio capture and transcription (`screenpipe-audio`), local SQLite persistence, and the local HTTP API.
 
-MCP setup now writes configuration for an explicitly supplied local `dist/cli.js` entry point; it never downloads or purges source, and the old installer update/purge flags are removed. Token discovery uses explicit credentials or the reviewed local collector, without registry execution. Embedded CLI instructions use that same executable. Audio model URLs are pinned to the approved MIT revision rather than upstream main.
+Recount removed the upstream desktop shell, translated READMEs, GitHub workflows, contributor handbooks, Mintlify documentation site, standalone AI gateway, and npm distribution wrappers. Recount also removed `docker/`, `packages/` (`browser-extension`, `e2e`, `screenpipe-mcp`), `coverage/`, `scripts/`, and upstream `docs/`.
 
-Upstream translated READMEs and repository-specific GitHub workflows, issue/PR templates and PR media have been removed. Manual capture/audio/OCR verification fixtures remain under `scripts/legacy-verification`; repository helper skills moved to `.agents/skills`. Engine-embedded skills and native implementations remain in place. Recount’s root CI owns maintained verification.
+Recount removed ten unused crates: `screenpipe-audio-eval`, `screenpipe-meeting-eval`, `screenpipe-team-memory`, `screenpipe-rfdetr-mlx`, `screenpipe-apple-intelligence`, `screenpipe-sync`, `screenpipe-connect`, `screenpipe-vault`, `screenpipe-secrets`, and `screenpipe-redact`. Recount also removed the matching engine modules, HTTP routes, embedded runtime skills, and CLI subcommands.
 
-The inherited contributor code of conduct, contributor/product/design handbooks, root `CLAUDE.md`, desktop regression checklist, standalone hook configuration and devcontainer scaffolding were also removed. Recount-owned agent notes and development skills remain; this metadata cleanup does not change engine behavior or licenses.
-
-Recount removed the inherited Mintlify documentation site and its validator, product illustrations/mockups, standalone AI gateway deployment, npm CLI distribution wrappers and installation fixtures, and obsolete documentation OpenAPI updater. Desktop continues to build the native collector directly and owns API generation. Native implementations, embedded runtime assets, optional MCP/browser integrations, technical engine specifications, and verification fixtures remain.
+Audio model URLs stay pinned to the approved MIT revision `892199f742e46d0c5d9e8c06687b35ca7c2b6547`. Repository helper skills live in `.agents/skills`. Recount’s root CI owns maintained verification.

@@ -30,32 +30,7 @@ pub struct RecordingConfig {
     // Feature toggles
     pub disable_audio: bool,
     pub disable_vision: bool,
-    /// Disable the timeline / rewind feature. Skips timeline-only backend work
-    /// (hot frame cache warm-up + per-frame/audio buffering into the hot cache
-    /// that only the timeline streaming endpoint consumes).
-    pub disable_timeline: bool,
     pub use_pii_removal: bool,
-    /// Async text PII redaction: runs the background reconciliation
-    /// worker over OCR / transcripts / accessibility / ui_events and
-    /// overwrites the source columns with the redacted text. Off by
-    /// default.
-    pub async_pii_redaction: bool,
-    /// Async image PII redaction: runs rfdetr_v8 on each captured
-    /// frame and blacks out detected PII regions, atomically
-    /// overwriting the source JPG. Off by default. First-run
-    /// downloads ~108 MB from huggingface.co/screenpipe/pii-image-redactor.
-    pub async_image_pii_redaction: bool,
-    /// "local" or "tinfoil" — flips both async-PII workers between
-    /// on-device ONNX and the screenpipe-hosted Tinfoil enclave.
-    /// One toggle covers both modalities; the user-facing UI is a
-    /// single radio under the AI PII removal switch.
-    pub pii_backend: String,
-    /// Which PII classes the AI redaction workers rewrite. Canonical
-    /// snake_case `SpanLabel` names; defaults to `["secret"]`, with
-    /// `secret` always included. Mirrors the `piiRedactionLabels`
-    /// setting; consumed when building the text + image worker
-    /// policies.
-    pub pii_redaction_labels: Vec<String>,
     /// Filter music-dominant audio before transcription using spectral analysis
     pub filter_music: bool,
 
@@ -82,8 +57,6 @@ pub struct RecordingConfig {
     pub ignored_urls: Vec<String>,
     /// Automatically detect and skip incognito / private browsing windows.
     pub ignore_incognito_windows: bool,
-    /// Pause all screen capture when a DRM streaming app (Netflix, etc.) is focused.
-    pub pause_on_drm_content: bool,
     /// Skip persisting clipboard rows/content in the UI recorder. Clipboard
     /// operations can still wake event-driven capture when clipboard-triggered
     /// capture is enabled.
@@ -107,10 +80,6 @@ pub struct RecordingConfig {
     pub openai_compatible_headers: Option<std::collections::HashMap<String, String>>,
     pub openai_compatible_raw_audio: bool,
 
-    // Workflow events
-    /// Enable AI workflow event detection (cloud, requires subscription).
-    pub enable_workflow_events: bool,
-
     // Speaker identification
     /// User's display name for calendar-assisted speaker ID.
     /// Fallback chain: settings userName → cloud auth name → cloud auth email.
@@ -123,8 +92,6 @@ pub struct RecordingConfig {
 
     // Misc
     pub use_chinese_mirror: bool,
-    pub analytics_enabled: bool,
-    pub analytics_id: String,
 
     /// Custom vocabulary for transcription biasing and word replacement.
     pub vocabulary: Vec<VocabularyEntry>,
@@ -143,12 +110,6 @@ pub struct RecordingConfig {
 
     /// Audio channel capacities derived from device tier.
     pub channel_config: ChannelConfig,
-
-    /// Enable work-hours schedule (when false, records 24/7 as usual).
-    pub schedule_enabled: bool,
-
-    /// Per-day schedule rules (only used when schedule_enabled is true).
-    pub schedule_rules: Vec<screenpipe_config::ScheduleRule>,
 
     /// Maximum width for stored snapshots (0 = no limit). Default: 1920.
     pub max_snapshot_width: u32,
@@ -171,13 +132,6 @@ pub struct RecordingConfig {
     pub visual_check_interval_ms: Option<u64>,
     pub visual_change_threshold: Option<f64>,
     pub min_capture_interval_ms: Option<u64>,
-    /// User preference for what happens when a meeting is detected.
-    /// Seeds `HighFpsController.default_mode`; runtime-mutable via
-    /// `POST /capture/hd/settings`. See `RecordingSettings.hd_recording_default`.
-    pub hd_recording_default: crate::high_fps_controller::DefaultMode,
-    /// Capture debounce (ms) installed while an HD session is active.
-    /// Clamped to >= 33 ms by the controller.
-    pub hd_recording_interval_ms: u64,
     /// Legacy key-trigger override. Recording sessions keep keyboard-triggered
     /// capture on; raw key/text DB rows are controlled separately by
     /// `disable_keyboard_capture`.
@@ -210,10 +164,6 @@ pub struct RecordingConfig {
     /// Set to 0.0.0.0 to allow access from other devices on the network.
     /// When set to 0.0.0.0, api_auth should be enabled for security.
     pub listen_address: std::net::Ipv4Addr,
-
-    /// When true, create a keychain encryption key if one doesn't exist.
-    /// Without this, the CLI only uses an existing key (created by the desktop app).
-    pub encrypt_secrets: bool,
 }
 
 impl RecordingConfig {
@@ -242,14 +192,8 @@ impl RecordingConfig {
             data_dir,
             disable_audio: settings.disable_audio,
             disable_vision: settings.disable_vision,
-            disable_timeline: settings.disable_timeline,
             use_pii_removal: settings.use_pii_removal,
-            async_pii_redaction: settings.async_pii_redaction,
-            async_image_pii_redaction: settings.async_image_pii_redaction,
-            pii_backend: settings.pii_backend.clone(),
-            pii_redaction_labels: settings.pii_redaction_labels.clone(),
             filter_music: settings.filter_music,
-            enable_workflow_events: settings.enable_workflow_events,
             audio_transcription_engine: engine_str
                 .parse()
                 .unwrap_or(AudioTranscriptionEngine::WhisperLargeV3Turbo),
@@ -279,7 +223,6 @@ impl RecordingConfig {
             included_windows: settings.included_windows.clone(),
             ignored_urls: settings.ignored_urls.clone(),
             ignore_incognito_windows: settings.ignore_incognito_windows,
-            pause_on_drm_content: settings.pause_on_drm_content,
             disable_clipboard_capture: settings.disable_clipboard_capture,
             disable_keyboard_capture: settings.disable_keyboard_capture,
             languages: settings
@@ -307,8 +250,6 @@ impl RecordingConfig {
             user_name: settings.user_name.clone(),
             video_quality: settings.video_quality.clone(),
             use_chinese_mirror: settings.use_chinese_mirror,
-            analytics_enabled: settings.analytics_enabled,
-            analytics_id: settings.analytics_id.clone(),
             vocabulary: settings
                 .vocabulary
                 .iter()
@@ -331,8 +272,6 @@ impl RecordingConfig {
                 .and_then(screenpipe_config::DeviceTier::from_str_loose)
                 .map(ChannelConfig::for_tier)
                 .unwrap_or_default(),
-            schedule_enabled: settings.schedule_enabled,
-            schedule_rules: settings.schedule_rules.clone(),
             max_snapshot_width: settings.max_snapshot_width,
             disable_snapshot_compaction: settings.disable_snapshot_compaction,
             disable_meeting_detector: settings.disable_meeting_detector,
@@ -341,12 +280,6 @@ impl RecordingConfig {
             visual_check_interval_ms: settings.visual_check_interval_ms,
             visual_change_threshold: settings.visual_change_threshold,
             min_capture_interval_ms: settings.min_capture_interval_ms,
-            hd_recording_default: match settings.hd_recording_default.as_str() {
-                "always" => crate::high_fps_controller::DefaultMode::Always,
-                "never" => crate::high_fps_controller::DefaultMode::Never,
-                _ => crate::high_fps_controller::DefaultMode::Ask,
-            },
-            hd_recording_interval_ms: settings.hd_recording_interval_ms,
             capture_on_keystroke: settings.capture_on_keystroke,
             capture_on_clipboard: settings.capture_on_clipboard,
             capture_scroll: settings.capture_scroll,
@@ -366,7 +299,6 @@ impl RecordingConfig {
             } else {
                 std::net::Ipv4Addr::LOCALHOST
             },
-            encrypt_secrets: false, // desktop app handles keychain via Tauri commands
         }
     }
 
@@ -454,7 +386,6 @@ impl RecordingConfig {
             monitor_ids: self.monitor_ids.clone(),
             use_all_monitors: self.use_all_monitors,
             ignore_incognito_windows: self.ignore_incognito_windows,
-            pause_on_drm_content: self.pause_on_drm_content,
             languages: self.languages.clone(),
             video_quality: self.video_quality.clone(),
             idle_capture_interval_ms: self.idle_capture_interval_ms,
@@ -615,7 +546,6 @@ mod tests {
             included_windows: vec!["Editor".to_string()],
             ignored_urls: vec!["https://private.example".to_string()],
             ignore_incognito_windows: true,
-            pause_on_drm_content: true,
             monitor_ids: vec!["MONITOR-1".to_string()],
             use_all_monitors: false,
             video_quality: "high".to_string(),
@@ -641,7 +571,6 @@ mod tests {
         assert_eq!(vision.monitor_ids, settings.monitor_ids);
         assert!(!vision.use_all_monitors);
         assert!(vision.ignore_incognito_windows);
-        assert!(vision.pause_on_drm_content);
         assert_eq!(vision.video_quality, "high");
         assert_eq!(vision.idle_capture_interval_ms, Some(2_000));
         assert_eq!(vision.visual_check_interval_ms, Some(350));

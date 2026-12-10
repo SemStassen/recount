@@ -1,6 +1,6 @@
 ---
 name: screenpipe-api
-description: Query the user's screen recordings, audio, UI elements, and usage analytics via the local Screenpipe REST API at localhost:3030. Use when the user asks about their screen activity, meetings, apps, productivity, media export, retranscription, or connected services.
+description: Query the user's screen recordings, audio, UI elements, and usage analytics via the local Screenpipe REST API. Use when the user asks about their screen activity, meetings, apps, productivity, media export, or retranscription.
 ---
 
 # Screenpipe API
@@ -34,7 +34,7 @@ curl -H "Authorization: Bearer $SCREENPIPE_LOCAL_API_KEY" "$SCREENPIPE_BASE_URL/
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `q` | string | No | Keywords. Do NOT use for audio searches — transcriptions are noisy, q filters too aggressively. |
-| `content_type` | string | No | `all` (default), `accessibility`, `audio`, `input`, `ocr`, `memory`. Screen text is primarily captured via the OS accessibility tree (`accessibility`); OCR is a fallback for apps without accessibility support (games, remote desktops). Use `all` unless you need a specific modality. |
+| `content_type` | string | No | `all` (default), `accessibility`, `audio`, `input`, `ocr`. Screen text is primarily captured via the OS accessibility tree (`accessibility`); OCR is a fallback for apps without accessibility support (games, remote desktops). Use `all` unless you need a specific modality. |
 | `limit` | integer | No | Max 1-20. Default: 10 |
 | `offset` | integer | No | Pagination. Default: 0 |
 | `start_time` | ISO 8601 or relative | **Yes** | Accepts `2024-01-15T10:00:00Z` or `16h ago`, `2d ago`, `30m ago` |
@@ -43,7 +43,7 @@ curl -H "Authorization: Bearer $SCREENPIPE_LOCAL_API_KEY" "$SCREENPIPE_BASE_URL/
 | `window_name` | string | No | Window title substring |
 | `speaker_name` | string | No | Filter audio by speaker (case-insensitive partial) |
 | `focused` | boolean | No | Only focused windows |
-| `tags` | string | No | Comma-separated; return only items carrying ALL of them (e.g. `person:ada,project:atlas`). Works for screen/audio and, with `content_type=memory`, memories. See Tags below. |
+| `tags` | string | No | Comma-separated; return only items carrying ALL of them (e.g. `person:ada,project:atlas`). Works for screen and audio rows tagged via `POST /tags/:type/:id`. See Tags below. |
 | `max_content_length` | integer | No | Truncate each result's text (middle-truncation) |
 
 ### Progressive Disclosure
@@ -52,7 +52,6 @@ Don't jump to heavy `/search` calls. Escalate:
 
 | Step | Endpoint | When |
 |------|----------|------|
-| 0 | `GET /memories?q=...` | **Always query first/in parallel** — highest signal, lowest cost |
 | 1 | `GET /activity-summary?start_time=...&end_time=...` | Broad questions ("what was I doing?", "which apps?") |
 | 2 | `GET /search?...` | Need specific content |
 | 3 | `GET /elements?...` or `GET /frames/{id}/context` | UI structure, buttons, links |
@@ -68,13 +67,10 @@ Decision tree:
 
 ### Tags — linking people, projects, topics
 
-Tags are a shared label layer across screen, audio, and memories under one string namespace. Use namespaced tags: `person:ada`, `project:atlas`, `topic:pricing`. Two items sharing a tag are connected.
+Tags are a shared label layer across screen and audio items under one string namespace. Use namespaced tags: `person:ada`, `project:atlas`, `topic:pricing`. Two items sharing a tag are connected.
 
 - Add to a frame/audio: `POST /tags/vision/{frame_id}` or `POST /tags/audio/{chunk_id}` body `{"tags":["person:ada"]}`.
-- Add to a memory: include `tags` in `POST /memories` (or `PUT /memories/{id}`).
-- Retrieve by tag: `GET /search?tags=person:ada&start_time=30d%20ago` (screen+audio), or add `content_type=memory` for memories. Multiple tags AND together; matching is exact, not substring.
-
-Frames are pruned by retention, so for a durable link tag a memory (memories also carry `created_at` and a `frame_id` back to the moment). To pull everything about a person across time: one call for captures (`content_type=all&tags=person:ada`) plus one for facts (`content_type=memory&tags=person:ada`).
+- Retrieve by tag: `GET /search?tags=person:ada&start_time=30d%20ago`. Multiple tags AND together; matching is exact, not substring.
 
 ### Critical Rules
 
@@ -240,7 +236,6 @@ curl -X POST $SCREENPIPE_BASE_URL/raw_sql \
 | `ui_events` | `event_type`, `app_name`, `window_title`, `browser_url` | `timestamp` |
 | `accessibility` | `app_name`, `window_name`, `text_content`, `browser_url` | `timestamp` |
 | `meetings` | `meeting_app`, `title`, `attendees`, `detection_source` | `meeting_start` |
-| `memories` | `content`, `source`, `tags`, `importance` | `created_at` |
 
 ### Example Queries
 
@@ -274,29 +269,7 @@ Common patterns: `GROUP BY date(timestamp)` (daily), `GROUP BY strftime('%H:00',
 
 ---
 
-## 8. Connections — `GET /connections`
-
-```bash
-# List all integrations (Telegram, Slack, Discord, Email, Todoist, Teams)
-curl $SCREENPIPE_BASE_URL/connections
-
-# Get credentials for a connected service
-curl $SCREENPIPE_BASE_URL/connections/telegram
-```
-
-Returns credentials to use with service APIs directly:
-- **Telegram**: `bot_token` + `chat_id` → `POST https://api.telegram.org/bot{token}/sendMessage`
-- **Slack**: `webhook_url` → `POST {webhook_url}` with `{"text": "..."}`
-- **Discord**: `webhook_url` → `POST {webhook_url}` with `{"content": "..."}`
-- **Todoist**: `api_token` → `POST https://api.todoist.com/api/v1/tasks` with Bearer auth
-- **Teams**: `webhook_url` → `POST {webhook_url}` with `{"text": "..."}`
-- **Email**: `smtp_host`, `smtp_port`, `smtp_user`, `smtp_pass`, `from_address`
-
-If not connected, tell user to set up in Settings > Connections.
-
----
-
-## 9. Meetings — `GET /meetings`
+## 8. Meetings — `GET /meetings`
 
 ```bash
 curl -H "Authorization: Bearer $SCREENPIPE_LOCAL_API_KEY" "$SCREENPIPE_BASE_URL/meetings?start_time=1d%20ago&end_time=now&limit=10&offset=0"
@@ -320,7 +293,7 @@ Also available via raw SQL: `SELECT * FROM meetings WHERE meeting_start > dateti
 
 ---
 
-## 10. Speakers — Management & Reassignment
+## 9. Speakers — Management & Reassignment
 
 ```bash
 # Search speakers by name
@@ -373,116 +346,7 @@ When the user says "that was actually Jordan, not Karishma":
 
 ---
 
-## 11. Memories — High-Signal Persistent Knowledge
-
-**Memories are the highest-signal data source in screenpipe.** They contain curated facts, user preferences, decisions, and project context — distilled from hours of screen/audio data. Always check memories when answering questions or building context.
-
-### When to Query Memories
-
-**Query memories FIRST (before or alongside `/search`)** when:
-- The user asks about preferences, decisions, or past context
-- You need background on a project, person, or workflow
-- You're generating a summary, recommendation, or action plan
-- You're unsure about user preferences or past decisions
-- Any task where historical context would improve the output
-
-**Rule: If you're calling `/search`, also call `/memories` in parallel.** Memories provide the "why" behind the raw screen data. Search gives you what happened; memories tell you what matters.
-
-### API
-
-```bash
-# Search memories (FTS) — do this often!
-curl -H "Authorization: Bearer $SCREENPIPE_LOCAL_API_KEY" "$SCREENPIPE_BASE_URL/memories?q=preference&limit=20"
-
-# List recent memories (high importance first)
-curl -H "Authorization: Bearer $SCREENPIPE_LOCAL_API_KEY" "$SCREENPIPE_BASE_URL/memories?min_importance=0.5&limit=20"
-
-# Filter by source or tags
-curl -H "Authorization: Bearer $SCREENPIPE_LOCAL_API_KEY" "$SCREENPIPE_BASE_URL/memories?source=user&tags=project&limit=20"
-
-# Create a memory
-curl -X POST $SCREENPIPE_BASE_URL/memories \
-  -H "Content-Type: application/json" \
-  -d '{"content": "User prefers dark mode", "source": "user", "tags": ["preference", "ui"], "importance": 0.7}'
-
-# Update a memory
-curl -X PUT $SCREENPIPE_BASE_URL/memories/1 \
-  -H "Content-Type: application/json" \
-  -d '{"content": "User prefers dark mode in all apps", "importance": 0.8}'
-
-# Delete a memory
-curl -X DELETE $SCREENPIPE_BASE_URL/memories/1
-```
-
-Parameters for `GET /memories`: `q` (FTS search), `source`, `tags`, `min_importance`, `start_time`, `end_time`, `limit`, `offset`.
-
-Memories also appear in `/search?content_type=memory`.
-
-### Creating Memories
-
-When you learn something important about the user (preferences, decisions, project context), store it as a memory. Use `importance` 0.0-1.0 to rank signal. Only store genuinely useful long-lived facts, not transient observations.
-
----
-
-## 12. Notifications — `POST http://localhost:11435/notify`
-
-Send a notification to the screenpipe desktop UI. This uses the Tauri sidecar server (port 11435), **not** the main API (port 3030).
-
-The notification body supports **markdown**: `**bold**`, `` `inline code` ``, and `[link text](url)`. Links can be web URLs, file paths, or screenpipe deeplinks.
-
-```bash
-# Simple notification
-curl -X POST http://localhost:11435/notify \
-  -H "Content-Type: application/json" \
-  -d '{"title": "3 new voice memos", "body": "found recordings from today"}'
-
-# Markdown body with links
-curl -X POST http://localhost:11435/notify \
-  -H "Content-Type: application/json" \
-  -d '{"title": "Meeting summary", "body": "**Q3 Planning** notes saved\n\nopen [meeting notes](~/Documents/notes/q3.md) or view [recording](screenpipe://timeline)"}'
-
-# Link to a local file (absolute path or ~ path)
-curl -X POST http://localhost:11435/notify \
-  -H "Content-Type: application/json" \
-  -d '{"title": "Export complete", "body": "saved to [report.csv](~/Downloads/report.csv)"}'
-
-# With action buttons
-# Use `type: "link"` for external URLs and `type: "deeplink"` for
-# screenpipe:// in-app routes. `type: "dismiss"` closes the notification.
-curl -X POST http://localhost:11435/notify \
-  -H "Content-Type: application/json" \
-  -d '{"title": "Meeting summary", "body": "**Q3 Planning**\n- Budget approved", "actions": [{"id": "view", "label": "view", "type": "deeplink", "url": "screenpipe://timeline"}, {"id": "skip", "label": "skip", "type": "dismiss"}]}'
-
-# External URL action (opens in browser)
-curl -X POST http://localhost:11435/notify \
-  -H "Content-Type: application/json" \
-  -d '{"title": "PR ready for review", "body": "nice work", "actions": [{"id": "open", "label": "open pr", "type": "link", "url": "https://github.com/screenpipe/screenpipe/pull/1234"}]}'
-
-# Custom auto-dismiss (5 seconds)
-curl -X POST http://localhost:11435/notify \
-  -H "Content-Type: application/json" \
-  -d '{"title": "Saved", "body": "Note saved", "timeout": 5000}'
-```
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `title` | string | **Yes** | Notification title |
-| `body` | string | **Yes** | Markdown body (`**bold**`, `` `code` ``, `[text](url)`) |
-| `type` | string | No | Category (default "pipe") |
-| `timeout` | integer | No | Auto-dismiss in ms (default 20000) |
-| `autoDismissMs` | integer | No | Alias for timeout |
-| `actions` | array | No | Action buttons |
-
-**Supported link types in body markdown:**
-- Web URLs: `[docs](https://docs.screenpi.pe)` — opens in browser
-- File paths: `[notes](~/notes/file.md)` or `[log](/var/log/app.log)` — opens in default app
-- Deeplinks: `[timeline](screenpipe://timeline)` — navigates within screenpipe
-
-Returns `{"success": true, "message": "Notification sent successfully"}`.
-
----
-
-## 13. Other Endpoints
+## 10. Other Endpoints
 
 ```bash
 curl $SCREENPIPE_BASE_URL/health              # Health check

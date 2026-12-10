@@ -12,8 +12,8 @@ The fork is outside Bun's workspaces and Recount's formatting and linting, with 
 
 ## What Recount uses
 
-`screenpipe record` runs [`recording_engine`](../../native/screenpipe/crates/screenpipe-engine/src/recording_engine/mod.rs): the database, capture control, the authenticated HTTP server, 14-day retention, and shutdown on owner loss or signals. It starts with capture stopped and never starts it on its own. Telemetry, cloud sync, pipes, agents, meeting detection and PII workers are not started, and the engine builds without default Cargo features. The screen/UI controller requires `--disable-audio`.
+`screenpipe record` runs [`recording_engine`](../../native/screenpipe/crates/screenpipe-engine/src/recording_engine/mod.rs): the database, capture control, the authenticated HTTP server, 14-day retention, and shutdown on owner loss or signals. It starts with capture stopped and never starts it on its own. The engine builds without default Cargo features and starts no telemetry, meeting detection, or background redaction workers. The screen/UI controller requires `--disable-audio`.
 
 The [client](../../src/main/recorder/screenpipe/client.ts) uses `/capture` status and control, `/health`, bounded `/activity-summary`, and paginated OCR `/search`. Responses come in as `unknown`, and runtime schemas decode them. Request parameters are next to the calls. Recount does not read the Screenpipe database directly.
 
-For CLI maintenance, set `SCREENPIPE_EXECUTABLE` to the staged binary. The MCP server is local source in `native/screenpipe/packages/screenpipe-mcp`.
+For CLI maintenance, set `SCREENPIPE_EXECUTABLE` to the staged binary. Set `SCREENPIPE_API_KEY` when starting `screenpipe record` directly or calling an authenticated collector.

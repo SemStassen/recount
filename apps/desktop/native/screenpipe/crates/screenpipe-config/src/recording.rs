@@ -17,21 +17,6 @@ pub struct VocabEntry {
     pub replace_with: Option<String>,
 }
 
-/// A single schedule rule: a day-of-week + time range + what to record.
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
-#[cfg_attr(feature = "specta", derive(specta::Type))]
-#[serde(rename_all = "camelCase")]
-pub struct ScheduleRule {
-    /// Day of week: 0 = Monday, 6 = Sunday
-    pub day_of_week: u8,
-    /// Start time in "HH:MM" (24h format, local time)
-    pub start_time: String,
-    /// End time in "HH:MM" (24h format, local time)
-    pub end_time: String,
-    /// What to record: "all", "audio_only", "screen_only"
-    pub record_mode: String,
-}
-
 /// The single source of truth for recording/capture configuration.
 ///
 /// Used by:
@@ -142,13 +127,6 @@ pub struct RecordingSettings {
     #[serde(rename = "disableVision")]
     pub disable_vision: bool,
 
-    /// Disable the timeline / rewind feature. When true, the engine skips
-    /// timeline-only work: warming the hot frame cache from the DB at startup
-    /// and buffering captured frames/audio into the in-memory hot cache that
-    /// only the timeline streaming endpoint reads.
-    #[serde(rename = "disableTimeline", default)]
-    pub disable_timeline: bool,
-
     /// Specific monitor IDs to capture.
     #[serde(rename = "monitorIds")]
     pub monitor_ids: Vec<String>,
@@ -218,30 +196,6 @@ pub struct RecordingSettings {
     #[serde(rename = "minCaptureIntervalMs", default)]
     pub min_capture_interval_ms: Option<u64>,
 
-    /// Default behavior when a meeting is detected.
-    /// `"ask"` (default) surfaces a "+ HD" action on the existing meeting
-    /// notification; `"always"` auto-starts a meeting-bound HD session
-    /// every time; `"never"` is opt-out — only the manual tray timer
-    /// can start a session.
-    ///
-    /// Runtime-mutable via `POST /capture/hd/settings`; this field
-    /// just seeds the controller on startup.
-    #[serde(
-        rename = "hdRecordingDefault",
-        default = "default_hd_recording_default"
-    )]
-    pub hd_recording_default: String,
-
-    /// Capture debounce (ms) installed while an HD session is active.
-    /// Default 100 ms ≈ 10 fps — smooth enough for human replay without
-    /// exploding disk usage. Clamped to >= 33 ms (30 fps ceiling) by the
-    /// controller.
-    #[serde(
-        rename = "hdRecordingIntervalMs",
-        default = "default_hd_recording_interval_ms"
-    )]
-    pub hd_recording_interval_ms: u64,
-
     /// Legacy key-trigger override retained for settings compatibility.
     /// Recording sessions keep keyboard-triggered capture on; raw key/text DB
     /// rows are controlled separately by `disableKeyboardCapture`.
@@ -303,14 +257,6 @@ pub struct RecordingSettings {
     #[serde(rename = "ignoreIncognitoWindows")]
     pub ignore_incognito_windows: bool,
 
-    /// Experimental: pause screen capture when a DRM-protected streaming app
-    /// (Netflix, Disney+, etc.) or a remote-desktop client (Omnissa/VMware
-    /// Horizon) is focused. These apps blank their windows while screen
-    /// recording is active.
-    /// Off by default; engine-only pause (no full app shutdown).
-    #[serde(rename = "pauseOnDrmContent", default)]
-    pub pause_on_drm_content: bool,
-
     /// Skip persisting clipboard rows/content in the UI recorder. Defaults to
     /// `true` (clipboard DB capture OFF) — passwords / API keys / private keys
     /// frequently pass through the clipboard. Clipboard operations can still
@@ -338,68 +284,6 @@ pub struct RecordingSettings {
     /// Redact personally identifiable information from transcriptions.
     #[serde(rename = "usePiiRemoval")]
     pub use_pii_removal: bool,
-
-    /// Enable the async PII reconciliation worker. When `true`, a
-    /// background task runs after capture and OVERWRITES PII in the
-    /// source columns of `ocr_text`, `audio_transcriptions`,
-    /// `frames.accessibility_text`, and `ui_events.text_content`. Raw
-    /// secrets are gone after the worker processes the row — that's
-    /// the contract of the user-facing "AI PII removal" toggle.
-    /// Off by default; capture path is unaffected either way. See
-    /// `screenpipe-redact` for the full design.
-    #[serde(rename = "asyncPiiRedaction", default)]
-    pub async_pii_redaction: bool,
-
-    /// Enable image-PII redaction on captured screen frames. When
-    /// `true`, the `screenpipe_redact::image::worker` runs alongside
-    /// the text reconciliation worker, scans the `frames` table, runs
-    /// the RF-DETR-Nano detector, and blacks out detected PII regions
-    /// in each JPG (atomic overwrite of the source file). Off by
-    /// default — orthogonal to `async_pii_redaction` (text path),
-    /// independently togglable. Requires the `screenpipe-redact`
-    /// crate to be built with one of the `onnx-*` cargo features and
-    /// the `rfdetr_v8.onnx` model present at `~/.screenpipe/models/`.
-    #[serde(rename = "asyncImagePiiRedaction", default)]
-    pub async_image_pii_redaction: bool,
-
-    /// Where the AI PII redaction actually runs. One switch flips
-    /// BOTH modalities (text + image) because the user-facing
-    /// "AI PII removal" toggle is one knob.
-    ///
-    /// - `"local"` (default): on-device ONNX models. Privacy by
-    ///   construction — pixels and text never leave the box. Slower,
-    ///   especially on weak hardware (~1-3 s per text row, ~60-180 ms
-    ///   per frame).
-    /// - `"tinfoil"`: send to the screenpipe Tinfoil enclave (H200,
-    ///   confidential compute). Much faster (~30-100 ms per row /
-    ///   frame). Data leaves the device but is end-to-end encrypted
-    ///   into an attested confidential-compute enclave that even
-    ///   Tinfoil ops can't read into. Requires network +
-    ///   `SCREENPIPE_PRIVACY_FILTER_API_KEY` (or the cloud auth key).
-    ///
-    /// Note on attestation: the proper attested-transport client
-    /// (Tinfoil's secure-client SDK) is Go/Python/JS-only at time of
-    /// writing. The Rust adapter currently uses plain HTTPS — which
-    /// gives confidentiality vs. the network but NOT vs. a malicious
-    /// Tinfoil operator. Tracked separately; structured for swap-in.
-    #[serde(rename = "piiBackend", default = "default_pii_backend")]
-    pub pii_backend: String,
-
-    /// Which PII classes the AI redaction workers actually rewrite
-    /// when `asyncPiiRedaction` / `asyncImagePiiRedaction` are on.
-    /// Canonical snake_case `SpanLabel` names (e.g.
-    /// `["secret", "email", "person"]`). The models detect every
-    /// class but only these are removed — the rest is *value* (a
-    /// searchable timeline). Defaults to `["secret"]`, the safety
-    /// baseline; `secret` is always treated as included regardless of
-    /// what's stored (see screenpipe-redact `parse_allow_list`). The
-    /// Settings UI surfaces a curated subset (Names, Emails, Phones,
-    /// Addresses, Sensitive) as opt-in checkboxes.
-    #[serde(
-        rename = "piiRedactionLabels",
-        default = "default_pii_redaction_labels"
-    )]
-    pub pii_redaction_labels: Vec<String>,
 
     // ── Cloud / Auth ───────────────────────────────────────────────────
     /// Screenpipe cloud user ID. Empty string means not logged in.
@@ -451,19 +335,6 @@ pub struct RecordingSettings {
     #[serde(rename = "useChineseMirror")]
     pub use_chinese_mirror: bool,
 
-    /// Enable anonymous analytics (PostHog).
-    #[serde(rename = "analyticsEnabled")]
-    pub analytics_enabled: bool,
-
-    /// Persistent analytics ID (UUID, stable across sessions).
-    #[serde(rename = "analyticsId")]
-    pub analytics_id: String,
-
-    /// Enable AI workflow event detection (cloud feature, requires subscription).
-    /// When enabled, classifies desktop activity and triggers event-based pipes.
-    #[serde(rename = "enableWorkflowEvents", default)]
-    pub enable_workflow_events: bool,
-
     /// Detected hardware tier ("high", "mid", "low").
     /// Set once on first launch; `None` for existing installs (treated as High).
     #[serde(
@@ -472,14 +343,6 @@ pub struct RecordingSettings {
         skip_serializing_if = "Option::is_none"
     )]
     pub device_tier: Option<String>,
-
-    /// Enable work-hours schedule (when false, records 24/7 as usual)
-    #[serde(rename = "scheduleEnabled", default)]
-    pub schedule_enabled: bool,
-
-    /// Per-day schedule rules (only used when schedule_enabled is true)
-    #[serde(rename = "scheduleRules", default)]
-    pub schedule_rules: Vec<ScheduleRule>,
 
     /// Require authentication for remote (non-localhost) API access.
     #[serde(rename = "apiAuth", default = "default_true")]
@@ -550,7 +413,6 @@ impl Default for RecordingSettings {
             batch_max_duration_secs: None,
             vocabulary: vec![],
             disable_vision: false,
-            disable_timeline: false,
             monitor_ids: vec![],
             use_all_monitors: true,
             video_quality: "balanced".to_string(),
@@ -562,8 +424,6 @@ impl Default for RecordingSettings {
             visual_check_interval_ms: None,
             visual_change_threshold: None,
             min_capture_interval_ms: None,
-            hd_recording_default: default_hd_recording_default(),
-            hd_recording_interval_ms: default_hd_recording_interval_ms(),
             capture_on_keystroke: None,
             capture_on_clipboard: None,
             capture_scroll: None,
@@ -574,16 +434,11 @@ impl Default for RecordingSettings {
             included_windows: vec![],
             ignored_urls: vec![],
             ignore_incognito_windows: true,
-            pause_on_drm_content: false,
             disable_clipboard_capture: true,
             disable_keyboard_capture: true,
             record_while_locked: false,
             languages: vec![],
             use_pii_removal: false,
-            async_pii_redaction: false,
-            async_image_pii_redaction: false,
-            pii_backend: default_pii_backend(),
-            pii_redaction_labels: default_pii_redaction_labels(),
             user_id: String::new(),
             user_name: None,
             openai_compatible_endpoint: None,
@@ -594,12 +449,7 @@ impl Default for RecordingSettings {
             port: 3030,
             power_mode: None,
             use_chinese_mirror: false,
-            analytics_enabled: true,
-            analytics_id: String::new(),
-            enable_workflow_events: false,
             device_tier: None,
-            schedule_enabled: false,
-            schedule_rules: vec![],
             api_auth: true,
             api_key: String::new(),
             listen_on_lan: false,
@@ -632,24 +482,6 @@ fn default_extraction_thread_priority() -> String {
 
 fn default_pause_extraction_on_input_ms() -> u64 {
     150
-}
-
-fn default_pii_backend() -> String {
-    "local".to_string()
-}
-
-/// Default redaction allow-list: secrets only. The safety baseline —
-/// credentials are the one class where a miss is genuinely dangerous.
-fn default_pii_redaction_labels() -> Vec<String> {
-    vec!["secret".to_string()]
-}
-
-fn default_hd_recording_default() -> String {
-    "ask".to_string()
-}
-
-fn default_hd_recording_interval_ms() -> u64 {
-    100
 }
 
 #[cfg(test)]
@@ -760,7 +592,6 @@ mod tests {
             settings.ignored_windows,
             vec!["Control Center", "Notification Center"]
         );
-        assert_eq!(settings.analytics_id, "posthog-uuid");
 
         // Fields that don't exist in RecordingSettings (UI-only) are silently ignored
         // This is critical for flatten compat — SettingsStore has aiPresets, shortcuts, etc.

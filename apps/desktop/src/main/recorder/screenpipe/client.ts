@@ -163,7 +163,6 @@ export class ScreenpipeClient extends Context.Service<
                         content_type: "ocr",
                         start_time: DateTime.formatIso(range.start),
                         end_time: DateTime.formatIso(range.end),
-                        include_cloud: false,
                         include_frames: false,
                         // Read the database, not a response that an earlier run cached.
                         no_cache: true,
@@ -189,7 +188,6 @@ export class ScreenpipeClient extends Context.Service<
                     start_time: DateTime.formatIso(range.start),
                     end_time: DateTime.formatIso(range.end),
                     include_guidance: false,
-                    include_memories: false,
                     include_recording: false,
                     include_snippets: false,
                   },
