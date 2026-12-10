@@ -4,6 +4,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   listSessionsQuery,
+  revokeOtherSessionsRequest,
   revokeSessionRequest,
 } from "../../src/atoms/session.ts";
 import { AuthClient } from "../../src/runtime/auth-client.ts";
@@ -86,6 +87,34 @@ describe("session settings", () => {
 
     const error = await Effect.runPromise(
       revokeSessionRequest(session.id).pipe(
+        Effect.flip,
+        Effect.provide([AuthClient.layer, AtomRegistry.layer])
+      )
+    );
+
+    expect(error._tag).toBe("AuthClientError");
+  });
+
+  it("revokes other sessions through the endpoint that preserves the current session", async () => {
+    fetch.mockResolvedValueOnce(Response.json({ status: true }));
+
+    await Effect.runPromise(
+      revokeOtherSessionsRequest().pipe(
+        Effect.provide([AuthClient.layer, AtomRegistry.layer])
+      )
+    );
+
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      new URL("http://localhost:3001/api/auth/revoke-other-sessions"),
+      expect.objectContaining({ method: "POST" })
+    );
+  });
+
+  it("does not report success when other sessions remain active", async () => {
+    fetch.mockResolvedValueOnce(Response.json({ status: false }));
+
+    const error = await Effect.runPromise(
+      revokeOtherSessionsRequest().pipe(
         Effect.flip,
         Effect.provide([AuthClient.layer, AtomRegistry.layer])
       )

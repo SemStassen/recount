@@ -2,7 +2,10 @@ import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
 
 import { defineAction } from "#action/action.ts";
-import { revokeSessionRequest } from "#atoms/session.ts";
+import {
+  revokeOtherSessionsRequest,
+  revokeSessionRequest,
+} from "#atoms/session.ts";
 import type { SessionView } from "#atoms/session.ts";
 import { AuthClient } from "#runtime/auth-client.ts";
 import { navigateTo } from "#runtime/ui-services.ts";
@@ -27,17 +30,35 @@ export const signOutSessionAction = defineAction({
 
 export const revokeSessionAction = defineAction<SessionView>({
   id: "session.revoke",
-  label: { short: "Sign out", full: "Sign out this session" },
+  label: { short: "Revoke", full: "Revoke this session" },
   icon: Icons.Logout,
   isAvailable: () => true,
   confirmation: () => ({
-    title: "Sign out this session?",
+    title: "Revoke this session?",
     description: "You will need to sign in again on that browser or device.",
-    confirmLabel: "Sign out session",
+    confirmLabel: "Revoke session",
   }),
   run: (session) =>
     withExitToast(revokeSessionRequest(session.id), {
-      success: "Session signed out",
-      failure: "Couldn't sign out session",
+      success: "Session revoked",
+      failure: "Couldn't revoke session",
+    }),
+});
+
+export const revokeOthersSessionAction = defineAction({
+  id: "session.revoke-others",
+  label: { short: "Revoke all", full: "Revoke all other sessions" },
+  icon: Icons.Logout,
+  isAvailable: () => true,
+  confirmation: () => ({
+    title: "Revoke all other sessions?",
+    description:
+      "You will stay signed in here. Other browsers and devices will need to sign in again.",
+    confirmLabel: "Revoke all other sessions",
+  }),
+  run: () =>
+    withExitToast(revokeOtherSessionsRequest(), {
+      success: "Other sessions revoked",
+      failure: "Couldn't revoke other sessions",
     }),
 });
