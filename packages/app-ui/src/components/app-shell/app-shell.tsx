@@ -42,6 +42,7 @@ const styles = stylex.create({
     borderStyle: "solid",
     borderWidth: { default: "0.5px", [$breakpoint.mobile]: "0px" },
     flex: "1",
+    overflow: "hidden",
     display: "flex",
     flexDirection: "column",
     isolation: "isolate",
