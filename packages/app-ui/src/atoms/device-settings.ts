@@ -25,6 +25,9 @@ const Settings = Schema.Struct({
   isProjectPropertiesPanelOpen: Schema.Boolean.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed(true))
   ),
+  isAgentActivityPromptDismissed: Schema.Boolean.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(false))
+  ),
 });
 
 type Settings = typeof Settings.Type;
@@ -56,6 +59,10 @@ export const calendarDayCountAtom = settingAtom("calendarDayCount");
 
 export const isProjectPropertiesPanelOpenAtom = settingAtom(
   "isProjectPropertiesPanelOpen"
+);
+
+export const isAgentActivityPromptDismissedAtom = settingAtom(
+  "isAgentActivityPromptDismissed"
 );
 
 export const setDeviceSetting = Effect.fnUntraced(function* <

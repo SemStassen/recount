@@ -2,6 +2,9 @@ import { Config, Effect, Layer, Path } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { app, ipcMain } from "electron";
 
+import { desktopSignals } from "../ipc/contracts.ts";
+import { AgentActivityService } from "./agent-activity/agent-activity-service.ts";
+import { AgentActivityStore } from "./agent-activity/agent-activity-store.ts";
 import { backgroundGenerationLayer } from "./daily-review/background-generation.ts";
 import { BackgroundWorkConditions } from "./daily-review/background-work-conditions.ts";
 import { DailyReviewStore } from "./daily-review/daily-review-store.ts";
@@ -70,6 +73,37 @@ export const desktopLayer = Layer.unwrap(
     );
 
     const reviewDirectory = path.join(dataDirectory, "daily-review");
+    const agentActivityDirectory = path.join(dataDirectory, "agent-activity");
+    const homeDirectory = app.getPath("home");
+
+    const agentActivityLayer = Layer.unwrap(
+      Effect.gen(function* () {
+        const mainWindow = yield* MainWindow;
+
+        return AgentActivityService.layer(
+          {
+            claudeProjectsDirectory: path.join(
+              homeDirectory,
+              ".claude",
+              "projects"
+            ),
+            codexSessionsDirectory: path.join(
+              homeDirectory,
+              ".codex",
+              "sessions"
+            ),
+            codexArchivedSessionsDirectory: path.join(
+              homeDirectory,
+              ".codex",
+              "archived_sessions"
+            ),
+          },
+          () => {
+            mainWindow.signal(desktopSignals.agentActivityChanged);
+          }
+        );
+      })
+    );
 
     return Layer.mergeAll(
       desktopIpcLayer(ipcMain),
@@ -80,9 +114,11 @@ export const desktopLayer = Layer.unwrap(
       trayLayer,
       recorderPowerEventsLayer
     ).pipe(
+      Layer.provideMerge(agentActivityLayer),
       Layer.provideMerge(suggestions),
       Layer.provideMerge(
         Layer.mergeAll(
+          AgentActivityStore.layer(agentActivityDirectory),
           WorkSuggestionStore.layer(reviewDirectory),
           DailyReviewStore.layer(reviewDirectory)
         )

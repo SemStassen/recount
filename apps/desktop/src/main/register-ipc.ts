@@ -2,6 +2,7 @@ import { Effect, FiberSet, Layer, Record, Schema } from "effect";
 
 import type { DesktopIpcChannel } from "../ipc/contracts.ts";
 import {
+  agentActivityIpcHandlers,
   dailyReviewIpcHandlers,
   recordedActivityIpcHandlers,
   workSuggestionsIpcHandlers,
@@ -43,6 +44,7 @@ export const desktopIpcLayer = (registration: IpcRegistration) =>
         ...(yield* recordedActivityIpcHandlers),
         ...(yield* workSuggestionsIpcHandlers),
         ...(yield* dailyReviewIpcHandlers),
+        ...(yield* agentActivityIpcHandlers),
       } satisfies Record<DesktopIpcChannel, DesktopIpcHandler>;
 
       for (const [channel, handler] of Record.toEntries(handlers)) {

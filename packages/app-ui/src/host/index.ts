@@ -1,6 +1,26 @@
 export type { AppHost } from "./app-host.tsx";
 
 export {
+  AgentActivityRangeRequest,
+  AgentActivityRangeSummary,
+  AgentActivitySettings,
+  AgentConfirmedSpendRecord,
+  AgentProvider,
+  AgentReleaseSpendRecord,
+  AgentRepoMappingTarget,
+  AgentRepoMappingUpdate,
+  AgentRepository,
+  AgentRepositoryList,
+  AgentSessionSummary,
+  AgentSpendCandidate,
+  AgentTokenUsage,
+  agentProviderVendors,
+  unionActiveDuration,
+} from "./agent-activity.ts";
+
+export type { AgentActivity } from "./agent-activity.ts";
+
+export {
   CaptureStatus,
   canRetryCapture,
   RecordedActivityStatus,

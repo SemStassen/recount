@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import type { Schema } from "effect";
 
 import { desktopIpc } from "../ipc/contracts.ts";
+import { AgentActivityService } from "./agent-activity/agent-activity-service.ts";
 import { DailyReviewStore } from "./daily-review/daily-review-store.ts";
 import { Recorder } from "./recorder/recorder.ts";
 import { WorkSuggestionHost } from "./work-suggestions/work-suggestion-host.ts";
@@ -13,7 +14,8 @@ export interface DesktopIpcHandler {
   ) => Effect.Effect<Schema.Json, unknown>;
 }
 
-const { recordedActivity, workSuggestions, dailyReview } = desktopIpc;
+const { recordedActivity, workSuggestions, dailyReview, agentActivity } =
+  desktopIpc;
 
 export const recordedActivityIpcHandlers = Effect.gen(function* () {
   const recorder = yield* Recorder;
@@ -109,6 +111,55 @@ export const dailyReviewIpcHandlers = Effect.gen(function* () {
       lifetime: "document",
       handle: dailyReview.takeRequestedReviewDay.handle(
         () => dailyReviewStore.takeRequestedReviewDay
+      ),
+    },
+  } satisfies Record<string, DesktopIpcHandler>;
+});
+
+export const agentActivityIpcHandlers = Effect.gen(function* () {
+  const agentActivityService = yield* AgentActivityService;
+
+  return {
+    [agentActivity.getSettings.channel]: {
+      lifetime: "document",
+      handle: agentActivity.getSettings.handle(
+        () => agentActivityService.getSettings
+      ),
+    },
+    [agentActivity.setSettings.channel]: {
+      lifetime: "process",
+      handle: agentActivity.setSettings.handle((settings) =>
+        agentActivityService.setSettings(settings)
+      ),
+    },
+    [agentActivity.listRepositories.channel]: {
+      lifetime: "document",
+      handle: agentActivity.listRepositories.handle(({ workspaceId }) =>
+        agentActivityService.listRepositories(workspaceId)
+      ),
+    },
+    [agentActivity.setRepositoryMapping.channel]: {
+      lifetime: "process",
+      handle: agentActivity.setRepositoryMapping.handle((update) =>
+        agentActivityService.setRepositoryMapping(update)
+      ),
+    },
+    [agentActivity.getRangeSummary.channel]: {
+      lifetime: "document",
+      handle: agentActivity.getRangeSummary.handle((request) =>
+        agentActivityService.getRangeSummary(request)
+      ),
+    },
+    [agentActivity.recordConfirmedSpend.channel]: {
+      lifetime: "process",
+      handle: agentActivity.recordConfirmedSpend.handle((record) =>
+        agentActivityService.recordConfirmedSpend(record)
+      ),
+    },
+    [agentActivity.releaseConfirmedSpend.channel]: {
+      lifetime: "process",
+      handle: agentActivity.releaseConfirmedSpend.handle((record) =>
+        agentActivityService.releaseConfirmedSpend(record)
       ),
     },
   } satisfies Record<string, DesktopIpcHandler>;

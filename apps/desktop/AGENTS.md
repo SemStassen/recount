@@ -8,6 +8,7 @@ One Electron process in the menu bar. It runs the Recorder for its whole life an
 | [`src/main/recorder`](src/main/recorder) | The Recorder: capture intent, power events, preferences, the Screenpipe adapter |
 | [`src/main/work-suggestions`](src/main/work-suggestions) | Local Work Suggestions: generation, the suggestion timeline and its store, the Work Classifier adapter |
 | [`src/main/daily-review`](src/main/daily-review) | When suggestions are made and reviewed: the background pass, the reminder, their settings |
+| [`src/main/agent-activity`](src/main/agent-activity) | Local coding-agent sessions: opt-in Claude Code and Codex log parsing, Git worktree resolution, local repository mappings and confirmed Spend watermarks |
 | [`src/preload`](src/preload) | The dashboard's bridge, in the renderer's isolated context: one `invoke` limited to the contract channels, and signals |
 | [`src/renderer`](src/renderer) | Adapts the bridge to app-ui's host contracts |
 | [`src/ipc`](src/ipc) | Electron-free IPC contracts shared by all three |

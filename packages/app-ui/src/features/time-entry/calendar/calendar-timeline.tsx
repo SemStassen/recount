@@ -75,7 +75,7 @@ export function CalendarTimeline({
       header: (
         <CalendarHeaderCell key={key}>
           {isRecorded ? (
-            <CalendarDayHeader day={day} />
+            <CalendarDayHeader day={day} timeEntries={timeEntries} />
           ) : (
             <Suspense fallback={null}>
               <WorkSuggestionsControls editor={editor} />

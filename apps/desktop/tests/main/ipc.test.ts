@@ -1,9 +1,20 @@
 import * as NodePath from "@effect/platform-node/NodePath";
+import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, expect, it } from "@effect/vitest";
 import { CaptureStatus } from "@recount/app-ui/host";
-import { Context, Deferred, Effect, Fiber, Layer, Result } from "effect";
+import {
+  Context,
+  Deferred,
+  Effect,
+  Fiber,
+  FileSystem,
+  Layer,
+  Result,
+} from "effect";
 import type { Schema } from "effect";
 
+import { AgentActivityService } from "../../src/main/agent-activity/agent-activity-service.ts";
+import { AgentActivityStore } from "../../src/main/agent-activity/agent-activity-store.ts";
 import { MainWindow } from "../../src/main/main-window.ts";
 import { desktopIpcLayer } from "../../src/main/register-ipc.ts";
 import { WorkSuggestionGeneration } from "../../src/main/work-suggestions/ports.ts";
@@ -48,12 +59,25 @@ const startIpc = Effect.fnUntraced(function* (
     }
   );
 
+  const agentActivityTempLayer = Layer.unwrap(
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const directory = yield* fileSystem.makeTempDirectoryScoped();
+
+      return AgentActivityService.layer({
+        claudeProjectsDirectory: `${directory}/claude`,
+        codexSessionsDirectory: `${directory}/codex`,
+      }).pipe(Layer.provide(AgentActivityStore.layer(directory)));
+    })
+  ).pipe(Layer.provide(NodeServices.layer));
+
   const context = yield* Layer.build(
     desktopIpcLayer(fakeElectron.ipcMain).pipe(
       Layer.provideMerge(
         Layer.mergeAll(
           harness.layer,
           MainWindow.layer.pipe(Layer.provide(NodePath.layer)),
+          agentActivityTempLayer,
           WorkSuggestionHost.layer.pipe(
             Layer.provide(workSuggestionGenerationLayer),
             Layer.provideMerge(dailyReviewStorageTempLayer)

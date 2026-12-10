@@ -24,6 +24,7 @@ describe("desktop startup and quit", () => {
       Effect.gen(function* () {
         const fake = yield* makeFakeScreenpipe({ isCaptureEnabled: true });
         fakeElectron.state.paths.set("userData", fake.directory);
+        fakeElectron.state.paths.set("home", fake.directory);
 
         const scope = yield* Effect.scope;
         const app = yield* Scope.fork(scope);

@@ -1,5 +1,12 @@
 import {
   ActiveWorkspace,
+  AgentActivityRangeRequest,
+  AgentActivityRangeSummary,
+  AgentActivitySettings,
+  AgentConfirmedSpendRecord,
+  AgentReleaseSpendRecord,
+  AgentRepoMappingUpdate,
+  AgentRepositoryList,
   DailyReviewSettings,
   RecordedActivityStatus,
   RecordedActivitySummary,
@@ -10,7 +17,7 @@ import {
   WorkSuggestionDecision,
   WorkSuggestionError,
 } from "@recount/app-ui/host";
-import { TimeRange } from "@recount/kernel";
+import { TimeRange, WorkspaceId } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { defineIpcContract } from "./define-ipc-contract.ts";
@@ -100,6 +107,52 @@ export const desktopIpc = {
       }
     ),
   },
+  agentActivity: {
+    getSettings: defineIpcContract("agent-activity/get-settings", {
+      payload: Schema.Void,
+      success: AgentActivitySettings,
+      error: Schema.Never,
+    }),
+    setSettings: defineIpcContract("agent-activity/set-settings", {
+      payload: AgentActivitySettings,
+      success: AgentActivitySettings,
+      error: Schema.Never,
+    }),
+    listRepositories: defineIpcContract("agent-activity/list-repositories", {
+      payload: Schema.Struct({ workspaceId: WorkspaceId }),
+      success: AgentRepositoryList,
+      error: Schema.Never,
+    }),
+    setRepositoryMapping: defineIpcContract(
+      "agent-activity/set-repository-mapping",
+      {
+        payload: AgentRepoMappingUpdate,
+        success: Schema.Void,
+        error: Schema.Never,
+      }
+    ),
+    getRangeSummary: defineIpcContract("agent-activity/get-range-summary", {
+      payload: AgentActivityRangeRequest,
+      success: AgentActivityRangeSummary,
+      error: Schema.Never,
+    }),
+    recordConfirmedSpend: defineIpcContract(
+      "agent-activity/record-confirmed-spend",
+      {
+        payload: AgentConfirmedSpendRecord,
+        success: Schema.Void,
+        error: Schema.Never,
+      }
+    ),
+    releaseConfirmedSpend: defineIpcContract(
+      "agent-activity/release-confirmed-spend",
+      {
+        payload: AgentReleaseSpendRecord,
+        success: Schema.Void,
+        error: Schema.Never,
+      }
+    ),
+  },
 };
 
 /**
@@ -107,6 +160,7 @@ export const desktopIpc = {
  * details through requests.
  */
 export const desktopSignals = {
+  agentActivityChanged: "agent-activity/changed",
   reviewDayRequested: "daily-review/review-day-requested",
   suggestionsChanged: "work-suggestions/changed",
 } as const;

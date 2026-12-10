@@ -1,12 +1,16 @@
 import { createContext, use } from "react";
 import type { ReactNode } from "react";
 
+import type { AgentActivity } from "./agent-activity.ts";
 import type { DailyReview } from "./daily-review.ts";
 import type { RecordedActivity } from "./recorded-activity.ts";
 import type { WorkSuggestions } from "./work-suggestions.ts";
 
 export interface AppHost {
   readonly platform: "web" | "desktop";
+  readonly agentActivity:
+    | { readonly kind: "unsupported" }
+    | { readonly kind: "supported"; readonly operations: AgentActivity };
   readonly workSuggestions:
     | { readonly kind: "unsupported" }
     | { readonly kind: "supported"; readonly operations: WorkSuggestions };

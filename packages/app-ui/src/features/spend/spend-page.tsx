@@ -13,6 +13,7 @@ import {
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 
+import { DetectedAgentSpendSection } from "./detected-agent-spend-section.tsx";
 import { createSpendAction } from "./spend-actions.ts";
 import { SpendsTable } from "./spends-table.tsx";
 
@@ -31,6 +32,7 @@ export function SpendPage() {
       </AppPageHeader>
       <AppPageContent width="full">
         <div>
+          <DetectedAgentSpendSection />
           {Option.match(spends, {
             onNone: () => null,
             onSome: (viewableSpends) =>

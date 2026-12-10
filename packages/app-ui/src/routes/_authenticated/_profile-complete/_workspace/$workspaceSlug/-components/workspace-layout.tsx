@@ -8,6 +8,7 @@ import { listProjectsQuery } from "#atoms/project.ts";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
+import { AgentSpendConfirmDialog } from "#components/agent-spend-confirm-dialog.tsx";
 import { CreateActivityDialog } from "#features/activity/create-activity-dialog.tsx";
 import { CreateClientDialog } from "#features/client/create-client-dialog.tsx";
 import { CommandMenu } from "#features/command-menu/command-menu.tsx";
@@ -40,6 +41,7 @@ export function WorkspaceLayout() {
         <CreateActivityDialog />
         <CreateClientDialog />
         <SpendDialog />
+        <AgentSpendConfirmDialog />
         <SupportDialog />
         <CommandMenu />
       </ActionRunnerProvider>
