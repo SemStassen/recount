@@ -1,5 +1,5 @@
 import { Effect, Option } from "effect";
-import { Atom, AtomRegistry } from "effect/reactivity";
+import { AtomRegistry } from "effect/reactivity";
 
 import { AuthClient } from "#runtime/auth-client.ts";
 import { appAtomRuntime } from "#runtime/runtime.ts";
@@ -15,33 +15,10 @@ export const listOauthConsentsQuery = appAtomRuntime
         async (client) => await client.oauth2.getConsents()
       );
 
-      return yield* Effect.forEach(
-        Option.getOrThrow(Option.fromNullishOr(data)),
-        (consent) =>
-          authClient
-            .use(
-              async (client) =>
-                await client.oauth2.publicClient({
-                  query: { client_id: consent.clientId },
-                })
-            )
-            .pipe(
-              Effect.option,
-              Effect.map((metadata) => ({
-                ...consent,
-                clientName: Option.getOrNull(metadata)?.data?.client_name,
-                clientIcon: Option.getOrNull(metadata)?.data?.logo_uri,
-              }))
-            ),
-        { concurrency: 4 }
-      );
+      return Option.getOrThrow(Option.fromNullishOr(data));
     })
   )
-  .pipe(Atom.setIdleTTL("30 seconds"), withRevalidation);
-
-export type OauthConsentView = Atom.Success<
-  typeof listOauthConsentsQuery
->[number];
+  .pipe(withRevalidation);
 
 export const revokeOauthConsentRequest = Effect.fnUntraced(function* (
   id: string

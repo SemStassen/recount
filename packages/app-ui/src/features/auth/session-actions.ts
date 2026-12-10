@@ -39,7 +39,7 @@ export const revokeSessionAction = defineAction<SessionView>({
     confirmLabel: "Revoke session",
   }),
   run: (session) =>
-    withExitToast(revokeSessionRequest(session.id), {
+    withExitToast(revokeSessionRequest(session.token), {
       success: "Session revoked",
       failure: "Couldn't revoke session",
     }),

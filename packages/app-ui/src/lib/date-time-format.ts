@@ -141,3 +141,12 @@ const dayMonthFormat = new Intl.DateTimeFormat(undefined, {
 export function formatMonthFirstDay(month: CalendarMonth) {
   return dayMonthFormat.format(dayToUtcDate(`${month}-01`));
 }
+
+const localDateTimeFormat = new Intl.DateTimeFormat(undefined, {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+export function formatLocalDateTime(date: Date) {
+  return localDateTimeFormat.format(date);
+}

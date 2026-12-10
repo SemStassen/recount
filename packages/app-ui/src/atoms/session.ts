@@ -30,42 +30,25 @@ export const listSessionsQuery = appAtomRuntime
         async (client) => await client.listSessions()
       );
 
-      return Option.getOrThrow(Option.fromNullishOr(data)).map(
-        ({ id, createdAt, ipAddress, userAgent }) => ({
-          id,
-          createdAt,
-          ipAddress,
-          userAgent,
-        })
-      );
+      return Option.getOrThrow(Option.fromNullishOr(data));
     })
   )
-  .pipe(Atom.setIdleTTL("30 seconds"), withRevalidation);
+  .pipe(withRevalidation);
 
 export type SessionView = Atom.Success<typeof listSessionsQuery>[number];
 
 export const revokeSessionRequest = Effect.fnUntraced(function* (
-  sessionId: string
+  token: string
 ) {
   const authClient = yield* AuthClient;
   const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-  const { data: sessions } = yield* authClient.use(
-    async (client) => await client.listSessions()
+  const { data } = yield* authClient.use(
+    async (client) => await client.revokeSession({ token })
   );
 
-  const session = Option.getOrThrow(Option.fromNullishOr(sessions)).find(
-    ({ id }) => id === sessionId
-  );
-
-  if (session !== undefined) {
-    const { data } = yield* authClient.use(
-      async (client) => await client.revokeSession({ token: session.token })
-    );
-
-    if (!Option.getOrThrow(Option.fromNullishOr(data)).status) {
-      return yield* new AuthClientError({ cause: "Session is still active" });
-    }
+  if (!Option.getOrThrow(Option.fromNullishOr(data)).status) {
+    return yield* new AuthClientError({ cause: "Session is still active" });
   }
 
   atomRegistry.refresh(listSessionsQuery);

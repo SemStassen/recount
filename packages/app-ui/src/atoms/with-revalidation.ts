@@ -41,7 +41,7 @@ export const withRevalidation = <
 >(
   query: A
 ) =>
-  Atom.swr(query, {
+  Atom.swr(query.pipe(Atom.setIdleTTL("30 seconds")), {
     staleTime,
     revalidateOnFocus: true,
     focusSignal: appFocusSignal,
