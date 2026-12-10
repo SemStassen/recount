@@ -10,7 +10,7 @@ import { RpcTest } from "effect/rpc";
 import { WorkspaceActorResolver } from "#auth";
 import { FileUrls } from "#capabilities/file";
 import { statelessCapabilitiesLayer } from "#execution";
-import { appRpcHandlersLayer } from "#rpc";
+import { appRpcHandlersLayer } from "#rpc/handlers";
 
 import { makeUserActor } from "../fixtures/user-actor.ts";
 

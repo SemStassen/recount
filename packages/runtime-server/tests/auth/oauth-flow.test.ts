@@ -4,12 +4,18 @@ import { Transaction } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Redacted, Ref, Schema } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/http";
+import { Cookies } from "effect/http";
+import { Jwt } from "effect/jose";
 
 import { BetterAuth, WorkspaceActorResolver } from "#auth";
 
 import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import {
+  decodeJsonResponse,
+  makeCimdHttpClientLayer,
+  sha256Base64Url,
+} from "../harness/oauth.ts";
 import {
   pgliteRuntimeTestLayer,
   unexpectedMailer,
@@ -39,31 +45,12 @@ const AccessTokenClaims = Schema.Struct({
   "urn:recount:workspace_id": Schema.String,
 });
 
-const decodeJsonResponse = <A>(
-  response: globalThis.Response,
-  schema: Schema.Codec<A, unknown>
-) =>
-  Effect.promise(async () => await response.text()).pipe(
-    Effect.flatMap(Schema.decodeEffect(Schema.fromJsonString(schema)))
+const decodeJwtClaims = (jwt: string) =>
+  Jwt.decodeUnverified(jwt).pipe(
+    Effect.flatMap(({ claims }) =>
+      Schema.decodeUnknownEffect(AccessTokenClaims)(claims)
+    )
   );
-
-const decodeJwtClaims = (jwt: string) => {
-  const [, payload = ""] = jwt.split(".");
-
-  return Schema.decodeEffect(Schema.fromJsonString(AccessTokenClaims))(
-    Buffer.from(payload, "base64url").toString("utf-8")
-  );
-};
-
-const sha256Base64Url = (input: string) =>
-  Effect.promise(async () => {
-    const digest = await globalThis.crypto.subtle.digest(
-      "SHA-256",
-      new TextEncoder().encode(input)
-    );
-
-    return Buffer.from(digest).toString("base64url");
-  });
 
 describe("OAuth 2.1 + CIMD end-to-end flow", () => {
   it.effect(
@@ -92,33 +79,6 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
         const webAppOrigin = "https://app.recount.test";
         const secret = "0123456789abcdef0123456789abcdef";
 
-        const cimdHttpClient = HttpClient.make((request) => {
-          if (request.url === clientId) {
-            const body = JSON.stringify({
-              client_id: clientId,
-              client_name: "Example MCP Client",
-              redirect_uris: [redirectUri],
-              grant_types: ["authorization_code", "refresh_token"],
-              response_types: ["code"],
-              token_endpoint_auth_method: "none",
-            });
-
-            return Effect.succeed(
-              HttpClientResponse.fromWeb(
-                request,
-                new Response(body, {
-                  status: 200,
-                  headers: { "content-type": "application/json" },
-                })
-              )
-            );
-          }
-
-          return Effect.die(
-            new Error(`Unexpected outbound URL: ${request.url}`)
-          );
-        });
-
         const authLayer = BetterAuth.layer({
           secret: Redacted.make(secret),
           baseUrl,
@@ -126,7 +86,13 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
           trustedOrigins: [webAppOrigin],
         }).pipe(
           Layer.provide(Layer.succeed(Mailer, testMailer)),
-          Layer.provide(Layer.succeed(HttpClient.HttpClient, cimdHttpClient)),
+          Layer.provide(
+            makeCimdHttpClientLayer({
+              clientId,
+              clientName: "Example MCP Client",
+              redirectUri,
+            })
+          ),
           Layer.provide(WorkspaceActorResolver.layer)
         );
 
@@ -136,7 +102,6 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
           const handle = (req: Request) =>
             betterAuth.use(async (client) => await client.handler(req));
 
-          // 0. Sign in via real emailOTP flow and set lastActiveWorkspaceId on the session
           const sendOtpRes = yield* handle(
             new Request(`${baseUrl}/api/auth/email-otp/send-verification-otp`, {
               method: "POST",
@@ -171,10 +136,9 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
 
           expect(signInRes.status).toBe(200);
 
-          const cookieHeader = signInRes.headers
-            .getSetCookie()
-            .map((cookie) => cookie.split(";")[0] ?? "")
-            .join("; ");
+          const cookieHeader = Cookies.toCookieHeader(
+            Cookies.fromSetCookie(signInRes.headers.getSetCookie())
+          );
 
           yield* database.drizzle
             .update(sessionsTable)
@@ -182,7 +146,6 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
             .where(eq(sessionsTable.userId, workspaceMember.user.id))
             .execute();
 
-          // 1. Authorization server & protected resource discovery metadata
           const asMetaRes = yield* handle(
             new Request(
               `${baseUrl}/.well-known/oauth-authorization-server/api/auth`
@@ -211,7 +174,6 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
 
           expect(prMeta.resource).toBe(`${baseUrl}/mcp`);
 
-          // 2. Authorize with CIMD client_id + PKCE S256
           const codeVerifier =
             "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk-extra-entropy-12345";
 
@@ -240,7 +202,6 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
 
           const oauthQuery = new URL(consentLocation).search.slice(1);
 
-          // 3. Approve consent (reads session.lastActiveWorkspaceId via postLogin.consentReferenceId)
           const consentRes = yield* handle(
             new Request(`${baseUrl}/api/auth/oauth2/consent`, {
               method: "POST",
@@ -268,7 +229,6 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
           const code = new URL(consentBody.url).searchParams.get("code");
           expect(code).toBeTruthy();
 
-          // 4. Exchange authorization code for JWT access token + refresh token
           const tokenRes = yield* handle(
             new Request(`${baseUrl}/api/auth/oauth2/token`, {
               method: "POST",
@@ -290,9 +250,9 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
 
           const initialClaims = yield* decodeJwtClaims(tokenBody.access_token);
           expect(initialClaims["urn:recount:workspace_id"]).toBe(workspace.id);
-          expect(initialClaims.scope).toContain("read");
+          expect(initialClaims.scope.split(" ")).toContain("read");
+          expect([initialClaims.aud].flat()).toContain(`${baseUrl}/mcp`);
 
-          // 5. Refresh token succeeds for active Workspace Member
           const refreshRes = yield* handle(
             new Request(`${baseUrl}/api/auth/oauth2/token`, {
               method: "POST",
@@ -319,11 +279,12 @@ describe("OAuth 2.1 + CIMD end-to-end flow", () => {
             refreshedBody.access_token
           );
 
+          expect([refreshedClaims.aud].flat()).toContain(`${baseUrl}/mcp`);
+          expect(refreshedClaims.scope.split(" ")).toContain("read");
           expect(refreshedClaims["urn:recount:workspace_id"]).toBe(
             workspace.id
           );
 
-          // 6. Deactivate Workspace Member -> refresh must fail with 403
           yield* transaction.withTransaction(workspace.id)(
             database.drizzle
               .update(workspaceMembersTable)

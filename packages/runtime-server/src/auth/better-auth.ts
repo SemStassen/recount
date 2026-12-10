@@ -32,24 +32,24 @@ const HttpOrigin = HttpUrlString.check(
   })
 );
 
-const BetterAuthOptions = Schema.Struct({
+const AuthOptions = Schema.Struct({
   secret: Schema.Redacted(Schema.NonEmptyString.check(Schema.isMinLength(32))),
   baseUrl: HttpUrlString,
   webAppOrigin: HttpOrigin,
   trustedOrigins: Schema.Array(HttpOrigin),
 });
 
-export type BetterAuthOptions = typeof BetterAuthOptions.Encoded;
+export type AuthOptions = typeof AuthOptions.Encoded;
 
-const oauthWorkspaceIdClaim = "urn:recount:workspace_id" as const;
+export const oauthWorkspaceIdClaim = "urn:recount:workspace_id" as const;
 
 export class BetterAuth extends Context.Service<BetterAuth>()(
   "@recount/runtime-server/BetterAuth",
   {
-    make: Effect.fnUntraced(function* (options: BetterAuthOptions) {
-      const config = yield* Schema.decodeEffect(BetterAuthOptions)(
-        options
-      ).pipe(Effect.orDie);
+    make: Effect.fnUntraced(function* (options: AuthOptions) {
+      const config = yield* Schema.decodeEffect(AuthOptions)(options).pipe(
+        Effect.orDie
+      );
 
       const pgPool = yield* PgPool;
       const mailer = yield* Mailer;
@@ -73,7 +73,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         rateLimit: { enabled: false },
         advanced: {
           database: {
-            generateId: false,
+            generateId: "uuid",
             // Migrations own the schema. Request-scoped instances must not
             // start a background schema check on a short-lived pool.
             validateSchema: false,
@@ -375,7 +375,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           }),
           cimd({
             fetchClientMetadataResource: async (input, init) => {
-              const webRequest = new globalThis.Request(input, init);
+              const webRequest = new Request(input, init);
 
               return await runPromise(fetchClientMetadataResource(webRequest), {
                 signal: webRequest.signal,
@@ -398,6 +398,6 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
     }),
   }
 ) {
-  static readonly layer = (options: BetterAuthOptions) =>
+  static readonly layer = (options: AuthOptions) =>
     Layer.effect(BetterAuth, BetterAuth.make(options));
 }

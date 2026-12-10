@@ -1,5 +1,5 @@
 import { Client, ClientNotFoundError } from "@recount/domain/client";
-import { ClientId } from "@recount/kernel";
+import { AuthorizationError, ClientId } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -9,11 +9,12 @@ export class ClientRpcs extends RpcGroup.make(
   Rpc.make("client/get", {
     payload: Schema.Struct({ id: ClientId }),
     success: Client,
-    error: ClientNotFoundError,
+    error: Schema.Union([AuthorizationError, ClientNotFoundError]),
   }),
   Rpc.make("client/list", {
     payload: Schema.Void,
     success: Schema.Array(Client),
+    error: AuthorizationError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

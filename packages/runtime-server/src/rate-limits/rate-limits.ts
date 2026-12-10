@@ -1,7 +1,7 @@
 import { Context } from "effect";
 import type { Effect } from "effect";
 
-export type RateLimitName = "authEmail" | "supportMessage";
+export type RateLimitName = "authEmail" | "mcpCall" | "supportMessage";
 
 interface RateLimitsShape {
   /** False once the key has used up the limit. */

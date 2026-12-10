@@ -37,7 +37,7 @@ import { Encryption } from "#encryption";
 import { statelessCapabilitiesLayer } from "#execution";
 import { FileStorage } from "#file-storage";
 import { RateLimits } from "#rate-limits";
-import { appRpcHandlersLayer } from "#rpc";
+import { appRpcHandlersLayer } from "#rpc/handlers";
 
 import { seedUserWithWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";

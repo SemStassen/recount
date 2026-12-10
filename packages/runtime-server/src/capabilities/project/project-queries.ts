@@ -1,7 +1,8 @@
 import { Database, projectsTable, projectLinksTable } from "@recount/db";
 import { IntegrationProvider } from "@recount/domain/connector";
 import { ProjectNotFoundError } from "@recount/domain/project";
-import { ProjectId, WorkspaceActor } from "@recount/kernel";
+import { ProjectId, requirePermission, WorkspaceActor } from "@recount/kernel";
+import type { AuthorizationError } from "@recount/kernel";
 import { and, eq, getTableColumns } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -22,8 +23,8 @@ type ProjectView = typeof ProjectView.Type;
 interface ProjectQueriesShape {
   readonly getById: (
     id: ProjectId
-  ) => Effect.Effect<ProjectView, ProjectNotFoundError>;
-  readonly list: Effect.Effect<ReadonlyArray<ProjectView>>;
+  ) => Effect.Effect<ProjectView, AuthorizationError | ProjectNotFoundError>;
+  readonly list: Effect.Effect<ReadonlyArray<ProjectView>, AuthorizationError>;
 }
 
 export class ProjectQueries extends Context.Service<
@@ -91,6 +92,8 @@ export class ProjectQueries extends Context.Service<
 
       return ProjectQueries.of({
         getById: Effect.fn("ProjectQueries.getById")(function* (id) {
+          yield* requirePermission(workspaceActor, "project:read");
+
           return yield* getProject(id).pipe(
             Effect.orDie,
             Effect.flatMap(
@@ -100,10 +103,11 @@ export class ProjectQueries extends Context.Service<
             )
           );
         }),
-        list: listProjects().pipe(
-          Effect.orDie,
-          Effect.withSpan("ProjectQueries.list")
-        ),
+        list: Effect.gen(function* () {
+          yield* requirePermission(workspaceActor, "project:read");
+
+          return yield* listProjects().pipe(Effect.orDie);
+        }).pipe(Effect.withSpan("ProjectQueries.list")),
       });
     })
   );

@@ -11,7 +11,7 @@ import {
 // binding or VM metadata endpoint). If deployed inside a private VPC, swap in a DNS-pinning transport.
 export const fetchClientMetadataResource = Effect.fn(
   "CimdTransport.fetchClientMetadataResource"
-)(function* (webRequest: globalThis.Request) {
+)(function* (webRequest: Request) {
   const httpClient = yield* HttpClient.HttpClient;
 
   const request = HttpClientRequest.get(webRequest.url).pipe(

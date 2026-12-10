@@ -1,0 +1,115 @@
+import type { TooManyRequestsError } from "@recount/kernel";
+import type { Effect } from "effect";
+import { Schema } from "effect";
+
+import type { McpTool } from "./mcp-tool-definitions.ts";
+
+export type McpToolDomainError =
+  | Effect.Error<ReturnType<McpTool["run"]>>
+  | TooManyRequestsError;
+
+/** Plain struct rather than an Error: MCP serializes only the message of an Error. */
+export const McpToolError = Schema.Struct({
+  code: Schema.String,
+  message: Schema.String,
+  hint: Schema.optionalKey(Schema.String),
+});
+
+export type McpToolError = typeof McpToolError.Type;
+
+const mcpToolErrors: Record<McpToolDomainError["_tag"], McpToolError> = {
+  "authorization/AuthorizationError": {
+    code: "not_allowed",
+    message:
+      "Your Workspace Role or OAuth grant does not allow this action, or the record belongs to another Workspace Member.",
+  },
+  "auth/WorkspaceAccessDeniedError": {
+    code: "workspace_access_denied",
+    message: "You are no longer an active Workspace Member of this Workspace.",
+  },
+  "rate-limits/TooManyRequestsError": {
+    code: "rate_limited",
+    message: "You sent too many MCP calls in a short time.",
+    hint: "Wait one minute, then try again.",
+  },
+  "workspace/WorkspaceBusyError": {
+    code: "workspace_busy",
+    message: "The Workspace is busy with another change.",
+    hint: "Try again.",
+  },
+  "idempotency/IdempotencyConflictError": {
+    code: "idempotency_key_reused",
+    message: "This idempotencyKey belongs to a different write.",
+    hint: "Use a new UUIDv7 idempotencyKey for a new write. Reuse a key only to retry the same call.",
+  },
+  "idempotency/IdempotencyExpiredError": {
+    code: "idempotency_key_expired",
+    message:
+      "The stored result for this idempotencyKey has expired, so a retry with it cannot apply.",
+    hint: "Read the current records to check whether the write applied. If it did not, retry with a new idempotencyKey.",
+  },
+  "activity/ActivityNotFoundError": {
+    code: "activity_not_found",
+    message: "No Activity has this activityId.",
+    hint: "Use list_activities to find a valid activityId.",
+  },
+  "activity/ActivityInUseError": {
+    code: "activity_in_use",
+    message: "The Activity is used by Time Entries and cannot be deleted.",
+    hint: "Use archive_activity instead.",
+  },
+  "client/ClientNotFoundError": {
+    code: "client_not_found",
+    message: "No Client has this clientId.",
+    hint: "Use list_clients to find a valid clientId.",
+  },
+  "client/ClientInUseError": {
+    code: "client_in_use",
+    message: "The Client is used by Projects and cannot be deleted.",
+    hint: "Use archive_client instead.",
+  },
+  "project/ClientNotAssignableError": {
+    code: "client_archived",
+    message: "The Client is archived, so a Project cannot be assigned to it.",
+    hint: "Use list_clients to find an unarchived Client.",
+  },
+  "project/ProjectNotFoundError": {
+    code: "project_not_found",
+    message: "No Project has this projectId.",
+    hint: "Use list_projects to find a valid projectId.",
+  },
+  "project/ProjectInUseError": {
+    code: "project_in_use",
+    message:
+      "The Project is referenced by Time Entries or Spend and cannot be deleted.",
+    hint: "Use archive_project instead.",
+  },
+  "spend/SpendNotFoundError": {
+    code: "spend_not_found",
+    message: "No Spend has this spendId.",
+    hint: "Use list_spends to find a valid spendId.",
+  },
+  "time-entry/TimeEntryNotFoundError": {
+    code: "time_entry_not_found",
+    message: "No accessible Time Entry has this timeEntryId.",
+    hint: "Use list_time_entries with a range covering the entry to find its timeEntryId.",
+  },
+  "time-entry/ActivityNotAssignableError": {
+    code: "activity_archived",
+    message: "The Activity is archived, so a Time Entry cannot use it.",
+    hint: "Use list_activities to find an unarchived Activity.",
+  },
+  "time-entry/ProjectNotAssignableError": {
+    code: "project_archived",
+    message: "The Project is archived, so a Time Entry cannot use it.",
+    hint: "Use list_projects to find an unarchived Project.",
+  },
+  "workspace-member/WorkspaceMemberNotFoundError": {
+    code: "workspace_member_not_found",
+    message: "No Workspace Member has this workspaceMemberId.",
+    hint: "Use list_workspace_members to find a valid workspaceMemberId.",
+  },
+};
+
+export const toMcpToolError = (error: McpToolDomainError): McpToolError =>
+  mcpToolErrors[error._tag];

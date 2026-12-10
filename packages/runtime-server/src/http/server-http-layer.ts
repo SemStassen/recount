@@ -6,7 +6,6 @@ import {
   PgPool,
 } from "@recount/db";
 import { SemVersion } from "@recount/kernel";
-import { AppRpcs } from "@recount/protocol/rpc";
 import { Effect, Layer, Option, Schema } from "effect";
 import {
   FetchHttpClient,
@@ -14,18 +13,16 @@ import {
   HttpRouter,
   HttpServerRequest,
 } from "effect/http";
-import { RpcSerialization, RpcServer } from "effect/rpc";
-import type { RpcGroup } from "effect/rpc";
 
 import { BetterAuth, WorkspaceActorResolver } from "#auth";
-import type { BetterAuthOptions } from "#auth";
+import type { AuthOptions } from "#auth";
 import { LinearApiClient } from "#capabilities/connector/adapters";
 import { FileUrls } from "#capabilities/file";
 import { Encryption } from "#encryption";
 import type { EncryptionOptions } from "#encryption";
 import { statelessCapabilitiesLayer } from "#execution";
-import { appRpcHandlersLayer } from "#rpc";
-import { sessionRpcMiddlewareLayer } from "#rpc/session";
+import { mcpHttpLayer } from "#mcp";
+import { rpcHttpLayer } from "#rpc";
 
 import { desktopVersionMiddleware } from "./desktop-version-middleware.ts";
 import { serverErrorReporterLayer } from "./error-reporter.ts";
@@ -39,23 +36,6 @@ import { wellKnownRouterLayer } from "./routes/well-known.ts";
  * follow, or to retire a faulty build. A server deploy applies it; no desktop release is needed.
  */
 const minimumDesktopVersion = SemVersion.make({ major: 0, minor: 1, patch: 0 });
-
-const rpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
-  group: AppRpcs,
-  path: "/rpc",
-  protocol: "http",
-}).pipe(
-  Layer.provide(desktopVersionMiddleware(minimumDesktopVersion).layer),
-  Layer.provide(RpcSerialization.layerNdjson),
-  Layer.provide(Layer.merge(appRpcHandlersLayer, sessionRpcMiddlewareLayer))
-);
-
-const httpRoutesLayer = Layer.mergeAll(
-  rpcRoutesLayer,
-  betterAuthRouterLayer,
-  wellKnownRouterLayer,
-  healthRouterLayer
-);
 
 const runtimeServicesLayer = Layer.succeed(
   HttpMiddleware.TracerDisabledWhen,
@@ -77,14 +57,20 @@ export type FilesHosting = typeof FilesHosting.Type;
 
 interface ServerHttpConfig {
   readonly db: DatabaseOptions;
-  readonly auth: BetterAuthOptions;
+  readonly auth: AuthOptions;
   readonly encryption: EncryptionOptions;
   readonly files: FilesHosting;
 }
 
 const pathAwareCorsLayer = (trustedOrigins: ReadonlyArray<string>) => {
-  const externalCors = HttpMiddleware.cors({
+  const wellKnownCors = HttpMiddleware.cors({
     allowedOrigins: ["*"],
+    allowedMethods: ["GET", "HEAD", "OPTIONS"],
+    credentials: false,
+  });
+
+  const mcpCors = HttpMiddleware.cors({
+    allowedOrigins: trustedOrigins,
     allowedMethods: ["GET", "HEAD", "POST", "OPTIONS"],
     exposedHeaders: ["WWW-Authenticate"],
     credentials: false,
@@ -98,18 +84,25 @@ const pathAwareCorsLayer = (trustedOrigins: ReadonlyArray<string>) => {
 
   return HttpRouter.middleware(
     (httpApp) => {
-      const externalApp = externalCors(httpApp);
+      const wellKnownApp = wellKnownCors(httpApp);
+      const mcpApp = mcpCors(httpApp);
       const cookieApp = cookieAppCors(httpApp);
 
       return Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) => {
-        const isExternalRoute = HttpServerRequest.toURL(request).pipe(
-          Option.exists(
-            ({ pathname }) =>
-              pathname === "/mcp" || pathname.startsWith("/.well-known/")
-          )
+        const pathname = HttpServerRequest.toURL(request).pipe(
+          Option.map((url) => url.pathname),
+          Option.getOrElse(() => "")
         );
 
-        return isExternalRoute ? externalApp : cookieApp;
+        if (pathname.startsWith("/.well-known/")) {
+          return wellKnownApp;
+        }
+
+        if (pathname === "/mcp") {
+          return mcpApp;
+        }
+
+        return cookieApp;
       });
     },
     { global: true }
@@ -141,10 +134,20 @@ export const serverHttpLayer = (config: ServerHttpConfig) => {
     LinearApiClient.layer
   ).pipe(Layer.provideMerge(FetchHttpClient.layer));
 
+  const baseRoutesLayer = Layer.mergeAll(
+    rpcHttpLayer.pipe(
+      Layer.provide(desktopVersionMiddleware(minimumDesktopVersion).layer)
+    ),
+    mcpHttpLayer(config.auth.trustedOrigins),
+    betterAuthRouterLayer,
+    wellKnownRouterLayer,
+    healthRouterLayer
+  );
+
   const routesLayer = FilesHosting.match(config.files, {
     Local: ({ path }) =>
-      Layer.merge(httpRoutesLayer, localFilesRouterLayer(path)),
-    Domain: () => httpRoutesLayer,
+      Layer.merge(baseRoutesLayer, localFilesRouterLayer(path)),
+    Domain: () => baseRoutesLayer,
   });
 
   return routesLayer.pipe(

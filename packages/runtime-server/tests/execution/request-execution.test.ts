@@ -16,11 +16,13 @@ import { ClientQueries } from "#capabilities/client";
 import { WorkspaceCreationOperations } from "#capabilities/workspace";
 import { WorkspaceCommandDispatcher } from "#command";
 import {
+  makeWorkspaceExecution,
   statelessCapabilitiesLayer,
   withUserExecution,
   withWorkspaceExecution,
 } from "#execution";
 
+import { seedClient } from "../../seed/client.ts";
 import { seedUser } from "../../seed/user.ts";
 import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -131,6 +133,85 @@ describe(withWorkspaceExecution, () => {
 
           expect(concurrentReads).toStrictEqual([firstResult, secondResult]);
         }).pipe(Effect.provide(statelessCapabilitiesLayer));
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+});
+
+describe("captured Workspace execution", () => {
+  it.effect(
+    "binds a shared executor to the supplied actor for sequential and concurrent calls",
+    () =>
+      Effect.gen(function* () {
+        const user = yield* seedUser();
+        const firstWorkspace = yield* seedWorkspace();
+        const secondWorkspace = yield* seedWorkspace();
+
+        const { actor: firstWorkspaceActor } = yield* seedWorkspaceMember({
+          workspace: firstWorkspace,
+          user,
+          role: "admin",
+        });
+
+        const { actor: secondWorkspaceActor } = yield* seedWorkspaceMember({
+          workspace: secondWorkspace,
+          user,
+          role: "admin",
+        });
+
+        const firstClient = yield* seedClient({ workspace: firstWorkspace });
+        const secondClient = yield* seedClient({ workspace: secondWorkspace });
+
+        const execute = yield* makeWorkspaceExecution.pipe(
+          Effect.provide(statelessCapabilitiesLayer),
+          Effect.provideService(WorkspaceActor, firstWorkspaceActor),
+          Effect.provideService(RequestLabel, "registration")
+        );
+
+        const request = Effect.gen(function* () {
+          const clientQueries = yield* ClientQueries;
+
+          return {
+            label: yield* RequestLabel,
+            clientIds: (yield* clientQueries.list).map((client) => client.id),
+          };
+        });
+
+        const first = execute(request);
+        expectTypeOf<Effect.Services<typeof first>>().toEqualTypeOf<
+          RequestLabel | WorkspaceActor
+        >();
+        expectTypeOf<
+          Extract<
+            Effect.Services<typeof makeWorkspaceExecution>,
+            WorkspaceActor
+          >
+        >().toEqualTypeOf<never>();
+
+        const firstRead = first.pipe(
+          Effect.provideService(WorkspaceActor, firstWorkspaceActor),
+          Effect.provideService(RequestLabel, "first")
+        );
+
+        const secondRead = execute(request).pipe(
+          Effect.provideService(WorkspaceActor, secondWorkspaceActor),
+          Effect.provideService(RequestLabel, "second")
+        );
+
+        const expectedFirst = { label: "first", clientIds: [firstClient.id] };
+
+        const expectedSecond = {
+          label: "second",
+          clientIds: [secondClient.id],
+        };
+
+        expect(yield* firstRead).toStrictEqual(expectedFirst);
+        expect(yield* secondRead).toStrictEqual(expectedSecond);
+        expect(yield* firstRead).toStrictEqual(expectedFirst);
+        expect(
+          yield* Effect.all([firstRead, secondRead], {
+            concurrency: "unbounded",
+          })
+        ).toStrictEqual([expectedFirst, expectedSecond]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

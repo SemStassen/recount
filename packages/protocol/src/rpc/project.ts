@@ -1,6 +1,6 @@
 import { IntegrationProvider } from "@recount/domain/connector";
 import { Project, ProjectNotFoundError } from "@recount/domain/project";
-import { ProjectId } from "@recount/kernel";
+import { AuthorizationError, ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -21,11 +21,12 @@ export class ProjectRpcs extends RpcGroup.make(
   Rpc.make("project/get", {
     payload: Schema.Struct({ id: ProjectId }),
     success: ProjectView,
-    error: ProjectNotFoundError,
+    error: Schema.Union([AuthorizationError, ProjectNotFoundError]),
   }),
   Rpc.make("project/list", {
     payload: Schema.Void,
     success: Schema.Array(ProjectView),
+    error: AuthorizationError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

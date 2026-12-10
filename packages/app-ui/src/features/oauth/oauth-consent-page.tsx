@@ -1,5 +1,9 @@
 import { Workspace } from "@recount/domain/workspace";
-import { HttpUrlFromString, parseOauthScopes } from "@recount/kernel";
+import {
+  HttpUrlFromString,
+  oauthScopesSatisfy,
+  parseOauthScopes,
+} from "@recount/kernel";
 import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { Button } from "@recount/ui/button";
 import { Card } from "@recount/ui/card";
@@ -140,12 +144,12 @@ function OauthPermissions({ scope }: OauthPermissionsProps) {
 
   return (
     <div {...stylex.props(styles.permissions)}>
-      {scopes.includes("read") && (
+      {oauthScopesSatisfy(scopes, "read") && (
         <OauthPermission>
           View what you can view in this workspace
         </OauthPermission>
       )}
-      {scopes.includes("write") && (
+      {oauthScopesSatisfy(scopes, "write") && (
         <OauthPermission>
           Change what you can change in this workspace
         </OauthPermission>

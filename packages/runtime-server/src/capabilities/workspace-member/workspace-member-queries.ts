@@ -8,7 +8,12 @@ import {
   ActiveWorkspaceMember,
   InactiveWorkspaceMember,
 } from "@recount/domain/workspace-member";
-import { EmailAddress, WorkspaceActor } from "@recount/kernel";
+import {
+  EmailAddress,
+  requirePermission,
+  WorkspaceActor,
+} from "@recount/kernel";
+import type { AuthorizationError } from "@recount/kernel";
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -33,7 +38,10 @@ type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
 interface WorkspaceMemberQueriesShape {
   readonly getSelf: Effect.Effect<typeof ActiveWorkspaceMemberView.Type>;
-  readonly list: Effect.Effect<ReadonlyArray<WorkspaceMemberView>>;
+  readonly list: Effect.Effect<
+    ReadonlyArray<WorkspaceMemberView>,
+    AuthorizationError
+  >;
 }
 
 export class WorkspaceMemberQueries extends Context.Service<
@@ -162,10 +170,11 @@ export class WorkspaceMemberQueries extends Context.Service<
           Effect.orDie,
           Effect.withSpan("WorkspaceMemberQueries.getSelf")
         ),
-        list: listWorkspaceMembers().pipe(
-          Effect.orDie,
-          Effect.withSpan("WorkspaceMemberQueries.list")
-        ),
+        list: Effect.gen(function* () {
+          yield* requirePermission(workspaceActor, "workspace-member:read");
+
+          return yield* listWorkspaceMembers().pipe(Effect.orDie);
+        }).pipe(Effect.withSpan("WorkspaceMemberQueries.list")),
       });
     })
   );
