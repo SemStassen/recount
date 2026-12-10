@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { AuthClient } from "#runtime/auth-client.ts";
@@ -15,7 +15,7 @@ export const listOauthConsentsQuery = appAtomRuntime
         async (client) => await client.oauth2.getConsents()
       );
 
-      return Option.getOrThrow(Option.fromNullishOr(data));
+      return data;
     })
   )
   .pipe(withRevalidation);

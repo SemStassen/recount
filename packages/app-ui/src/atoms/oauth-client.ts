@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { AuthClient } from "#runtime/auth-client.ts";
@@ -19,7 +19,7 @@ export const getOauthClientQuery = Atom.family((clientId: string) =>
             })
         );
 
-        return Option.getOrThrow(Option.fromNullishOr(data));
+        return data;
       })
     )
     .pipe(withRevalidation)

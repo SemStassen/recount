@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 import { Atom, AtomRegistry } from "effect/reactivity";
 
 import { AuthClient, AuthClientError } from "#runtime/auth-client.ts";
@@ -30,7 +30,7 @@ export const listSessionsQuery = appAtomRuntime
         async (client) => await client.listSessions()
       );
 
-      return Option.getOrThrow(Option.fromNullishOr(data));
+      return data;
     })
   )
   .pipe(withRevalidation);
@@ -47,7 +47,7 @@ export const revokeSessionRequest = Effect.fnUntraced(function* (
     async (client) => await client.revokeSession({ token })
   );
 
-  if (!Option.getOrThrow(Option.fromNullishOr(data)).status) {
+  if (!data.status) {
     return yield* new AuthClientError({ cause: "Session is still active" });
   }
 
@@ -64,7 +64,7 @@ export const revokeOtherSessionsRequest = Effect.fnUntraced(function* () {
     async (client) => await client.revokeOtherSessions()
   );
 
-  if (!Option.getOrThrow(Option.fromNullishOr(data)).status) {
+  if (!data.status) {
     return yield* new AuthClientError({
       cause: "Other sessions are still active",
     });

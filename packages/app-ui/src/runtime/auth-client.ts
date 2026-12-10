@@ -44,9 +44,14 @@ export class AuthClient extends Context.Service<AuthClient>()(
   {
     make: Effect.succeed({
       use: Effect.fn("AuthClient.use")(
-        <A extends BetterFetchResponse<unknown, { code?: string | undefined }>>(
-          fn: (client: typeof authClient) => Promise<A>
-        ): Effect.Effect<A, AuthClientError | AuthTransportError> =>
+        <A>(
+          fn: (
+            client: typeof authClient
+          ) => Promise<BetterFetchResponse<A, { code?: string | undefined }>>
+        ): Effect.Effect<
+          Extract<BetterFetchResponse<A>, { error: null }>,
+          AuthClientError | AuthTransportError
+        > =>
           Effect.gen(function* () {
             // Better Fetch resolves error responses too, so a rejection means no response arrived.
             const response = yield* Effect.tryPromise({
