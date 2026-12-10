@@ -118,6 +118,54 @@ export function SecuritySettingsPage() {
       <AppPageContent width="narrow">
         <SettingsContent title="Security & access">
           <SettingsSection
+            title="Sessions"
+            description="Browsers and devices signed in to Recount across all your workspaces. Dates use this device's time zone."
+          >
+            <QueryResult
+              query={listSessionsQuery}
+              failureTitle="Couldn't load sessions"
+            >
+              {(sessions) => {
+                const currentSession = sessions.find(
+                  ({ id }) => id === auth?.session.id
+                );
+
+                const otherSessions = sessions.filter(
+                  ({ id }) => id !== auth?.session.id
+                );
+
+                return (
+                  <>
+                    {currentSession != null && (
+                      <SettingsGroup>
+                        <SessionRow
+                          session={currentSession}
+                          currentSessionId={auth?.session.id}
+                        />
+                      </SettingsGroup>
+                    )}
+                    {otherSessions.length > 0 && (
+                      <SettingsGroup>
+                        {otherSessions.map((session) => (
+                          <SessionRow
+                            key={session.id}
+                            session={session}
+                            currentSessionId={auth?.session.id}
+                          />
+                        ))}
+                      </SettingsGroup>
+                    )}
+                    {sessions.length === 0 && (
+                      <SettingsGroup>
+                        <SettingsGroupRow label="No active sessions" />
+                      </SettingsGroup>
+                    )}
+                  </>
+                );
+              }}
+            </QueryResult>
+          </SettingsSection>
+          <SettingsSection
             title="MCP connections"
             description="Apps you authorized to access Recount. Each connection is limited to the workspace and permissions you approved."
           >
@@ -138,31 +186,6 @@ export function SecuritySettingsPage() {
                         key={consent.id}
                         consent={consent}
                         workspaces={workspaces}
-                      />
-                    ))
-                  )}
-                </SettingsGroup>
-              )}
-            </QueryResult>
-          </SettingsSection>
-          <SettingsSection
-            title="Sessions"
-            description="Browsers and devices signed in to Recount across all your workspaces. Dates use this device's time zone."
-          >
-            <QueryResult
-              query={listSessionsQuery}
-              failureTitle="Couldn't load sessions"
-            >
-              {(sessions) => (
-                <SettingsGroup>
-                  {sessions.length === 0 ? (
-                    <SettingsGroupRow label="No active sessions" />
-                  ) : (
-                    sessions.map((session) => (
-                      <SessionRow
-                        key={session.id}
-                        session={session}
-                        currentSessionId={auth?.session.id}
                       />
                     ))
                   )}
