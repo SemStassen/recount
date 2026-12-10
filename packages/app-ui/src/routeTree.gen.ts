@@ -42,6 +42,7 @@ import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsMemb
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/preferences/index.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/profile/index.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/recorded-activity/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsSecurityIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/security/index.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/workspace/index.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/activities/$activityId/index.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/index.tsx'
@@ -294,6 +295,15 @@ const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivity
         AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute,
     } as any,
   )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsSecurityIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsSecurityIndexRouteImport.update(
+    {
+      id: '/security/',
+      path: '/security/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute,
+    } as any,
+  )
 const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute =
   AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRouteImport.update(
     {
@@ -360,6 +370,7 @@ export interface FileRoutesByFullPath {
   '/$workspaceSlug/settings/preferences/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRoute
   '/$workspaceSlug/settings/profile/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute
   '/$workspaceSlug/settings/recorded-activity/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute
+  '/$workspaceSlug/settings/security/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsSecurityIndexRoute
   '/$workspaceSlug/settings/workspace/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute
   '/$workspaceSlug/activities/$activityId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRoute
   '/$workspaceSlug/clients/$clientId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute
@@ -388,6 +399,7 @@ export interface FileRoutesByTo {
   '/$workspaceSlug/settings/preferences': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRoute
   '/$workspaceSlug/settings/profile': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute
   '/$workspaceSlug/settings/recorded-activity': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute
+  '/$workspaceSlug/settings/security': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsSecurityIndexRoute
   '/$workspaceSlug/settings/workspace': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute
   '/$workspaceSlug/activities/$activityId': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRoute
   '/$workspaceSlug/clients/$clientId': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute
@@ -428,6 +440,7 @@ export interface FileRoutesById {
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/preferences/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRoute
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/profile/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/recorded-activity/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute
+  '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/security/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsSecurityIndexRoute
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/workspace/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/activities/$activityId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRoute
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute
@@ -464,6 +477,7 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/settings/preferences/'
     | '/$workspaceSlug/settings/profile/'
     | '/$workspaceSlug/settings/recorded-activity/'
+    | '/$workspaceSlug/settings/security/'
     | '/$workspaceSlug/settings/workspace/'
     | '/$workspaceSlug/activities/$activityId/'
     | '/$workspaceSlug/clients/$clientId/'
@@ -492,6 +506,7 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/settings/preferences'
     | '/$workspaceSlug/settings/profile'
     | '/$workspaceSlug/settings/recorded-activity'
+    | '/$workspaceSlug/settings/security'
     | '/$workspaceSlug/settings/workspace'
     | '/$workspaceSlug/activities/$activityId'
     | '/$workspaceSlug/clients/$clientId'
@@ -531,6 +546,7 @@ export interface FileRouteTypes {
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/preferences/'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/profile/'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/recorded-activity/'
+    | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/security/'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/workspace/'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/activities/$activityId/'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/'
@@ -776,6 +792,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRouteImport
       parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute
     }
+    '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/security/': {
+      id: '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/security/'
+      path: '/security'
+      fullPath: '/$workspaceSlug/settings/security/'
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsSecurityIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute
+    }
     '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/workspace/': {
       id: '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/workspace/'
       path: '/workspace'
@@ -932,6 +955,7 @@ interface AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteCh
   AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRoute
   AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute
   AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsSecurityIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsSecurityIndexRoute
   AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute
 }
 
@@ -953,6 +977,8 @@ const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteChildr
       AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute,
     AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute:
       AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsSecurityIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsSecurityIndexRoute,
     AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute:
       AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute,
   }

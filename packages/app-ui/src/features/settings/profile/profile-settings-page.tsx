@@ -11,7 +11,7 @@ import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { useWorkspaceForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { signOutSessionAction } from "#features/auth/sign-out-session-action.ts";
+import { signOutSessionAction } from "#features/auth/session-actions.ts";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {

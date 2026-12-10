@@ -14,6 +14,8 @@ import type { Types } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { RpcClientError } from "effect/rpc";
 
+import { AuthClientError } from "#runtime/auth-client.ts";
+
 import { isTransportFailure, rpcClientStatus } from "./rpc-client-error.ts";
 
 const errorTag = <Tag extends string>(schema: {
@@ -86,6 +88,16 @@ function classifyFailure(cause: Cause.Cause<unknown>): FailureClassification {
 
   if (Option.isNone(error)) {
     return { kind: "unexpected", message: sharedMessages.unexpected };
+  }
+
+  if (
+    Schema.is(AuthClientError)(error.value) &&
+    error.value.code === "SESSION_NOT_FRESH"
+  ) {
+    return {
+      kind: "expected",
+      message: "Sign out and sign in again to manage your sessions.",
+    };
   }
 
   if (Schema.is(RpcClientError.RpcClientError)(error.value)) {

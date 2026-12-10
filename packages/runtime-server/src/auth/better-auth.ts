@@ -24,6 +24,7 @@ import {
 import type { HttpClient } from "effect/http";
 
 import { fetchClientMetadataResource } from "./cimd-transport.ts";
+import { oauthConsentPlugin } from "./oauth-consent.ts";
 import { WorkspaceActorResolver } from "./workspace-actor-resolver.ts";
 
 const HttpOrigin = HttpUrlString.check(
@@ -384,6 +385,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
             metadataProfile: "mcp-2026-07-28",
             metadataStaleIfError: "6h",
           }),
+          oauthConsentPlugin,
         ],
       });
 

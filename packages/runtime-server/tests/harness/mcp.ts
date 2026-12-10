@@ -16,7 +16,7 @@ import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   decodeJsonResponse,
   makeCimdHttpClientLayer,
-  mintOauthAccessToken,
+  mintOauthTokens,
 } from "./oauth.ts";
 import type { DpopClient } from "./oauth.ts";
 import type { pgliteRuntimeTestLayer } from "./runtime.ts";
@@ -103,8 +103,8 @@ export const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
 
   yield* Effect.addFinalizer(() => Effect.promise(dispose));
 
-  const mintAccessToken = (scope: string, dpop?: DpopClient) =>
-    mintOauthAccessToken({
+  const mintTokens = (scope: string, dpop?: DpopClient) =>
+    mintOauthTokens({
       baseUrl,
       webAppOrigin,
       clientId,
@@ -116,6 +116,14 @@ export const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
       scope,
       dpop,
     }).pipe(Effect.provide(sharedContext));
+
+  const mintAccessToken = (scope: string, dpop?: DpopClient) =>
+    mintTokens(scope, dpop).pipe(Effect.map((tokens) => tokens.access_token));
+
+  const handleAuth = (request: Request) =>
+    BetterAuth.use((auth) =>
+      auth.use(async (client) => await client.handler(request))
+    ).pipe(Effect.provide(sharedContext));
 
   const postMcp = (
     body: McpPostRequest,
@@ -232,6 +240,8 @@ export const makeMcpTestHarness = Effect.fnUntraced(function* (options?: {
     workspace,
     workspaceMember,
     mintAccessToken,
+    mintTokens,
+    handleAuth,
     postMcp,
   };
 });

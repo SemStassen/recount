@@ -20,6 +20,7 @@ import {
   sharedFailureMessage,
   shouldReportFailure,
 } from "../../src/lib/failure-message.ts";
+import { AuthClientError } from "../../src/runtime/auth-client.ts";
 
 const rpcClientFailure = (
   kind: HttpClientError.HttpClientErrorSchema["kind"]
@@ -52,6 +53,17 @@ const rpcClientStatusFailure = (status: number) => {
 const refusedBuildFailure = () => rpcClientStatusFailure(outdatedDesktopStatus);
 
 describe(sharedFailureMessage, () => {
+  it("explains when session management needs a fresh sign-in", () => {
+    const cause = Cause.fail(
+      new AuthClientError({ code: "SESSION_NOT_FRESH", cause: null })
+    );
+
+    expect(sharedFailureMessage(cause)).toBe(
+      "Sign out and sign in again to manage your sessions."
+    );
+    expect(shouldReportFailure(cause)).toBe(false);
+  });
+
   it("gives a defect the generic text", () => {
     expect(sharedFailureMessage(Cause.die(new Error("Unexpected")))).toBe(
       "Something went wrong. Try again."

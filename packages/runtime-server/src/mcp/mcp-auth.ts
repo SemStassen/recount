@@ -1,4 +1,5 @@
 import { createResourceServerChallenge } from "@better-auth/oauth-provider";
+import type { OAuthConsent } from "@better-auth/oauth-provider";
 import { oauthProviderResourceClient } from "@better-auth/oauth-provider/resource-client";
 import {
   oauthScopesSatisfy,
@@ -9,6 +10,7 @@ import {
   WorkspaceId,
 } from "@recount/kernel";
 import type { OauthScope, WorkspaceActorShape } from "@recount/kernel";
+import { APIError } from "better-auth/api";
 import {
   createDpopReplayStore,
   createInsufficientScopeError,
@@ -20,6 +22,7 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import {
   BetterAuth,
+  oauthConsentIdClaim,
   oauthWorkspaceIdClaim,
   WorkspaceActorResolver,
 } from "#auth";
@@ -28,6 +31,8 @@ import { getVisibleMcpTool } from "./mcp-tool-definitions.ts";
 
 const OauthAccessTokenClaims = Schema.Struct({
   sub: UserId,
+  azp: Schema.String,
+  [oauthConsentIdClaim]: Schema.String,
   scope: Schema.optionalKey(Schema.String),
   [oauthWorkspaceIdClaim]: WorkspaceId,
 });
@@ -150,10 +155,44 @@ export const mcpAuthMiddlewareLayer = (allowedOrigins: ReadonlyArray<string>) =>
           catch: (error) => authenticationResponse(error, resourceUrl, request),
         });
 
-        const { workspaceActor, scopes } = yield* Schema.decodeUnknownEffect(
+        const tokenClaims = yield* Schema.decodeUnknownEffect(
           OauthAccessTokenClaims
         )(claims).pipe(
-          Effect.flatMap(resolveAuthenticatedMcpActor),
+          Effect.mapError(() => HttpServerResponse.empty({ status: 403 }))
+        );
+
+        const isAuthorized = yield* betterAuth.use(async (auth) => {
+          const context = await auth.$context;
+
+          const consent = await context.adapter.findOne<OAuthConsent>({
+            model: "oauthConsent",
+            where: [
+              { field: "id", value: tokenClaims[oauthConsentIdClaim] },
+              { field: "userId", value: tokenClaims.sub },
+              { field: "clientId", value: tokenClaims.azp },
+              {
+                field: "referenceId",
+                value: tokenClaims[oauthWorkspaceIdClaim],
+              },
+            ],
+          });
+
+          return consent !== null;
+        });
+
+        if (!isAuthorized) {
+          return yield* Effect.fail(
+            authenticationResponse(
+              new APIError("UNAUTHORIZED", { error: "invalid_token" }),
+              resourceUrl,
+              request
+            )
+          );
+        }
+
+        const { workspaceActor, scopes } = yield* resolveAuthenticatedMcpActor(
+          tokenClaims
+        ).pipe(
           Effect.provide(services),
           Effect.mapError(() => HttpServerResponse.empty({ status: 403 }))
         );
