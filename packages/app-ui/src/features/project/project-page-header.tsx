@@ -1,4 +1,4 @@
-import { getRouteApi, Link, Outlet } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { Option } from "effect";
 
 import { RecordActions } from "#action/record-actions.tsx";
@@ -7,10 +7,11 @@ import { getProjectQuery } from "#atoms/project.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import {
-  AppPage,
   AppPageHeader,
   AppPageHeaderEnd,
+  AppPageHeaderRow,
   AppPageHeaderStart,
+  AppPageHeaderToolbar,
   AppPageTab,
   AppPageTabs,
 } from "#components/app-page.tsx";
@@ -21,7 +22,11 @@ const projectRoute = getRouteApi(
   "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId"
 );
 
-export function ProjectDetailLayout() {
+interface ProjectPageHeaderProps {
+  readonly toolbarEnd?: React.ReactNode;
+}
+
+export function ProjectPageHeader({ toolbarEnd }: ProjectPageHeaderProps) {
   const { projectId } = projectRoute.useParams();
 
   const project = useWorkspaceQuerySuspense((workspaceId) =>
@@ -31,8 +36,8 @@ export function ProjectDetailLayout() {
   const viewableBilling = useWorkspaceQuerySuspense(getViewableBillingQuery);
 
   return (
-    <AppPage>
-      <AppPageHeader>
+    <AppPageHeader>
+      <AppPageHeaderRow>
         <AppPageHeaderStart>
           <AppBreadcrumbs
             links={[
@@ -56,33 +61,37 @@ export function ProjectDetailLayout() {
             variant="ghost"
           />
         </AppPageHeaderEnd>
-      </AppPageHeader>
-      <AppPageTabs aria-label="Project sections">
-        <AppPageTab
-          render={
-            <Link
-              from="/$workspaceSlug/projects/$projectId"
-              to="/$workspaceSlug/projects/$projectId"
-              activeOptions={{ exact: true }}
-            >
-              Overview
-            </Link>
-          }
-        />
-        {Option.isSome(viewableBilling) && (
+      </AppPageHeaderRow>
+      <AppPageHeaderToolbar>
+        <AppPageTabs aria-label="Project sections">
           <AppPageTab
             render={
               <Link
                 from="/$workspaceSlug/projects/$projectId"
-                to="/$workspaceSlug/projects/$projectId/rates"
+                to="/$workspaceSlug/projects/$projectId"
+                activeOptions={{ exact: true }}
               >
-                Rates
+                Overview
               </Link>
             }
           />
+          {Option.isSome(viewableBilling) && (
+            <AppPageTab
+              render={
+                <Link
+                  from="/$workspaceSlug/projects/$projectId"
+                  to="/$workspaceSlug/projects/$projectId/rates"
+                >
+                  Rates
+                </Link>
+              }
+            />
+          )}
+        </AppPageTabs>
+        {toolbarEnd != null && (
+          <AppPageHeaderEnd>{toolbarEnd}</AppPageHeaderEnd>
         )}
-      </AppPageTabs>
-      <Outlet />
-    </AppPage>
+      </AppPageHeaderToolbar>
+    </AppPageHeader>
   );
 }

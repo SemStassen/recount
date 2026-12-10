@@ -112,7 +112,9 @@ describe(makeProjectBurns, () => {
       currency: CurrencyCode.make("EUR"),
       hourlyRates: [
         makeHourlyRateFixture({
-          target: HourlyRateTarget.cases.Workspace.make({}),
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: ratedProject,
+          }),
           amount: "100",
         }),
       ],
@@ -169,11 +171,15 @@ describe("Hourly Rate changes during a Project", () => {
       currency: euro,
       hourlyRates: [
         makeHourlyRateFixture({
-          target: HourlyRateTarget.cases.Workspace.make({}),
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: ratedProject,
+          }),
           amount: "100",
         }),
         makeHourlyRateFixture({
-          target: HourlyRateTarget.cases.Workspace.make({}),
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: ratedProject,
+          }),
           amount: "150",
           effectiveFrom: CalendarDate.make("2026-11-15"),
         }),

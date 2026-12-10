@@ -1,4 +1,4 @@
-import { getRouteApi, Link, Outlet } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { Option } from "effect";
 
 import { RecordActions } from "#action/record-actions.tsx";
@@ -7,10 +7,11 @@ import { getClientQuery } from "#atoms/client.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import {
-  AppPage,
   AppPageHeader,
   AppPageHeaderEnd,
+  AppPageHeaderRow,
   AppPageHeaderStart,
+  AppPageHeaderToolbar,
   AppPageTab,
   AppPageTabs,
 } from "#components/app-page.tsx";
@@ -21,7 +22,11 @@ const clientRoute = getRouteApi(
   "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId"
 );
 
-export function ClientDetailLayout() {
+interface ClientPageHeaderProps {
+  readonly toolbarEnd?: React.ReactNode;
+}
+
+export function ClientPageHeader({ toolbarEnd }: ClientPageHeaderProps) {
   const { clientId } = clientRoute.useParams();
 
   const client = useWorkspaceQuerySuspense((workspaceId) =>
@@ -31,8 +36,8 @@ export function ClientDetailLayout() {
   const viewableBilling = useWorkspaceQuerySuspense(getViewableBillingQuery);
 
   return (
-    <AppPage>
-      <AppPageHeader>
+    <AppPageHeader>
+      <AppPageHeaderRow>
         <AppPageHeaderStart>
           <AppBreadcrumbs
             links={[
@@ -56,33 +61,37 @@ export function ClientDetailLayout() {
             variant="ghost"
           />
         </AppPageHeaderEnd>
-      </AppPageHeader>
-      <AppPageTabs aria-label="Client sections">
-        <AppPageTab
-          render={
-            <Link
-              from="/$workspaceSlug/clients/$clientId"
-              to="/$workspaceSlug/clients/$clientId"
-              activeOptions={{ exact: true }}
-            >
-              Overview
-            </Link>
-          }
-        />
-        {Option.isSome(viewableBilling) && (
+      </AppPageHeaderRow>
+      <AppPageHeaderToolbar>
+        <AppPageTabs aria-label="Client sections">
           <AppPageTab
             render={
               <Link
                 from="/$workspaceSlug/clients/$clientId"
-                to="/$workspaceSlug/clients/$clientId/rates"
+                to="/$workspaceSlug/clients/$clientId"
+                activeOptions={{ exact: true }}
               >
-                Rates
+                Overview
               </Link>
             }
           />
+          {Option.isSome(viewableBilling) && (
+            <AppPageTab
+              render={
+                <Link
+                  from="/$workspaceSlug/clients/$clientId"
+                  to="/$workspaceSlug/clients/$clientId/rates"
+                >
+                  Rates
+                </Link>
+              }
+            />
+          )}
+        </AppPageTabs>
+        {toolbarEnd != null && (
+          <AppPageHeaderEnd>{toolbarEnd}</AppPageHeaderEnd>
         )}
-      </AppPageTabs>
-      <Outlet />
-    </AppPage>
+      </AppPageHeaderToolbar>
+    </AppPageHeader>
   );
 }

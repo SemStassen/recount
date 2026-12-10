@@ -18,16 +18,6 @@ import { makeReportCatalog } from "../../src/features/reports/report-catalog.ts"
 import { groupTimeEntries } from "../../src/features/reports/report-groups.ts";
 import type { ReportGroup } from "../../src/features/reports/report-groups.ts";
 
-const billing = {
-  settings: { currency: CurrencyCode.make("EUR") },
-  hourlyRates: [
-    makeHourlyRateFixture({
-      target: HourlyRateTarget.cases.Workspace.make({}),
-      amount: "100",
-    }),
-  ],
-};
-
 const client = makeClientFixture({ name: "Acme" });
 
 const billableProject = {
@@ -40,6 +30,18 @@ const billableProject = {
     summary: "",
   }),
   externalProject: null,
+};
+
+const billing = {
+  settings: { currency: CurrencyCode.make("EUR") },
+  hourlyRates: [
+    makeHourlyRateFixture({
+      target: HourlyRateTarget.cases.Project.make({
+        projectId: billableProject.id,
+      }),
+      amount: "100",
+    }),
+  ],
 };
 
 const design = makeActivityFixture({ name: "Design" });

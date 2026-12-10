@@ -1,12 +1,11 @@
 import { ClientId } from "@recount/kernel";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/client.ts";
-import { ClientDetailLayout } from "#features/client/client-detail-layout.tsx";
 import { preloadQueries } from "#runtime/preload-queries.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -40,5 +39,5 @@ export const Route = createFileRoute(
 
     return { client };
   },
-  component: ClientDetailLayout,
+  component: Outlet,
 });

@@ -217,21 +217,6 @@
                       "_tag": {
                         "type": "string",
                         "enum": [
-                          "Workspace"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "_tag"
-                    ],
-                    "additionalProperties": true
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
                           "Client"
                         ]
                       },
@@ -289,21 +274,6 @@
             "properties": {
               "target": {
                 "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
-                          "Workspace"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "_tag"
-                    ],
-                    "additionalProperties": true
-                  },
                   {
                     "type": "object",
                     "properties": {
@@ -942,21 +912,6 @@
                       "_tag": {
                         "type": "string",
                         "enum": [
-                          "Workspace"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "_tag"
-                    ],
-                    "additionalProperties": true
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
                           "Client"
                         ]
                       },
@@ -1014,21 +969,6 @@
             "properties": {
               "target": {
                 "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
-                          "Workspace"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "_tag"
-                    ],
-                    "additionalProperties": true
-                  },
                   {
                     "type": "object",
                     "properties": {

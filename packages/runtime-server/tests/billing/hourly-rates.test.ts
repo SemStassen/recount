@@ -30,8 +30,6 @@ import {
 const amount = (value: string) =>
   Schema.decodeSync(HourlyRateAmount)(BigDecimal.fromStringUnsafe(value));
 
-const workspaceTarget = HourlyRateTarget.cases.Workspace.make({});
-
 describe("hourly rates", () => {
   it.effect("are set, replaced and removed per target", () =>
     Effect.gen(function* () {
@@ -72,19 +70,14 @@ describe("hourly rates", () => {
       }).pipe(asWorkspaceMember(owner));
 
       yield* setHourlyRate({
-        target: workspaceTarget,
+        target: clientTarget,
         effectiveFrom: null,
         amount: amount("95.10"),
       });
       yield* setHourlyRate({
-        target: workspaceTarget,
-        effectiveFrom: null,
-        amount: amount("90"),
-      });
-      yield* setHourlyRate({
         target: clientTarget,
         effectiveFrom: null,
-        amount: amount("80"),
+        amount: amount("90"),
       });
       yield* setHourlyRate({
         target: projectTarget,
@@ -96,30 +89,29 @@ describe("hourly rates", () => {
         effectiveFrom: null,
         amount: amount("0.01"),
       });
-      yield* deleteHourlyRate(clientTarget);
       yield* setHourlyRate({
-        target: workspaceTarget,
+        target: clientTarget,
         effectiveFrom: CalendarDate.make("2026-03-01"),
         amount: amount("100"),
       });
       yield* setHourlyRate({
-        target: workspaceTarget,
+        target: clientTarget,
         effectiveFrom: CalendarDate.make("2026-04-01"),
         amount: amount("110"),
       });
       yield* setHourlyRate({
-        target: workspaceTarget,
+        target: clientTarget,
         effectiveFrom: CalendarDate.make("2026-05-01"),
         amount: null,
       });
 
       const replaced = yield* getHourlyRates;
 
-      yield* deleteHourlyRate(workspaceTarget);
+      yield* deleteHourlyRate(clientTarget);
 
       expect(replaced).toHaveLength(5);
       expect(replaced).toContainEqual({
-        target: workspaceTarget,
+        target: clientTarget,
         effectiveFrom: null,
         amount: amount("90"),
       });
@@ -129,24 +121,24 @@ describe("hourly rates", () => {
         amount: amount("0.01"),
       });
       expect(replaced).toContainEqual({
-        target: workspaceTarget,
+        target: clientTarget,
         effectiveFrom: "2026-03-01",
         amount: amount("100"),
       });
       expect(replaced).toContainEqual({
-        target: workspaceTarget,
+        target: clientTarget,
         effectiveFrom: "2026-04-01",
         amount: amount("110"),
       });
       expect(replaced).toContainEqual({
-        target: workspaceTarget,
+        target: clientTarget,
         effectiveFrom: "2026-05-01",
         amount: null,
       });
       const hourlyRates = yield* getHourlyRates;
       expect(hourlyRates).toHaveLength(4);
       expect(hourlyRates).not.toContainEqual({
-        target: workspaceTarget,
+        target: clientTarget,
         effectiveFrom: null,
         amount: amount("90"),
       });
@@ -156,6 +148,11 @@ describe("hourly rates", () => {
   it.effect("deletes one dated entry and keeps sibling dates", () =>
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
+      const client = yield* seedClient({ workspace });
+
+      const clientTarget = HourlyRateTarget.cases.Client.make({
+        clientId: client.id,
+      });
 
       const owner = yield* seedUserWithWorkspaceMember({
         workspace,
@@ -167,7 +164,7 @@ describe("hourly rates", () => {
       yield* dispatch(
         SetHourlyRateCommand.make({
           hourlyRate: {
-            target: workspaceTarget,
+            target: clientTarget,
             effectiveFrom: null,
             amount: amount("90"),
           },
@@ -176,7 +173,7 @@ describe("hourly rates", () => {
       yield* dispatch(
         SetHourlyRateCommand.make({
           hourlyRate: {
-            target: workspaceTarget,
+            target: clientTarget,
             effectiveFrom: CalendarDate.make("2026-03-01"),
             amount: amount("100"),
           },
@@ -185,7 +182,7 @@ describe("hourly rates", () => {
       yield* dispatch(
         SetHourlyRateCommand.make({
           hourlyRate: {
-            target: workspaceTarget,
+            target: clientTarget,
             effectiveFrom: CalendarDate.make("2026-04-01"),
             amount: amount("110"),
           },
@@ -193,7 +190,7 @@ describe("hourly rates", () => {
       );
       yield* dispatch(
         DeleteHourlyRateCommand.make({
-          target: workspaceTarget,
+          target: clientTarget,
           effectiveFrom: CalendarDate.make("2026-03-01"),
         })
       );
@@ -205,12 +202,12 @@ describe("hourly rates", () => {
       const { hourlyRates } = yield* billingQueries.get;
       expect(hourlyRates).toHaveLength(2);
       expect(hourlyRates).toContainEqual({
-        target: workspaceTarget,
+        target: clientTarget,
         effectiveFrom: null,
         amount: amount("90"),
       });
       expect(hourlyRates).toContainEqual({
-        target: workspaceTarget,
+        target: clientTarget,
         effectiveFrom: "2026-04-01",
         amount: amount("110"),
       });
@@ -220,6 +217,11 @@ describe("hourly rates", () => {
   it.effect("moves a rate to another date atomically in one sync push", () =>
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
+      const client = yield* seedClient({ workspace });
+
+      const clientTarget = HourlyRateTarget.cases.Client.make({
+        clientId: client.id,
+      });
 
       const owner = yield* seedUserWithWorkspaceMember({
         workspace,
@@ -231,7 +233,7 @@ describe("hourly rates", () => {
       yield* dispatch(
         SetHourlyRateCommand.make({
           hourlyRate: {
-            target: workspaceTarget,
+            target: clientTarget,
             effectiveFrom: CalendarDate.make("2026-03-01"),
             amount: amount("100"),
           },
@@ -245,12 +247,12 @@ describe("hourly rates", () => {
           idempotencyKey: IdempotencyKey.make(generateUuid()),
           commands: [
             DeleteHourlyRateCommand.make({
-              target: workspaceTarget,
+              target: clientTarget,
               effectiveFrom: CalendarDate.make("2026-03-01"),
             }),
             SetHourlyRateCommand.make({
               hourlyRate: {
-                target: workspaceTarget,
+                target: clientTarget,
                 effectiveFrom: CalendarDate.make("2026-04-01"),
                 amount: amount("105"),
               },
@@ -266,7 +268,7 @@ describe("hourly rates", () => {
       const { hourlyRates } = yield* billingQueries.get;
       expect(hourlyRates).toStrictEqual([
         {
-          target: workspaceTarget,
+          target: clientTarget,
           effectiveFrom: "2026-04-01",
           amount: amount("105"),
         },
@@ -277,6 +279,7 @@ describe("hourly rates", () => {
   it.effect("requires billing write permission to delete a rate", () =>
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
+      const client = yield* seedClient({ workspace });
 
       const workspaceMember = yield* seedUserWithWorkspaceMember({
         workspace,
@@ -285,7 +288,7 @@ describe("hourly rates", () => {
 
       const error = yield* dispatchAsWorkspaceMember(workspaceMember)(
         DeleteHourlyRateCommand.make({
-          target: workspaceTarget,
+          target: HourlyRateTarget.cases.Client.make({ clientId: client.id }),
           effectiveFrom: null,
         })
       ).pipe(Effect.flip);
@@ -459,10 +462,14 @@ describe("billing reads", () => {
         role: "owner",
       });
 
+      const otherClient = yield* seedClient({ workspace: otherWorkspace });
+
       yield* dispatchAsWorkspaceMember(otherOwner)(
         SetHourlyRateCommand.make({
           hourlyRate: {
-            target: workspaceTarget,
+            target: HourlyRateTarget.cases.Client.make({
+              clientId: otherClient.id,
+            }),
             effectiveFrom: null,
             amount: amount("90"),
           },

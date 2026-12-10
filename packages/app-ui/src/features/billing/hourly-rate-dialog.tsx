@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@recount/ui/dialog";
+import { Tabs, TabsIndicator, TabsList, TabsTab } from "@recount/ui/tabs";
 import {
   $color,
   $fontSize,
@@ -42,6 +43,7 @@ import { useIsMounted } from "#hooks/use-is-mounted.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import { currentDate } from "#lib/date-time.ts";
+import { makeMoneyFormat } from "#lib/make-money-format.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
 export type HourlyRateDialogPayload =
@@ -68,15 +70,14 @@ function makeHourlyRateFormSchema({
   readonly editingEffectiveFrom: CalendarDate | null | undefined;
 }) {
   return Schema.Struct({
-    effectiveMode: Schema.Literals(["always", "from-date"]),
+    fromBeginning: Schema.Boolean,
     effectiveFrom: CalendarDate,
     rateMode: Schema.Literals(["amount", "inherited"]),
     // Validated conditionally below so hidden invalid input does not block switching to inherited.
     amount: Schema.String,
   }).check(
-    Schema.makeFilter(({ effectiveMode, effectiveFrom }) => {
-      const nextEffectiveFrom =
-        effectiveMode === "always" ? null : effectiveFrom;
+    Schema.makeFilter(({ fromBeginning, effectiveFrom }) => {
+      const nextEffectiveFrom = fromBeginning ? null : effectiveFrom;
 
       const isUnchanged =
         editingEffectiveFrom !== undefined &&
@@ -94,9 +95,9 @@ function makeHourlyRateFormSchema({
         return true;
       }
 
-      return effectiveMode === "always"
+      return fromBeginning
         ? {
-            path: ["effectiveMode"],
+            path: ["fromBeginning"],
             issue: "A starting rate already exists. Edit it instead.",
           }
         : {
@@ -104,9 +105,8 @@ function makeHourlyRateFormSchema({
             issue: "A rate already exists for this date.",
           };
     }),
-    Schema.makeFilter(({ effectiveMode, rateMode, amount }) => {
-      const isAmountRequired =
-        effectiveMode === "always" || rateMode === "amount";
+    Schema.makeFilter(({ fromBeginning, rateMode, amount }) => {
+      const isAmountRequired = fromBeginning || rateMode === "amount";
 
       if (!isAmountRequired) {
         return true;
@@ -139,7 +139,13 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
   },
+  row: {
+    gap: $spacing[3],
+    display: "grid",
+    gridTemplateColumns: "1fr 1fr",
+  },
   notice: {
+    margin: 0,
     padding: $spacing[3],
     borderColor: $color.border,
     borderRadius: $radius.md,
@@ -147,7 +153,7 @@ const styles = stylex.create({
     borderWidth: 1,
     backgroundColor: $color.muted,
     color: $color.mutedForeground,
-    fontSize: $fontSize.sm,
+    fontSize: $fontSize.xs,
     lineHeight: 1.5,
   },
 });
@@ -170,17 +176,11 @@ function buildOverrideNotice({
   target,
   effectiveDate,
   hourlyRates,
-  clients,
   projects,
 }: {
   readonly target: HourlyRateTarget;
   readonly effectiveDate: CalendarDate | null;
   readonly hourlyRates: ReadonlyArray<HourlyRate>;
-  readonly clients: ReadonlyArray<{
-    readonly id: ClientId;
-    readonly name: string;
-    readonly archivedAt: unknown;
-  }>;
   readonly projects: ReadonlyArray<{
     readonly id: ProjectId;
     readonly clientId: ClientId | null;
@@ -188,106 +188,91 @@ function buildOverrideNotice({
     readonly archivedAt: unknown;
   }>;
 }): string | null {
-  const activeClientsById = new Map(
-    clients
-      .filter((client) => client.archivedAt === null)
-      .map((client) => [client.id, client])
-  );
+  if (!HourlyRateTarget.isAnyOf(["Client"])(target)) {
+    return null;
+  }
 
   const activeProjectsById = new Map(
     projects
-      .filter((project) => project.archivedAt === null)
+      .filter(
+        (project) =>
+          project.archivedAt === null && project.clientId === target.clientId
+      )
       .map((project) => [project.id, project])
   );
-
-  const isWithinScope = (candidate: HourlyRateTarget): boolean =>
-    HourlyRateTarget.match(candidate, {
-      Workspace: () => false,
-      Client: ({ clientId }) =>
-        activeClientsById.has(clientId) &&
-        HourlyRateTarget.isAnyOf(["Workspace"])(target),
-      Project: ({ projectId }) => {
-        const project = activeProjectsById.get(projectId);
-
-        if (project === undefined) {
-          return false;
-        }
-
-        return HourlyRateTarget.match(target, {
-          Workspace: () => true,
-          Client: ({ clientId }) => project.clientId === clientId,
-          Project: () => false,
-        });
-      },
-    });
 
   const overridingTargets = overridingHourlyRateTargetsFrom(
     hourlyRates,
     target,
     effectiveDate,
-    isWithinScope
+    (candidate) =>
+      HourlyRateTarget.isAnyOf(["Project"])(candidate) &&
+      activeProjectsById.has(candidate.projectId)
   );
 
-  if (overridingTargets.length === 0) {
-    return null;
-  }
-
-  const overriddenClientNames: Array<string> = [];
-  const overriddenProjectNames: Array<string> = [];
-
-  for (const overridingTarget of overridingTargets) {
-    const resolved = HourlyRateTarget.match(overridingTarget, {
-      Workspace: () => null,
-      Client: ({ clientId }) => {
-        const client = activeClientsById.get(clientId);
-
-        return client === undefined
-          ? null
-          : { kind: "client" as const, name: client.name };
-      },
+  const overriddenProjectNames = overridingTargets.flatMap((overridingTarget) =>
+    HourlyRateTarget.match(overridingTarget, {
+      Client: () => [],
       Project: ({ projectId }) => {
         const project = activeProjectsById.get(projectId);
 
-        return project === undefined
-          ? null
-          : { kind: "project" as const, name: project.name };
+        return project === undefined ? [] : [project.name];
       },
-    });
+    })
+  );
 
-    if (resolved?.kind === "client") {
-      overriddenClientNames.push(resolved.name);
-    } else if (resolved?.kind === "project") {
-      overriddenProjectNames.push(resolved.name);
-    }
-  }
+  const count = overriddenProjectNames.length;
 
-  const totalCount =
-    overriddenClientNames.length + overriddenProjectNames.length;
-
-  if (totalCount === 0) {
+  if (count === 0) {
     return null;
   }
 
-  const parts: Array<string> = [];
+  const noun = count === 1 ? "project" : "projects";
+  const verb = count === 1 ? "has" : "have";
+  const possessive = count === 1 ? "its" : "their";
 
-  if (overriddenClientNames.length > 0) {
-    parts.push(
-      `${overriddenClientNames.length} ${overriddenClientNames.length === 1 ? "client" : "clients"}`
-    );
+  return `${count} ${noun} ${verb} ${possessive} own rate for some or all of this period: ${formatNameList(overriddenProjectNames)}.`;
+}
+
+function getDialogCopy(payload: HourlyRateDialogPayload) {
+  if (payload.kind === "update") {
+    return { title: "Edit rate", submitLabel: "Save" } as const;
   }
 
-  if (overriddenProjectNames.length > 0) {
-    parts.push(
-      `${overriddenProjectNames.length} ${overriddenProjectNames.length === 1 ? "project" : "projects"}`
-    );
+  if (payload.hasExistingEntries) {
+    return {
+      title: "Add rate change",
+      submitLabel: "Add rate change",
+    } as const;
   }
 
-  const verb = totalCount === 1 ? "has" : "have";
-  const possessive = totalCount === 1 ? "its" : "their";
+  return { title: "Set hourly rate", submitLabel: "Set rate" } as const;
+}
 
-  const allNames = [...overriddenClientNames, ...overriddenProjectNames];
+function formatFallbackNotice({
+  target,
+  clientName,
+  inheritedRate,
+  moneyFormat,
+}: {
+  readonly target: HourlyRateTarget;
+  readonly clientName: string | null;
+  readonly inheritedRate: HourlyRate["amount"];
+  readonly moneyFormat: ReturnType<typeof makeMoneyFormat>;
+}): string {
+  if (HourlyRateTarget.isAnyOf(["Client"])(target)) {
+    return "Tracked time on or after this date will have no client rate unless a project sets its own.";
+  }
 
-  return `${parts.join(" and ")} ${verb} ${possessive} own rate for some or all of this period: ${formatNameList(allNames)}.`;
+  if (clientName === null) {
+    return "Tracked time on or after this date will have no hourly rate.";
+  }
+
+  if (inheritedRate === null) {
+    return `No rate is set on ${clientName} for this date.`;
+  }
+
+  return `Falls back to ${moneyFormat.formatHourlyRate(inheritedRate)} from ${clientName} on this date.`;
 }
 
 interface HourlyRateDialogFormProps {
@@ -302,31 +287,49 @@ function HourlyRateDialogForm({ payload }: HourlyRateDialogFormProps) {
   const projects = useWorkspaceQuerySuspense(listProjectsQuery);
 
   const today = currentDate(workspace.timeZone);
+  const moneyFormat = makeMoneyFormat(settings.currency);
 
   const target =
     payload.kind === "update" ? payload.hourlyRate.target : payload.target;
+
+  const projectClientId = HourlyRateTarget.match(target, {
+    Client: () => null,
+    Project: ({ projectId }) =>
+      projects.find((project) => project.id === projectId)?.clientId ?? null,
+  });
+
+  const projectClientName =
+    projectClientId === null
+      ? null
+      : (clients.find((client) => client.id === projectClientId)?.name ??
+        "client");
 
   const existingEffectiveFroms = hourlyRatesForTarget(hourlyRates, target).map(
     ({ effectiveFrom }) => effectiveFrom
   );
 
+  const editingEffectiveFrom =
+    payload.kind === "update" ? payload.hourlyRate.effectiveFrom : undefined;
+
+  const hasOtherBaseRate = existingEffectiveFroms.some(
+    (existing) => existing === null && editingEffectiveFrom !== null
+  );
+
   const formSchema = makeHourlyRateFormSchema({
     existingEffectiveFroms,
-    editingEffectiveFrom:
-      payload.kind === "update" ? payload.hourlyRate.effectiveFrom : undefined,
+    editingEffectiveFrom,
   });
 
   const defaultValues: typeof formSchema.Encoded =
     payload.kind === "update"
       ? {
-          effectiveMode:
-            payload.hourlyRate.effectiveFrom === null ? "always" : "from-date",
+          fromBeginning: payload.hourlyRate.effectiveFrom === null,
           effectiveFrom: payload.hourlyRate.effectiveFrom ?? today,
           rateMode: payload.hourlyRate.amount === null ? "inherited" : "amount",
           amount: Schema.encodeSync(HourlyRateInput)(payload.hourlyRate.amount),
         }
       : {
-          effectiveMode: payload.hasExistingEntries ? "from-date" : "always",
+          fromBeginning: !payload.hasExistingEntries && !hasOtherBaseRate,
           effectiveFrom: today,
           rateMode: "amount",
           amount: "",
@@ -338,7 +341,7 @@ function HourlyRateDialogForm({ payload }: HourlyRateDialogFormProps) {
     onSubmit: Effect.fnUntraced(function* ({ value }) {
       let nextHourlyRate: HourlyRate;
 
-      if (value.effectiveMode === "always") {
+      if (value.fromBeginning) {
         const amount = yield* Schema.decodeEffect(HourlyRateInput)(
           value.amount
         ).pipe(Effect.orDie);
@@ -402,117 +405,156 @@ function HourlyRateDialogForm({ payload }: HourlyRateDialogFormProps) {
     }),
   });
 
-  const inheritedLabel = HourlyRateTarget.match(target, {
-    Workspace: () => "Clear default rate",
-    Client: () => "Use inherited rate",
-    Project: () => "Use inherited rate",
+  const clearModeLabel = HourlyRateTarget.match(target, {
+    Client: () => "Clear client rate",
+    Project: () =>
+      projectClientId === null ? "Clear project rate" : "Use client rate",
   });
+
+  const { title: dialogTitle, submitLabel } = getDialogCopy(payload);
 
   return (
     <form.AppForm>
       <form.Form>
         <DialogHeader>
-          <DialogTitle>
-            {payload.kind === "update" ? "Edit rate" : "Set hourly rate"}
-          </DialogTitle>
+          <DialogTitle>{dialogTitle}</DialogTitle>
         </DialogHeader>
         <DialogBody>
           <div {...stylex.props(styles.body)}>
-            <form.AppField
-              name="effectiveMode"
-              children={(field) => (
-                <field.Select
-                  label={{ children: "Effective" }}
-                  select={{
-                    items: [
-                      { value: "always", label: "From the beginning" },
-                      { value: "from-date", label: "Starting on a date" },
-                    ],
-                  }}
-                />
-              )}
-            />
             <form.Subscribe
               selector={(state) => ({
-                effectiveMode: state.values.effectiveMode,
+                fromBeginning: state.values.fromBeginning,
                 effectiveFrom: state.values.effectiveFrom,
                 rateMode: state.values.rateMode,
               })}
             >
-              {({ effectiveMode, effectiveFrom, rateMode }) => {
-                const effectiveDate =
-                  effectiveMode === "always"
-                    ? null
-                    : CalendarDate.make(effectiveFrom);
+              {({ fromBeginning, effectiveFrom, rateMode }) => {
+                const effectiveDate = fromBeginning
+                  ? null
+                  : CalendarDate.make(effectiveFrom);
 
                 const lookupDay = effectiveDate ?? today;
 
                 const context = hourlyRateContextForTarget(target, {
-                  clientIdOfProject: (projectId) =>
-                    projects.find((project) => project.id === projectId)
-                      ?.clientId ?? null,
+                  clientIdOfProject: () => projectClientId,
                 });
 
-                const inheritedRate =
-                  resolveInheritedHourlyRateAt(hourlyRates, context, lookupDay)
-                    ?.amount ?? null;
+                const inherited = resolveInheritedHourlyRateAt(
+                  hourlyRates,
+                  context,
+                  lookupDay
+                );
+
+                const inheritedRate = inherited?.amount ?? null;
 
                 const notice = buildOverrideNotice({
                   target,
                   effectiveDate,
                   hourlyRates,
-                  clients,
                   projects,
                 });
 
-                const isAmountShown =
-                  effectiveMode === "always" || rateMode === "amount";
+                const isAmountShown = fromBeginning || rateMode === "amount";
+                const isDatedAmount = !fromBeginning && isAmountShown;
+                const isDatedInherited = !fromBeginning && !isAmountShown;
 
                 return (
                   <>
-                    {effectiveMode === "from-date" && (
-                      <>
-                        <form.AppField
-                          name="effectiveFrom"
-                          children={(field) => (
-                            <field.DayPicker
-                              label={{ children: "Effective date" }}
-                            />
-                          )}
-                        />
-                        <form.AppField
-                          name="rateMode"
-                          children={(field) => (
-                            <field.Select
-                              label={{ children: "Rate" }}
-                              select={{
-                                items: [
-                                  { value: "amount", label: "Set custom rate" },
-                                  { value: "inherited", label: inheritedLabel },
-                                ],
-                              }}
-                            />
-                          )}
-                        />
-                      </>
+                    {!fromBeginning && (
+                      <form.AppField
+                        name="rateMode"
+                        children={(rateModeField) => (
+                          <Tabs
+                            value={rateModeField.state.value}
+                            onValueChange={(value) => {
+                              rateModeField.handleChange(value);
+                            }}
+                          >
+                            <TabsList aria-label="Rate type">
+                              <TabsTab value="amount">Custom rate</TabsTab>
+                              <TabsTab value="inherited">
+                                {clearModeLabel}
+                              </TabsTab>
+                              <TabsIndicator />
+                            </TabsList>
+                          </Tabs>
+                        )}
+                      />
                     )}
-                    {isAmountShown && (
+
+                    {fromBeginning && (
                       <form.AppField
                         name="amount"
                         children={(field) => (
                           <field.HourlyRate
-                            label={{
-                              children:
-                                effectiveMode === "from-date"
-                                  ? "Amount"
-                                  : "Hourly rate",
-                            }}
+                            label={{ children: "Hourly rate" }}
                             currency={settings.currency}
                             inheritedHourlyRate={inheritedRate}
                           />
                         )}
                       />
                     )}
+
+                    {isDatedAmount && (
+                      <div {...stylex.props(styles.row)}>
+                        <form.AppField
+                          name="amount"
+                          children={(field) => (
+                            <field.HourlyRate
+                              label={{ children: "Hourly rate" }}
+                              currency={settings.currency}
+                              inheritedHourlyRate={inheritedRate}
+                            />
+                          )}
+                        />
+                        <form.AppField
+                          name="effectiveFrom"
+                          children={(field) => (
+                            <field.DayPicker
+                              label={{ children: "Effective from" }}
+                            />
+                          )}
+                        />
+                      </div>
+                    )}
+
+                    {isDatedInherited && (
+                      <>
+                        <form.AppField
+                          name="effectiveFrom"
+                          children={(field) => (
+                            <field.DayPicker
+                              label={{ children: "Effective from" }}
+                            />
+                          )}
+                        />
+                        <p {...stylex.props(styles.notice)}>
+                          {formatFallbackNotice({
+                            target,
+                            clientName: projectClientName,
+                            inheritedRate,
+                            moneyFormat,
+                          })}
+                        </p>
+                      </>
+                    )}
+
+                    {!hasOtherBaseRate && (
+                      <form.AppField
+                        name="fromBeginning"
+                        children={(field) => (
+                          <field.Switch
+                            layout="horizontal"
+                            label={{ children: "Apply from the beginning" }}
+                            description={{
+                              children:
+                                "Applies to all dates until a later rate change.",
+                            }}
+                          />
+                        )}
+                      />
+                    )}
+
                     {notice !== null && (
                       <p {...stylex.props(styles.notice)}>{notice}</p>
                     )}
@@ -524,7 +566,7 @@ function HourlyRateDialogForm({ payload }: HourlyRateDialogFormProps) {
         </DialogBody>
         <DialogFooter>
           <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-          <form.SubmitButton variant="primary">Save</form.SubmitButton>
+          <form.SubmitButton variant="primary">{submitLabel}</form.SubmitButton>
         </DialogFooter>
       </form.Form>
     </form.AppForm>

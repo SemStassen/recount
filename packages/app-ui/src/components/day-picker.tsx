@@ -9,11 +9,21 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@recount/ui/popover";
+import { $fontWeight } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 
 import { formatDay } from "#lib/date-time-format.ts";
 import { dayToUtcDate, utcDateToDay } from "#lib/date-time.ts";
+
+const styles = stylex.create({
+  trigger: {
+    fontVariantNumeric: "tabular-nums",
+    fontWeight: $fontWeight.regular,
+    justifyContent: "flex-start",
+    width: "100%",
+  },
+});
 
 export interface DayPickerProps {
   value: CalendarDate;
@@ -45,6 +55,7 @@ export function DayPicker({
               <Button
                 type="button"
                 variant="outline"
+                xstyle={styles.trigger}
                 aria-description={formattedDay}
               >
                 {formattedDay}

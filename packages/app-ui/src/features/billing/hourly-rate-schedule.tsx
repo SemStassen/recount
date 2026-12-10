@@ -10,13 +10,19 @@ import {
 } from "@recount/domain/billing";
 import { CalendarDate, calendarDateInZone } from "@recount/kernel";
 import type { ClientId, EffectiveEntryStatus } from "@recount/kernel";
-import { Badge } from "@recount/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@recount/ui/card";
-import { Icons } from "@recount/ui/icons";
+import { StatusDot } from "@recount/ui/status-dot";
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@recount/ui/table";
+import {
+  $breakpoint,
   $color,
-  $duration,
-  $easing,
   $fontSize,
   $fontWeight,
   $radius,
@@ -32,6 +38,7 @@ import { listClientsQuery } from "#atoms/client.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
+import { AppPageContent } from "#components/app-page.tsx";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { formatDay } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
@@ -42,66 +49,124 @@ import {
 } from "./hourly-rate-actions.ts";
 
 const styles = stylex.create({
-  root: {
-    gap: $spacing[4],
+  body: {
+    flex: "1",
+    overflow: {
+      default: "hidden",
+      [$breakpoint.mobile]: "auto",
+    },
+    display: "flex",
+    flexDirection: {
+      default: "row",
+      [$breakpoint.mobile]: "column",
+    },
+    minHeight: 0,
+  },
+  scheduleSection: {
+    gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
+    minWidth: 0,
   },
-  summaryHeader: {
-    gap: $spacing[4],
-    alignItems: "flex-start",
-    display: "flex",
-    justifyContent: "space-between",
-  },
-  summaryMain: {
-    gap: $spacing[1],
-    display: "flex",
-    flexDirection: "column",
-  },
-  summaryEyebrow: {
-    color: $color.mutedForeground,
-    fontSize: $fontSize.xs,
+  scheduleTitle: {
+    margin: 0,
+    fontSize: $fontSize.md,
     fontWeight: $fontWeight.medium,
   },
-  rateValue: {
-    fontSize: $fontSize["2xl"],
+  sidePanel: {
+    gap: $spacing[4],
+    display: "flex",
+    flexDirection: "column",
+    flexShrink: 0,
+    paddingBlockEnd: $spacing[4],
+    paddingInlineEnd: $spacing[4],
+    paddingInlineStart: {
+      default: $spacing[2],
+      [$breakpoint.mobile]: $spacing[4],
+    },
+    overflowY: {
+      default: "auto",
+      [$breakpoint.mobile]: "visible",
+    },
+    width: {
+      default: 320,
+      [$breakpoint.mobile]: "100%",
+    },
+  },
+  rateCell: {
+    fontVariantNumeric: "tabular-nums",
+    fontWeight: $fontWeight.medium,
+    whiteSpace: "nowrap",
+  },
+  rateCellMuted: {
+    color: $color.mutedForeground,
+    fontWeight: $fontWeight.regular,
+  },
+  effectiveCell: {
+    color: $color.mutedForeground,
+    fontVariantNumeric: "tabular-nums",
+  },
+  statusCell: {
+    gap: $spacing[1.5],
+    alignItems: "center",
+    color: $color.mutedForeground,
+    display: "inline-flex",
+    fontSize: $fontSize.xs,
+    whiteSpace: "nowrap",
+  },
+  statusCellCurrent: {
+    color: $color.foreground,
+    fontWeight: $fontWeight.medium,
+  },
+  actionsHead: {
+    textAlign: "end",
+    width: $spacing[12],
+  },
+  actionsCell: {
+    display: "flex",
+    justifyContent: "flex-end",
+  },
+  activeRateValue: {
+    margin: 0,
+    fontSize: $fontSize.xl,
     fontVariantNumeric: "tabular-nums",
     fontWeight: $fontWeight.semibold,
     lineHeight: 1.2,
   },
-  rateEmpty: {
+  activeRateEmpty: {
+    margin: 0,
     color: $color.mutedForeground,
-    fontSize: $fontSize.lg,
+    fontSize: $fontSize.md,
     fontWeight: $fontWeight.medium,
   },
-  source: {
+  activeRateNote: {
+    margin: 0,
     color: $color.mutedForeground,
-    fontSize: $fontSize.sm,
+    fontSize: $fontSize.xs,
+    lineHeight: 1.5,
   },
-  upcomingBadge: {
-    alignSelf: "flex-start",
-    marginTop: $spacing[1.5],
-  },
-  historyList: {
+  chainList: {
+    margin: 0,
+    padding: 0,
     display: "flex",
     flexDirection: "column",
+    listStyleType: "none",
   },
-  historyRow: {
-    borderRadius: $radius.md,
+  chainRow: {
     gap: $spacing[3],
-    marginInline: `calc(${$spacing[2]} * -1)`,
-    paddingBlock: $spacing[2.5],
-    paddingInline: $spacing[2],
+    paddingBlock: $spacing[2],
     alignItems: "center",
-    backgroundColor: {
-      default: "transparent",
-      ":hover": $color.muted,
-    },
     display: "flex",
+    fontSize: $fontSize.sm,
     justifyContent: "space-between",
-    transitionDuration: $duration.fast,
-    transitionProperty: "background-color",
-    transitionTimingFunction: $easing.standard,
+    paddingBlockEnd: {
+      default: $spacing[2],
+      ":last-child": 0,
+    },
+    paddingBlockStart: {
+      default: $spacing[2],
+      ":first-child": 0,
+    },
     borderTopColor: $color.border,
     borderTopStyle: "solid",
     borderTopWidth: {
@@ -109,55 +174,44 @@ const styles = stylex.create({
       ":first-child": 0,
     },
   },
-  historyRowInfo: {
-    gap: $spacing[3],
+  chainLabel: {
+    gap: $spacing[1.5],
     alignItems: "center",
-    display: "flex",
+    color: $color.mutedForeground,
+    display: "inline-flex",
     minWidth: 0,
   },
-  timelineDot: {
-    borderRadius: $radius.full,
-    flexShrink: 0,
-    height: $spacing[2],
-    width: $spacing[2],
-  },
-  timelineDotCurrent: {
-    backgroundColor: $color.primary,
-  },
-  timelineDotUpcoming: {
-    borderColor: $color.primary,
-    borderStyle: "solid",
-    borderWidth: 1.5,
-    backgroundColor: "transparent",
-  },
-  timelineDotPast: {
-    backgroundColor: $color.borderStrong,
-  },
-  historyRowMeta: {
-    gap: $spacing[0.5],
-    display: "flex",
-    flexDirection: "column",
-    minWidth: 0,
-  },
-  historyAmount: {
-    fontSize: $fontSize.sm,
-    fontVariantNumeric: "tabular-nums",
+  chainLabelActive: {
+    color: $color.foreground,
     fontWeight: $fontWeight.medium,
   },
-  historyAmountInherited: {
-    color: $color.mutedForeground,
-    fontSize: $fontSize.sm,
+  chainName: {
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
   },
-  historyDate: {
+  chainValue: {
     color: $color.mutedForeground,
-    fontSize: $fontSize.xs,
+    flexShrink: 0,
     fontVariantNumeric: "tabular-nums",
   },
-  historyRowEnd: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-    flexShrink: 0,
+  chainValueActive: {
+    color: $color.foreground,
+    fontWeight: $fontWeight.medium,
+  },
+  nextChangeBox: {
+    margin: 0,
+    padding: $spacing[2.5],
+    borderRadius: $radius.md,
+    backgroundColor: $color.muted,
+    color: $color.mutedForeground,
+    fontSize: $fontSize.xs,
+    lineHeight: 1.5,
+  },
+  nextChangeEmphasis: {
+    color: $color.foreground,
+    fontVariantNumeric: "tabular-nums",
+    fontWeight: $fontWeight.medium,
   },
 });
 
@@ -165,17 +219,6 @@ const statusLabels: Record<EffectiveEntryStatus, string> = {
   upcoming: "Upcoming",
   current: "Current",
   past: "Past",
-};
-
-const timelineDotStyles: Record<
-  EffectiveEntryStatus,
-  | typeof styles.timelineDotCurrent
-  | typeof styles.timelineDotUpcoming
-  | typeof styles.timelineDotPast
-> = {
-  current: styles.timelineDotCurrent,
-  upcoming: styles.timelineDotUpcoming,
-  past: styles.timelineDotPast,
 };
 
 function previousCalendarDay(day: CalendarDate): CalendarDate {
@@ -210,31 +253,301 @@ function formatEffectiveSpan(
   return `${startLabel} – ${formatDay(endDay)}`;
 }
 
-function formatSourceLabel(
-  resolved: {
-    readonly source: HourlyRateTarget;
-    readonly amount: HourlyRateAmount;
-  } | null,
-  target: HourlyRateTarget,
-  clients: ReadonlyArray<{ readonly id: ClientId; readonly name: string }>
+interface ResolutionLevel {
+  readonly key: string;
+  readonly label: string;
+  readonly amount: HourlyRateAmount | null;
+  readonly isActiveSource: boolean;
+}
+
+function buildProjectResolutionLevels({
+  target,
+  clientId,
+  hourlyRates,
+  clients,
+  today,
+  activeSource,
+}: {
+  readonly target: HourlyRateTarget;
+  readonly clientId: ClientId | null;
+  readonly hourlyRates: ReadonlyArray<HourlyRate>;
+  readonly clients: ReadonlyArray<{
+    readonly id: ClientId;
+    readonly name: string;
+  }>;
+  readonly today: CalendarDate;
+  readonly activeSource: HourlyRateTarget | null;
+}): ReadonlyArray<ResolutionLevel> {
+  const ownAmount = (
+    levelTarget: HourlyRateTarget
+  ): HourlyRateAmount | null => {
+    const context = hourlyRateContextForTarget(levelTarget, {
+      clientIdOfProject: () => clientId,
+    });
+
+    const resolved = resolveEffectiveHourlyRateAt(hourlyRates, context, today);
+
+    return resolved !== null && Equal.equals(resolved.source, levelTarget)
+      ? resolved.amount
+      : null;
+  };
+
+  const clientTarget =
+    clientId === null ? null : HourlyRateTarget.cases.Client.make({ clientId });
+
+  const clientName =
+    clientId === null
+      ? null
+      : (clients.find((client) => client.id === clientId)?.name ?? null);
+
+  return [
+    {
+      key: "project",
+      label: "Project",
+      amount: ownAmount(target),
+      isActiveSource:
+        activeSource !== null && Equal.equals(activeSource, target),
+    },
+    {
+      key: "client",
+      label: clientName === null ? "Client" : `Client · ${clientName}`,
+      amount: clientTarget === null ? null : ownAmount(clientTarget),
+      isActiveSource:
+        clientTarget !== null &&
+        activeSource !== null &&
+        Equal.equals(activeSource, clientTarget),
+    },
+  ];
+}
+
+interface ScheduleDisplayRow {
+  readonly entry: HourlyRate;
+  readonly nextEntry: HourlyRate | undefined;
+  readonly status: EffectiveEntryStatus;
+}
+
+function emptyScheduleDescription(
+  isClientTarget: boolean,
+  hasClient: boolean
 ): string {
-  if (resolved === null) {
-    return HourlyRateTarget.isAnyOf(["Workspace"])(target)
-      ? "No default rate set"
-      : "No rate set";
+  if (isClientTarget) {
+    return "Add a rate to apply across this client's projects that don't set their own.";
   }
 
-  const isOwn = Equal.equals(resolved.source, target);
+  if (hasClient) {
+    return "This project inherits its client's rate until you add a rate here.";
+  }
 
-  return HourlyRateTarget.match(resolved.source, {
-    Workspace: () =>
-      isOwn ? "Workspace default rate" : "Inherited from workspace default",
-    Client: ({ clientId }) =>
-      isOwn
-        ? "Set on this client"
-        : `Inherited from ${clients.find((client) => client.id === clientId)?.name ?? "client"}`,
-    Project: () => "Set on this project",
-  });
+  return "Add a rate to bill tracked time on this project.";
+}
+
+interface RateScheduleTableProps {
+  readonly displayRows: ReadonlyArray<ScheduleDisplayRow>;
+  readonly target: HourlyRateTarget;
+  readonly hasClient: boolean;
+  readonly moneyFormat: ReturnType<typeof makeMoneyFormat>;
+}
+
+function RateScheduleTable({
+  displayRows,
+  target,
+  hasClient,
+  moneyFormat,
+}: RateScheduleTableProps) {
+  const isClientTarget = HourlyRateTarget.isAnyOf(["Client"])(target);
+
+  if (displayRows.length === 0) {
+    return (
+      <AppEmptyState
+        title="No rates scheduled"
+        description={emptyScheduleDescription(isClientTarget, hasClient)}
+      />
+    );
+  }
+
+  const clearedLabel =
+    !isClientTarget && hasClient ? "Inherited from client" : "No rate";
+
+  return (
+    <Table aria-label="Rate schedule">
+      <TableHeader>
+        <TableRow>
+          <TableHead>Rate</TableHead>
+          <TableHead>Effective</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead>
+            <span {...stylex.props(styles.actionsHead)}>Actions</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {displayRows.map(({ entry, nextEntry, status }) => (
+          <TableRow key={entry.effectiveFrom ?? "always"}>
+            <TableCell>
+              <span
+                {...stylex.props(
+                  styles.rateCell,
+                  entry.amount === null && styles.rateCellMuted
+                )}
+              >
+                {entry.amount === null
+                  ? clearedLabel
+                  : moneyFormat.formatHourlyRate(entry.amount)}
+              </span>
+            </TableCell>
+            <TableCell>
+              <span {...stylex.props(styles.effectiveCell)}>
+                {formatEffectiveSpan(entry, nextEntry)}
+              </span>
+            </TableCell>
+            <TableCell>
+              <span
+                {...stylex.props(
+                  styles.statusCell,
+                  status === "current" && styles.statusCellCurrent
+                )}
+              >
+                {status === "current" && <StatusDot state="success" />}
+                {statusLabels[status]}
+              </span>
+            </TableCell>
+            <TableCell>
+              <div {...stylex.props(styles.actionsCell)}>
+                <ActionMenu
+                  label={`Actions for ${entry.effectiveFrom === null ? "starting" : formatDay(entry.effectiveFrom)} rate`}
+                  actions={hourlyRateActions}
+                  subject={entry}
+                />
+              </div>
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}
+
+interface ActiveRateResolutionCardProps {
+  readonly target: HourlyRateTarget;
+  readonly hasClient: boolean;
+  readonly activeRate: HourlyRateAmount | null;
+  readonly resolutionLevels: ReadonlyArray<ResolutionLevel>;
+  readonly nextChange: HourlyRate | null;
+  readonly moneyFormat: ReturnType<typeof makeMoneyFormat>;
+}
+
+function ActiveRateResolutionCard({
+  target,
+  hasClient,
+  activeRate,
+  resolutionLevels,
+  nextChange,
+  moneyFormat,
+}: ActiveRateResolutionCardProps) {
+  const isClientTarget = HourlyRateTarget.isAnyOf(["Client"])(target);
+
+  const clearedNextChangePrefix =
+    !isClientTarget && hasClient
+      ? "Reverts to client rate starting "
+      : "Rate clears starting ";
+
+  return (
+    <Card render={<section />}>
+      <CardHeader>
+        <CardTitle>Active today</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {activeRate === null ? (
+          <p {...stylex.props(styles.activeRateEmpty)}>No rate set</p>
+        ) : (
+          <p {...stylex.props(styles.activeRateValue)}>
+            {moneyFormat.formatHourlyRate(activeRate)}
+          </p>
+        )}
+
+        {isClientTarget ? (
+          <p {...stylex.props(styles.activeRateNote)}>
+            Applies to projects under this client that don&apos;t set their own
+            rate.
+          </p>
+        ) : (
+          <ul {...stylex.props(styles.chainList)}>
+            {resolutionLevels.map((level) => (
+              <li key={level.key} {...stylex.props(styles.chainRow)}>
+                <span
+                  {...stylex.props(
+                    styles.chainLabel,
+                    level.isActiveSource && styles.chainLabelActive
+                  )}
+                >
+                  {level.isActiveSource && <StatusDot state="success" />}
+                  <span {...stylex.props(styles.chainName)}>{level.label}</span>
+                </span>
+                <span
+                  {...stylex.props(
+                    styles.chainValue,
+                    level.isActiveSource && styles.chainValueActive
+                  )}
+                >
+                  {level.amount === null
+                    ? "—"
+                    : moneyFormat.formatHourlyRate(level.amount)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {nextChange !== null && nextChange.effectiveFrom !== null && (
+          <p {...stylex.props(styles.nextChangeBox)}>
+            {nextChange.amount === null ? (
+              <>
+                {clearedNextChangePrefix}
+                <span {...stylex.props(styles.nextChangeEmphasis)}>
+                  {formatDay(nextChange.effectiveFrom)}
+                </span>
+                .
+              </>
+            ) : (
+              <>
+                Next scheduled rate:{" "}
+                <span {...stylex.props(styles.nextChangeEmphasis)}>
+                  {moneyFormat.formatHourlyRate(nextChange.amount)}
+                </span>{" "}
+                starting {formatDay(nextChange.effectiveFrom)}.
+              </>
+            )}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export interface CreateHourlyRateButtonProps {
+  readonly target: HourlyRateTarget;
+}
+
+export function CreateHourlyRateButton({
+  target,
+}: CreateHourlyRateButtonProps) {
+  const viewableBilling = useWorkspaceQuerySuspense(getViewableBillingQuery);
+
+  if (Option.isNone(viewableBilling)) {
+    return null;
+  }
+
+  const hasExistingEntries =
+    hourlyRatesForTarget(viewableBilling.value.hourlyRates, target).length > 0;
+
+  return (
+    <ActionButton
+      action={createHourlyRateAction}
+      subject={{ target, hasExistingEntries }}
+      variant="secondary"
+      size="sm"
+    />
+  );
 }
 
 export interface HourlyRateScheduleProps {
@@ -258,7 +571,6 @@ export function HourlyRateSchedule({
   const { settings, hourlyRates } = viewableBilling.value;
   const moneyFormat = makeMoneyFormat(settings.currency);
   const today = calendarDateInZone(nowUtc, workspace.timeZone);
-  const isWorkspaceTarget = HourlyRateTarget.isAnyOf(["Workspace"])(target);
 
   const context = hourlyRateContextForTarget(target, {
     clientIdOfProject: () => clientId,
@@ -266,8 +578,6 @@ export function HourlyRateSchedule({
 
   const resolved = resolveEffectiveHourlyRateAt(hourlyRates, context, today);
   const activeRate = resolved?.amount ?? null;
-  const sourceLabel = formatSourceLabel(resolved, target, clients);
-
   const nextChange = nextHourlyRateChange(hourlyRates, target, today);
   const entries = hourlyRatesForTarget(hourlyRates, target);
   const statusOf = makeHourlyRateStatusClassifier(entries, today);
@@ -280,106 +590,41 @@ export function HourlyRateSchedule({
     }))
     .toReversed();
 
-  return (
-    <div {...stylex.props(styles.root)}>
-      <Card>
-        <CardContent>
-          <div {...stylex.props(styles.summaryHeader)}>
-            <div {...stylex.props(styles.summaryMain)}>
-              <span {...stylex.props(styles.summaryEyebrow)}>
-                {isWorkspaceTarget
-                  ? "Current default rate"
-                  : "Current hourly rate"}
-              </span>
-              {activeRate === null ? (
-                <span {...stylex.props(styles.rateEmpty)}>No rate set</span>
-              ) : (
-                <span {...stylex.props(styles.rateValue)}>
-                  {moneyFormat.format(activeRate)} / hour
-                </span>
-              )}
-              <span {...stylex.props(styles.source)}>{sourceLabel}</span>
-              {nextChange !== null && nextChange.effectiveFrom !== null && (
-                <Badge variant="secondary" xstyle={styles.upcomingBadge}>
-                  {nextChange.amount === null
-                    ? `${isWorkspaceTarget ? "Cleared" : "Inherited"} from ${formatDay(nextChange.effectiveFrom)}`
-                    : `${moneyFormat.formatHourlyRate(nextChange.amount)} from ${formatDay(nextChange.effectiveFrom)}`}
-                </Badge>
-              )}
-            </div>
-            <ActionButton
-              action={createHourlyRateAction}
-              subject={{
-                target,
-                hasExistingEntries: entries.length > 0,
-              }}
-              variant="primary"
-            />
-          </div>
-        </CardContent>
-      </Card>
+  const resolutionLevels = HourlyRateTarget.isAnyOf(["Project"])(target)
+    ? buildProjectResolutionLevels({
+        target,
+        clientId,
+        hourlyRates,
+        clients,
+        today,
+        activeSource: resolved?.source ?? null,
+      })
+    : [];
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Rate history</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {displayRows.length === 0 ? (
-            <AppEmptyState
-              icon={<Icons.Clock />}
-              title="No rate history"
-              description="Add a rate to control how time is billed across date ranges."
-            />
-          ) : (
-            <div {...stylex.props(styles.historyList)}>
-              {displayRows.map(({ entry, nextEntry, status }) => (
-                <div
-                  key={entry.effectiveFrom ?? "always"}
-                  {...stylex.props(styles.historyRow)}
-                >
-                  <div {...stylex.props(styles.historyRowInfo)}>
-                    <span
-                      aria-hidden={true}
-                      {...stylex.props(
-                        styles.timelineDot,
-                        timelineDotStyles[status]
-                      )}
-                    />
-                    <div {...stylex.props(styles.historyRowMeta)}>
-                      {entry.amount === null ? (
-                        <span {...stylex.props(styles.historyAmountInherited)}>
-                          {isWorkspaceTarget
-                            ? "No default rate"
-                            : "Inherited rate"}
-                        </span>
-                      ) : (
-                        <span {...stylex.props(styles.historyAmount)}>
-                          {moneyFormat.formatHourlyRate(entry.amount)}
-                        </span>
-                      )}
-                      <span {...stylex.props(styles.historyDate)}>
-                        {formatEffectiveSpan(entry, nextEntry)}
-                      </span>
-                    </div>
-                  </div>
-                  <div {...stylex.props(styles.historyRowEnd)}>
-                    <Badge
-                      variant={status === "current" ? "primary" : "secondary"}
-                    >
-                      {statusLabels[status]}
-                    </Badge>
-                    <ActionMenu
-                      label={`Actions for ${entry.effectiveFrom === null ? "starting" : formatDay(entry.effectiveFrom)} rate`}
-                      actions={hourlyRateActions}
-                      subject={entry}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+  return (
+    <div {...stylex.props(styles.body)}>
+      <AppPageContent width="narrow" paddingTop="none">
+        <section {...stylex.props(styles.scheduleSection)}>
+          <h2 {...stylex.props(styles.scheduleTitle)}>Rate schedule</h2>
+          <RateScheduleTable
+            displayRows={displayRows}
+            target={target}
+            hasClient={clientId !== null}
+            moneyFormat={moneyFormat}
+          />
+        </section>
+      </AppPageContent>
+
+      <aside {...stylex.props(styles.sidePanel)}>
+        <ActiveRateResolutionCard
+          target={target}
+          hasClient={clientId !== null}
+          activeRate={activeRate}
+          resolutionLevels={resolutionLevels}
+          nextChange={nextChange}
+          moneyFormat={moneyFormat}
+        />
+      </aside>
     </div>
   );
 }

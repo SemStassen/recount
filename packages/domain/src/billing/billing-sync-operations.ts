@@ -25,7 +25,6 @@ export class BillingSyncOperations extends Context.Service<
 
       const requireHourlyRateTarget = (target: HourlyRateTarget) =>
         HourlyRateTarget.match(target, {
-          Workspace: () => Effect.void,
           Client: ({ clientId }) =>
             Effect.asVoid(clientLookupRepository.getById(clientId)),
           Project: ({ projectId }) =>

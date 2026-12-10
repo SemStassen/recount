@@ -134,13 +134,14 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       timeZone: DateTime.zoneToString(workdayZone),
     });
 
+    const acme = yield* seedClient({ workspace, name: "Acme Corp" });
+
     yield* seedHourlyRate({
       workspace,
-      target: HourlyRateTarget.cases.Workspace.make({}),
+      target: HourlyRateTarget.cases.Client.make({ clientId: acme.id }),
       amount: "95",
     });
 
-    const acme = yield* seedClient({ workspace, name: "Acme Corp" });
     const globex = yield* seedClient({ workspace, name: "Globex" });
 
     yield* seedHourlyRate({
@@ -150,6 +151,12 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
     });
 
     const initech = yield* seedClient({ workspace, name: "Initech" });
+
+    yield* seedHourlyRate({
+      workspace,
+      target: HourlyRateTarget.cases.Client.make({ clientId: initech.id }),
+      amount: "95",
+    });
     yield* seedClient({ workspace, name: "Hooli", archivedAt });
 
     const websiteRedesign = yield* seedProject({

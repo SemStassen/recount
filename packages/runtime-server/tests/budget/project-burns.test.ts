@@ -49,8 +49,6 @@ describe("project burns", () => {
           role: "owner",
         });
 
-        const workspaceTarget = HourlyRateTarget.cases.Workspace.make({});
-
         const clientTarget = HourlyRateTarget.cases.Client.make({
           clientId: client.id,
         });
@@ -59,11 +57,6 @@ describe("project burns", () => {
           projectId: project.id,
         });
 
-        yield* seedHourlyRate({
-          workspace,
-          target: workspaceTarget,
-          amount: "30",
-        });
         yield* seedHourlyRate({
           workspace,
           target: clientTarget,
@@ -152,7 +145,9 @@ describe("project burns", () => {
 
         yield* seedHourlyRate({
           workspace: otherWorkspace,
-          target: HourlyRateTarget.cases.Workspace.make({}),
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: otherWorkspaceProject.id,
+          }),
           amount: "80",
         });
         yield* seedProjectBudget({

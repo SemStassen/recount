@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "a0365b67-cc2b-4476-a50e-12969a16ffb5",
+  "id": "9e953fb0-7a5f-472b-8c09-f2c6dc580584",
   "prevIds": ["6f9e0e6f-738b-4cd8-889b-68bc0141b060"],
   "footprints": [
     {
@@ -81,6 +81,20 @@
         "n|col|public.hourly_rates.amount",
         "n|col|public.hourly_rates.effective_from"
       ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": ["table", "public", "hourly_rates"],
+      "writes": ["s|ck|public.hourly_rates.hourly_rates_one_target_check"],
+      "reads": [
+        "n|tbl|public.hourly_rates",
+        "n|sch|public",
+        "n|col|public.hourly_rates.project_id",
+        "n|col|public.hourly_rates.client_id",
+        "e|col|public.hourly_rates.project_id",
+        "e|col|public.hourly_rates.client_id"
+      ],
+      "sqlHash": "46f1144683ba59b6"
     }
   ],
   "deltas": [
@@ -136,6 +150,13 @@
       "key": "columns\u0000[\"public\",\"hourly_rates\",\"amount\"]",
       "set": {
         "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"hourly_rates\",\"hourly_rates_one_target_check\"]",
+      "set": {
+        "value": "num_nonnulls(\"project_id\", \"client_id\") = 1"
       }
     }
   ]

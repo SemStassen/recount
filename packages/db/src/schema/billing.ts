@@ -36,7 +36,6 @@ export const hourlyRatesTable = pgTable(
         onDelete: "cascade",
       })
       .notNull(),
-    // Neither set means the rate of the Workspace.
     projectId: uuid("project_id"),
     clientId: uuid("client_id"),
     // No date means the rate from the beginning. No amount clears the rate from that date on.
@@ -65,7 +64,7 @@ export const hourlyRatesTable = pgTable(
       .nullsNotDistinct(),
     check(
       "hourly_rates_one_target_check",
-      sql`num_nonnulls(${table.projectId}, ${table.clientId}) <= 1`
+      sql`num_nonnulls(${table.projectId}, ${table.clientId}) = 1`
     ),
     check(
       "hourly_rates_effective_from_required_when_cleared_check",

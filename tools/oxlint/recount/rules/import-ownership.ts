@@ -136,7 +136,7 @@ const appUiAreaImports = new Map([
   ],
   ["project", ["billing", "spend"]],
   ["client", ["billing"]],
-  ["settings", ["auth", "billing", "workspace"]],
+  ["settings", ["auth", "workspace"]],
   ["reports", ["project"]],
   ["developer-tools", ["time-entry"]],
 ]);

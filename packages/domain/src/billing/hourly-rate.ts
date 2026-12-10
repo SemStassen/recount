@@ -31,7 +31,6 @@ export const HourlyRateAmountFromString = Schema.BigDecimalFromString.pipe(
 );
 
 export const HourlyRateTarget = Schema.TaggedUnion({
-  Workspace: {},
   Client: { clientId: ClientId },
   Project: { projectId: ProjectId },
 });
@@ -71,11 +70,10 @@ export type HourlyRate = typeof HourlyRate.Type;
 const hourlyRateSchedule = makeEffectiveSchedule<CalendarDate>(Order.String);
 
 /**
- * Single source of truth for Hourly Rate precedence (`Workspace < Client < Project`).
+ * Single source of truth for Hourly Rate precedence (`Client < Project`).
  * Adding a new target tag forces placing both its priority here and its extractor in `targetFromContext`.
  */
 const hourlyRateTargetPriority: Record<HourlyRateTarget["_tag"], number> = {
-  Workspace: 0,
   Client: 1,
   Project: 2,
 };
@@ -93,7 +91,6 @@ const targetFromContext: Record<
   HourlyRateTarget["_tag"],
   (context: HourlyRateContext) => Option.Option<HourlyRateTarget>
 > = {
-  Workspace: () => Option.some(HourlyRateTarget.cases.Workspace.make({})),
   Client: ({ clientId }) =>
     clientId === null
       ? Option.none()
@@ -126,7 +123,6 @@ export function hourlyRateContextForTarget(
   }
 ): HourlyRateContext {
   return HourlyRateTarget.match(target, {
-    Workspace: () => ({ projectId: null, clientId: null }),
     Client: ({ clientId }) => ({ projectId: null, clientId }),
     Project: ({ projectId }) => ({
       projectId,

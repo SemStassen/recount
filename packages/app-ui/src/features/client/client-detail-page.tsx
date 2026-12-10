@@ -10,7 +10,7 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { getRouteApi, Link } from "@tanstack/react-router";
+import { getRouteApi } from "@tanstack/react-router";
 import { Effect, Option, Schema } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
@@ -19,11 +19,13 @@ import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import { AppPageContent, AppPageToolbar } from "#components/app-page.tsx";
+import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
+
+import { ClientPageHeader } from "./client-page-header.tsx";
 
 const UpdateClientForm = Schema.Struct({
   name: Client.fields.name,
@@ -34,22 +36,10 @@ const clientRoute = getRouteApi(
 );
 
 const styles = stylex.create({
-  form: {
-    flex: "1",
-    display: "flex",
-    flexDirection: "column",
-    minHeight: 0,
-  },
   fields: {
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
-  },
-  rateRow: {
-    gap: $spacing[4],
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "space-between",
   },
   rateMeta: {
     gap: $spacing[0.5],
@@ -65,14 +55,6 @@ const styles = stylex.create({
     fontSize: $fontSize.sm,
     fontVariantNumeric: "tabular-nums",
     fontWeight: $fontWeight.medium,
-  },
-  rateLink: {
-    textDecoration: {
-      default: "none",
-      ":hover": "underline",
-    },
-    color: $color.mutedForeground,
-    fontSize: $fontSize.xs,
   },
 });
 
@@ -118,12 +100,14 @@ export function ClientDetailPage() {
 
   return (
     <form.AppForm>
-      <form.Form {...stylex.props(styles.form)}>
-        <AppPageToolbar>
-          <form.SubmitButton variant="primary" size="sm">
-            Update client
-          </form.SubmitButton>
-        </AppPageToolbar>
+      <AppPage render={<form.Form />}>
+        <ClientPageHeader
+          toolbarEnd={
+            <form.SubmitButton variant="primary" size="sm">
+              Update client
+            </form.SubmitButton>
+          }
+        />
         <AppPageContent width="wide">
           <div {...stylex.props(styles.fields)}>
             <form.AppField
@@ -148,31 +132,22 @@ export function ClientDetailPage() {
                 );
 
                 return (
-                  <div {...stylex.props(styles.rateRow)}>
-                    <div {...stylex.props(styles.rateMeta)}>
-                      <span {...stylex.props(styles.rateLabel)}>Rate</span>
-                      <span {...stylex.props(styles.rateValue)}>
-                        {effectiveRate === null
-                          ? "No rate set"
-                          : makeMoneyFormat(settings.currency).formatHourlyRate(
-                              effectiveRate
-                            )}
-                      </span>
-                    </div>
-                    <Link
-                      from="/$workspaceSlug/clients/$clientId"
-                      to="/$workspaceSlug/clients/$clientId/rates"
-                      {...stylex.props(styles.rateLink)}
-                    >
-                      Manage rates
-                    </Link>
+                  <div {...stylex.props(styles.rateMeta)}>
+                    <span {...stylex.props(styles.rateLabel)}>Rate</span>
+                    <span {...stylex.props(styles.rateValue)}>
+                      {effectiveRate === null
+                        ? "No rate set"
+                        : makeMoneyFormat(settings.currency).formatHourlyRate(
+                            effectiveRate
+                          )}
+                    </span>
                   </div>
                 );
               },
             })}
           </div>
         </AppPageContent>
-      </form.Form>
+      </AppPage>
     </form.AppForm>
   );
 }

@@ -3,11 +3,14 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { focusStyles } from "@recount/ui/mixins.stylex";
 import {
+  $boxShadow,
   $color,
+  $controlHeight,
   $duration,
   $easing,
   $fontSize,
   $fontWeight,
+  $radius,
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -31,6 +34,11 @@ const styles = stylex.create({
     borderBottomWidth: 0,
   },
   header: {
+    display: "flex",
+    flexDirection: "column",
+    flexShrink: 0,
+  },
+  headerRow: {
     gap: $spacing[3],
     alignItems: "center",
     display: "flex",
@@ -57,20 +65,21 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     flexShrink: 0,
+    marginInlineStart: "auto",
+  },
+  headerToolbar: {
+    gap: $spacing[3],
+    paddingBlock: $spacing[2],
+    paddingInline: $appPageHeader.paddingInline,
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "space-between",
   },
   body: {
     flex: "1",
     overflow: "hidden",
     display: "flex",
     minHeight: 0,
-  },
-  toolbar: {
-    gap: $spacing[2],
-    paddingBlock: $spacing[2],
-    paddingInline: $appPageHeader.paddingInline,
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "flex-end",
   },
   scrollContainer: {
     flex: "1",
@@ -92,41 +101,45 @@ const styles = stylex.create({
     maxWidth: "72rem",
   },
   tabs: {
-    gap: $spacing[5],
+    gap: $spacing[1.5],
+    alignItems: "center",
     display: "flex",
-    paddingInlineEnd: $appPageHeader.paddingInline,
-    paddingInlineStart: `calc(${$appPageHeader.paddingInline} + ${$appPage.headerInsetStart})`,
-    transitionDuration: $duration.normal,
-    transitionProperty: "padding-inline-start",
-    transitionTimingFunction: $easing.standard,
-    borderBottomColor: $color.border,
-    borderBottomStyle: "solid",
-    borderBottomWidth: 1,
+    minWidth: 0,
     overflowX: "auto",
   },
   tab: {
-    paddingBlock: $spacing[2.5],
+    borderColor: {
+      "[data-status='active']": $color.border,
+      default: "transparent",
+    },
+    borderRadius: $radius.md,
+    borderStyle: "solid",
+    borderWidth: 1,
+    paddingInline: $spacing[2.5],
     textDecoration: "none",
     alignItems: "center",
+    backgroundColor: {
+      "[data-status='active']": $color.secondary,
+      default: "transparent",
+      ":hover": $color.muted,
+    },
+    boxShadow: {
+      "[data-status='active']": $boxShadow.xs,
+      default: "none",
+    },
     color: {
       "[data-status='active']": $color.foreground,
       default: $color.mutedForeground,
       ":hover": $color.foreground,
     },
     display: "inline-flex",
-    fontSize: $fontSize.sm,
+    fontSize: $fontSize.xs,
     fontWeight: $fontWeight.medium,
     transitionDuration: $duration.fast,
-    transitionProperty: "color, border-color",
+    transitionProperty: "background-color, border-color, color, box-shadow",
     transitionTimingFunction: $easing.standard,
     whiteSpace: "nowrap",
-    borderBottomColor: {
-      "[data-status='active']": $color.foreground,
-      default: "transparent",
-    },
-    borderBottomStyle: "solid",
-    borderBottomWidth: 2,
-    marginBottom: -1,
+    height: $controlHeight.sm,
   },
 });
 
@@ -142,7 +155,7 @@ type AppPageProps = Pick<
   "children" | "render"
 >;
 
-/** Render it as a form when the whole page edits one thing, so the toolbar can hold the submit button. */
+/** Render it as a form when the whole page edits one thing, so the header toolbar can hold the submit button. */
 export function AppPage({ children, render }: AppPageProps) {
   return useRender({
     defaultTagName: "section",
@@ -158,7 +171,7 @@ interface AppPageBackLinkProps {
 /** Goes up one level in the route tree, so it also works when a link opened the page. */
 export function AppPageBackLink({ children }: AppPageBackLinkProps) {
   return (
-    <div {...stylex.props(styles.header, styles.backLinkBar)}>
+    <div {...stylex.props(styles.headerRow, styles.backLinkBar)}>
       <Button
         nativeButton={false}
         variant="ghost"
@@ -181,6 +194,14 @@ export function AppPageHeader({ children }: AppPageHeaderProps) {
   return <header {...stylex.props(styles.header)}>{children}</header>;
 }
 
+interface AppPageHeaderRowProps {
+  children: React.ReactNode;
+}
+
+export function AppPageHeaderRow({ children }: AppPageHeaderRowProps) {
+  return <div {...stylex.props(styles.headerRow)}>{children}</div>;
+}
+
 interface AppPageHeaderStartProps {
   children: React.ReactNode;
 }
@@ -195,6 +216,15 @@ interface AppPageHeaderEndProps {
 
 export function AppPageHeaderEnd({ children }: AppPageHeaderEndProps) {
   return <div {...stylex.props(styles.headerEnd)}>{children}</div>;
+}
+
+interface AppPageHeaderToolbarProps {
+  children: React.ReactNode;
+}
+
+/** A borderless sub-row inside `AppPageHeader` for page tabs and content actions (submit, panel toggle, add). */
+export function AppPageHeaderToolbar({ children }: AppPageHeaderToolbarProps) {
+  return <div {...stylex.props(styles.headerToolbar)}>{children}</div>;
 }
 
 interface AppPageContentProps {
@@ -225,20 +255,11 @@ export function AppPageContent({
   );
 }
 
-interface AppPageToolbarProps {
-  children: React.ReactNode;
-}
-
-/** A row below the header for actions on the page's content: view controls, the submit button, a panel toggle. */
-export function AppPageToolbar({ children }: AppPageToolbarProps) {
-  return <div {...stylex.props(styles.toolbar)}>{children}</div>;
-}
-
 interface AppPageBodyProps {
   children: React.ReactNode;
 }
 
-/** The area below the header and toolbar: the content, and a panel beside it. */
+/** The area below the header: the content, and a panel beside it. */
 export function AppPageBody({ children }: AppPageBodyProps) {
   return <div {...stylex.props(styles.body)}>{children}</div>;
 }

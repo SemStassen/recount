@@ -52,7 +52,9 @@ const sources: Omit<Parameters<typeof makeProjectBurns>[0], "now"> = {
   currency: CurrencyCode.make("EUR"),
   hourlyRates: [
     makeHourlyRateFixture({
-      target: HourlyRateTarget.cases.Workspace.make({}),
+      target: HourlyRateTarget.cases.Project.make({
+        projectId: retainerProject,
+      }),
       amount: "100",
     }),
   ],
@@ -242,11 +244,15 @@ describe("retainer periods", () => {
         ...sources,
         hourlyRates: [
           makeHourlyRateFixture({
-            target: HourlyRateTarget.cases.Workspace.make({}),
+            target: HourlyRateTarget.cases.Project.make({
+              projectId: retainerProject,
+            }),
             amount: "100",
           }),
           makeHourlyRateFixture({
-            target: HourlyRateTarget.cases.Workspace.make({}),
+            target: HourlyRateTarget.cases.Project.make({
+              projectId: retainerProject,
+            }),
             amount: "150",
             effectiveFrom: CalendarDate.make("2026-11-15"),
           }),

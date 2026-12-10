@@ -34,6 +34,7 @@ import {
   AppPageContent,
   AppPageHeader,
   AppPageHeaderEnd,
+  AppPageHeaderRow,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
@@ -165,98 +166,100 @@ export function ReportsPage() {
   return (
     <AppPage>
       <AppPageHeader>
-        <AppPageHeaderStart>
-          <AppBreadcrumbs page="Reports" />
-          <h1 {...stylex.props(styles.title)}>
-            {period === "month"
-              ? DateTime.format(start, { month: "long", year: "numeric" })
-              : `${DateTime.format(start, { month: "short", day: "numeric" })} – ${DateTime.format(lastDay, { month: "short", day: "numeric", year: "numeric" })}`}
-          </h1>
-          <div {...stylex.props(styles.navigation)}>
-            <Button
-              aria-label={`Previous ${period}`}
-              size="icon-sm"
-              variant="ghost"
-              onClick={() => {
-                setShownDay(DateTime.subtract(start, step));
-              }}
-            >
-              <Icons.ChevronLeft />
-            </Button>
-            <Button
-              aria-label={`Next ${period}`}
-              size="icon-sm"
-              variant="ghost"
-              onClick={() => {
-                setShownDay(end);
-              }}
-            >
-              <Icons.ChevronRight />
-            </Button>
-            {includesToday ? null : (
+        <AppPageHeaderRow>
+          <AppPageHeaderStart>
+            <AppBreadcrumbs page="Reports" />
+            <h1 {...stylex.props(styles.title)}>
+              {period === "month"
+                ? DateTime.format(start, { month: "long", year: "numeric" })
+                : `${DateTime.format(start, { month: "short", day: "numeric" })} – ${DateTime.format(lastDay, { month: "short", day: "numeric", year: "numeric" })}`}
+            </h1>
+            <div {...stylex.props(styles.navigation)}>
               <Button
-                size="sm"
+                aria-label={`Previous ${period}`}
+                size="icon-sm"
                 variant="ghost"
                 onClick={() => {
-                  setShownDay(null);
+                  setShownDay(DateTime.subtract(start, step));
                 }}
               >
-                {period === "week" ? "This week" : "This month"}
+                <Icons.ChevronLeft />
               </Button>
-            )}
-          </div>
-        </AppPageHeaderStart>
-        <AppPageHeaderEnd>
-          <Select
-            items={periodItems}
-            value={period}
-            onValueChange={(next: ReportPeriod | null) => {
-              if (next !== null) {
-                setView({ ...view, period: next });
-              }
-            }}
-          >
-            <SelectTrigger aria-label="Period">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end">
-              {periodItems.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  <SelectItemText>{item.label}</SelectItemText>
-                  <SelectItemIndicator />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            items={groupingItems}
-            value={grouping}
-            onValueChange={(next: ReportGrouping | null) => {
-              if (next !== null) {
-                setView({ ...view, grouping: next });
-              }
-            }}
-          >
-            <SelectTrigger aria-label="Group time">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent align="end">
-              {groupingItems.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  <SelectItemText>{item.label}</SelectItemText>
-                  <SelectItemIndicator />
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            variant="secondary"
-            disabled={AsyncResult.isInitial(timeEntriesResult)}
-            onClick={handleExport}
-          >
-            <Icons.Download />
-          </Button>
-        </AppPageHeaderEnd>
+              <Button
+                aria-label={`Next ${period}`}
+                size="icon-sm"
+                variant="ghost"
+                onClick={() => {
+                  setShownDay(end);
+                }}
+              >
+                <Icons.ChevronRight />
+              </Button>
+              {includesToday ? null : (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setShownDay(null);
+                  }}
+                >
+                  {period === "week" ? "This week" : "This month"}
+                </Button>
+              )}
+            </div>
+          </AppPageHeaderStart>
+          <AppPageHeaderEnd>
+            <Select
+              items={periodItems}
+              value={period}
+              onValueChange={(next: ReportPeriod | null) => {
+                if (next !== null) {
+                  setView({ ...view, period: next });
+                }
+              }}
+            >
+              <SelectTrigger aria-label="Period">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                {periodItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    <SelectItemText>{item.label}</SelectItemText>
+                    <SelectItemIndicator />
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              items={groupingItems}
+              value={grouping}
+              onValueChange={(next: ReportGrouping | null) => {
+                if (next !== null) {
+                  setView({ ...view, grouping: next });
+                }
+              }}
+            >
+              <SelectTrigger aria-label="Group time">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="end">
+                {groupingItems.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    <SelectItemText>{item.label}</SelectItemText>
+                    <SelectItemIndicator />
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              variant="secondary"
+              disabled={AsyncResult.isInitial(timeEntriesResult)}
+              onClick={handleExport}
+            >
+              <Icons.Download />
+            </Button>
+          </AppPageHeaderEnd>
+        </AppPageHeaderRow>
       </AppPageHeader>
       <AppPageContent width="wide">
         <QueryResult

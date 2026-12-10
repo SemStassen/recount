@@ -15,11 +15,7 @@ import { getProjectQuery } from "#atoms/project.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import {
-  AppPageBody,
-  AppPageContent,
-  AppPageToolbar,
-} from "#components/app-page.tsx";
+import { AppPage, AppPageBody, AppPageContent } from "#components/app-page.tsx";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { ProjectBudgetInput } from "#lib/amount-input.ts";
 import { currentMonth } from "#lib/date-time.ts";
@@ -27,6 +23,7 @@ import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { ProjectBudgetSummary } from "./project-budget-summary.tsx";
+import { ProjectPageHeader } from "./project-page-header.tsx";
 import {
   ProjectPropertiesPanel,
   ProjectPropertiesPanelToggle,
@@ -42,12 +39,6 @@ const projectRoute = getRouteApi(
 );
 
 const styles = stylex.create({
-  form: {
-    flex: "1",
-    display: "flex",
-    flexDirection: "column",
-    minHeight: 0,
-  },
   content: {
     gap: $spacing[6],
     display: "flex",
@@ -178,13 +169,17 @@ export function ProjectDetailPage() {
 
   return (
     <form.AppForm>
-      <form.Form {...stylex.props(styles.form)}>
-        <AppPageToolbar>
-          <form.SubmitButton variant="primary" size="sm">
-            Update project
-          </form.SubmitButton>
-          <ProjectPropertiesPanelToggle />
-        </AppPageToolbar>
+      <AppPage render={<form.Form />}>
+        <ProjectPageHeader
+          toolbarEnd={
+            <>
+              <form.SubmitButton variant="primary" size="sm">
+                Update project
+              </form.SubmitButton>
+              <ProjectPropertiesPanelToggle />
+            </>
+          }
+        />
         <AppPageBody>
           <AppPageContent width="narrow" paddingTop="none">
             <div {...stylex.props(styles.content)}>
@@ -242,7 +237,7 @@ export function ProjectDetailPage() {
             <ProjectRetainerHistory projectId={project.id} />
           </ProjectPropertiesPanel>
         </AppPageBody>
-      </form.Form>
+      </AppPage>
     </form.AppForm>
   );
 }

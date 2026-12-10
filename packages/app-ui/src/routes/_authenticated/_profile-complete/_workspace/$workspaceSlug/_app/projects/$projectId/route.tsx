@@ -1,5 +1,5 @@
 import { ProjectId } from "@recount/kernel";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
@@ -8,7 +8,6 @@ import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getProjectQuery } from "#atoms/project.ts";
 import { listViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
-import { ProjectDetailLayout } from "#features/project/project-detail-layout.tsx";
 import { preloadQueries } from "#runtime/preload-queries.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -46,5 +45,5 @@ export const Route = createFileRoute(
 
     return { project };
   },
-  component: ProjectDetailLayout,
+  component: Outlet,
 });

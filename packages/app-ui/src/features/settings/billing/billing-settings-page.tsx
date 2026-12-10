@@ -1,7 +1,6 @@
 import {
   BillingSettings,
   CurrencyCode,
-  HourlyRateTarget,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
 import { Effect, Schema } from "effect";
@@ -11,7 +10,6 @@ import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
 import { useWorkspaceForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { HourlyRateSchedule } from "#features/billing/hourly-rate-schedule.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
@@ -35,8 +33,6 @@ const currencyItems = Intl.supportedValuesOf("currency").map((code) => {
     label: `${currencyNames.of(currency) ?? currency} (${currency})`,
   };
 });
-
-const workspaceTarget = HourlyRateTarget.cases.Workspace.make({});
 
 export function BillingSettingsPage() {
   const billing = useWorkspaceQuerySuspense(getBillingQuery);
@@ -92,9 +88,6 @@ export function BillingSettingsPage() {
               <form.SubmitButton>Save</form.SubmitButton>
             </form.Form>
           </form.AppForm>
-          <SettingsSection title="Default rate">
-            <HourlyRateSchedule target={workspaceTarget} />
-          </SettingsSection>
         </SettingsContent>
       </AppPageContent>
     </AppPage>

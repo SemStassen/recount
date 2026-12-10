@@ -1,8 +1,13 @@
 import { HourlyRateTarget } from "@recount/domain/billing";
 import { getRouteApi } from "@tanstack/react-router";
 
-import { AppPageContent } from "#components/app-page.tsx";
-import { HourlyRateSchedule } from "#features/billing/hourly-rate-schedule.tsx";
+import { AppPage } from "#components/app-page.tsx";
+import {
+  CreateHourlyRateButton,
+  HourlyRateSchedule,
+} from "#features/billing/hourly-rate-schedule.tsx";
+
+import { ClientPageHeader } from "./client-page-header.tsx";
 
 const clientRoute = getRouteApi(
   "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId"
@@ -10,12 +15,14 @@ const clientRoute = getRouteApi(
 
 export function ClientRatesPage() {
   const { clientId } = clientRoute.useParams();
+  const target = HourlyRateTarget.cases.Client.make({ clientId });
 
   return (
-    <AppPageContent width="narrow">
-      <HourlyRateSchedule
-        target={HourlyRateTarget.cases.Client.make({ clientId })}
+    <AppPage>
+      <ClientPageHeader
+        toolbarEnd={<CreateHourlyRateButton target={target} />}
       />
-    </AppPageContent>
+      <HourlyRateSchedule target={target} />
+    </AppPage>
   );
 }

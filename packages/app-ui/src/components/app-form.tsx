@@ -245,7 +245,7 @@ function FormHourlyRate({
     <FormInputGroup
       {...props}
       prefix={makeMoneyFormat(currency).symbol}
-      suffix="per hour"
+      suffix="/h"
       input={{
         placeholder: Schema.encodeSync(HourlyRateInput)(inheritedHourlyRate),
       }}

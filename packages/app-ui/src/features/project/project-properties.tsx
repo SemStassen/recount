@@ -26,7 +26,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useSelector } from "@tanstack/react-form";
-import { getRouteApi, Link } from "@tanstack/react-router";
+import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Order } from "effect";
 import { AnimatePresence, motion } from "motion/react";
 
@@ -54,12 +54,6 @@ const styles = stylex.create({
   collapsibleContent: {
     paddingBlockStart: $spacing[4],
   },
-  rateRow: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "space-between",
-  },
   rateMeta: {
     gap: $spacing[0.5],
     display: "flex",
@@ -74,14 +68,6 @@ const styles = stylex.create({
     fontSize: $fontSize.sm,
     fontVariantNumeric: "tabular-nums",
     fontWeight: $fontWeight.medium,
-  },
-  rateLink: {
-    textDecoration: {
-      default: "none",
-      ":hover": "underline",
-    },
-    color: $color.mutedForeground,
-    fontSize: $fontSize.xs,
   },
   rateHint: {
     color: $color.mutedForeground,
@@ -157,29 +143,20 @@ export const ProjectProperties = withForm({
 
                 return (
                   <>
-                    <div {...stylex.props(styles.rateRow)}>
-                      <div {...stylex.props(styles.rateMeta)}>
-                        <span {...stylex.props(styles.rateLabel)}>Rate</span>
-                        <span {...stylex.props(styles.rateValue)}>
-                          {effectiveRate === null
-                            ? "No rate set"
-                            : makeMoneyFormat(
-                                settings.currency
-                              ).formatHourlyRate(effectiveRate)}
+                    <div {...stylex.props(styles.rateMeta)}>
+                      <span {...stylex.props(styles.rateLabel)}>Rate</span>
+                      <span {...stylex.props(styles.rateValue)}>
+                        {effectiveRate === null
+                          ? "No rate set"
+                          : makeMoneyFormat(settings.currency).formatHourlyRate(
+                              effectiveRate
+                            )}
+                      </span>
+                      {hasUnsavedClientChange && (
+                        <span {...stylex.props(styles.rateHint)}>
+                          Save to apply the new client&apos;s rate.
                         </span>
-                        {hasUnsavedClientChange && (
-                          <span {...stylex.props(styles.rateHint)}>
-                            Save to apply the new client&apos;s rate.
-                          </span>
-                        )}
-                      </div>
-                      <Link
-                        from="/$workspaceSlug/projects/$projectId"
-                        to="/$workspaceSlug/projects/$projectId/rates"
-                        {...stylex.props(styles.rateLink)}
-                      >
-                        Manage rates
-                      </Link>
+                      )}
                     </div>
                     <Separator />
                     <form.AppField

@@ -23,7 +23,6 @@ const hourlyRateErrorMessages = {
 
 function targetRunKey(target: HourlyRateTarget): string {
   return HourlyRateTarget.match(target, {
-    Workspace: () => "workspace",
     Client: ({ clientId }) => `client:${clientId}`,
     Project: ({ projectId }) => `project:${projectId}`,
   });
