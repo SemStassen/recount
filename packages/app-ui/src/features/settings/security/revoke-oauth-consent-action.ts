@@ -9,18 +9,18 @@ export const revokeOauthConsentAction = defineAction<
   OAuthConsent<ReadonlyArray<string>>
 >({
   id: "oauth-consent.revoke",
-  label: { short: "Revoke access", full: "Revoke MCP access" },
+  label: { short: "Revoke", full: "Revoke application access" },
   icon: Icons.Logout,
   isAvailable: () => true,
   confirmation: () => ({
-    title: "Revoke MCP access?",
+    title: "Revoke application access?",
     description:
-      "This app will lose access to this workspace. You can connect it again by approving a new connection.",
+      "This application will lose the access you approved. You can connect it again by approving a new connection.",
     confirmLabel: "Revoke access",
   }),
   run: (consent) =>
     withExitToast(revokeOauthConsentRequest(consent.id), {
-      success: "MCP access revoked",
-      failure: "Couldn't revoke MCP access",
+      success: "Application access revoked",
+      failure: "Couldn't revoke application access",
     }),
 });

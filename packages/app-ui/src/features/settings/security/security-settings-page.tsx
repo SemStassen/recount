@@ -1,4 +1,3 @@
-import type { OAuthConsent } from "@better-auth/oauth-provider";
 import { oauthScopesSatisfy, parseOauthScopes } from "@recount/kernel";
 import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { Icons } from "@recount/ui/icons";
@@ -14,10 +13,12 @@ import { parse } from "bowser";
 
 import { ActionButton } from "#action/action-button.tsx";
 import { listOauthConsentsQuery } from "#atoms/oauth-consent.ts";
+import type { OauthConsentView } from "#atoms/oauth-consent.ts";
 import { listSessionsQuery, sessionAtom } from "#atoms/session.ts";
 import type { SessionView } from "#atoms/session.ts";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
+import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
 import {
@@ -41,36 +42,48 @@ const styles = stylex.create({
   },
 });
 
-interface McpConnectionRowProps {
-  consent: OAuthConsent<ReadonlyArray<string>>;
+interface OauthConsentRowProps {
+  consent: OauthConsentView;
   workspaces: ReadonlyArray<WorkspaceView>;
 }
 
-function McpConnectionRow({ consent, workspaces }: McpConnectionRowProps) {
+function OauthConsentRow({ consent, workspaces }: OauthConsentRowProps) {
   const workspace = workspaces.find(({ id }) => id === consent.referenceId);
   const scopes = parseOauthScopes(consent.scopes.join(" "));
 
+  const name =
+    consent.clientName ?? URL.parse(consent.clientId)?.host ?? consent.clientId;
+
   return (
     <SettingsGroupRow
-      label={URL.parse(consent.clientId)?.host ?? consent.clientId}
+      icon={
+        <AppAvatar
+          name={name}
+          imageUrl={consent.clientIcon ?? null}
+          shape="square"
+          size="lg"
+        />
+      }
+      label={name}
       description={
         <div {...stylex.props(styles.details)}>
           <div>
-            {workspace?.name ?? "Workspace no longer available"}
-            {oauthScopesSatisfy(scopes, "write") && " · Read and write access"}
+            {oauthScopesSatisfy(scopes, "write") && "Read, Write"}
             {!oauthScopesSatisfy(scopes, "write") &&
               oauthScopesSatisfy(scopes, "read") &&
-              " · Read access"}
+              "Read"}
+            {scopes.length === 0 && consent.scopes.join(", ")}
+            {consent.referenceId != null && (
+              <> · {workspace?.name ?? "Workspace no longer available"}</>
+            )}
           </div>
-          <div>Approved {securityDateFormat.format(consent.createdAt)}</div>
-          <div>{consent.clientId}</div>
         </div>
       }
     >
       <ActionButton
         action={revokeOauthConsentAction}
         subject={consent}
-        variant="outline"
+        variant="ghost"
       />
     </SettingsGroupRow>
   );
@@ -110,6 +123,9 @@ const sessionStyles = stylex.create({
   label: {
     fontSize: $fontSize.md,
   },
+  details: {
+    marginBlockStart: -2,
+  },
   current: {
     gap: $spacing[2],
     alignItems: "center",
@@ -143,7 +159,7 @@ function SessionRow({ session, currentSessionId }: SessionRowProps) {
       }
       label={<span {...stylex.props(sessionStyles.label)}>{deviceLabel}</span>}
       description={
-        <div {...stylex.props(styles.details)}>
+        <div {...stylex.props(styles.details, sessionStyles.details)}>
           {isCurrentSession ? (
             <span {...stylex.props(sessionStyles.current)}>
               <StatusDot state="success" />
@@ -242,23 +258,23 @@ export function SecuritySettingsPage() {
             </QueryResult>
           </SettingsSection>
           <SettingsSection
-            title="MCP connections"
-            description="Apps you authorized to access Recount. Each connection is limited to the workspace and permissions you approved."
+            title="Authorized applications"
+            description="Applications you’ve approved to access your account."
           >
             <QueryResult
               query={listOauthConsentsQuery}
-              failureTitle="Couldn't load MCP connections"
+              failureTitle="Couldn't load authorized applications"
             >
               {(consents) => (
                 <SettingsGroup>
                   {consents.length === 0 ? (
                     <SettingsGroupRow
-                      label="No MCP connections"
-                      description="Apps appear here after you authorize them to use Recount."
+                      label="No authorized applications"
+                      description="Applications appear here after you approve access to Recount."
                     />
                   ) : (
                     consents.map((consent) => (
-                      <McpConnectionRow
+                      <OauthConsentRow
                         key={consent.id}
                         consent={consent}
                         workspaces={workspaces}

@@ -15,10 +15,33 @@ export const listOauthConsentsQuery = appAtomRuntime
         async (client) => await client.oauth2.getConsents()
       );
 
-      return Option.getOrThrow(Option.fromNullishOr(data));
+      return yield* Effect.forEach(
+        Option.getOrThrow(Option.fromNullishOr(data)),
+        (consent) =>
+          authClient
+            .use(
+              async (client) =>
+                await client.oauth2.publicClient({
+                  query: { client_id: consent.clientId },
+                })
+            )
+            .pipe(
+              Effect.option,
+              Effect.map((metadata) => ({
+                ...consent,
+                clientName: Option.getOrNull(metadata)?.data?.client_name,
+                clientIcon: Option.getOrNull(metadata)?.data?.logo_uri,
+              }))
+            ),
+        { concurrency: 4 }
+      );
     })
   )
   .pipe(Atom.setIdleTTL("30 seconds"), withRevalidation);
+
+export type OauthConsentView = Atom.Success<
+  typeof listOauthConsentsQuery
+>[number];
 
 export const revokeOauthConsentRequest = Effect.fnUntraced(function* (
   id: string
