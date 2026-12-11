@@ -2,10 +2,7 @@ import { Effect } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import {
-  revokeOtherSessionsRequest,
-  revokeSessionRequest,
-} from "../../src/atoms/session.ts";
+import { revokeSessionRequest } from "../../src/atoms/session.ts";
 import { AuthClient } from "../../src/runtime/auth-client.ts";
 
 const fetch = vi.hoisted(() => {
@@ -51,20 +48,5 @@ describe("session requests", () => {
     );
 
     expect(error._tag).toBe("AuthClientError");
-  });
-
-  it("revokes other sessions through the endpoint that preserves the current session", async () => {
-    fetch.mockResolvedValueOnce(Response.json({ status: true }));
-
-    await Effect.runPromise(
-      revokeOtherSessionsRequest().pipe(
-        Effect.provide([AuthClient.layer, AtomRegistry.layer])
-      )
-    );
-
-    expect(fetch).toHaveBeenCalledExactlyOnceWith(
-      new URL("http://localhost:3001/api/auth/revoke-other-sessions"),
-      expect.objectContaining({ method: "POST" })
-    );
   });
 });

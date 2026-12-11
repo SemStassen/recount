@@ -27,7 +27,7 @@ const styles = stylex.create({
     borderTopStyle: "solid",
     borderTopWidth: { default: 1, ":first-child": 0 },
   },
-  mediaRow: {
+  rowWithIcon: {
     flexWrap: "nowrap",
   },
   collapsible: {
@@ -82,7 +82,7 @@ export function SettingsGroupRow({
   return (
     <div
       {...props}
-      {...stylex.props(styles.row, icon != null && styles.mediaRow, xstyle)}
+      {...stylex.props(styles.row, icon != null && styles.rowWithIcon, xstyle)}
     >
       {icon}
       {(label != null || description != null) && (

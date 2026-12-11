@@ -42,8 +42,6 @@ const AuthOptions = Schema.Struct({
 
 export type AuthOptions = typeof AuthOptions.Encoded;
 
-export const oauthWorkspaceIdClaim = "urn:recount:workspace_id" as const;
-
 export class BetterAuth extends Context.Service<BetterAuth>()(
   "@recount/runtime-server/BetterAuth",
   {
@@ -348,40 +346,6 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
                   session.lastActiveWorkspaceId
                 ).pipe(Option.getOrUndefined),
             },
-            customAccessTokenClaims: async ({ user, referenceId }) => {
-              const workspaceIdResult = await runPromise(
-                Effect.gen(function* () {
-                  const { userId, workspaceId } =
-                    yield* Schema.decodeUnknownEffect(
-                      Schema.Struct({
-                        userId: UserId,
-                        workspaceId: WorkspaceId,
-                      })
-                    )({
-                      userId: user?.id,
-                      workspaceId: referenceId,
-                    }).pipe(Effect.orDie);
-
-                  const workspaceActor = yield* workspaceActorResolver.resolve({
-                    userId,
-                    workspaceId,
-                  });
-
-                  return workspaceActor.workspaceId;
-                }).pipe(Effect.result)
-              );
-
-              return Result.match(workspaceIdResult, {
-                onFailure: () => {
-                  throw new APIError("FORBIDDEN", {
-                    message: "You are not an active member of this Workspace.",
-                  });
-                },
-                onSuccess: (workspaceId) => ({
-                  [oauthWorkspaceIdClaim]: workspaceId,
-                }),
-              });
-            },
           }),
           cimd({
             fetchClientMetadataResource: async (input, init) => {
@@ -394,7 +358,28 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
             metadataProfile: "mcp-2026-07-28",
             metadataStaleIfError: "6h",
           }),
-          oauthConsentPlugin,
+          oauthConsentPlugin(async (member) => {
+            const workspaceIdResult = await runPromise(
+              Effect.gen(function* () {
+                const decodedMember = yield* Schema.decodeEffect(
+                  Schema.Struct({ userId: UserId, workspaceId: WorkspaceId })
+                )(member).pipe(Effect.orDie);
+
+                const workspaceActor =
+                  yield* workspaceActorResolver.resolve(decodedMember);
+
+                return workspaceActor.workspaceId;
+              }).pipe(Effect.result)
+            );
+
+            return Result.getOrThrowWith(
+              workspaceIdResult,
+              () =>
+                new APIError("FORBIDDEN", {
+                  message: "You are not an active member of this Workspace.",
+                })
+            );
+          }),
         ],
       });
 

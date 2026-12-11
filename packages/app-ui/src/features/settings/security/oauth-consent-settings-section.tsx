@@ -4,8 +4,8 @@ import { ActionButton } from "#action/action-button.tsx";
 import { getOauthClientQuery } from "#atoms/oauth-client.ts";
 import { listOauthConsentsQuery } from "#atoms/oauth-consent.ts";
 import type { OauthConsentView } from "#atoms/oauth-consent.ts";
+import { useQueryOption } from "#atoms/use-query-option.ts";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
-import { useQueryValue } from "#atoms/use-query-value.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { QueryResult } from "#components/query-result.tsx";
@@ -20,7 +20,7 @@ interface OauthConsentRowProps {
 
 function OauthConsentRow({ consent }: OauthConsentRowProps) {
   const client = Option.getOrNull(
-    useQueryValue(getOauthClientQuery(consent.clientId))
+    useQueryOption(getOauthClientQuery(consent.clientId))
   );
 
   const workspace = useQuerySuspense(listWorkspacesQuery).find(
