@@ -32,10 +32,6 @@ function OauthConsentRow({ consent, workspaces }: OauthConsentRowProps) {
     URL.parse(consent.clientId)?.host ??
     consent.clientId;
 
-  const description = [consent.scopes.join(", "), workspace?.name]
-    .filter((part) => part != null && part !== "")
-    .join(" · ");
-
   return (
     <SettingsGroupRow
       icon={
@@ -47,7 +43,12 @@ function OauthConsentRow({ consent, workspaces }: OauthConsentRowProps) {
         />
       }
       label={name}
-      description={description}
+      description={
+        <>
+          {consent.scopes.join(", ")}
+          {workspace != null && ` · ${workspace.name}`}
+        </>
+      }
     >
       <ActionButton
         action={revokeOauthConsentAction}

@@ -50,15 +50,6 @@ interface SessionRowProps {
 }
 
 function SessionRow({ session, isCurrent }: SessionRowProps) {
-  const status = isCurrent ? (
-    <span {...stylex.props(styles.current)}>
-      <StatusDot state="success" />
-      Current session
-    </span>
-  ) : (
-    `Signed in ${formatLocalDateTime(session.createdAt)}`
-  );
-
   return (
     <SettingsGroupRow
       icon={
@@ -71,7 +62,14 @@ function SessionRow({ session, isCurrent }: SessionRowProps) {
       label={deviceLabel(session.userAgent)}
       description={
         <>
-          {status}
+          {isCurrent ? (
+            <span {...stylex.props(styles.current)}>
+              <StatusDot state="success" />
+              Current session
+            </span>
+          ) : (
+            `Signed in ${formatLocalDateTime(session.createdAt)}`
+          )}
           {session.ipAddress != null &&
             session.ipAddress !== "" &&
             ` · ${session.ipAddress}`}
