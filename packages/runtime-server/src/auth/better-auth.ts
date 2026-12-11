@@ -95,6 +95,9 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           },
         },
         session: {
+          // Freshness counts from sign-in and never renews, so the default hides the session list one day after sign-in.
+          // Recount uses no other fresh-session endpoint, and session revocation checks the database instead.
+          freshAge: 0,
           modelName: "sessions",
           fields: {
             createdAt: "created_at",

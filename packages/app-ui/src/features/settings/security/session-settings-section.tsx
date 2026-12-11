@@ -22,6 +22,9 @@ import { SettingsSection } from "../settings-section.tsx";
 const authenticatedRoute = getRouteApi("/_authenticated");
 
 const styles = stylex.create({
+  groupHeader: {
+    flexWrap: "nowrap",
+  },
   current: {
     gap: $spacing[2],
     alignItems: "center",
@@ -105,6 +108,7 @@ function SessionList({ sessions }: SessionListProps) {
       {otherSessions.length > 0 && (
         <SettingsGroup>
           <SettingsGroupRow
+            xstyle={styles.groupHeader}
             label={`${otherSessions.length} other ${otherSessions.length === 1 ? "session" : "sessions"}`}
           >
             <ActionButton
