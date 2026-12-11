@@ -18,7 +18,7 @@ One state lock serializes all transitions. Thus disable, wake and recovery canno
 | Situation | Enable capture | Retry capture |
 | --- | --- | --- |
 | Saved preference | Saves `true` first. A storage failure prevents the start. | No change |
-| Capture disabled | Enables capture, then starts it when possible | Capture stays disabled. The history service can recover. |
-| History service failed | Does not restart the engine | Starts a new engine attempt, also while capture is disabled |
+| Capture disabled | Enables capture, then starts it when possible | Capture stays disabled. The recording engine can recover. |
+| Recording engine failed | Does not restart the engine | Starts a new engine attempt, also while capture is disabled |
 
 Both operations reset the recovery budget. Both can return `capture: { phase: "starting" }`, because success means only that the start began. Thus callers read the returned status. Retry never enables capture and never uses preference storage.
