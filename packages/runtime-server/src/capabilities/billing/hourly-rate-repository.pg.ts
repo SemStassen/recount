@@ -7,7 +7,7 @@ import { SqlSchema } from "effect/sql";
 
 import {
   HourlyRateRow,
-  HourlyRateTargetColumns,
+  HourlyRateKeyColumns,
   hourlyRateTargetColumns,
 } from "./hourly-rate-row.ts";
 
@@ -29,6 +29,7 @@ export const hourlyRateRepositoryPgLayer = Layer.effect(
               hourlyRatesTable.workspaceId,
               hourlyRatesTable.projectId,
               hourlyRatesTable.clientId,
+              hourlyRatesTable.effectiveFrom,
             ],
             set: row,
           })
@@ -37,8 +38,8 @@ export const hourlyRateRepositoryPgLayer = Layer.effect(
     });
 
     const deleteHourlyRate = SqlSchema.void({
-      Request: HourlyRateTargetColumns,
-      execute: ({ projectId, clientId }) =>
+      Request: HourlyRateKeyColumns,
+      execute: ({ projectId, clientId, effectiveFrom }) =>
         database.drizzle
           .delete(hourlyRatesTable)
           .where(
@@ -49,7 +50,10 @@ export const hourlyRateRepositoryPgLayer = Layer.effect(
                 : eq(hourlyRatesTable.projectId, projectId),
               clientId === null
                 ? isNull(hourlyRatesTable.clientId)
-                : eq(hourlyRatesTable.clientId, clientId)
+                : eq(hourlyRatesTable.clientId, clientId),
+              effectiveFrom === null
+                ? isNull(hourlyRatesTable.effectiveFrom)
+                : eq(hourlyRatesTable.effectiveFrom, effectiveFrom)
             )
           )
           .execute(),
@@ -59,11 +63,14 @@ export const hourlyRateRepositoryPgLayer = Layer.effect(
       upsert: Effect.fn("HourlyRateRepository.upsert")(function* (hourlyRate) {
         return yield* upsertHourlyRate(hourlyRate).pipe(Effect.orDie);
       }),
-      delete: Effect.fn("HourlyRateRepository.delete")(function* (target) {
-        return yield* deleteHourlyRate(hourlyRateTargetColumns(target)).pipe(
-          Effect.orDie
-        );
-      }),
+      delete: Effect.fn("HourlyRateRepository.delete")(
+        function* (target, effectiveFrom) {
+          return yield* deleteHourlyRate({
+            ...hourlyRateTargetColumns(target),
+            effectiveFrom,
+          }).pipe(Effect.orDie);
+        }
+      ),
     });
   })
 );

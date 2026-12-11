@@ -41,13 +41,13 @@ interface ScreenpipeClientShape {
   readonly checkCaptureReady: Effect.Effect<void, ScreenpipeError>;
   readonly getHealth: Effect.Effect<ScreenpipeHealth, ScreenpipeError>;
   readonly getRecordedActivityEvidence: (
-    range: TimeRange
+    range: TimeRange.TimeRange
   ) => Effect.Effect<
     RecordedActivityEvidence,
     ScreenpipeError | RecordedActivityEvidenceError
   >;
   readonly getRecordedActivitySummary: (
-    range: TimeRange
+    range: TimeRange.TimeRange
   ) => Effect.Effect<RecordedActivitySummary, ScreenpipeError>;
 }
 

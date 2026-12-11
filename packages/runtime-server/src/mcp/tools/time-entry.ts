@@ -4,7 +4,7 @@ import {
   TimeEntry,
   UpdateTimeEntryCommand,
 } from "@recount/domain/time-entry";
-import { TimeRange, WorkspaceActor } from "@recount/kernel";
+import { WorkspaceActor, TimeRange } from "@recount/kernel";
 import { Effect, Schema, Struct } from "effect";
 
 import { TimeEntryQueries } from "#capabilities/time-entry";
@@ -31,7 +31,7 @@ export const timeEntryTools = {
       "List your Time Entries overlapping the given UTC time range [start, end).",
     permissions: ["time-entry:read-own"],
     annotations: readAnnotations,
-    parameters: TimeRange,
+    parameters: TimeRange.Schema,
     success: Schema.Struct({ timeEntries: Schema.Array(TimeEntry) }),
     run: Effect.fnUntraced(function* (range) {
       const timeEntryQueries = yield* TimeEntryQueries;

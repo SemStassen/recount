@@ -50,7 +50,7 @@ export const evidenceLimits = {
 export const readRecordedActivityEvidence = Effect.fn(
   "readRecordedActivityEvidence"
 )(function* (
-  range: TimeRange,
+  range: TimeRange.TimeRange,
   fetchPage: (offset: number) => Effect.Effect<unknown, ScreenpipeError>
 ) {
   if (!DateTime.isLessThan(range.start, range.end)) {

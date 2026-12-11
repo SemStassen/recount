@@ -37,6 +37,78 @@ const listProjectBurns = BudgetQueries.pipe(
 
 describe("project burns", () => {
   it.effect(
+    "value each day's time at the rate in effect, including an override clear",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+        const client = yield* seedClient({ workspace });
+        const project = yield* seedProject({ workspace, clientId: client.id });
+
+        const owner = yield* seedUserWithWorkspaceMember({
+          workspace,
+          role: "owner",
+        });
+
+        const clientTarget = HourlyRateTarget.cases.Client.make({
+          clientId: client.id,
+        });
+
+        const projectTarget = HourlyRateTarget.cases.Project.make({
+          projectId: project.id,
+        });
+
+        yield* seedHourlyRate({
+          workspace,
+          target: clientTarget,
+          amount: "40",
+        });
+        yield* seedHourlyRate({
+          workspace,
+          target: projectTarget,
+          amount: "50",
+        });
+        yield* seedHourlyRate({
+          workspace,
+          target: projectTarget,
+          effectiveFrom: CalendarDate.make("2026-11-10"),
+          amount: "60",
+        });
+        yield* seedHourlyRate({
+          workspace,
+          target: projectTarget,
+          effectiveFrom: CalendarDate.make("2026-11-20"),
+          amount: null,
+        });
+
+        for (const day of ["2026-11-02", "2026-11-12", "2026-11-22"]) {
+          yield* seedTimeEntry({
+            workspaceMember: owner,
+            projectId: project.id,
+            interval: {
+              start: DateTime.makeUnsafe(`${day}T09:00:00Z`),
+              end: DateTime.makeUnsafe(`${day}T10:00:00Z`),
+            },
+          });
+        }
+
+        const projectBurns = yield* listProjectBurns.pipe(
+          asWorkspaceMember(owner)
+        );
+
+        const projectBurn = projectBurns.find(
+          ({ projectId }) => projectId === project.id
+        );
+
+        expect(projectBurn).toBeDefined();
+        expect(
+          projectBurn === undefined
+            ? null
+            : BigDecimal.format(projectBurn.total.time.atHourlyRate)
+        ).toBe("150");
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
     "count every Workspace Member's time at the effective Hourly Rate plus Spend, for every Project",
     () =>
       Effect.gen(function* () {

@@ -15,9 +15,10 @@ import {
   AppPage,
   AppPageContent,
   AppPageHeader,
-  AppPageHeaderStart,
-  AppPageToolbar,
   AppPageHeaderEnd,
+  AppPageHeaderRow,
+  AppPageHeaderStart,
+  AppPageHeaderToolbar,
 } from "#components/app-page.tsx";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
@@ -79,35 +80,39 @@ export function ActivityDetailPage() {
     <form.AppForm>
       <AppPage render={<form.Form />}>
         <AppPageHeader>
-          <AppPageHeaderStart>
-            <AppBreadcrumbs
-              links={[
-                {
-                  label: "Activities",
-                  linkOptions: {
-                    from: "/$workspaceSlug",
-                    to: "/$workspaceSlug/activities",
+          <AppPageHeaderRow>
+            <AppPageHeaderStart>
+              <AppBreadcrumbs
+                links={[
+                  {
+                    label: "Activities",
+                    linkOptions: {
+                      from: "/$workspaceSlug",
+                      to: "/$workspaceSlug/activities",
+                    },
                   },
-                },
-              ]}
-              page={activity.name}
-            />
-          </AppPageHeaderStart>
-          <AppPageHeaderEnd>
-            <RecordActions
-              id={activity.id}
-              title={activity.name}
-              actions={activityActions}
-              subject={activity}
-              variant="ghost"
-            />
-          </AppPageHeaderEnd>
+                ]}
+                page={activity.name}
+              />
+            </AppPageHeaderStart>
+            <AppPageHeaderEnd>
+              <RecordActions
+                id={activity.id}
+                title={activity.name}
+                actions={activityActions}
+                subject={activity}
+                variant="ghost"
+              />
+            </AppPageHeaderEnd>
+          </AppPageHeaderRow>
+          <AppPageHeaderToolbar>
+            <AppPageHeaderEnd>
+              <form.SubmitButton variant="primary" size="sm">
+                Update activity
+              </form.SubmitButton>
+            </AppPageHeaderEnd>
+          </AppPageHeaderToolbar>
         </AppPageHeader>
-        <AppPageToolbar>
-          <form.SubmitButton variant="primary" size="sm">
-            Update activity
-          </form.SubmitButton>
-        </AppPageToolbar>
         <AppPageContent width="wide">
           <div {...stylex.props(styles.fields)}>
             <form.AppField

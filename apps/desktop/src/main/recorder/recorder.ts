@@ -84,7 +84,7 @@ interface AcceptedCaptureIntent {
 interface RecorderShape {
   readonly run: Effect.Effect<void>;
   readonly getRecordedActivityEvidence: (
-    range: TimeRange
+    range: TimeRange.TimeRange
   ) => Effect.Effect<
     RecordedActivityEvidence,
     RecorderError | RecordedActivityEvidenceError
@@ -97,7 +97,7 @@ interface RecorderShape {
   ) => Effect.Effect<RecordedActivityStatus>;
   readonly retryCapture: Effect.Effect<RecordedActivityStatus>;
   readonly getRecordedActivitySummary: (
-    range: TimeRange
+    range: TimeRange.TimeRange
   ) => Effect.Effect<RecordedActivitySummary>;
   readonly handlePowerEvent: (
     event: "suspend" | "resume" | "lock-screen" | "unlock-screen"

@@ -75,7 +75,7 @@ export class WorkSuggestionStore extends Context.Service<
           deleteExpired: (now) => {
             const keepFrom = DateTime.subtractDuration(now, retention);
 
-            const isKept = (range: TimeRange) =>
+            const isKept = (range: TimeRange.TimeRange) =>
               DateTime.isGreaterThanOrEqualTo(range.end, keepFrom);
 
             return document

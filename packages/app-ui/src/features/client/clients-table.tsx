@@ -1,14 +1,18 @@
-import { effectiveHourlyRate } from "@recount/domain/billing";
+import { useAtomValue } from "@effect/atom-react";
+import { effectiveHourlyRateAt } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
+import { CalendarDate } from "@recount/kernel";
 import { Link } from "@tanstack/react-router";
 import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
 import { ActionMenu } from "#action/action-menu.tsx";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
+import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
+import { useWorkspace } from "#hooks/use-workspace.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { clientActions } from "./client-actions.ts";
@@ -22,6 +26,9 @@ interface ClientsTableProps {
 }
 
 export function ClientsTable({ clients }: ClientsTableProps) {
+  const { timeZone } = useWorkspace();
+  const nowUtc = useAtomValue(nowUtcMinuteAtom);
+  const today = CalendarDate.inZone(nowUtc, timeZone);
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
 
   const columns = columnHelper.columns([
@@ -75,10 +82,14 @@ export function ClientsTable({ clients }: ClientsTableProps) {
         hourlyRate: Option.match(billing, {
           onNone: () => null,
           onSome: ({ hourlyRates }) =>
-            effectiveHourlyRate(hourlyRates, {
-              projectId: null,
-              clientId: client.id,
-            }),
+            effectiveHourlyRateAt(
+              hourlyRates,
+              {
+                projectId: null,
+                clientId: client.id,
+              },
+              today
+            ),
         }),
       })),
       getRowId: (client) => client.id,

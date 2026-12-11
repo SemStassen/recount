@@ -18,7 +18,7 @@ export const WorkEvidence = Schema.Struct({
 export type WorkEvidence = typeof WorkEvidence.Type;
 
 export interface RecordedActivityEvidence {
-  readonly range: TimeRange;
+  readonly range: TimeRange.TimeRange;
   readonly observations: ReadonlyArray<WorkEvidence>;
 }
 
@@ -79,10 +79,10 @@ export interface RecordingEngineSession {
     access: CaptureAccessMode
   ) => Effect.Effect<CaptureSession, RecordingEngineFailure, Scope.Scope>;
   readonly getRecordedActivitySummary: (
-    range: TimeRange
+    range: TimeRange.TimeRange
   ) => Effect.Effect<RecordedActivitySummary, RecordingEngineSessionError>;
   readonly getRecordedActivityEvidence: (
-    range: TimeRange
+    range: TimeRange.TimeRange
   ) => Effect.Effect<
     RecordedActivityEvidence,
     RecordingEngineSessionError | RecordedActivityEvidenceError

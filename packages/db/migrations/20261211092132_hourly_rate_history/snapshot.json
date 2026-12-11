@@ -1,0 +1,142 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "25170942-3069-41a0-b24a-ed0a464e8f94",
+  "prevIds": ["796bc89e-23b5-4bf1-9838-421848db34db"],
+  "footprints": [
+    {
+      "statementType": "drop_unique",
+      "statementTarget": ["table", "public", "hourly_rates"],
+      "writes": [
+        "s|uq|public.hourly_rates.hourly_rates_workspace_id_project_id_client_id_key",
+        "n|uq|public.hourly_rates.hourly_rates_workspace_id_project_id_client_id_key",
+        "e|uq|public.hourly_rates.hourly_rates_workspace_id_project_id_client_id_key",
+        "n|con|public.hourly_rates.hourly_rates_workspace_id_project_id_client_id_key",
+        "n|rel|public.hourly_rates_workspace_id_project_id_client_id_key"
+      ],
+      "reads": [
+        "n|tbl|public.hourly_rates",
+        "n|sch|public",
+        "e|col|public.hourly_rates.workspace_id",
+        "e|col|public.hourly_rates.project_id",
+        "e|col|public.hourly_rates.client_id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.hourly_rates.client_id.project_id.workspace_id"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": ["column", "public", "hourly_rates", "effective_from"],
+      "writes": [
+        "s|col|public.hourly_rates.effective_from",
+        "n|col|public.hourly_rates.effective_from",
+        "e|col|public.hourly_rates.effective_from"
+      ],
+      "reads": ["n|tbl|public.hourly_rates", "n|sch|public"]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": ["column", "public", "hourly_rates", "amount"],
+      "writes": ["s|colprop|public.hourly_rates.amount.notNull"],
+      "reads": [
+        "n|tbl|public.hourly_rates",
+        "n|sch|public",
+        "n|col|public.hourly_rates.amount"
+      ],
+      "sqlHash": "ac032197b94f1be8"
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": ["table", "public", "hourly_rates"],
+      "writes": [
+        "s|uq|public.hourly_rates.hourly_rates_target_effective_from_key",
+        "n|uq|public.hourly_rates.hourly_rates_target_effective_from_key",
+        "e|uq|public.hourly_rates.hourly_rates_target_effective_from_key",
+        "n|con|public.hourly_rates.hourly_rates_target_effective_from_key",
+        "n|rel|public.hourly_rates_target_effective_from_key"
+      ],
+      "reads": [
+        "n|tbl|public.hourly_rates",
+        "n|sch|public",
+        "n|col|public.hourly_rates.workspace_id",
+        "n|col|public.hourly_rates.project_id",
+        "n|col|public.hourly_rates.client_id",
+        "n|col|public.hourly_rates.effective_from"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": ["table", "public", "hourly_rates"],
+      "writes": [
+        "s|ck|public.hourly_rates.hourly_rates_effective_from_required_when_cleared_check",
+        "n|ck|public.hourly_rates.hourly_rates_effective_from_required_when_cleared_check",
+        "e|ck|public.hourly_rates.hourly_rates_effective_from_required_when_cleared_check",
+        "n|con|public.hourly_rates.hourly_rates_effective_from_required_when_cleared_check"
+      ],
+      "reads": [
+        "n|tbl|public.hourly_rates",
+        "n|sch|public",
+        "n|col|public.hourly_rates.amount",
+        "n|col|public.hourly_rates.effective_from"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hourly_rates",
+        "name": "effective_from",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hourly_rates",
+        "name": "hourly_rates_target_effective_from_key",
+        "nameExplicit": true,
+        "columns": [
+          "workspace_id",
+          "project_id",
+          "client_id",
+          "effective_from"
+        ],
+        "nullsNotDistinct": true,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hourly_rates",
+        "name": "hourly_rates_effective_from_required_when_cleared_check",
+        "value": "\"amount\" is not null or \"effective_from\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "uniques\u0000[\"public\",\"hourly_rates\",\"hourly_rates_workspace_id_project_id_client_id_key\"]"
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"hourly_rates\",\"amount\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

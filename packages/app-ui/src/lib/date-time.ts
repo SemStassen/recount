@@ -1,5 +1,5 @@
-import { calendarMonthInZone } from "@recount/kernel";
-import type { CalendarMonth, TimeRange, Weekday } from "@recount/kernel";
+import { CalendarDate, CalendarMonth } from "@recount/kernel";
+import type { Weekday, TimeRange } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
 /** The index of each weekday, as `Date.getDay` counts them (Sunday is 0). Effect DateTime uses the same order. */
@@ -30,7 +30,7 @@ export function addCalendarDays(
 }
 
 /** The calendar day as a range, ending where the next day starts. */
-export function zonedDayRange(day: DateTime.Zoned): TimeRange {
+export function zonedDayRange(day: DateTime.Zoned): TimeRange.TimeRange {
   const start = DateTime.startOf(day, "day");
 
   return {
@@ -85,7 +85,7 @@ interface OffsetTransition {
  * tile time split the changes between them: a change at the next midnight belongs to the next day.
  */
 export function getOffsetTransitions(
-  range: TimeRange,
+  range: TimeRange.TimeRange,
   zone: DateTime.TimeZone
 ): Array<OffsetTransition> {
   if (DateTime.isTimeZoneOffset(zone)) {
@@ -144,6 +144,14 @@ export function utcDateToDay(date: Date): string {
   return DateTime.formatIsoDateUtc(DateTime.makeUnsafe(date));
 }
 
-export function currentMonth(timeZone: DateTime.TimeZone): CalendarMonth {
-  return calendarMonthInZone(DateTime.nowUnsafe(), timeZone);
+export function currentMonth(
+  timeZone: DateTime.TimeZone
+): CalendarMonth.CalendarMonth {
+  return CalendarMonth.inZone(DateTime.nowUnsafe(), timeZone);
+}
+
+export function currentDate(
+  timeZone: DateTime.TimeZone
+): CalendarDate.CalendarDate {
+  return CalendarDate.inZone(DateTime.nowUnsafe(), timeZone);
 }

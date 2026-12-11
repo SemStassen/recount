@@ -1,5 +1,6 @@
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import * as stylex from "@stylexjs/stylex";
+import { createContext, use } from "react";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
@@ -17,6 +18,10 @@ import {
   $zIndex,
 } from "../tokens.stylex.ts";
 
+export type TabsVariant = "default" | "ghost";
+
+const TabsVariantContext = createContext<TabsVariant>("default");
+
 const styles = stylex.create({
   root: {
     gap: $spacing[3],
@@ -24,19 +29,13 @@ const styles = stylex.create({
     flexDirection: "column",
   },
   list: {
-    padding: $spacing[0.5],
-    borderRadius: $radius.md,
-    backgroundColor: $color.muted,
-    display: "grid",
-    gridAutoColumns: "1fr",
-    gridAutoFlow: "column",
     position: "relative",
     zIndex: $zIndex.base,
   },
   tab: {
-    borderRadius: $radius.sm,
     borderWidth: 0,
     paddingInline: $spacing[2.5],
+    textDecoration: "none",
     alignItems: "center",
     backgroundColor: "transparent",
     color: {
@@ -50,7 +49,6 @@ const styles = stylex.create({
     },
     display: "inline-flex",
     fontFamily: "inherit",
-    fontSize: $fontSize.sm,
     fontWeight: $fontWeight.medium,
     justifyContent: "center",
     opacity: {
@@ -59,7 +57,7 @@ const styles = stylex.create({
     },
     position: "relative",
     transitionDuration: $duration.fast,
-    transitionProperty: "color",
+    transitionProperty: "background-color, color",
     transitionTimingFunction: $easing.standard,
     userSelect: "none",
     whiteSpace: "nowrap",
@@ -67,8 +65,6 @@ const styles = stylex.create({
     height: $controlHeight.sm,
   },
   indicator: {
-    borderRadius: $radius.sm,
-    backgroundColor: $color.background,
     boxShadow: $boxShadow.xs,
     pointerEvents: "none",
     position: "absolute",
@@ -91,6 +87,54 @@ const styles = stylex.create({
   },
 });
 
+const listVariantStyles = stylex.create({
+  default: {
+    padding: $spacing[0.5],
+    borderRadius: $radius.md,
+    backgroundColor: $color.muted,
+    display: "grid",
+    gridAutoColumns: "1fr",
+    gridAutoFlow: "column",
+  },
+  ghost: {
+    gap: $spacing[1.5],
+    alignItems: "center",
+    backgroundColor: "transparent",
+    display: "inline-flex",
+    minWidth: 0,
+  },
+});
+
+const tabVariantStyles = stylex.create({
+  default: {
+    borderRadius: $radius.sm,
+    fontSize: $fontSize.sm,
+  },
+  ghost: {
+    borderRadius: $radius.md,
+    backgroundColor: {
+      "[data-active]": "transparent",
+      default: "transparent",
+      ":hover": $color.muted,
+    },
+    fontSize: $fontSize.xs,
+  },
+});
+
+const indicatorVariantStyles = stylex.create({
+  default: {
+    borderRadius: $radius.sm,
+    backgroundColor: $color.background,
+  },
+  ghost: {
+    borderColor: $color.border,
+    borderRadius: $radius.md,
+    borderStyle: "solid",
+    borderWidth: 1,
+    backgroundColor: $color.secondary,
+  },
+});
+
 // Base UI's Tabs.Root props aren't generic (value is `any`), so narrow them here for callers.
 export interface TabsProps<Value extends string = string>
   extends
@@ -99,6 +143,7 @@ export interface TabsProps<Value extends string = string>
       "defaultValue" | "onValueChange" | "value"
     >,
     StyleXProps {
+  variant?: TabsVariant;
   defaultValue?: Value;
   value?: Value;
   onValueChange?: (
@@ -108,11 +153,14 @@ export interface TabsProps<Value extends string = string>
 }
 
 export function Tabs<Value extends string = string>({
+  variant = "default",
   xstyle,
   ...props
 }: TabsProps<Value>) {
   return (
-    <TabsPrimitive.Root {...props} {...stylex.props(styles.root, xstyle)} />
+    <TabsVariantContext value={variant}>
+      <TabsPrimitive.Root {...props} {...stylex.props(styles.root, xstyle)} />
+    </TabsVariantContext>
   );
 }
 
@@ -120,8 +168,13 @@ export interface TabsListProps
   extends BaseProps<TabsPrimitive.List.Props>, StyleXProps {}
 
 export function TabsList({ xstyle, ...props }: TabsListProps) {
+  const variant = use(TabsVariantContext);
+
   return (
-    <TabsPrimitive.List {...props} {...stylex.props(styles.list, xstyle)} />
+    <TabsPrimitive.List
+      {...props}
+      {...stylex.props(styles.list, listVariantStyles[variant], xstyle)}
+    />
   );
 }
 
@@ -129,10 +182,17 @@ export interface TabsTabProps
   extends BaseProps<TabsPrimitive.Tab.Props>, StyleXProps {}
 
 export function TabsTab({ xstyle, ...props }: TabsTabProps) {
+  const variant = use(TabsVariantContext);
+
   return (
     <TabsPrimitive.Tab
       {...props}
-      {...stylex.props(styles.tab, focusStyles.ring, xstyle)}
+      {...stylex.props(
+        styles.tab,
+        tabVariantStyles[variant],
+        focusStyles.ring,
+        xstyle
+      )}
     />
   );
 }
@@ -141,10 +201,16 @@ export interface TabsIndicatorProps
   extends BaseProps<TabsPrimitive.Indicator.Props>, StyleXProps {}
 
 export function TabsIndicator({ xstyle, ...props }: TabsIndicatorProps) {
+  const variant = use(TabsVariantContext);
+
   return (
     <TabsPrimitive.Indicator
       {...props}
-      {...stylex.props(styles.indicator, xstyle)}
+      {...stylex.props(
+        styles.indicator,
+        indicatorVariantStyles[variant],
+        xstyle
+      )}
     />
   );
 }

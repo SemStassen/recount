@@ -21,7 +21,7 @@ export function useTimeEntryPreview({
 
   const projectId = useSelector(draftState, (state) => state.values.projectId);
 
-  if (!selection || !Schema.is(TimeRange)(interval)) {
+  if (!selection || !Schema.is(TimeRange.Schema)(interval)) {
     return null;
   }
 

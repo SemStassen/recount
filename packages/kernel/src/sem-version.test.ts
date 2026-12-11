@@ -1,18 +1,14 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Order, Schema } from "effect";
 
-import {
-  SemVersion,
-  SemVersionFromString,
-  semVersionOrder,
-} from "./sem-version.ts";
+import * as SemVersion from "./sem-version.ts";
 
 describe("SemVersion schema", () => {
   it("decodes and encodes major.minor.patch strings", () => {
-    const version = Schema.decodeSync(SemVersionFromString)("0.4.10");
+    const version = Schema.decodeSync(SemVersion.FromString)("0.4.10");
 
     expect(version).toStrictEqual({ major: 0, minor: 4, patch: 10 });
-    expect(Schema.encodeSync(SemVersionFromString)(version)).toBe("0.4.10");
+    expect(Schema.encodeSync(SemVersion.FromString)(version)).toBe("0.4.10");
   });
 
   it("constructs trusted values with make", () => {
@@ -37,20 +33,20 @@ describe("SemVersion schema", () => {
     "9007199254740992.1.0",
     "1000000000.0.0",
   ])("rejects %s", (value) => {
-    expect(() => Schema.decodeSync(SemVersionFromString)(value)).toThrow(
+    expect(() => Schema.decodeSync(SemVersion.FromString)(value)).toThrow(
       Schema.SchemaError
     );
   });
 
   it("orders versions numerically by major, minor, then patch", () => {
-    const v049 = Schema.decodeSync(SemVersionFromString)("0.4.9");
-    const v0410 = Schema.decodeSync(SemVersionFromString)("0.4.10");
-    const v0100 = Schema.decodeSync(SemVersionFromString)("0.10.0");
-    const v100 = Schema.decodeSync(SemVersionFromString)("1.0.0");
+    const v049 = Schema.decodeSync(SemVersion.FromString)("0.4.9");
+    const v0410 = Schema.decodeSync(SemVersion.FromString)("0.4.10");
+    const v0100 = Schema.decodeSync(SemVersion.FromString)("0.10.0");
+    const v100 = Schema.decodeSync(SemVersion.FromString)("1.0.0");
 
-    expect(Order.isLessThan(semVersionOrder)(v049, v0410)).toBe(true);
-    expect(Order.isLessThan(semVersionOrder)(v0410, v0100)).toBe(true);
-    expect(Order.isLessThan(semVersionOrder)(v0100, v100)).toBe(true);
-    expect(Order.isLessThan(semVersionOrder)(v0410, v0410)).toBe(false);
+    expect(Order.isLessThan(SemVersion.Order)(v049, v0410)).toBe(true);
+    expect(Order.isLessThan(SemVersion.Order)(v0410, v0100)).toBe(true);
+    expect(Order.isLessThan(SemVersion.Order)(v0100, v100)).toBe(true);
+    expect(Order.isLessThan(SemVersion.Order)(v0410, v0410)).toBe(false);
   });
 });

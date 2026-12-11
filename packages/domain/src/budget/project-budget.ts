@@ -21,7 +21,7 @@ export const ProjectBudget = Schema.TaggedUnion({
   },
   MonthlyRetainer: {
     amount: ProjectBudgetAmount,
-    startMonth: CalendarMonth,
+    startMonth: CalendarMonth.Schema,
   },
 }).annotate({ identifier: "ProjectBudget" });
 

@@ -3,8 +3,8 @@ import {
   actorHasPermission,
   ProjectId,
   TimeEntryId,
-  TimeRange,
   WorkspaceMemberId,
+  TimeRange,
 } from "@recount/kernel";
 import type { WorkspaceActorShape } from "@recount/kernel";
 import { Schema } from "effect";
@@ -17,7 +17,7 @@ export const TimeEntry = Schema.Struct({
   workspaceMemberId: WorkspaceMemberId,
   projectId: Schema.NullOr(ProjectId),
   activityId: Schema.NullOr(ActivityId),
-  interval: TimeRange,
+  interval: TimeRange.Schema,
   notes: Schema.Trim,
 }).annotate({ identifier: "TimeEntry" });
 

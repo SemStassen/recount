@@ -1,4 +1,4 @@
-import { calendarMonthInZone } from "@recount/kernel";
+import { CalendarMonth } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import { Effect, Option } from "effect";
 import type { DateTime } from "effect";
@@ -23,7 +23,9 @@ const listProjectBurnsQuery = Atom.family((workspaceId: WorkspaceId) => {
   const queryInTimeZone = Atom.family((timeZone: DateTime.TimeZone) =>
     query.pipe(
       Atom.makeRefreshOnSignal(
-        Atom.make((get) => calendarMonthInZone(get(nowUtcMinuteAtom), timeZone))
+        Atom.make((get) =>
+          CalendarMonth.inZone(get(nowUtcMinuteAtom), timeZone)
+        )
       )
     )
   );

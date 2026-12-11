@@ -61,63 +61,142 @@
         "additionalProperties": true
       },
       "HourlyRate": {
-        "type": "object",
-        "properties": {
-          "target": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "_tag": {
-                    "type": "string",
-                    "enum": [
-                      "Client"
-                    ]
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "target": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Client"
+                        ]
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "clientId"
+                    ],
+                    "additionalProperties": true
                   },
-                  "clientId": {
-                    "type": "string",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                    "format": "uuid"
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Project"
+                        ]
+                      },
+                      "projectId": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "projectId"
+                    ],
+                    "additionalProperties": true
                   }
-                },
-                "required": [
-                  "_tag",
-                  "clientId"
-                ],
-                "additionalProperties": true
+                ]
               },
-              {
-                "type": "object",
-                "properties": {
-                  "_tag": {
-                    "type": "string",
-                    "enum": [
-                      "Project"
-                    ]
-                  },
-                  "projectId": {
-                    "type": "string",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                    "format": "uuid"
-                  }
-                },
-                "required": [
-                  "_tag",
-                  "projectId"
-                ],
-                "additionalProperties": true
+              "effectiveFrom": {
+                "type": "null"
+              },
+              "amount": {
+                "type": "string"
               }
-            ]
+            },
+            "required": [
+              "target",
+              "effectiveFrom",
+              "amount"
+            ],
+            "additionalProperties": true
           },
-          "amount": {
-            "type": "string"
+          {
+            "type": "object",
+            "properties": {
+              "target": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Client"
+                        ]
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "clientId"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Project"
+                        ]
+                      },
+                      "projectId": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "projectId"
+                    ],
+                    "additionalProperties": true
+                  }
+                ]
+              },
+              "effectiveFrom": {
+                "type": "string",
+                "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+              },
+              "amount": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "target",
+              "effectiveFrom",
+              "amount"
+            ],
+            "additionalProperties": true
           }
-        },
-        "required": [
-          "target",
-          "amount"
-        ],
-        "additionalProperties": true
+        ]
       },
       "BillingView": {
         "type": "object",
@@ -311,63 +390,142 @@
         "additionalProperties": true
       },
       "HourlyRate": {
-        "type": "object",
-        "properties": {
-          "target": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "_tag": {
-                    "type": "string",
-                    "enum": [
-                      "Client"
-                    ]
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "target": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Client"
+                        ]
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "clientId"
+                    ],
+                    "additionalProperties": true
                   },
-                  "clientId": {
-                    "type": "string",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                    "format": "uuid"
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Project"
+                        ]
+                      },
+                      "projectId": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "projectId"
+                    ],
+                    "additionalProperties": true
                   }
-                },
-                "required": [
-                  "_tag",
-                  "clientId"
-                ],
-                "additionalProperties": true
+                ]
               },
-              {
-                "type": "object",
-                "properties": {
-                  "_tag": {
-                    "type": "string",
-                    "enum": [
-                      "Project"
-                    ]
-                  },
-                  "projectId": {
-                    "type": "string",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                    "format": "uuid"
-                  }
-                },
-                "required": [
-                  "_tag",
-                  "projectId"
-                ],
-                "additionalProperties": true
+              "effectiveFrom": {
+                "type": "null"
+              },
+              "amount": {
+                "type": "string"
               }
-            ]
+            },
+            "required": [
+              "target",
+              "effectiveFrom",
+              "amount"
+            ],
+            "additionalProperties": true
           },
-          "amount": {
-            "type": "string"
+          {
+            "type": "object",
+            "properties": {
+              "target": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Client"
+                        ]
+                      },
+                      "clientId": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "clientId"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "_tag": {
+                        "type": "string",
+                        "enum": [
+                          "Project"
+                        ]
+                      },
+                      "projectId": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      }
+                    },
+                    "required": [
+                      "_tag",
+                      "projectId"
+                    ],
+                    "additionalProperties": true
+                  }
+                ]
+              },
+              "effectiveFrom": {
+                "type": "string",
+                "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+              },
+              "amount": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "target",
+              "effectiveFrom",
+              "amount"
+            ],
+            "additionalProperties": true
           }
-        },
-        "required": [
-          "target",
-          "amount"
-        ],
-        "additionalProperties": true
+        ]
       },
       "BillingView": {
         "type": "object",

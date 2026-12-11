@@ -46,7 +46,6 @@ export {
 export * from "./ids.ts";
 
 export {
-  CalendarDate,
   EmailAddress,
   Slug,
   HexColor,
@@ -57,33 +56,18 @@ export {
   HttpUrlFromString,
 } from "./primitives.ts";
 
-export {
-  CalendarDateRange,
-  calendarDateRangeOverlapDays,
-} from "./calendar-date-range.ts";
+export * as CalendarDate from "./calendar-date.ts";
 
-export {
-  CalendarMonth,
-  addCalendarMonths,
-  calendarMonthFromDate,
-  calendarMonthInZone,
-  calendarMonthsInclusive,
-  calendarMonthToDateRange,
-} from "./calendar-month.ts";
+export * as CalendarDateRange from "./calendar-date-range.ts";
 
-export {
-  subtractTimeRanges,
-  timeRangeContains,
-  TimeRange,
-  TimeRangeFromDate,
-  timeRangesOverlap,
-} from "./time-range.ts";
+export * as CalendarMonth from "./calendar-month.ts";
 
-export {
-  formatSemVersion,
-  SemVersion,
-  SemVersionFromString,
-  semVersionOrder,
-} from "./sem-version.ts";
+export * as TimeRange from "./time-range.ts";
+
+export * as SemVersion from "./sem-version.ts";
+
+export { makeEffectiveSchedule } from "./effective-schedule.ts";
+
+export type { EffectiveEntryStatus } from "./effective-schedule.ts";
 
 export { generateUuid, plural } from "./utils.ts";

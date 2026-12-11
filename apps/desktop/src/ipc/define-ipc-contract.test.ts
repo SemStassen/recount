@@ -68,7 +68,7 @@ describe("IPC contract", () => {
   it.effect("refuses a payload whose value object breaks its check", () =>
     Effect.gen(function* () {
       const listForRange = defineIpcContract("test/list-for-range", {
-        payload: Schema.Struct({ range: TimeRange }),
+        payload: Schema.Struct({ range: TimeRange.Schema }),
         success: Schema.Void,
         error: Rejected,
       });

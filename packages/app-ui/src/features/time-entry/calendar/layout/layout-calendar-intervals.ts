@@ -8,19 +8,19 @@ import type {
 } from "./calendar-time-scale.ts";
 
 export interface CalendarIntervalLayoutPiece extends CalendarRectangle {
-  readonly range: TimeRange;
+  readonly range: TimeRange.TimeRange;
   readonly offset: string;
 }
 
 export interface CalendarInterval<Id extends string> {
   readonly id: Id;
-  readonly interval: TimeRange;
+  readonly interval: TimeRange.TimeRange;
 }
 
 interface OccurrenceClippedInterval<
   Id extends string,
 > extends CalendarInterval<Id> {
-  clipped: TimeRange;
+  clipped: TimeRange.TimeRange;
   startMinute: number;
   endMinute: number;
 }

@@ -31,7 +31,9 @@ import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsInde
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/imports/route.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/activities/index.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/route.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/route.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppReportsIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/reports/index.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppSpendIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/spend/index.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsBillingIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/billing/index.tsx'
@@ -45,7 +47,9 @@ import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsReco
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/workspace/index.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/activities/$activityId/index.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRatesRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/rates.tsx'
 import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRatesRouteImport } from './routes/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/rates.tsx'
 
 const AuthRouteRoute = AuthRouteRouteImport.update({
   id: '/_auth',
@@ -195,11 +199,29 @@ const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute =
         AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRoute,
     } as any,
   )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRouteImport.update(
+    {
+      id: '/$clientId',
+      path: '/$clientId',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRoute,
+    } as any,
+  )
 const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute =
   AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRouteImport.update(
     {
       id: '/',
       path: '/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRouteImport.update(
+    {
+      id: '/$projectId',
+      path: '/$projectId',
       getParentRoute: () =>
         AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRoute,
     } as any,
@@ -315,19 +337,37 @@ const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdI
 const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute =
   AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRouteImport.update(
     {
-      id: '/$clientId/',
-      path: '/$clientId/',
+      id: '/',
+      path: '/',
       getParentRoute: () =>
-        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRoute,
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRatesRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRatesRouteImport.update(
+    {
+      id: '/rates',
+      path: '/rates',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRoute,
     } as any,
   )
 const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute =
   AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRouteImport.update(
     {
-      id: '/$projectId/',
-      path: '/$projectId/',
+      id: '/',
+      path: '/',
       getParentRoute: () =>
-        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRoute,
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRatesRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRatesRouteImport.update(
+    {
+      id: '/rates',
+      path: '/rates',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRoute,
     } as any,
   )
 
@@ -347,6 +387,8 @@ export interface FileRoutesByFullPath {
   '/$workspaceSlug/settings/imports': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteWithChildren
   '/$workspaceSlug/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRoute
   '/$workspaceSlug/settings/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIndexRoute
+  '/$workspaceSlug/clients/$clientId': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRouteWithChildren
+  '/$workspaceSlug/projects/$projectId': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRouteWithChildren
   '/$workspaceSlug/settings/imports/$source': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsSourceRoute
   '/$workspaceSlug/activities/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRoute
   '/$workspaceSlug/clients/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute
@@ -361,6 +403,8 @@ export interface FileRoutesByFullPath {
   '/$workspaceSlug/settings/profile/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute
   '/$workspaceSlug/settings/recorded-activity/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute
   '/$workspaceSlug/settings/workspace/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute
+  '/$workspaceSlug/clients/$clientId/rates': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRatesRoute
+  '/$workspaceSlug/projects/$projectId/rates': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRatesRoute
   '/$workspaceSlug/activities/$activityId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRoute
   '/$workspaceSlug/clients/$clientId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute
   '/$workspaceSlug/projects/$projectId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute
@@ -389,6 +433,8 @@ export interface FileRoutesByTo {
   '/$workspaceSlug/settings/profile': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute
   '/$workspaceSlug/settings/recorded-activity': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute
   '/$workspaceSlug/settings/workspace': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute
+  '/$workspaceSlug/clients/$clientId/rates': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRatesRoute
+  '/$workspaceSlug/projects/$projectId/rates': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRatesRoute
   '/$workspaceSlug/activities/$activityId': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRoute
   '/$workspaceSlug/clients/$clientId': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute
   '/$workspaceSlug/projects/$projectId': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute
@@ -415,6 +461,8 @@ export interface FileRoutesById {
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/imports': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteWithChildren
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRoute
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIndexRoute
+  '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRouteWithChildren
+  '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRouteWithChildren
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/imports/$source': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsSourceRoute
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/activities/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRoute
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute
@@ -429,6 +477,8 @@ export interface FileRoutesById {
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/profile/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/recorded-activity/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/workspace/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute
+  '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/rates': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRatesRoute
+  '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/rates': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRatesRoute
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/activities/$activityId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRoute
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute
   '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute
@@ -451,6 +501,8 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/settings/imports'
     | '/$workspaceSlug/'
     | '/$workspaceSlug/settings/'
+    | '/$workspaceSlug/clients/$clientId'
+    | '/$workspaceSlug/projects/$projectId'
     | '/$workspaceSlug/settings/imports/$source'
     | '/$workspaceSlug/activities/'
     | '/$workspaceSlug/clients/'
@@ -465,6 +517,8 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/settings/profile/'
     | '/$workspaceSlug/settings/recorded-activity/'
     | '/$workspaceSlug/settings/workspace/'
+    | '/$workspaceSlug/clients/$clientId/rates'
+    | '/$workspaceSlug/projects/$projectId/rates'
     | '/$workspaceSlug/activities/$activityId/'
     | '/$workspaceSlug/clients/$clientId/'
     | '/$workspaceSlug/projects/$projectId/'
@@ -493,6 +547,8 @@ export interface FileRouteTypes {
     | '/$workspaceSlug/settings/profile'
     | '/$workspaceSlug/settings/recorded-activity'
     | '/$workspaceSlug/settings/workspace'
+    | '/$workspaceSlug/clients/$clientId/rates'
+    | '/$workspaceSlug/projects/$projectId/rates'
     | '/$workspaceSlug/activities/$activityId'
     | '/$workspaceSlug/clients/$clientId'
     | '/$workspaceSlug/projects/$projectId'
@@ -518,6 +574,8 @@ export interface FileRouteTypes {
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/imports'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/'
+    | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId'
+    | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/imports/$source'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/activities/'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/'
@@ -532,6 +590,8 @@ export interface FileRouteTypes {
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/profile/'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/recorded-activity/'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/settings/workspace/'
+    | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/rates'
+    | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/rates'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/activities/$activityId/'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/'
     | '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/'
@@ -699,11 +759,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRouteImport
       parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRoute
     }
+    '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId': {
+      id: '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId'
+      path: '/$clientId'
+      fullPath: '/$workspaceSlug/clients/$clientId'
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRoute
+    }
     '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/': {
       id: '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/'
       path: '/'
       fullPath: '/$workspaceSlug/projects/'
       preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRoute
+    }
+    '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId': {
+      id: '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId'
+      path: '/$projectId'
+      fullPath: '/$workspaceSlug/projects/$projectId'
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRouteImport
       parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRoute
     }
     '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/reports/': {
@@ -792,17 +866,31 @@ declare module '@tanstack/react-router' {
     }
     '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/': {
       id: '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/'
-      path: '/$clientId'
+      path: '/'
       fullPath: '/$workspaceSlug/clients/$clientId/'
       preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRouteImport
-      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRoute
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRoute
+    }
+    '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/rates': {
+      id: '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/rates'
+      path: '/rates'
+      fullPath: '/$workspaceSlug/clients/$clientId/rates'
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRatesRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRoute
     }
     '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/': {
       id: '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/'
-      path: '/$projectId'
+      path: '/'
       fullPath: '/$workspaceSlug/projects/$projectId/'
       preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRouteImport
-      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRoute
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRoute
+    }
+    '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/rates': {
+      id: '/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/projects/$projectId/rates'
+      path: '/rates'
+      fullPath: '/$workspaceSlug/projects/$projectId/rates'
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRatesRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRoute
     }
   }
 }
@@ -839,17 +927,35 @@ const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteW
     AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteChildren,
   )
 
-interface AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteChildren {
-  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute
+interface AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRouteChildren {
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRatesRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRatesRoute
   AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute
+}
+
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRouteChildren: AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRouteChildren =
+  {
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRatesRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRatesRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute,
+  }
+
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRouteWithChildren =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRoute._addFileChildren(
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRouteChildren,
+  )
+
+interface AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteChildren {
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRouteWithChildren
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute
 }
 
 const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteChildren: AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteChildren =
   {
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdRouteRouteWithChildren,
     AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute:
       AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute,
-    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute:
-      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute,
   }
 
 const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteWithChildren =
@@ -857,17 +963,35 @@ const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteWith
     AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteChildren,
   )
 
-interface AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteChildren {
-  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute
+interface AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRouteChildren {
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRatesRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRatesRoute
   AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute
+}
+
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRouteChildren: AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRouteChildren =
+  {
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRatesRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRatesRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute,
+  }
+
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRouteWithChildren =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRoute._addFileChildren(
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRouteChildren,
+  )
+
+interface AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteChildren {
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRouteWithChildren
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute
 }
 
 const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteChildren: AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteChildren =
   {
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdRouteRouteWithChildren,
     AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute:
       AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute,
-    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute:
-      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute,
   }
 
 const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteWithChildren =

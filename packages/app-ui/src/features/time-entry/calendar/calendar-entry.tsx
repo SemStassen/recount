@@ -1,5 +1,5 @@
-import type { TimeEntryId, TimeRange } from "@recount/kernel";
 import { HexColor } from "@recount/kernel";
+import type { TimeEntryId, TimeRange } from "@recount/kernel";
 import { focusStyles, textStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
@@ -330,7 +330,7 @@ interface CalendarEntryProps {
   readonly entryId?: TimeEntryId | undefined;
   readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
   readonly entry: {
-    readonly interval: TimeRange;
+    readonly interval: TimeRange.TimeRange;
     readonly project: {
       readonly name: string;
       readonly color: HexColor;

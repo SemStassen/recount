@@ -1,5 +1,4 @@
-import { SemVersionFromString, semVersionOrder } from "@recount/kernel";
-import type { SemVersion } from "@recount/kernel";
+import { SemVersion } from "@recount/kernel";
 import {
   desktopVersionHeader,
   outdatedDesktopStatus,
@@ -17,7 +16,9 @@ import {
  * Command that the server no longer knows still gets this answer. A request without the header
  * comes from a browser, which is always current.
  */
-export const desktopVersionMiddleware = (minimumDesktopVersion: SemVersion) =>
+export const desktopVersionMiddleware = (
+  minimumDesktopVersion: SemVersion.SemVersion
+) =>
   HttpRouter.middleware((httpEffect) =>
     Effect.gen(function* () {
       const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
@@ -27,10 +28,10 @@ export const desktopVersionMiddleware = (minimumDesktopVersion: SemVersion) =>
         {
           onNone: () => false,
           onSome: (header) =>
-            Option.match(Schema.decodeOption(SemVersionFromString)(header), {
+            Option.match(Schema.decodeOption(SemVersion.FromString)(header), {
               onNone: () => true,
               onSome: (desktopVersion) =>
-                Order.isLessThan(semVersionOrder)(
+                Order.isLessThan(SemVersion.Order)(
                   desktopVersion,
                   minimumDesktopVersion
                 ),

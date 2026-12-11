@@ -1,17 +1,40 @@
+import type { CalendarDate } from "@recount/kernel";
 import { Schema } from "effect";
 
-import { HourlyRate, HourlyRateAmountFromString } from "#billing";
+import { HourlyRateAmountFromString } from "#billing";
+import type { HourlyRate, HourlyRateTarget } from "#billing";
 
-export type HourlyRateFixtureInput = Pick<HourlyRate, "target"> & {
-  readonly amount: string;
-};
+export type HourlyRateFixtureInput =
+  | {
+      readonly target: HourlyRateTarget;
+      readonly amount: string;
+      readonly effectiveFrom?: null;
+    }
+  | {
+      readonly target: HourlyRateTarget;
+      /** Null clears the rate from `effectiveFrom` on. */
+      readonly amount: string | null;
+      readonly effectiveFrom: CalendarDate.CalendarDate;
+    };
 
 /** An Hourly Rate from its amount as typed in a form, such as "95.50". */
-export const makeHourlyRateFixture = ({
-  target,
-  amount,
-}: HourlyRateFixtureInput) =>
-  HourlyRate.make({
-    target,
-    amount: Schema.decodeSync(HourlyRateAmountFromString)(amount),
-  });
+export function makeHourlyRateFixture(
+  input: HourlyRateFixtureInput
+): HourlyRate {
+  if (input.effectiveFrom == null) {
+    return {
+      target: input.target,
+      effectiveFrom: null,
+      amount: Schema.decodeSync(HourlyRateAmountFromString)(input.amount),
+    };
+  }
+
+  return {
+    target: input.target,
+    effectiveFrom: input.effectiveFrom,
+    amount:
+      input.amount === null
+        ? null
+        : Schema.decodeSync(HourlyRateAmountFromString)(input.amount),
+  };
+}

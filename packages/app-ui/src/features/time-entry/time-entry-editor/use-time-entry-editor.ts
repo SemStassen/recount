@@ -1,6 +1,6 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
-import type { TimeRange } from "@recount/kernel";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
+import type { TimeRange } from "@recount/kernel";
 import { useSelector } from "@tanstack/react-form";
 import { DateTime, Effect, Exit } from "effect";
 import { useState } from "react";
@@ -144,7 +144,7 @@ export function useTimeEntryEditor() {
   function handleEdit(
     entry: TimeEntry,
     zone: DateTime.TimeZone,
-    interval: TimeRange = entry.interval
+    interval: TimeRange.TimeRange = entry.interval
   ) {
     if (selection?.id === entry.id) {
       return;
@@ -164,7 +164,7 @@ export function useTimeEntryEditor() {
     });
   }
 
-  function handleIntervalChange(interval: TimeRange) {
+  function handleIntervalChange(interval: TimeRange.TimeRange) {
     form.setFieldValue("interval", interval, { dontRunListeners: true });
   }
 

@@ -16,7 +16,7 @@ const workspaceMemberId = WorkspaceMemberId.make(generateUuid());
 
 const timeEntryId = TimeEntryId.make(generateUuid());
 
-const commandsTake = (interval: TimeRange) => ({
+const commandsTake = (interval: TimeRange.TimeRange) => ({
   create: Option.isSome(
     CreateTimeEntryCommand.makeOption({
       workspaceMemberId,

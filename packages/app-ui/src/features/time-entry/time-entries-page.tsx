@@ -10,6 +10,7 @@ import {
   AppPageBody,
   AppPageHeader,
   AppPageHeaderEnd,
+  AppPageHeaderRow,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
@@ -37,25 +38,27 @@ export function TimeEntriesPage() {
   return (
     <AppPage>
       <AppPageHeader>
-        <AppPageHeaderStart>
-          <CalendarDatePicker />
-          <CalendarNavigation />
-        </AppPageHeaderStart>
-        <AppPageHeaderEnd>
-          <Button
-            size="sm"
-            disabled={Option.isNone(timeEntries)}
-            onClick={() => {
-              if (Option.isSome(timeEntries)) {
-                editor.handleCreate(focusedDay, timeEntries.value);
-              }
-            }}
-          >
-            <Icons.Plus />
-            New time entry
-          </Button>
-          <CalendarViewMenu />
-        </AppPageHeaderEnd>
+        <AppPageHeaderRow>
+          <AppPageHeaderStart>
+            <CalendarDatePicker />
+            <CalendarNavigation />
+          </AppPageHeaderStart>
+          <AppPageHeaderEnd>
+            <Button
+              size="sm"
+              disabled={Option.isNone(timeEntries)}
+              onClick={() => {
+                if (Option.isSome(timeEntries)) {
+                  editor.handleCreate(focusedDay, timeEntries.value);
+                }
+              }}
+            >
+              <Icons.Plus />
+              New time entry
+            </Button>
+            <CalendarViewMenu />
+          </AppPageHeaderEnd>
+        </AppPageHeaderRow>
       </AppPageHeader>
       <AppPageBody>
         <QueryResult

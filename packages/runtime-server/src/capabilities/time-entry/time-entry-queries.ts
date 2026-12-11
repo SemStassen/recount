@@ -1,11 +1,7 @@
 import { Database, timeEntriesTable } from "@recount/db";
 import type { TimeEntry } from "@recount/domain/time-entry";
-import {
-  requirePermission,
-  TimeRangeFromDate,
-  WorkspaceActor,
-} from "@recount/kernel";
-import type { AuthorizationError, TimeRange } from "@recount/kernel";
+import { requirePermission, WorkspaceActor, TimeRange } from "@recount/kernel";
+import type { AuthorizationError } from "@recount/kernel";
 import { and, eq, gt, lt } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -15,10 +11,10 @@ import { TimeEntryRow } from "./time-entry-row.ts";
 interface TimeEntryQueriesShape {
   /**
    * The actor's Time Entries that start before `end` and stop after `start`. Unlike
-   * `timeRangesOverlap`, a zero-length entry strictly inside the range counts.
+   * `TimeRange.overlaps`, a zero-length entry strictly inside the range counts.
    */
   readonly list: (
-    range: TimeRange
+    range: TimeRange.TimeRange
   ) => Effect.Effect<ReadonlyArray<TimeEntry>, AuthorizationError>;
 }
 
@@ -33,7 +29,7 @@ export class TimeEntryQueries extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       const listTimeEntriesInRange = SqlSchema.findAll({
-        Request: TimeRangeFromDate,
+        Request: TimeRange.FromDate,
         Result: TimeEntryRow,
         execute: ({ start, end }) =>
           database.drizzle

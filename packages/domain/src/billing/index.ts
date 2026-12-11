@@ -9,8 +9,15 @@ export { MoneyAmount, splitAmountByWeights } from "./money-amount.ts";
 export {
   amountAtHourlyRate,
   durationAtHourlyRate,
-  effectiveHourlyRate,
-  ownHourlyRate,
+  effectiveHourlyRateAt,
+  hourlyRateContextForTarget,
+  hourlyRatesForTarget,
+  makeHourlyRateResolver,
+  makeHourlyRateStatusClassifier,
+  nextHourlyRateChange,
+  overridingHourlyRateTargetsFrom,
+  resolveEffectiveHourlyRateAt,
+  resolveInheritedHourlyRateAt,
   HourlyRate,
   HourlyRateAmount,
   HourlyRateAmountFromString,
@@ -20,6 +27,7 @@ export {
 export { BillingSettings } from "./billing-settings.ts";
 
 export {
+  DeleteHourlyRateCommand,
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "./sync-commands.ts";

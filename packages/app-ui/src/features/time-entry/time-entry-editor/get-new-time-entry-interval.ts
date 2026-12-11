@@ -23,8 +23,8 @@ const workdayStartHour = 9;
 export function getNewTimeEntryInterval(
   day: DateTime.Zoned,
   now: DateTime.Utc,
-  entries: ReadonlyArray<TimeRange>
-): TimeRange {
+  entries: ReadonlyArray<TimeRange.TimeRange>
+): TimeRange.TimeRange {
   const range = zonedDayRange(day);
   const dayStart = range.start.epochMilliseconds;
   const dayEnd = range.end.epochMilliseconds;

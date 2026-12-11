@@ -8,7 +8,7 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 export class TimeEntryRpcs extends RpcGroup.make(
   /** Lists the Time Entries that overlap [start, end). */
   Rpc.make("time-entry/list", {
-    payload: TimeRange,
+    payload: TimeRange.Schema,
     success: Schema.Array(TimeEntry),
     error: AuthorizationError,
   })

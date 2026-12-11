@@ -1,12 +1,12 @@
-import { DateTime, Duration, Schema } from "effect";
+import { DateTime, Duration, Function, Schema as S } from "effect";
 
-import { CalendarDate } from "./primitives.ts";
+import * as CalendarDate from "./calendar-date.ts";
 
-export const CalendarDateRange = Schema.Struct({
-  firstDay: CalendarDate,
-  lastDay: CalendarDate,
+export const Schema = S.Struct({
+  firstDay: CalendarDate.Schema,
+  lastDay: CalendarDate.Schema,
 }).check(
-  Schema.makeFilter(({ firstDay, lastDay }) =>
+  S.makeFilter(({ firstDay, lastDay }) =>
     firstDay <= lastDay
       ? true
       : {
@@ -16,25 +16,30 @@ export const CalendarDateRange = Schema.Struct({
   )
 );
 
-export type CalendarDateRange = typeof CalendarDateRange.Type;
+export type CalendarDateRange = typeof Schema.Type;
 
-export function calendarDateRangeOverlapDays(
-  a: CalendarDateRange,
-  b: CalendarDateRange
-): number {
-  const firstDay = a.firstDay > b.firstDay ? a.firstDay : b.firstDay;
-  const lastDay = a.lastDay < b.lastDay ? a.lastDay : b.lastDay;
+export const overlapDays: {
+  (that: CalendarDateRange): (self: CalendarDateRange) => number;
+  (self: CalendarDateRange, that: CalendarDateRange): number;
+} = Function.dual(
+  2,
+  (self: CalendarDateRange, that: CalendarDateRange): number => {
+    const firstDay =
+      self.firstDay > that.firstDay ? self.firstDay : that.firstDay;
 
-  if (firstDay > lastDay) {
-    return 0;
+    const lastDay = self.lastDay < that.lastDay ? self.lastDay : that.lastDay;
+
+    if (firstDay > lastDay) {
+      return 0;
+    }
+
+    return (
+      Duration.toDays(
+        DateTime.distance(
+          DateTime.makeUnsafe(firstDay),
+          DateTime.makeUnsafe(lastDay)
+        )
+      ) + 1
+    );
   }
-
-  return (
-    Duration.toDays(
-      DateTime.distance(
-        DateTime.makeUnsafe(firstDay),
-        DateTime.makeUnsafe(lastDay)
-      )
-    ) + 1
-  );
-}
+);

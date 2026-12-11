@@ -17,7 +17,7 @@ export const preparationLimits = {
 
 export interface Candidate {
   readonly id: string;
-  readonly interval: TimeRange;
+  readonly interval: TimeRange.TimeRange;
   readonly evidence: ReadonlyArray<WorkEvidence>;
 }
 

@@ -3,12 +3,7 @@ import type { Activity } from "@recount/domain/activity";
 import { HourlyRateTarget } from "@recount/domain/billing";
 import type { Project } from "@recount/domain/project";
 import { SpendTarget, SpendVendor } from "@recount/domain/spend";
-import {
-  CalendarDate,
-  calendarMonthInZone,
-  HexColor,
-  Weekday,
-} from "@recount/kernel";
+import { HexColor, Weekday, CalendarMonth } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { seedActivity } from "@recount/runtime-server/seed/activity";
 import { seedClient } from "@recount/runtime-server/seed/client";
@@ -151,6 +146,12 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
     });
 
     const initech = yield* seedClient({ workspace, name: "Initech" });
+
+    yield* seedHourlyRate({
+      workspace,
+      target: HourlyRateTarget.cases.Client.make({ clientId: initech.id }),
+      amount: "95",
+    });
     yield* seedClient({ workspace, name: "Hooli", archivedAt });
 
     const websiteRedesign = yield* seedProject({
@@ -243,21 +244,12 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       workspace,
       projectId: mobileApp.id,
       amount: "6000",
-      startMonth: calendarMonthInZone(firstDay, workdayZone),
+      startMonth: CalendarMonth.inZone(firstDay, workdayZone),
     });
 
-    const startOfMonth = DateTime.startOf(today, "month");
-
-    const thisMonth = {
-      firstDay: CalendarDate.make(DateTime.formatIsoDate(startOfMonth)),
-      lastDay: CalendarDate.make(
-        DateTime.formatIsoDate(
-          DateTime.subtract(DateTime.add(startOfMonth, { months: 1 }), {
-            days: 1,
-          })
-        )
-      ),
-    };
+    const thisMonth = CalendarMonth.toDateRange(
+      CalendarMonth.inZone(today, workdayZone)
+    );
 
     yield* seedSpend({
       workspace,
