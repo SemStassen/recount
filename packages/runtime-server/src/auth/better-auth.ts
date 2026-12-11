@@ -24,6 +24,7 @@ import {
 import type { HttpClient } from "effect/http";
 
 import { fetchClientMetadataResource } from "./cimd-transport.ts";
+import { oauthConsentPlugin } from "./oauth-consent.ts";
 import { WorkspaceActorResolver } from "./workspace-actor-resolver.ts";
 
 const HttpOrigin = HttpUrlString.check(
@@ -40,8 +41,6 @@ const AuthOptions = Schema.Struct({
 });
 
 export type AuthOptions = typeof AuthOptions.Encoded;
-
-export const oauthWorkspaceIdClaim = "urn:recount:workspace_id" as const;
 
 export class BetterAuth extends Context.Service<BetterAuth>()(
   "@recount/runtime-server/BetterAuth",
@@ -68,7 +67,13 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         database: pgPool,
         trustedOrigins: [...config.trustedOrigins],
         // Session JWTs share the signing key with OAuth access tokens, so disable /token.
-        disabledPaths: ["/token"],
+        // Built-in consent deletion keeps the refresh tokens, and consent update can widen scopes.
+        // Revocation goes through /oauth2/revoke-consent instead.
+        disabledPaths: [
+          "/token",
+          "/oauth2/delete-consent",
+          "/oauth2/update-consent",
+        ],
         // The HTTP host limits requests. This per-request instance can't keep counts.
         rateLimit: { enabled: false },
         advanced: {
@@ -94,6 +99,9 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
           },
         },
         session: {
+          // Freshness counts from sign-in and never renews, so the default hides the session list one day after sign-in.
+          // Recount uses no other fresh-session endpoint, and session revocation checks the database instead.
+          freshAge: 0,
           modelName: "sessions",
           fields: {
             createdAt: "created_at",
@@ -338,40 +346,6 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
                   session.lastActiveWorkspaceId
                 ).pipe(Option.getOrUndefined),
             },
-            customAccessTokenClaims: async ({ user, referenceId }) => {
-              const workspaceIdResult = await runPromise(
-                Effect.gen(function* () {
-                  const { userId, workspaceId } =
-                    yield* Schema.decodeUnknownEffect(
-                      Schema.Struct({
-                        userId: UserId,
-                        workspaceId: WorkspaceId,
-                      })
-                    )({
-                      userId: user?.id,
-                      workspaceId: referenceId,
-                    }).pipe(Effect.orDie);
-
-                  const workspaceActor = yield* workspaceActorResolver.resolve({
-                    userId,
-                    workspaceId,
-                  });
-
-                  return workspaceActor.workspaceId;
-                }).pipe(Effect.result)
-              );
-
-              return Result.match(workspaceIdResult, {
-                onFailure: () => {
-                  throw new APIError("FORBIDDEN", {
-                    message: "You are not an active member of this Workspace.",
-                  });
-                },
-                onSuccess: (workspaceId) => ({
-                  [oauthWorkspaceIdClaim]: workspaceId,
-                }),
-              });
-            },
           }),
           cimd({
             fetchClientMetadataResource: async (input, init) => {
@@ -383,6 +357,28 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
             },
             metadataProfile: "mcp-2026-07-28",
             metadataStaleIfError: "6h",
+          }),
+          oauthConsentPlugin(async (member) => {
+            const workspaceIdResult = await runPromise(
+              Effect.gen(function* () {
+                const decodedMember = yield* Schema.decodeEffect(
+                  Schema.Struct({ userId: UserId, workspaceId: WorkspaceId })
+                )(member).pipe(Effect.orDie);
+
+                const workspaceActor =
+                  yield* workspaceActorResolver.resolve(decodedMember);
+
+                return workspaceActor.workspaceId;
+              }).pipe(Effect.result)
+            );
+
+            return Result.getOrThrowWith(
+              workspaceIdResult,
+              () =>
+                new APIError("FORBIDDEN", {
+                  message: "You are not an active member of this Workspace.",
+                })
+            );
           }),
         ],
       });
