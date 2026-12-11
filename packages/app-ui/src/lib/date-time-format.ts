@@ -1,4 +1,6 @@
-import type { CalendarDate, CalendarMonth, ClockFormat } from "@recount/kernel";
+import type { ClockFormat } from "@recount/kernel";
+import type * as CalendarDate from "@recount/kernel/calendar-date";
+import type * as CalendarMonth from "@recount/kernel/calendar-month";
 import { DateTime, Duration } from "effect";
 
 import { dayToUtcDate } from "./date-time.ts";
@@ -115,7 +117,7 @@ const dayFormat = new Intl.DateTimeFormat(undefined, {
 });
 
 /** Such as "Jan 1, 2026". */
-export function formatDay(day: CalendarDate): string {
+export function formatDay(day: CalendarDate.CalendarDate): string {
   return dayFormat.format(dayToUtcDate(day));
 }
 
@@ -140,7 +142,7 @@ const longMonthYearFormat = new Intl.DateTimeFormat(undefined, {
   timeZone: "UTC",
 });
 
-export function formatLongMonthYear(month: CalendarMonth) {
+export function formatLongMonthYear(month: CalendarMonth.CalendarMonth) {
   return longMonthYearFormat.format(dayToUtcDate(`${month}-01`));
 }
 
@@ -150,6 +152,6 @@ const dayMonthFormat = new Intl.DateTimeFormat(undefined, {
   timeZone: "UTC",
 });
 
-export function formatMonthFirstDay(month: CalendarMonth) {
+export function formatMonthFirstDay(month: CalendarMonth.CalendarMonth) {
   return dayMonthFormat.format(dayToUtcDate(`${month}-01`));
 }

@@ -7,7 +7,7 @@ import {
   burnTotalsSpent,
 } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
-import { calendarDateInZone } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
@@ -61,7 +61,7 @@ const styles = stylex.create({
 export function ProjectsTable({ projects }: ProjectsTableProps) {
   const { timeZone } = useWorkspace();
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
-  const today = calendarDateInZone(nowUtc, timeZone);
+  const today = CalendarDate.inZone(nowUtc, timeZone);
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
 

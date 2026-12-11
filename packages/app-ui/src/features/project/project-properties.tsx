@@ -1,7 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { effectiveHourlyRateAt } from "@recount/domain/billing";
 import { canAssignClient } from "@recount/domain/project";
-import { addCalendarMonths, calendarDateInZone } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
+import * as CalendarMonth from "@recount/kernel/calendar-month";
 import { Card, CardContent, CardHeader, CardTitle } from "@recount/ui/card";
 import {
   Collapsible,
@@ -88,7 +89,7 @@ export const ProjectProperties = withForm({
     const clients = useWorkspaceQuerySuspense(listClientsQuery);
     const { timeZone } = useWorkspace();
     const nowUtc = useAtomValue(nowUtcMinuteAtom);
-    const today = calendarDateInZone(nowUtc, timeZone);
+    const today = CalendarDate.inZone(nowUtc, timeZone);
 
     const viewableBilling = useWorkspaceQuerySuspense(getViewableBillingQuery);
 
@@ -222,7 +223,7 @@ export const ProjectProperties = withForm({
                                                 Array.dedupe([
                                                   ...Array.range(-24, 12).map(
                                                     (offset) =>
-                                                      addCalendarMonths(
+                                                      CalendarMonth.addMonths(
                                                         thisMonth,
                                                         offset
                                                       )

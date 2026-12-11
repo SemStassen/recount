@@ -8,8 +8,8 @@ import {
   nextHourlyRateChange,
   resolveEffectiveHourlyRateAt,
 } from "@recount/domain/billing";
-import { CalendarDate, calendarDateInZone } from "@recount/kernel";
 import type { ClientId, EffectiveEntryStatus } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
 import {
   Collapsible,
   CollapsibleIndicator,
@@ -29,7 +29,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
-import { DateTime, Equal, Option } from "effect";
+import { Equal, Option } from "effect";
 
 import { ActionButton } from "#action/action-button.tsx";
 import { ActionMenu } from "#action/action-menu.tsx";
@@ -275,14 +275,6 @@ const statusLabels: Record<EffectiveEntryStatus, string> = {
   past: "Past",
 };
 
-function previousCalendarDay(day: CalendarDate): CalendarDate {
-  return CalendarDate.make(
-    DateTime.formatIsoDateUtc(
-      DateTime.subtract(DateTime.makeUnsafe(`${day}T00:00:00Z`), { days: 1 })
-    )
-  );
-}
-
 function formatEffectiveSpan(
   entry: HourlyRate,
   nextEntry: HourlyRate | undefined
@@ -298,7 +290,7 @@ function formatEffectiveSpan(
       : `From ${formatDay(entry.effectiveFrom)}`;
   }
 
-  const endDay = previousCalendarDay(nextEntry.effectiveFrom);
+  const endDay = CalendarDate.addDays(nextEntry.effectiveFrom, -1);
 
   if (entry.effectiveFrom !== null && entry.effectiveFrom === endDay) {
     return formatDay(entry.effectiveFrom);
@@ -562,7 +554,7 @@ export function HourlyRateSchedule({
 
   const { settings, hourlyRates } = viewableBilling.value;
   const moneyFormat = makeMoneyFormat(settings.currency);
-  const today = calendarDateInZone(nowUtc, workspace.timeZone);
+  const today = CalendarDate.inZone(nowUtc, workspace.timeZone);
   const isClientTarget = HourlyRateTarget.isAnyOf(["Client"])(target);
 
   const context = hourlyRateContextForTarget(target, {

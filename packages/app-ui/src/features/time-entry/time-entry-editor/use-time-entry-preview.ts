@@ -1,5 +1,5 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
-import { TimeRange } from "@recount/kernel";
+import * as TimeRange from "@recount/kernel/time-range";
 import { useSelector } from "@tanstack/react-form";
 import { Schema } from "effect";
 
@@ -21,7 +21,7 @@ export function useTimeEntryPreview({
 
   const projectId = useSelector(draftState, (state) => state.values.projectId);
 
-  if (!selection || !Schema.is(TimeRange)(interval)) {
+  if (!selection || !Schema.is(TimeRange.Schema)(interval)) {
     return null;
   }
 

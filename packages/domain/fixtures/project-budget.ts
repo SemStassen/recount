@@ -1,11 +1,11 @@
-import type { CalendarMonth } from "@recount/kernel";
+import type * as CalendarMonth from "@recount/kernel/calendar-month";
 import { Schema } from "effect";
 
 import { ProjectBudget, ProjectBudgetAmountFromString } from "#budget";
 
 export interface ProjectBudgetFixtureInput {
   readonly amount: string;
-  readonly startMonth?: CalendarMonth;
+  readonly startMonth?: CalendarMonth.CalendarMonth;
 }
 
 /** A Project Budget from its amount as typed in a form, such as "12000". */

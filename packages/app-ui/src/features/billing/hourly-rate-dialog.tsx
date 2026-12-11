@@ -9,8 +9,8 @@ import {
   resolveInheritedHourlyRateAt,
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
-import { CalendarDate } from "@recount/kernel";
 import type { ClientId, ProjectId } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
 import { Button } from "@recount/ui/button";
 import {
   createDialogHandle,
@@ -33,7 +33,7 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime, Effect, Equal, Option, Schema } from "effect";
+import { Effect, Equal, Option, Schema } from "effect";
 import { Suspense } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
@@ -68,24 +68,16 @@ export const hourlyRateDialogHandle =
 
 const decodeHourlyRateInput = Schema.decodeUnknownOption(HourlyRateInput);
 
-function previousCalendarDay(day: CalendarDate): CalendarDate {
-  return CalendarDate.make(
-    DateTime.formatIsoDateUtc(
-      DateTime.subtract(DateTime.makeUnsafe(`${day}T00:00:00Z`), { days: 1 })
-    )
-  );
-}
-
 function makeHourlyRateFormSchema({
   existingEffectiveFroms,
   editingEffectiveFrom,
 }: {
-  readonly existingEffectiveFroms: ReadonlyArray<CalendarDate | null>;
-  readonly editingEffectiveFrom: CalendarDate | null | undefined;
+  readonly existingEffectiveFroms: ReadonlyArray<CalendarDate.CalendarDate | null>;
+  readonly editingEffectiveFrom: CalendarDate.CalendarDate | null | undefined;
 }) {
   return Schema.Struct({
     fromBeginning: Schema.Boolean,
-    effectiveFrom: CalendarDate,
+    effectiveFrom: CalendarDate.Schema,
     rateMode: Schema.Literals(["amount", "inherited"]),
     // Validated conditionally below so hidden invalid input does not block switching to inherited.
     amount: Schema.String,
@@ -215,7 +207,7 @@ function buildOverrideNotice({
   projects,
 }: {
   readonly target: HourlyRateTarget;
-  readonly effectiveDate: CalendarDate | null;
+  readonly effectiveDate: CalendarDate.CalendarDate | null;
   readonly hourlyRates: ReadonlyArray<HourlyRate>;
   readonly projects: ReadonlyArray<{
     readonly id: ProjectId;
@@ -297,12 +289,12 @@ interface ImpactSentenceProps {
   readonly fromBeginning: boolean;
   readonly rateMode: "amount" | "inherited";
   readonly amountText: string;
-  readonly effectiveDate: CalendarDate | null;
+  readonly effectiveDate: CalendarDate.CalendarDate | null;
   readonly target: HourlyRateTarget;
   readonly clientName: string | null;
   readonly inheritedRate: HourlyRateAmount | null;
   readonly priorRate: HourlyRateAmount | null;
-  readonly nextDatedStart: CalendarDate | null;
+  readonly nextDatedStart: CalendarDate.CalendarDate | null;
   readonly moneyFormat: ReturnType<typeof makeMoneyFormat>;
 }
 
@@ -352,7 +344,7 @@ function ImpactSentence({
           <>
             from the beginning until{" "}
             <span {...stylex.props(styles.impactEmphasis)}>
-              {formatDay(previousCalendarDay(nextDatedStart))}
+              {formatDay(CalendarDate.addDays(nextDatedStart, -1))}
             </span>
             .
           </>
@@ -625,7 +617,7 @@ function HourlyRateDialogForm({ payload }: HourlyRateDialogFormProps) {
                     : (resolveEffectiveHourlyRateAt(
                         hourlyRates,
                         context,
-                        previousCalendarDay(effectiveDate)
+                        CalendarDate.addDays(effectiveDate, -1)
                       )?.amount ?? null);
 
                 const notice = buildOverrideNotice({

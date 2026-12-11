@@ -5,11 +5,7 @@ import type {
   WorkSuggestionDecision,
   WorkSuggestionRequest,
 } from "@recount/app-ui/host";
-import {
-  subtractTimeRanges,
-  TimeRange,
-  timeRangesOverlap,
-} from "@recount/kernel";
+import * as TimeRange from "@recount/kernel/time-range";
 import { DateTime, Duration, Equal, Order, Schema, Struct } from "effect";
 
 import type { WorkSuggestionResult } from "./ports.ts";
@@ -19,22 +15,22 @@ const minimumSuggestionDuration = Duration.minutes(10);
 
 const rangesByStart = Order.mapInput(
   DateTime.Order,
-  ({ start }: TimeRange) => start
+  ({ start }: TimeRange.TimeRange) => start
 );
 
 const byStart = Order.mapInput(
   rangesByStart,
-  ({ interval }: { readonly interval: TimeRange }) => interval
+  ({ interval }: { readonly interval: TimeRange.TimeRange }) => interval
 );
 
 /** The parts of `ranges` outside `removed`, plus `added`. Parts that touch are merged. */
 function withCovered(
-  ranges: ReadonlyArray<TimeRange>,
-  removed: TimeRange,
-  added: TimeRange
-): Array<TimeRange> {
-  const kept = ranges.flatMap((range) => subtractTimeRanges(range, [removed]));
-  const merged: Array<TimeRange> = [];
+  ranges: ReadonlyArray<TimeRange.TimeRange>,
+  removed: TimeRange.TimeRange,
+  added: TimeRange.TimeRange
+): Array<TimeRange.TimeRange> {
+  const kept = ranges.flatMap((range) => TimeRange.subtract(range, [removed]));
+  const merged: Array<TimeRange.TimeRange> = [];
 
   for (const range of [
     ...kept,
@@ -59,9 +55,9 @@ function withCovered(
 }
 
 function partsOutside<
-  S extends { readonly id: string; readonly interval: TimeRange },
->(suggestion: S, settled: ReadonlyArray<TimeRange>): Array<S> {
-  const pieces = subtractTimeRanges(suggestion.interval, settled);
+  S extends { readonly id: string; readonly interval: TimeRange.TimeRange },
+>(suggestion: S, settled: ReadonlyArray<TimeRange.TimeRange>): Array<S> {
+  const pieces = TimeRange.subtract(suggestion.interval, settled);
   const [onlyPiece] = pieces;
 
   if (pieces.length === 1 && Equal.equals(onlyPiece, suggestion.interval)) {
@@ -80,7 +76,7 @@ function partsOutside<
  * that the calendar shows is a range over it. `covered` is the time that runs finished.
  */
 export const WorkSuggestionTimeline = Schema.Struct({
-  covered: Schema.Array(TimeRange),
+  covered: Schema.Array(TimeRange.Schema),
   suggestions: Schema.Array(ReviewedWorkSuggestion),
 });
 
@@ -92,9 +88,12 @@ export const emptyWorkSuggestionTimeline: WorkSuggestionTimeline = {
 };
 
 /** The point up to which runs finished in `range`. Null when no run covered a part of it. */
-function coveredThrough(timeline: WorkSuggestionTimeline, range: TimeRange) {
+function coveredThrough(
+  timeline: WorkSuggestionTimeline,
+  range: TimeRange.TimeRange
+) {
   const last = timeline.covered.findLast((covered) =>
-    timeRangesOverlap(covered, range)
+    TimeRange.overlaps(covered, range)
   );
 
   return last === undefined ? null : DateTime.min(last.end, range.end);
@@ -120,14 +119,14 @@ export function dayView(
     ...dayRange,
     through: coveredThrough(timeline, dayRange.range),
     suggestions: timeline.suggestions.filter((suggestion) =>
-      timeRangesOverlap(suggestion.interval, dayRange.range)
+      TimeRange.overlaps(suggestion.interval, dayRange.range)
     ),
   };
 }
 
 export function generationStart(
   timeline: WorkSuggestionTimeline,
-  day: TimeRange,
+  day: TimeRange.TimeRange,
   scope: WorkSuggestionRequest["scope"]
 ) {
   return (
@@ -143,7 +142,7 @@ export function generationStart(
 export function withGeneratedSuggestions(
   timeline: WorkSuggestionTimeline,
   generated: WorkSuggestionResult,
-  range: TimeRange
+  range: TimeRange.TimeRange
 ): WorkSuggestionTimeline {
   let finished = generated.suggestions;
   let through = generated.end;

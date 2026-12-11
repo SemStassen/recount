@@ -1,5 +1,6 @@
-import { ProjectId, timeRangeContains } from "@recount/kernel";
-import type { CalendarDate, TimeRange } from "@recount/kernel";
+import { ProjectId } from "@recount/kernel";
+import type * as CalendarDate from "@recount/kernel/calendar-date";
+import * as TimeRange from "@recount/kernel/time-range";
 import type { Option } from "effect";
 import {
   Array,
@@ -21,7 +22,7 @@ import type { SpendAmount } from "./spend.ts";
 
 /** Midnight in the zone, `daysLater` calendar days after the given day. */
 function midnight(
-  day: CalendarDate,
+  day: CalendarDate.CalendarDate,
   timeZone: DateTime.TimeZone,
   daysLater: number
 ): DateTime.Utc {
@@ -111,7 +112,7 @@ export function allocateSpends({
     shares: SpendTarget.match(spend.target, {
       Project: ({ projectId }) => [{ projectId, amount: spend.amount }],
       WorkspaceMember: ({ workspaceMemberId }) => {
-        const periodRange: TimeRange = {
+        const periodRange: TimeRange.TimeRange = {
           start: midnight(spend.period.firstDay, timeZone, 0),
           end: midnight(spend.period.lastDay, timeZone, 1),
         };
@@ -121,7 +122,7 @@ export function allocateSpends({
         ).flatMap(({ projectId, interval }) => {
           if (
             projectId === null ||
-            !timeRangeContains(periodRange, interval.start)
+            !TimeRange.contains(periodRange, interval.start)
           ) {
             return [];
           }

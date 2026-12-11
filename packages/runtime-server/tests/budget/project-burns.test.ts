@@ -6,7 +6,7 @@ import {
   burnTotalsSpent,
 } from "@recount/domain/budget";
 import { SpendTarget, SpendVendor } from "@recount/domain/spend";
-import { CalendarDate } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
 import { BigDecimal, DateTime, Duration, Effect } from "effect";
 
 import { BudgetQueries } from "#capabilities/budget";

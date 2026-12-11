@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { effectiveHourlyRateAt } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
-import { calendarDateInZone } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
 import { Link } from "@tanstack/react-router";
 import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
@@ -28,7 +28,7 @@ interface ClientsTableProps {
 export function ClientsTable({ clients }: ClientsTableProps) {
   const { timeZone } = useWorkspace();
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
-  const today = calendarDateInZone(nowUtc, timeZone);
+  const today = CalendarDate.inZone(nowUtc, timeZone);
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
 
   const columns = columnHelper.columns([

@@ -10,7 +10,7 @@ import {
   WorkSuggestionDecision,
   WorkSuggestionError,
 } from "@recount/app-ui/host";
-import { TimeRange } from "@recount/kernel";
+import * as TimeRange from "@recount/kernel/time-range";
 import { Schema } from "effect";
 
 import { defineIpcContract } from "./define-ipc-contract.ts";
@@ -19,7 +19,7 @@ import type { ChannelsOf } from "./define-ipc-contract.ts";
 export const desktopIpc = {
   recordedActivity: {
     getSummary: defineIpcContract("recorded-activity/get-summary", {
-      payload: Schema.Struct({ range: TimeRange }),
+      payload: Schema.Struct({ range: TimeRange.Schema }),
       success: RecordedActivitySummary,
       error: Schema.Never,
     }),

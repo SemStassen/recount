@@ -1,8 +1,5 @@
-import {
-  CalendarDate,
-  workspaceMembersWith,
-  WorkspaceCommand,
-} from "@recount/kernel";
+import { workspaceMembersWith, WorkspaceCommand } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
 import { Schema } from "effect";
 
 import { ClientNotFoundError } from "#client";
@@ -30,7 +27,7 @@ export const DeleteHourlyRateCommand = WorkspaceCommand(
   "billing/DeleteHourlyRate",
   {
     target: HourlyRateTarget,
-    effectiveFrom: Schema.NullOr(CalendarDate),
+    effectiveFrom: Schema.NullOr(CalendarDate.Schema),
   },
   {
     lane: "sync",

@@ -1,14 +1,7 @@
-import {
-  calendarDateInZone,
-  calendarDateRangeOverlapDays,
-  CalendarMonth,
-  calendarMonthFromDate,
-  calendarMonthInZone,
-  calendarMonthsInclusive,
-  calendarMonthToDateRange,
-  ProjectId,
-} from "@recount/kernel";
-import type { CalendarDateRange, CalendarDate } from "@recount/kernel";
+import { ProjectId } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
+import * as CalendarDateRange from "@recount/kernel/calendar-date-range";
+import * as CalendarMonth from "@recount/kernel/calendar-month";
 import { Array, BigDecimal, DateTime, Duration, Schema } from "effect";
 
 import {
@@ -40,7 +33,7 @@ export const BurnTotals = Schema.Struct({
 export type BurnTotals = typeof BurnTotals.Type;
 
 export const RetainerPeriod = Schema.Struct({
-  month: CalendarMonth,
+  month: CalendarMonth.Schema,
   total: BurnTotals,
 }).annotate({ identifier: "RetainerPeriod" });
 
@@ -52,11 +45,11 @@ export const ProjectBudgetBurn = Schema.TaggedUnion({
   },
   UpcomingRetainer: {
     amount: ProjectBudgetAmount,
-    startMonth: CalendarMonth,
+    startMonth: CalendarMonth.Schema,
   },
   ActiveRetainer: {
     amount: ProjectBudgetAmount,
-    startMonth: CalendarMonth,
+    startMonth: CalendarMonth.Schema,
     currentPeriod: RetainerPeriod,
     finishedPeriods: Schema.Array(RetainerPeriod),
   },
@@ -100,13 +93,13 @@ export function projectBudgetSpentRatio({
 }
 
 interface ProjectTimeEntry {
-  readonly month: CalendarMonth;
-  readonly day: CalendarDate;
+  readonly month: CalendarMonth.CalendarMonth;
+  readonly day: CalendarDate.CalendarDate;
   readonly duration: Duration.Duration;
 }
 
 interface ProjectSpendShare {
-  readonly period: CalendarDateRange;
+  readonly period: CalendarDateRange.CalendarDateRange;
   readonly isEstimated: boolean;
   readonly amount: BigDecimal.BigDecimal;
 }
@@ -115,7 +108,7 @@ interface ProjectSpendShare {
 function burnTotals(
   timeEntries: ReadonlyArray<ProjectTimeEntry>,
   spendShares: ReadonlyArray<Pick<ProjectSpendShare, "isEstimated" | "amount">>,
-  hourlyRateOn: (day: CalendarDate) => HourlyRateAmount | null,
+  hourlyRateOn: (day: CalendarDate.CalendarDate) => HourlyRateAmount | null,
   currency: CurrencyCode
 ): BurnTotals {
   let duration = Duration.zero;
@@ -162,9 +155,11 @@ function makeProjectBurn({
 }: {
   readonly projectId: ProjectId;
   readonly projectBudget: ProjectBudget | undefined;
-  readonly hourlyRateOn: (day: CalendarDate) => HourlyRateAmount | null;
+  readonly hourlyRateOn: (
+    day: CalendarDate.CalendarDate
+  ) => HourlyRateAmount | null;
   readonly currency: CurrencyCode;
-  readonly currentMonth: CalendarMonth;
+  readonly currentMonth: CalendarMonth.CalendarMonth;
   readonly timeEntries: ReadonlyArray<ProjectTimeEntry>;
   readonly spendShares: ReadonlyArray<ProjectSpendShare>;
 }): ProjectBurn {
@@ -191,14 +186,14 @@ function makeProjectBurn({
 
       const spendSharePartsByMonth = Array.groupBy(
         spendShares.flatMap(({ period, isEstimated, amount: shareAmount }) => {
-          const months = calendarMonthsInclusive(
-            calendarMonthFromDate(period.firstDay),
-            calendarMonthFromDate(period.lastDay)
+          const months = CalendarMonth.inclusive(
+            CalendarMonth.fromDate(period.firstDay),
+            CalendarMonth.fromDate(period.lastDay)
           );
 
           const days = months.map((month) =>
-            calendarDateRangeOverlapDays(
-              calendarMonthToDateRange(month),
+            CalendarDateRange.overlapDays(
+              CalendarMonth.toDateRange(month),
               period
             )
           );
@@ -216,7 +211,9 @@ function makeProjectBurn({
         ({ month }) => month
       );
 
-      const makePeriod = (month: CalendarMonth): RetainerPeriod => ({
+      const makePeriod = (
+        month: CalendarMonth.CalendarMonth
+      ): RetainerPeriod => ({
         month,
         total: burnTotals(
           timeEntriesByMonth[month] ?? [],
@@ -226,7 +223,7 @@ function makeProjectBurn({
         ),
       });
 
-      const months = calendarMonthsInclusive(startMonth, currentMonth);
+      const months = CalendarMonth.inclusive(startMonth, currentMonth);
 
       return ProjectBudgetBurn.cases.ActiveRetainer.make({
         amount,
@@ -263,7 +260,7 @@ export function makeProjectBurns({
   readonly timeZone: DateTime.TimeZone;
   readonly now: DateTime.Utc;
 }): ReadonlyArray<ProjectBurn> {
-  const currentMonth = calendarMonthInZone(now, timeZone);
+  const currentMonth = CalendarMonth.inZone(now, timeZone);
 
   const timeEntriesByProject = Array.groupBy(
     timeEntries.flatMap(({ projectId, interval }) => {
@@ -271,12 +268,12 @@ export function makeProjectBurns({
         return [];
       }
 
-      const day = calendarDateInZone(interval.start, timeZone);
+      const day = CalendarDate.inZone(interval.start, timeZone);
 
       return [
         {
           projectId,
-          month: calendarMonthFromDate(day),
+          month: CalendarMonth.fromDate(day),
           day,
           duration: DateTime.distance(interval.start, interval.end),
         },

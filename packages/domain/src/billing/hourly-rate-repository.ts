@@ -1,4 +1,4 @@
-import type { CalendarDate } from "@recount/kernel";
+import type * as CalendarDate from "@recount/kernel/calendar-date";
 import { Context } from "effect";
 import type { Effect } from "effect";
 
@@ -8,7 +8,7 @@ interface HourlyRateRepositoryShape {
   readonly upsert: (hourlyRate: HourlyRate) => Effect.Effect<HourlyRate>;
   readonly delete: (
     target: HourlyRateTarget,
-    effectiveFrom: CalendarDate | null
+    effectiveFrom: CalendarDate.CalendarDate | null
   ) => Effect.Effect<void>;
 }
 

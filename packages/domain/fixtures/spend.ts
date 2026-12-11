@@ -1,4 +1,5 @@
-import { CalendarDate, generateUuid, SpendId } from "@recount/kernel";
+import { generateUuid, SpendId } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
 import { Schema } from "effect";
 
 import { Spend, SpendAmountFromString, SpendVendor } from "#spend";

@@ -1,4 +1,4 @@
-import type { TimeRange } from "@recount/kernel";
+import type * as TimeRange from "@recount/kernel/time-range";
 import { Array as EffectArray, DateTime, Effect, Order, Schema } from "effect";
 
 import {
@@ -50,7 +50,7 @@ export const evidenceLimits = {
 export const readRecordedActivityEvidence = Effect.fn(
   "readRecordedActivityEvidence"
 )(function* (
-  range: TimeRange,
+  range: TimeRange.TimeRange,
   fetchPage: (offset: number) => Effect.Effect<unknown, ScreenpipeError>
 ) {
   if (!DateTime.isLessThan(range.start, range.end)) {

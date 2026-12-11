@@ -1,7 +1,6 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import type { TimeEntry } from "@recount/domain/time-entry";
-import { timeRangeContains } from "@recount/kernel";
-import type { TimeRange } from "@recount/kernel";
+import * as TimeRange from "@recount/kernel/time-range";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
@@ -111,12 +110,12 @@ export function ReportsPage() {
   const end = DateTime.startOf(DateTime.add(start, step), "day");
   const lastDay = DateTime.subtract(end, { days: 1 });
 
-  const range: TimeRange = {
+  const range: TimeRange.TimeRange = {
     start: DateTime.toUtc(start),
     end: DateTime.toUtc(end),
   };
 
-  const includesToday = timeRangeContains(range, today);
+  const includesToday = TimeRange.contains(range, today);
 
   const timeEntriesQuery = listTimeEntriesQuery(workspaceId, range);
 
@@ -125,7 +124,7 @@ export function ReportsPage() {
   // The list also holds entries crossing the period's edges. One counts whole in the period it
   // starts in.
   const startsInPeriod = (entry: TimeEntry) =>
-    timeRangeContains(range, entry.interval.start);
+    TimeRange.contains(range, entry.interval.start);
 
   const handleExport = () => {
     const timeEntries = AsyncResult.value(timeEntriesResult);

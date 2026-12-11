@@ -11,7 +11,8 @@ import {
 import type { HourlyRate } from "@recount/domain/billing";
 import { DeleteClientCommand } from "@recount/domain/client";
 import { DeleteProjectCommand } from "@recount/domain/project";
-import { CalendarDate, generateUuid, IdempotencyKey } from "@recount/kernel";
+import { generateUuid, IdempotencyKey } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
 import { BigDecimal, Effect, Schema } from "effect";
 
 import { BillingQueries } from "#capabilities/billing";
@@ -57,7 +58,7 @@ describe("hourly rates", () => {
 
       const deleteHourlyRate = (
         target: HourlyRateTarget,
-        effectiveFrom: CalendarDate | null = null
+        effectiveFrom: CalendarDate.CalendarDate | null = null
       ) =>
         dispatchAsWorkspaceMember(owner)(
           DeleteHourlyRateCommand.make({ target, effectiveFrom })

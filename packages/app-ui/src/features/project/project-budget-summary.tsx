@@ -10,7 +10,8 @@ import {
   burnTotalsSpent,
 } from "@recount/domain/budget";
 import type { BurnTotals, ProjectBudgetAmount } from "@recount/domain/budget";
-import { addCalendarMonths, calendarDateInZone } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
+import * as CalendarMonth from "@recount/kernel/calendar-month";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { Badge } from "@recount/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@recount/ui/card";
@@ -262,7 +263,7 @@ interface ProjectBudgetSummaryProps {
 export function ProjectBudgetSummary({ project }: ProjectBudgetSummaryProps) {
   const { timeZone } = useWorkspace();
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
-  const today = calendarDateInZone(nowUtc, timeZone);
+  const today = CalendarDate.inZone(nowUtc, timeZone);
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
 
@@ -304,7 +305,7 @@ export function ProjectBudgetSummary({ project }: ProjectBudgetSummaryProps) {
                 <Badge>{formatLongMonthYear(currentPeriod.month)}</Badge>
               </>
             ),
-            meta: `Renews ${formatMonthFirstDay(addCalendarMonths(currentPeriod.month, 1))}`,
+            meta: `Renews ${formatMonthFirstDay(CalendarMonth.addMonths(currentPeriod.month, 1))}`,
           }),
         });
 

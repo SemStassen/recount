@@ -6,8 +6,8 @@ import {
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
 import type { TimeEntry } from "@recount/domain/time-entry";
-import { calendarDateInZone } from "@recount/kernel";
-import type { CalendarDate, ProjectId } from "@recount/kernel";
+import type { ProjectId } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
 import type { BillingView } from "@recount/protocol/rpc/billing";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { BigDecimal, DateTime, Option } from "effect";
@@ -59,7 +59,7 @@ export function makeReportCatalog({
     ({ hourlyRates }) => {
       const resolvers = new Map<
         ProjectId,
-        (day: CalendarDate) => HourlyRateAmount | null
+        (day: CalendarDate.CalendarDate) => HourlyRateAmount | null
       >();
 
       for (const project of projects) {
@@ -105,7 +105,7 @@ export function makeReportCatalog({
             resolveRate === undefined
               ? null
               : resolveRate(
-                  calendarDateInZone(interval.start, workspaceTimeZone)
+                  CalendarDate.inZone(interval.start, workspaceTimeZone)
                 );
 
           if (hourlyRate === null) {

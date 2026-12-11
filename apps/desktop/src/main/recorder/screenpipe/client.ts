@@ -1,5 +1,5 @@
 import type { RecordedActivitySummary } from "@recount/app-ui/host";
-import type { TimeRange } from "@recount/kernel";
+import type * as TimeRange from "@recount/kernel/time-range";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import {
   HttpBody,
@@ -41,13 +41,13 @@ interface ScreenpipeClientShape {
   readonly checkCaptureReady: Effect.Effect<void, ScreenpipeError>;
   readonly getHealth: Effect.Effect<ScreenpipeHealth, ScreenpipeError>;
   readonly getRecordedActivityEvidence: (
-    range: TimeRange
+    range: TimeRange.TimeRange
   ) => Effect.Effect<
     RecordedActivityEvidence,
     ScreenpipeError | RecordedActivityEvidenceError
   >;
   readonly getRecordedActivitySummary: (
-    range: TimeRange
+    range: TimeRange.TimeRange
   ) => Effect.Effect<RecordedActivitySummary, ScreenpipeError>;
 }
 

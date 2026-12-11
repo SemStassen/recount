@@ -1,4 +1,4 @@
-import type { TimeRange } from "@recount/kernel";
+import type * as TimeRange from "@recount/kernel/time-range";
 import type { Effect } from "effect";
 import { Schema } from "effect";
 
@@ -71,6 +71,6 @@ export interface RecordedActivity {
   /** Retries eligible capture without changing the saved capture-enabled setting. */
   readonly retryCapture: Effect.Effect<RecordedActivityStatus>;
   readonly getSummary: (
-    range: TimeRange
+    range: TimeRange.TimeRange
   ) => Effect.Effect<RecordedActivitySummary>;
 }

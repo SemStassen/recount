@@ -1,4 +1,4 @@
-import { CalendarMonth } from "@recount/kernel";
+import * as CalendarMonth from "@recount/kernel/calendar-month";
 import { BigDecimal, Schema } from "effect";
 
 import { MoneyAmount } from "#billing";
@@ -21,7 +21,7 @@ export const ProjectBudget = Schema.TaggedUnion({
   },
   MonthlyRetainer: {
     amount: ProjectBudgetAmount,
-    startMonth: CalendarMonth,
+    startMonth: CalendarMonth.Schema,
   },
 }).annotate({ identifier: "ProjectBudget" });
 

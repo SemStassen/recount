@@ -1,10 +1,6 @@
-import {
-  CalendarDate,
-  ClientId,
-  makeEffectiveSchedule,
-  ProjectId,
-} from "@recount/kernel";
+import { ClientId, makeEffectiveSchedule, ProjectId } from "@recount/kernel";
 import type { EffectiveEntryStatus } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
 import {
   Array,
   BigDecimal,
@@ -55,7 +51,7 @@ const BaseHourlyRate = Schema.Struct({
 
 const DatedHourlyRate = Schema.Struct({
   target: HourlyRateTarget,
-  effectiveFrom: CalendarDate,
+  effectiveFrom: CalendarDate.Schema,
   /** Null on a dated row stops this target's rate from that day, so the next target up applies. */
   amount: Schema.NullOr(HourlyRateAmount),
 });
@@ -67,7 +63,7 @@ export const HourlyRate = Schema.Union([
 
 export type HourlyRate = typeof HourlyRate.Type;
 
-const hourlyRateSchedule = makeEffectiveSchedule<CalendarDate>(Order.String);
+const hourlyRateSchedule = makeEffectiveSchedule(CalendarDate.Order);
 
 /**
  * Single source of truth for Hourly Rate precedence (`Client < Project`).
@@ -169,7 +165,7 @@ function resolveFirst(
 export function makeHourlyRateResolver(
   hourlyRates: ReadonlyArray<HourlyRate>,
   context: HourlyRateContext
-): (day: CalendarDate) => HourlyRateAmount | null {
+): (day: CalendarDate.CalendarDate) => HourlyRateAmount | null {
   const schedules = hourlyRateTargetsByPrecedence(context).map((source) => ({
     source,
     entries: hourlyRatesForTarget(hourlyRates, source),
@@ -190,7 +186,7 @@ export function makeHourlyRateResolver(
 export function resolveEffectiveHourlyRateAt(
   hourlyRates: ReadonlyArray<HourlyRate>,
   context: HourlyRateContext,
-  day: CalendarDate
+  day: CalendarDate.CalendarDate
 ): ResolvedHourlyRate | null {
   return resolveFirst(hourlyRateTargetsByPrecedence(context), (target) =>
     hourlyRateSchedule.at(entriesForTarget(hourlyRates, target), day)
@@ -201,7 +197,7 @@ export function resolveEffectiveHourlyRateAt(
 export function resolveInheritedHourlyRateAt(
   hourlyRates: ReadonlyArray<HourlyRate>,
   context: HourlyRateContext,
-  day: CalendarDate
+  day: CalendarDate.CalendarDate
 ): ResolvedHourlyRate | null {
   const inheritedTargets = Array.drop(
     hourlyRateTargetsByPrecedence(context),
@@ -217,7 +213,7 @@ export function resolveInheritedHourlyRateAt(
 export function effectiveHourlyRateAt(
   hourlyRates: ReadonlyArray<HourlyRate>,
   context: HourlyRateContext,
-  day: CalendarDate
+  day: CalendarDate.CalendarDate
 ): HourlyRateAmount | null {
   return (
     resolveEffectiveHourlyRateAt(hourlyRates, context, day)?.amount ?? null
@@ -228,7 +224,7 @@ export function effectiveHourlyRateAt(
 export function nextHourlyRateChange(
   hourlyRates: ReadonlyArray<HourlyRate>,
   target: HourlyRateTarget,
-  afterDay: CalendarDate
+  afterDay: CalendarDate.CalendarDate
 ): HourlyRate | null {
   return Option.getOrNull(
     hourlyRateSchedule.nextAfter(
@@ -241,7 +237,7 @@ export function nextHourlyRateChange(
 function hasHourlyRateOverrideFrom(
   hourlyRates: ReadonlyArray<HourlyRate>,
   target: HourlyRateTarget,
-  fromDay: CalendarDate | null
+  fromDay: CalendarDate.CalendarDate | null
 ): boolean {
   return hourlyRateSchedule.hasFrom(
     entriesForTarget(hourlyRates, target),
@@ -254,7 +250,7 @@ function hasHourlyRateOverrideFrom(
 export function overridingHourlyRateTargetsFrom(
   hourlyRates: ReadonlyArray<HourlyRate>,
   target: HourlyRateTarget,
-  fromDay: CalendarDate | null,
+  fromDay: CalendarDate.CalendarDate | null,
   isWithinScope: (candidate: HourlyRateTarget) => boolean
 ): ReadonlyArray<HourlyRateTarget> {
   return Array.filter(
@@ -272,7 +268,7 @@ export function overridingHourlyRateTargetsFrom(
 /** Classifies entries of one target's schedule as upcoming, current, or past relative to `atDay`. */
 export function makeHourlyRateStatusClassifier(
   entries: ReadonlyArray<HourlyRate>,
-  atDay: CalendarDate
+  atDay: CalendarDate.CalendarDate
 ): (entry: HourlyRate) => EffectiveEntryStatus {
   return hourlyRateSchedule.statusesAt(entries, atDay);
 }

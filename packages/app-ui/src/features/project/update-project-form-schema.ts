@@ -1,6 +1,6 @@
 import { ProjectBudget } from "@recount/domain/budget";
 import { Project } from "@recount/domain/project";
-import { CalendarMonth } from "@recount/kernel";
+import * as CalendarMonth from "@recount/kernel/calendar-month";
 import { Schema, Struct } from "effect";
 
 import { ProjectBudgetInput } from "#lib/amount-input.ts";
@@ -13,7 +13,7 @@ export const UpdateProjectForm = Schema.Struct({
   isBillable: Project.fields.isBillable,
   budget: ProjectBudgetInput,
   budgetKind: BudgetKind,
-  budgetStartMonth: Schema.toType(CalendarMonth),
+  budgetStartMonth: Schema.toType(CalendarMonth.Schema),
   color: Project.fields.color,
   summary: Project.fields.summary,
 });

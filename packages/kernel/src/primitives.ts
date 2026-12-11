@@ -1,4 +1,4 @@
-import { DateTime, Option, Schema, SchemaTransformation } from "effect";
+import { Schema, SchemaTransformation } from "effect";
 
 export const HttpUrlString = Schema.String.check(
   Schema.makeFilter(
@@ -52,30 +52,3 @@ export type Weekday = typeof Weekday.Type;
 export const ClockFormat = Schema.Literals(["12h", "24h"]);
 
 export type ClockFormat = typeof ClockFormat.Type;
-
-/** A year, month and day without a time or zone, written `YYYY-MM-DD`. PostgreSQL has no year 0. */
-export const CalendarDate = Schema.String.check(
-  Schema.isPattern(/^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/u),
-  Schema.makeFilter(
-    // Date rolls 2026-02-30 over to March 2, so a real date survives the round trip unchanged.
-    (value) =>
-      !value.startsWith("0000") &&
-      DateTime.make(`${value}T00:00:00Z`).pipe(
-        Option.exists(
-          (dateTime) => DateTime.formatIsoDateUtc(dateTime) === value
-        )
-      ),
-    { message: "Expected a date such as 2026-11-01" }
-  )
-).pipe(Schema.brand("CalendarDate"));
-
-export type CalendarDate = typeof CalendarDate.Type;
-
-export function calendarDateInZone(
-  instant: DateTime.DateTime,
-  timeZone: DateTime.TimeZone
-): CalendarDate {
-  return CalendarDate.make(
-    DateTime.formatIsoDate(DateTime.setZone(instant, timeZone))
-  );
-}

@@ -1,5 +1,5 @@
-import { timeRangeContains } from "@recount/kernel";
-import type { TimeRange, Weekday } from "@recount/kernel";
+import type { Weekday } from "@recount/kernel";
+import * as TimeRange from "@recount/kernel/time-range";
 import { Array, DateTime, Duration } from "effect";
 
 import type { CalendarDayCount } from "#atoms/device-settings.ts";
@@ -42,7 +42,7 @@ interface CalendarTick {
 }
 
 export interface CalendarWallTimeOccurrence {
-  readonly range: TimeRange;
+  readonly range: TimeRange.TimeRange;
   readonly startMinute: number;
   readonly endMinute: number;
   readonly offset: string;
@@ -363,7 +363,7 @@ export function makeCalendarScale(
     },
     getInstantPosition(instant: DateTime.Utc): CalendarInstantPosition {
       const containsInstant = (occurrence: CalendarWallTimeOccurrence) =>
-        timeRangeContains(occurrence.range, instant);
+        TimeRange.contains(occurrence.range, instant);
 
       const occurrences = isMultiDay
         ? (bands.find((band) => band.occurrences.some(containsInstant))

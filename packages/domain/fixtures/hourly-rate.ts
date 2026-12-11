@@ -1,4 +1,4 @@
-import type { CalendarDate } from "@recount/kernel";
+import type * as CalendarDate from "@recount/kernel/calendar-date";
 import { Schema } from "effect";
 
 import { HourlyRateAmountFromString } from "#billing";
@@ -14,7 +14,7 @@ export type HourlyRateFixtureInput =
       readonly target: HourlyRateTarget;
       /** Null clears the rate from `effectiveFrom` on. */
       readonly amount: string | null;
-      readonly effectiveFrom: CalendarDate;
+      readonly effectiveFrom: CalendarDate.CalendarDate;
     };
 
 /** An Hourly Rate from its amount as typed in a form, such as "95.50". */

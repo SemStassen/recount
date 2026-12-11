@@ -1,5 +1,4 @@
-import { timeRangeContains } from "@recount/kernel";
-import type { TimeRange } from "@recount/kernel";
+import * as TimeRange from "@recount/kernel/time-range";
 import { DateTime, Duration } from "effect";
 
 import { timeEntryStep } from "../../time-entry-step.ts";
@@ -17,16 +16,16 @@ export interface CalendarHit {
 
 export interface CalendarProposalIntent {
   readonly mode: CalendarProposalMode;
-  readonly original: TimeRange;
+  readonly original: TimeRange.TimeRange;
   readonly anchor: DateTime.Utc;
-  readonly range: TimeRange;
+  readonly range: TimeRange.TimeRange;
 }
 
 /** Interval arithmetic for the UI only. The server owns persistence and authorization. */
 export function proposeCalendarInterval(
   intent: CalendarProposalIntent,
   hit: CalendarHit
-): TimeRange {
+): TimeRange.TimeRange {
   const originalStart = intent.original.start.epochMilliseconds;
   const originalStop = intent.original.end.epochMilliseconds;
 
@@ -81,7 +80,7 @@ export function proposeCalendarInterval(
 
 /** Padded layout pieces are geometry, never the source of persisted timestamps. */
 export function getCalendarResizePieces(
-  interval: TimeRange,
+  interval: TimeRange.TimeRange,
   pieces: ReadonlyArray<CalendarIntervalLayoutPiece>
 ) {
   const last = DateTime.max(
@@ -91,8 +90,8 @@ export function getCalendarResizePieces(
 
   return {
     start:
-      pieces.find((piece) => timeRangeContains(piece.range, interval.start)) ??
+      pieces.find((piece) => TimeRange.contains(piece.range, interval.start)) ??
       null,
-    stop: pieces.find((piece) => timeRangeContains(piece.range, last)) ?? null,
+    stop: pieces.find((piece) => TimeRange.contains(piece.range, last)) ?? null,
   };
 }

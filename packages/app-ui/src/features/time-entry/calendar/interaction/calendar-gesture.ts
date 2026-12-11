@@ -1,6 +1,6 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
-import type { TimeRange } from "@recount/kernel";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
+import type * as TimeRange from "@recount/kernel/time-range";
 import { Equal } from "effect";
 
 import type { TimeEntryPreview } from "../../time-entry-editor/use-time-entry-preview.ts";
@@ -34,12 +34,12 @@ export type CalendarGestureSubject =
 export type CalendarGestureCommit =
   | {
       readonly kind: "create";
-      readonly interval: TimeRange;
+      readonly interval: TimeRange.TimeRange;
     }
   | {
       readonly kind: "update";
       readonly entry: TimeEntry;
-      readonly interval: TimeRange;
+      readonly interval: TimeRange.TimeRange;
     };
 
 export interface CalendarGestureOptions {
@@ -47,13 +47,13 @@ export interface CalendarGestureOptions {
   readonly press: DragPointerEvent;
   readonly subject: CalendarGestureSubject;
   readonly firstHit: CalendarHit;
-  readonly range: TimeRange;
+  readonly range: TimeRange.TimeRange;
   readonly hit: (point: DragPoint) => CalendarHit | null;
   /** Called once the pointer passes the drag threshold. */
   readonly onActivate: () => void;
   readonly onPreview: (preview: TimeEntryPreview | null) => void;
   /** Writes times into the open draft while that draft itself is dragged. */
-  readonly onDraftInterval: (interval: TimeRange) => void;
+  readonly onDraftInterval: (interval: TimeRange.TimeRange) => void;
   readonly onCommit: (commit: CalendarGestureCommit) => void;
   /** Called exactly once, after a release or a cancellation. */
   readonly onEnd: () => void;
@@ -71,7 +71,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
   const isDraggingDraft = subject.kind === "draft";
   const source = subject.kind === "entry" ? subject.entry : null;
 
-  const original: TimeRange =
+  const original: TimeRange.TimeRange =
     subject.kind === "draft"
       ? subject.draft.interval
       : (source?.interval ?? {
@@ -89,7 +89,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
   const previewId = source?.id ?? TimeEntryId.make(generateUuid());
 
   let point: DragPoint = options.press;
-  let lastProposal: TimeRange | null = null;
+  let lastProposal: TimeRange.TimeRange | null = null;
   let isActive = false;
   let isEnded = false;
   let autoscroll: DragAutoscroll | null = null;

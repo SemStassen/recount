@@ -1,4 +1,4 @@
-import type { TimeRange } from "@recount/kernel";
+import type * as TimeRange from "@recount/kernel/time-range";
 import { DateTime, Duration } from "effect";
 
 import { zonedDayRange } from "#lib/date-time.ts";
@@ -23,8 +23,8 @@ const workdayStartHour = 9;
 export function getNewTimeEntryInterval(
   day: DateTime.Zoned,
   now: DateTime.Utc,
-  entries: ReadonlyArray<TimeRange>
-): TimeRange {
+  entries: ReadonlyArray<TimeRange.TimeRange>
+): TimeRange.TimeRange {
   const range = zonedDayRange(day);
   const dayStart = range.start.epochMilliseconds;
   const dayEnd = range.end.epochMilliseconds;

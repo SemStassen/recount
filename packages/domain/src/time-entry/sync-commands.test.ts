@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { generateUuid, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
-import type { TimeRange } from "@recount/kernel";
+import type * as TimeRange from "@recount/kernel/time-range";
 import { DateTime, Option } from "effect";
 
 import {
@@ -16,7 +16,7 @@ const workspaceMemberId = WorkspaceMemberId.make(generateUuid());
 
 const timeEntryId = TimeEntryId.make(generateUuid());
 
-const commandsTake = (interval: TimeRange) => ({
+const commandsTake = (interval: TimeRange.TimeRange) => ({
   create: Option.isSome(
     CreateTimeEntryCommand.makeOption({
       workspaceMemberId,

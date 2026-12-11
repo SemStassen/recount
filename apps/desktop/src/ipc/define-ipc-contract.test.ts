@@ -1,5 +1,5 @@
 import { assert, describe, expect, it } from "@effect/vitest";
-import { TimeRange } from "@recount/kernel";
+import * as TimeRange from "@recount/kernel/time-range";
 import { Cause, DateTime, Effect, Exit, Schema } from "effect";
 
 import { defineIpcContract } from "./define-ipc-contract.ts";
@@ -68,7 +68,7 @@ describe("IPC contract", () => {
   it.effect("refuses a payload whose value object breaks its check", () =>
     Effect.gen(function* () {
       const listForRange = defineIpcContract("test/list-for-range", {
-        payload: Schema.Struct({ range: TimeRange }),
+        payload: Schema.Struct({ range: TimeRange.Schema }),
         success: Schema.Void,
         error: Rejected,
       });

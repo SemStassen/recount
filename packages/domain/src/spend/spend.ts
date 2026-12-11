@@ -1,9 +1,5 @@
-import {
-  CalendarDateRange,
-  ProjectId,
-  SpendId,
-  WorkspaceMemberId,
-} from "@recount/kernel";
+import { ProjectId, SpendId, WorkspaceMemberId } from "@recount/kernel";
+import * as CalendarDateRange from "@recount/kernel/calendar-date-range";
 import { BigDecimal, Schema } from "effect";
 
 import { MoneyAmount } from "#billing";
@@ -39,7 +35,7 @@ export const Spend = Schema.Struct({
   id: SpendId,
   target: SpendTarget,
   /** Both days count, in the Workspace time zone. */
-  period: CalendarDateRange,
+  period: CalendarDateRange.Schema,
   amount: SpendAmount,
   vendor: SpendVendor,
   notes: Schema.Trim,

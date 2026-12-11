@@ -3,7 +3,7 @@ import type {
   RecordedActivitySummary,
   RecordedActivityStatus,
 } from "@recount/app-ui/host";
-import type { TimeRange } from "@recount/kernel";
+import type * as TimeRange from "@recount/kernel/time-range";
 import type { Scope, Stream } from "effect";
 import {
   Cause,
@@ -84,7 +84,7 @@ interface AcceptedCaptureIntent {
 interface RecorderShape {
   readonly run: Effect.Effect<void>;
   readonly getRecordedActivityEvidence: (
-    range: TimeRange
+    range: TimeRange.TimeRange
   ) => Effect.Effect<
     RecordedActivityEvidence,
     RecorderError | RecordedActivityEvidenceError
@@ -97,7 +97,7 @@ interface RecorderShape {
   ) => Effect.Effect<RecordedActivityStatus>;
   readonly retryCapture: Effect.Effect<RecordedActivityStatus>;
   readonly getRecordedActivitySummary: (
-    range: TimeRange
+    range: TimeRange.TimeRange
   ) => Effect.Effect<RecordedActivitySummary>;
   readonly handlePowerEvent: (
     event: "suspend" | "resume" | "lock-screen" | "unlock-screen"

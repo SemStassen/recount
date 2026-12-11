@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Option, Order } from "effect";
 
-import { CalendarMonth } from "#calendar-month.ts";
+import * as CalendarDate from "#calendar-date.ts";
+import * as CalendarMonth from "#calendar-month.ts";
 import { makeEffectiveSchedule } from "#effective-schedule.ts";
-import { CalendarDate } from "#primitives.ts";
 
 interface Entry<Point> {
   readonly effectiveFrom: Point | null;
@@ -20,7 +20,7 @@ interface Axis<Point extends string> {
   readonly after: string;
 }
 
-const dateAxis: Axis<CalendarDate> = {
+const dateAxis: Axis<CalendarDate.CalendarDate> = {
   name: "CalendarDate",
   make: (value) => CalendarDate.make(value),
   before: "2026-02-28",
@@ -30,7 +30,7 @@ const dateAxis: Axis<CalendarDate> = {
   after: "2026-12-31",
 };
 
-const monthAxis: Axis<CalendarMonth> = {
+const monthAxis: Axis<CalendarMonth.CalendarMonth> = {
   name: "CalendarMonth",
   make: (value) => CalendarMonth.make(value),
   before: "2026-02",

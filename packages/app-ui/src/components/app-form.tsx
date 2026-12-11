@@ -1,6 +1,6 @@
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
-import type { CalendarDate } from "@recount/kernel";
 import { HexColor as HexColorSchema } from "@recount/kernel";
+import type * as CalendarDate from "@recount/kernel/calendar-date";
 import { Button } from "@recount/ui/button";
 import type {
   FieldDescriptionProps,
@@ -432,7 +432,7 @@ function FormColorPicker(props: FormColorPickerProps) {
 type FormDayPickerProps = FormFieldProps;
 
 function FormDayPicker(props: FormDayPickerProps) {
-  const field = useFieldContext<CalendarDate>();
+  const field = useFieldContext<CalendarDate.CalendarDate>();
 
   return (
     <FormField {...props}>

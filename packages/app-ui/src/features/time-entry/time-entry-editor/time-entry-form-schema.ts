@@ -1,9 +1,9 @@
 import { TimeEntry } from "@recount/domain/time-entry";
-import { TimeRange } from "@recount/kernel";
+import * as TimeRange from "@recount/kernel/time-range";
 import { DateTime, Schema } from "effect";
 
 export const TimeEntryForm = Schema.Struct({
-  interval: TimeRange,
+  interval: TimeRange.Schema,
   projectId: Schema.toType(TimeEntry.fields.projectId),
   activityId: TimeEntry.fields.activityId,
   notes: TimeEntry.fields.notes,

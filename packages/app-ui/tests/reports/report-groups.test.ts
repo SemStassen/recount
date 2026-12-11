@@ -5,12 +5,8 @@ import { makeHourlyRateFixture } from "@recount/domain/fixtures/hourly-rate";
 import { makeTimeEntryFixture } from "@recount/domain/fixtures/time-entry";
 import { Project } from "@recount/domain/project";
 import type { TimeEntry } from "@recount/domain/time-entry";
-import {
-  CalendarDate,
-  generateUuid,
-  HexColor,
-  ProjectId,
-} from "@recount/kernel";
+import { generateUuid, HexColor, ProjectId } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
 import { BigDecimal, DateTime, Duration, Option } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

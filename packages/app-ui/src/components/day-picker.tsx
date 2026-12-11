@@ -1,4 +1,4 @@
-import { CalendarDate } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
 import { Button } from "@recount/ui/button";
 import { Calendar } from "@recount/ui/calendar";
 import { FieldControl } from "@recount/ui/field";
@@ -26,8 +26,8 @@ const styles = stylex.create({
 });
 
 export interface DayPickerProps {
-  value: CalendarDate;
-  onValueChange: (value: CalendarDate) => void;
+  value: CalendarDate.CalendarDate;
+  onValueChange: (value: CalendarDate.CalendarDate) => void;
   onOpenChange?: (isOpen: boolean) => void;
 }
 

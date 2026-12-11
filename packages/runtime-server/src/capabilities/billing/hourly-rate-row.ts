@@ -4,13 +4,14 @@ import {
   HourlyRateTarget,
 } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
-import { CalendarDate, ClientId, ProjectId } from "@recount/kernel";
+import { ClientId, ProjectId } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
 import { Schema, SchemaTransformation } from "effect";
 
 export const HourlyRateKeyColumns = Schema.Struct({
   projectId: Schema.NullOr(ProjectId),
   clientId: Schema.NullOr(ClientId),
-  effectiveFrom: Schema.NullOr(CalendarDate),
+  effectiveFrom: Schema.NullOr(CalendarDate.Schema),
 });
 
 export type HourlyRateKeyColumns = typeof HourlyRateKeyColumns.Type;
@@ -26,13 +27,13 @@ const RawHourlyRateRow = Schema.Union([
   Schema.Struct({
     projectId: ProjectId,
     clientId: Schema.Null,
-    effectiveFrom: Schema.NullOr(CalendarDate),
+    effectiveFrom: Schema.NullOr(CalendarDate.Schema),
     amount: Schema.NullOr(HourlyRateAmountFromString),
   }),
   Schema.Struct({
     projectId: Schema.Null,
     clientId: ClientId,
-    effectiveFrom: Schema.NullOr(CalendarDate),
+    effectiveFrom: Schema.NullOr(CalendarDate.Schema),
     amount: Schema.NullOr(HourlyRateAmountFromString),
   }),
 ]);
@@ -41,7 +42,7 @@ type ValidHourlyRateRow = typeof RawHourlyRateRow.Type &
   (
     | { readonly effectiveFrom: null; readonly amount: HourlyRateAmount }
     | {
-        readonly effectiveFrom: CalendarDate;
+        readonly effectiveFrom: CalendarDate.CalendarDate;
         readonly amount: HourlyRateAmount | null;
       }
   );

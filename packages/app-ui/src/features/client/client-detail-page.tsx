@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { effectiveHourlyRateAt } from "@recount/domain/billing";
 import { Client, UpdateClientCommand } from "@recount/domain/client";
-import { calendarDateInZone } from "@recount/kernel";
+import * as CalendarDate from "@recount/kernel/calendar-date";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
@@ -62,7 +62,7 @@ export function ClientDetailPage() {
   const { clientId } = clientRoute.useParams();
   const { timeZone } = useWorkspace();
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
-  const today = calendarDateInZone(nowUtc, timeZone);
+  const today = CalendarDate.inZone(nowUtc, timeZone);
 
   const client = useWorkspaceQuerySuspense((workspaceId) =>
     getClientQuery(workspaceId, { id: clientId })

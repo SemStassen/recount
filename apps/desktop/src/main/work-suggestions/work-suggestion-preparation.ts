@@ -1,4 +1,4 @@
-import type { TimeRange } from "@recount/kernel";
+import type * as TimeRange from "@recount/kernel/time-range";
 import { Array as EffectArray, DateTime, Order } from "effect";
 
 import type {
@@ -17,7 +17,7 @@ export const preparationLimits = {
 
 export interface Candidate {
   readonly id: string;
-  readonly interval: TimeRange;
+  readonly interval: TimeRange.TimeRange;
   readonly evidence: ReadonlyArray<WorkEvidence>;
 }
 

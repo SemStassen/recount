@@ -1,51 +1,55 @@
-import { Array, DateTime, Option, Schema } from "effect";
+import { Array, DateTime, Function, Option, Schema as S } from "effect";
 
-import type { CalendarDateRange } from "./calendar-date-range.ts";
-import { CalendarDate, calendarDateInZone } from "./primitives.ts";
+import type * as CalendarDateRange from "./calendar-date-range.ts";
+import * as CalendarDate from "./calendar-date.ts";
 
-export const CalendarMonth = Schema.String.check(
-  Schema.isPattern(/^\d{4}-(?:0[1-9]|1[0-2])$/u),
-  Schema.makeFilter((value) => !value.startsWith("0000"), {
+export const Schema = S.String.check(
+  S.isPattern(/^\d{4}-(?:0[1-9]|1[0-2])$/u),
+  S.makeFilter((value) => !value.startsWith("0000"), {
     message: "Expected a month such as 2026-11",
   })
-).pipe(Schema.brand("CalendarMonth"));
+).pipe(S.brand("CalendarMonth"));
 
-export type CalendarMonth = typeof CalendarMonth.Type;
+export type CalendarMonth = typeof Schema.Type;
 
-export function calendarMonthFromDate(day: CalendarDate): CalendarMonth {
-  return CalendarMonth.make(day.slice(0, 7));
+export function make(value: string): CalendarMonth {
+  return Schema.make(value);
 }
 
-export function calendarMonthInZone(
+export function fromDate(day: CalendarDate.CalendarDate): CalendarMonth {
+  return make(day.slice(0, 7));
+}
+
+export function inZone(
   instant: DateTime.DateTime,
   timeZone: DateTime.TimeZone
 ): CalendarMonth {
-  return calendarMonthFromDate(calendarDateInZone(instant, timeZone));
+  return fromDate(CalendarDate.inZone(instant, timeZone));
 }
 
-export function calendarMonthToDateRange(
-  month: CalendarMonth
-): CalendarDateRange {
-  const monthStart = DateTime.makeUnsafe(`${month}-01`);
+export function toDateRange(
+  self: CalendarMonth
+): CalendarDateRange.CalendarDateRange {
+  const monthStart = DateTime.makeUnsafe(`${self}-01`);
 
   return {
-    firstDay: CalendarDate.make(`${month}-01`),
+    firstDay: CalendarDate.make(`${self}-01`),
     lastDay: CalendarDate.make(
       DateTime.formatIsoDateUtc(DateTime.endOf(monthStart, "month"))
     ),
   };
 }
 
-export function addCalendarMonths(
-  month: CalendarMonth,
-  months: number
-): CalendarMonth {
-  const shifted = DateTime.add(DateTime.makeUnsafe(`${month}-01`), { months });
+export const addMonths: {
+  (months: number): (self: CalendarMonth) => CalendarMonth;
+  (self: CalendarMonth, months: number): CalendarMonth;
+} = Function.dual(2, (self: CalendarMonth, months: number): CalendarMonth => {
+  const shifted = DateTime.add(DateTime.makeUnsafe(`${self}-01`), { months });
 
-  return CalendarMonth.make(DateTime.formatIsoDateUtc(shifted).slice(0, 7));
-}
+  return make(DateTime.formatIsoDateUtc(shifted).slice(0, 7));
+});
 
-export function calendarMonthsInclusive(
+export function inclusive(
   firstMonth: CalendarMonth,
   lastMonth: CalendarMonth
 ): ReadonlyArray<CalendarMonth> {
@@ -54,9 +58,7 @@ export function calendarMonthsInclusive(
     (current) =>
       Option.map(current, (month) => [
         month,
-        month < lastMonth
-          ? Option.some(addCalendarMonths(month, 1))
-          : Option.none(),
+        month < lastMonth ? Option.some(addMonths(month, 1)) : Option.none(),
       ])
   );
 }

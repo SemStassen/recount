@@ -1,4 +1,5 @@
-import { ActivityId, ProjectId, TimeRange, WorkspaceId } from "@recount/kernel";
+import { ActivityId, ProjectId, WorkspaceId } from "@recount/kernel";
+import * as TimeRange from "@recount/kernel/time-range";
 import type { Effect, DateTime } from "effect";
 import { Schema } from "effect";
 
@@ -7,7 +8,7 @@ import { zonedDayRange } from "#lib/date-time.ts";
 /** One calendar day of a Workspace, in the calendar time zone. The range ends where the next day starts. */
 export const WorkSuggestionDayRange = Schema.Struct({
   workspaceId: WorkspaceId,
-  range: TimeRange,
+  range: TimeRange.Schema,
 });
 
 export type WorkSuggestionDayRange = typeof WorkSuggestionDayRange.Type;
@@ -44,7 +45,7 @@ export type WorkSuggestionRequest = typeof WorkSuggestionRequest.Type;
 
 export const WorkSuggestion = Schema.Struct({
   id: Schema.String,
-  interval: TimeRange,
+  interval: TimeRange.Schema,
   projectId: Schema.NullOr(ProjectId),
   activityId: Schema.NullOr(ActivityId),
 });
