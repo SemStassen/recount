@@ -1,43 +1,38 @@
-import {
-  HourlyRateTarget,
-  ownHourlyRate,
-  SetHourlyRateCommand,
-} from "@recount/domain/billing";
+import { useAtomValue } from "@effect/atom-react";
+import { effectiveHourlyRateAt } from "@recount/domain/billing";
 import { Client, UpdateClientCommand } from "@recount/domain/client";
+import { calendarDateInZone } from "@recount/kernel";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { $spacing } from "@recount/ui/tokens.stylex";
+import {
+  $color,
+  $fontSize,
+  $fontWeight,
+  $spacing,
+} from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
-import { Array, Option, Schema, Effect } from "effect";
+import { Effect, Option, Schema } from "effect";
 
-import { RecordActions } from "#action/record-actions.tsx";
-import { getManageableBillingQuery } from "#atoms/billing.ts";
+import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/client.ts";
+import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { mutateWorkspace } from "#command/command-client.ts";
-import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useWorkspaceForm } from "#components/app-form.tsx";
-import {
-  AppPage,
-  AppPageContent,
-  AppPageHeader,
-  AppPageHeaderStart,
-  AppPageToolbar,
-  AppPageHeaderEnd,
-} from "#components/app-page.tsx";
-import { HourlyRateInput } from "#lib/amount-input.ts";
+import { AppPage, AppPageContent } from "#components/app-page.tsx";
+import { useWorkspace } from "#hooks/use-workspace.ts";
+import { makeMoneyFormat } from "#lib/make-money-format.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
-import { clientActions } from "./client-actions.ts";
+import { ClientPageHeader } from "./client-page-header.tsx";
 
 const UpdateClientForm = Schema.Struct({
   name: Client.fields.name,
-  hourlyRate: HourlyRateInput,
 });
 
 const clientRoute = getRouteApi(
-  "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId/"
+  "/_authenticated/_profile-complete/_workspace/$workspaceSlug/_app/clients/$clientId"
 );
 
 const styles = stylex.create({
@@ -46,107 +41,73 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
   },
-  properties: {
-    gap: $spacing[6],
+  rateMeta: {
+    gap: $spacing[0.5],
     display: "flex",
-    flexWrap: "wrap",
+    flexDirection: "column",
+  },
+  rateLabel: {
+    color: $color.mutedForeground,
+    fontSize: $fontSize.xs,
+    fontWeight: $fontWeight.medium,
+  },
+  rateValue: {
+    fontSize: $fontSize.sm,
+    fontVariantNumeric: "tabular-nums",
+    fontWeight: $fontWeight.medium,
   },
 });
 
 export function ClientDetailPage() {
   const { clientId } = clientRoute.useParams();
+  const { timeZone } = useWorkspace();
+  const nowUtc = useAtomValue(nowUtcMinuteAtom);
+  const today = calendarDateInZone(nowUtc, timeZone);
 
   const client = useWorkspaceQuerySuspense((workspaceId) =>
     getClientQuery(workspaceId, { id: clientId })
   );
 
-  const manageableBilling = useWorkspaceQuerySuspense(
-    getManageableBillingQuery
-  );
-
-  const rateTarget = HourlyRateTarget.cases.Client.make({
-    clientId: client.id,
-  });
-
-  const clientHourlyRate = Option.match(manageableBilling, {
-    onNone: () => null,
-    onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
-  });
+  const viewableBilling = useWorkspaceQuerySuspense(getViewableBillingQuery);
 
   const form = useWorkspaceForm({
     formId: "update-client",
     schema: UpdateClientForm,
     defaultValues: {
       name: client.name,
-      hourlyRate: Schema.encodeSync(HourlyRateInput)(clientHourlyRate),
     },
     onSubmit: ({ value }) => {
-      const { hourlyRate, ...patch } = changedValues(
-        { ...client, hourlyRate: clientHourlyRate },
-        value
-      );
+      const patch = changedValues(client, value);
 
-      const commands = [
-        ...(Object.keys(patch).length === 0
-          ? []
-          : [UpdateClientCommand.make({ clientId: client.id, patch })]),
-        ...(hourlyRate === undefined
-          ? []
-          : [
-              SetHourlyRateCommand.make({
-                target: rateTarget,
-                amount: hourlyRate,
-              }),
-            ]),
-      ];
-
-      if (!Array.isArrayNonEmpty(commands)) {
+      if (Object.keys(patch).length === 0) {
         return Effect.void;
       }
 
-      return withExitToast(mutateWorkspace(commands), {
-        success: "Client updated",
-        failure: "Couldn't update client",
-        errorMessages: {
-          "client/ClientNotFoundError": "This client no longer exists.",
-        },
-      });
+      return withExitToast(
+        mutateWorkspace(
+          UpdateClientCommand.make({ clientId: client.id, patch })
+        ),
+        {
+          success: "Client updated",
+          failure: "Couldn't update client",
+          errorMessages: {
+            "client/ClientNotFoundError": "This client no longer exists.",
+          },
+        }
+      );
     },
   });
 
   return (
     <form.AppForm>
       <AppPage render={<form.Form />}>
-        <AppPageHeader>
-          <AppPageHeaderStart>
-            <AppBreadcrumbs
-              links={[
-                {
-                  label: "Clients",
-                  linkOptions: {
-                    from: "/$workspaceSlug",
-                    to: "/$workspaceSlug/clients",
-                  },
-                },
-              ]}
-              page={client.name}
-            />
-          </AppPageHeaderStart>
-          <AppPageHeaderEnd>
-            <RecordActions
-              id={client.id}
-              title={client.name}
-              actions={clientActions}
-              subject={client}
-              variant="ghost"
-            />
-          </AppPageHeaderEnd>
-        </AppPageHeader>
-        <AppPageToolbar>
-          <form.SubmitButton variant="primary" size="sm">
-            Update client
-          </form.SubmitButton>
-        </AppPageToolbar>
+        <ClientPageHeader
+          toolbarEnd={
+            <form.SubmitButton variant="primary" size="sm">
+              Update client
+            </form.SubmitButton>
+          }
+        />
         <AppPageContent width="wide">
           <div {...stylex.props(styles.fields)}>
             <form.AppField
@@ -161,23 +122,29 @@ export function ClientDetailPage() {
                 />
               )}
             />
-            <div {...stylex.props(styles.properties)}>
-              {Option.match(manageableBilling, {
-                onNone: () => null,
-                onSome: ({ settings }) => (
-                  <form.AppField
-                    name="hourlyRate"
-                    children={(field) => (
-                      <field.HourlyRate
-                        label={{ children: "Rate" }}
-                        currency={settings.currency}
-                        inheritedHourlyRate={null}
-                      />
-                    )}
-                  />
-                ),
-              })}
-            </div>
+            {Option.match(viewableBilling, {
+              onNone: () => null,
+              onSome: ({ settings, hourlyRates }) => {
+                const effectiveRate = effectiveHourlyRateAt(
+                  hourlyRates,
+                  { projectId: null, clientId: client.id },
+                  today
+                );
+
+                return (
+                  <div {...stylex.props(styles.rateMeta)}>
+                    <span {...stylex.props(styles.rateLabel)}>Rate</span>
+                    <span {...stylex.props(styles.rateValue)}>
+                      {effectiveRate === null
+                        ? "No rate set"
+                        : makeMoneyFormat(settings.currency).formatHourlyRate(
+                            effectiveRate
+                          )}
+                    </span>
+                  </div>
+                );
+              },
+            })}
           </div>
         </AppPageContent>
       </AppPage>

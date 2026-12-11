@@ -9,6 +9,7 @@ import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { CreateActivityDialog } from "#features/activity/create-activity-dialog.tsx";
+import { HourlyRateDialog } from "#features/billing/hourly-rate-dialog.tsx";
 import { CreateClientDialog } from "#features/client/create-client-dialog.tsx";
 import { CommandMenu } from "#features/command-menu/command-menu.tsx";
 import { CreateProjectDialog } from "#features/project/create-project-dialog.tsx";
@@ -39,6 +40,7 @@ export function WorkspaceLayout() {
         <CreateProjectDialog />
         <CreateActivityDialog />
         <CreateClientDialog />
+        <HourlyRateDialog />
         <SpendDialog />
         <SupportDialog />
         <CommandMenu />

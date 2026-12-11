@@ -1,5 +1,7 @@
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
+import { useRender } from "@base-ui/react/use-render";
 import * as stylex from "@stylexjs/stylex";
+import type { ComponentProps } from "react";
 
 import type { BaseProps, StyleXProps } from "#base-props.ts";
 
@@ -89,6 +91,47 @@ const styles = stylex.create({
     },
     flexDirection: "column",
   },
+  navList: {
+    gap: $spacing[1.5],
+    alignItems: "center",
+    display: "flex",
+    minWidth: 0,
+    overflowX: "auto",
+  },
+  navLink: {
+    borderColor: {
+      "[aria-current='page']": $color.border,
+      default: "transparent",
+    },
+    borderRadius: $radius.md,
+    borderStyle: "solid",
+    borderWidth: 1,
+    paddingInline: $spacing[2.5],
+    textDecoration: "none",
+    alignItems: "center",
+    backgroundColor: {
+      "[aria-current='page']": $color.secondary,
+      default: "transparent",
+      ":hover": $color.muted,
+    },
+    boxShadow: {
+      "[aria-current='page']": $boxShadow.xs,
+      default: "none",
+    },
+    color: {
+      "[aria-current='page']": $color.foreground,
+      default: $color.mutedForeground,
+      ":hover": $color.foreground,
+    },
+    display: "inline-flex",
+    fontSize: $fontSize.xs,
+    fontWeight: $fontWeight.medium,
+    transitionDuration: $duration.fast,
+    transitionProperty: "background-color, border-color, color, box-shadow",
+    transitionTimingFunction: $easing.standard,
+    whiteSpace: "nowrap",
+    height: $controlHeight.sm,
+  },
 });
 
 // Base UI's Tabs.Root props aren't generic (value is `any`), so narrow them here for callers.
@@ -159,4 +202,27 @@ export function TabsPanel({ xstyle, ...props }: TabsPanelProps) {
       {...stylex.props(styles.panel, focusStyles.ring, xstyle)}
     />
   );
+}
+
+export interface TabNavProps
+  extends BaseProps<ComponentProps<"nav">>, StyleXProps {}
+
+export function TabNav({ xstyle, ...props }: TabNavProps) {
+  return <nav {...props} {...stylex.props(styles.navList, xstyle)} />;
+}
+
+export interface TabNavLinkProps
+  extends BaseProps<useRender.ComponentProps<"a">>, StyleXProps {}
+
+/** Renders an `<a>`; pass a router link through `render` for client navigation. */
+export function TabNavLink({ render, ref, xstyle, ...props }: TabNavLinkProps) {
+  return useRender({
+    defaultTagName: "a",
+    render,
+    ref,
+    props: {
+      ...props,
+      ...stylex.props(styles.navLink, focusStyles.ring, xstyle),
+    },
+  });
 }

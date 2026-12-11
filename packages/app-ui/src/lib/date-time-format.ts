@@ -1,4 +1,4 @@
-import type { CalendarMonth, ClockFormat } from "@recount/kernel";
+import type { CalendarDate, CalendarMonth, ClockFormat } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
 import { dayToUtcDate } from "./date-time.ts";
@@ -105,6 +105,18 @@ export function formatDuration(duration: Duration.Duration) {
 export interface DayRange {
   readonly firstDay: string;
   readonly lastDay: string;
+}
+
+const dayFormat = new Intl.DateTimeFormat(undefined, {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** Such as "Jan 1, 2026". */
+export function formatDay(day: CalendarDate): string {
+  return dayFormat.format(dayToUtcDate(day));
 }
 
 const dayRangeFormat = new Intl.DateTimeFormat(undefined, {

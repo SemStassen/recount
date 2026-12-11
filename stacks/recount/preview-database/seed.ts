@@ -151,6 +151,12 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
     });
 
     const initech = yield* seedClient({ workspace, name: "Initech" });
+
+    yield* seedHourlyRate({
+      workspace,
+      target: HourlyRateTarget.cases.Client.make({ clientId: initech.id }),
+      amount: "95",
+    });
     yield* seedClient({ workspace, name: "Hooli", archivedAt });
 
     const websiteRedesign = yield* seedProject({

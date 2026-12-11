@@ -53,6 +53,7 @@ const catalogIn = (currency: string, rate: string) =>
           target: HourlyRateTarget.cases.Project.make({
             projectId: project.id,
           }),
+          effectiveFrom: null,
           amount: Schema.decodeSync(HourlyRateAmount)(
             BigDecimal.fromStringUnsafe(rate)
           ),
@@ -62,6 +63,7 @@ const catalogIn = (currency: string, rate: string) =>
     projects: [project],
     clients: [client],
     activities: [activity],
+    workspaceTimeZone: DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam"),
   });
 
 const entry = (
@@ -91,6 +93,7 @@ describe("time entries CSV", () => {
         projects: [project],
         clients: [client],
         activities: [activity],
+        workspaceTimeZone: DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam"),
       }),
       DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam")
     );

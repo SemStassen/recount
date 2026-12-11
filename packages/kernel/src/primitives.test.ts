@@ -1,7 +1,8 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Schema } from "effect";
+import { DateTime, Schema } from "effect";
 
 import {
+  calendarDateInZone,
   CalendarDate,
   EmailAddress,
   HttpUrlFromString,
@@ -91,5 +92,21 @@ describe("CalendarDate schema", () => {
     "2026-11-01T00:00:00Z",
   ])("rejects %s", (value) => {
     expect(Schema.is(CalendarDate)(value)).toBe(false);
+  });
+});
+
+describe(calendarDateInZone, () => {
+  it("gives the day in the zone, which can differ from the UTC day", () => {
+    const instant = DateTime.makeUnsafe("2026-11-14T23:30:00Z");
+
+    expect(
+      calendarDateInZone(instant, DateTime.zoneMakeNamedUnsafe("UTC"))
+    ).toBe("2026-11-14");
+    expect(
+      calendarDateInZone(
+        instant,
+        DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam")
+      )
+    ).toBe("2026-11-15");
   });
 });

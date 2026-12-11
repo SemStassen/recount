@@ -405,15 +405,20 @@ describe("MCP server", () => {
       const { hourlyRate } = yield* client.callTool(
         "set_hourly_rate",
         {
-          target: HourlyRateTarget.cases.Project.make({
-            projectId: project.id,
-          }),
-          amount: "125.25",
+          hourlyRate: {
+            target: HourlyRateTarget.cases.Project.make({
+              projectId: project.id,
+            }),
+            effectiveFrom: null,
+            amount: "125.25",
+          },
         },
         Schema.toCodecJson(Schema.Struct({ hourlyRate: HourlyRate }))
       );
 
-      expect(BigDecimal.format(hourlyRate.amount)).toBe("125.25");
+      expect(
+        hourlyRate.amount === null ? null : BigDecimal.format(hourlyRate.amount)
+      ).toBe("125.25");
 
       const { projectBudget } = yield* client.callTool(
         "set_project_budget",

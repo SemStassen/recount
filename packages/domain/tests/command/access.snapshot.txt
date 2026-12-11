@@ -3,6 +3,7 @@ activity/CreateActivity: owner, admin
 activity/DeleteActivity: owner, admin
 activity/UnarchiveActivity: owner, admin
 activity/UpdateActivity: owner, admin
+billing/DeleteHourlyRate: owner, admin
 billing/SetHourlyRate: owner, admin
 billing/UpdateBillingSettings: owner, admin
 budget/SetProjectBudget: owner, admin

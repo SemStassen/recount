@@ -26,7 +26,9 @@ interface NavigationShape {
     const To extends string | undefined,
     const From extends string = "/",
   >(
-    options: ToOptions<RegisteredRouter, From, To>
+    options: ToOptions<RegisteredRouter, From, To> & {
+      readonly fuzzy?: boolean;
+    }
   ) => Effect.Effect<boolean>;
 }
 
@@ -78,7 +80,9 @@ export const isOnRoute = <
   const To extends string | undefined,
   const From extends string = "/",
 >(
-  options: ToOptions<RegisteredRouter, From, To>
+  options: ToOptions<RegisteredRouter, From, To> & {
+    readonly fuzzy?: boolean;
+  }
 ) =>
   Navigation.pipe(
     Effect.flatMap((navigation) => navigation.isOnRoute(options))

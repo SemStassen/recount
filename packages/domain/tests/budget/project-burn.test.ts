@@ -1,5 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
-import { generateUuid, ProjectId, WorkspaceMemberId } from "@recount/kernel";
+import {
+  CalendarDate,
+  generateUuid,
+  ProjectId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
 import { BigDecimal, DateTime, Duration } from "effect";
 
 import { CurrencyCode, HourlyRateTarget } from "#billing";
@@ -147,5 +152,54 @@ describe(makeProjectBurns, () => {
       estimatedSpend: "40",
       spent: "40",
     });
+  });
+});
+
+describe("Hourly Rate changes during a Project", () => {
+  it("prices each Time Entry at the Hourly Rate of the day it started in the Workspace Time Zone", () => {
+    const entryAt = (start: string, duration: Duration.Duration) =>
+      makeTimeEntryFixture({
+        workspaceMemberId,
+        projectId: ratedProject,
+        interval: {
+          start: DateTime.makeUnsafe(start),
+          end: DateTime.addDuration(DateTime.makeUnsafe(start), duration),
+        },
+      });
+
+    const [projectBurn] = makeProjectBurns({
+      currency: euro,
+      hourlyRates: [
+        makeHourlyRateFixture({
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: ratedProject,
+          }),
+          amount: "100",
+        }),
+        makeHourlyRateFixture({
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: ratedProject,
+          }),
+          amount: "150",
+          effectiveFrom: CalendarDate.make("2026-11-15"),
+        }),
+      ],
+      projects: [{ id: ratedProject, clientId: null }],
+      projectBudgets: new Map(),
+      spends: [],
+      timeEntries: [
+        entryAt("2026-11-10T09:00:00Z", Duration.hours(2)),
+        // 23:30 UTC on November 14 is 00:30 on November 15 in Amsterdam.
+        entryAt("2026-11-14T23:30:00Z", Duration.hours(1)),
+        entryAt("2026-11-20T09:00:00Z", Duration.hours(2)),
+      ],
+      timeZone: DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam"),
+      now: DateTime.makeUnsafe("2026-11-25T12:00:00Z"),
+    });
+
+    // 2 hours at 100, then 1 hour and 2 hours at 150.
+    expect(projectBurn && format(projectBurn.total.time.atHourlyRate)).toBe(
+      "650"
+    );
   });
 });

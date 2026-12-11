@@ -99,6 +99,7 @@ const deleteProjectAction = defineAction<ProjectView>({
         from: "/$workspaceSlug",
         to: "/$workspaceSlug/projects/$projectId",
         params: { projectId: project.id },
+        fuzzy: true,
       })
     ) {
       yield* navigateTo({

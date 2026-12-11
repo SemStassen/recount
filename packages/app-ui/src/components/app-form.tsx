@@ -1,5 +1,6 @@
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
-import { HexColor } from "@recount/kernel";
+import type { CalendarDate } from "@recount/kernel";
+import { HexColor as HexColorSchema } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import type {
   FieldDescriptionProps,
@@ -64,6 +65,7 @@ import type { ToastedFailure } from "#runtime/with-exit-toast.ts";
 import { AppCombobox } from "./app-combobox.tsx";
 import type { AppComboboxProps, AppComboboxValue } from "./app-combobox.tsx";
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
+import { DayPicker } from "./day-picker.tsx";
 import { DayRangePicker } from "./day-range-picker.tsx";
 import { PendingLabel } from "./pending-label.tsx";
 import { TimeCombobox } from "./time-combobox.tsx";
@@ -243,7 +245,7 @@ function FormHourlyRate({
     <FormInputGroup
       {...props}
       prefix={makeMoneyFormat(currency).symbol}
-      suffix="per hour"
+      suffix="/h"
       input={{
         placeholder: Schema.encodeSync(HourlyRateInput)(inheritedHourlyRate),
       }}
@@ -420,8 +422,28 @@ function FormColorPicker(props: FormColorPickerProps) {
   return (
     <FormField {...props}>
       <ColorPickerPopover
-        value={HexColor.make(field.state.value)}
+        value={HexColorSchema.make(field.state.value)}
         onValueChange={field.handleChange}
+      />
+    </FormField>
+  );
+}
+
+type FormDayPickerProps = FormFieldProps;
+
+function FormDayPicker(props: FormDayPickerProps) {
+  const field = useFieldContext<CalendarDate>();
+
+  return (
+    <FormField {...props}>
+      <DayPicker
+        value={field.state.value}
+        onValueChange={field.handleChange}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            field.handleBlur();
+          }
+        }}
       />
     </FormField>
   );
@@ -506,6 +528,7 @@ const appFormHook = createFormHook({
     TimeCombobox: FormTimeCombobox,
     Switch: FormSwitch,
     ColorPicker: FormColorPicker,
+    DayPicker: FormDayPicker,
     DayRangePicker: FormDayRangePicker,
   },
   formComponents: { Form: FormRoot, SubmitButton: FormSubmitButton },

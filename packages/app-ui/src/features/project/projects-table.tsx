@@ -1,4 +1,5 @@
-import { effectiveHourlyRate } from "@recount/domain/billing";
+import { useAtomValue } from "@effect/atom-react";
+import { effectiveHourlyRateAt } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
 import {
   ProjectBudgetBurn,
@@ -6,6 +7,7 @@ import {
   burnTotalsSpent,
 } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
+import { calendarDateInZone } from "@recount/kernel";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
@@ -17,9 +19,11 @@ import type { Array } from "effect";
 import { ActionMenu } from "#action/action-menu.tsx";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
+import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
+import { useWorkspace } from "#hooks/use-workspace.ts";
 import { formatLongMonthYear } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
@@ -55,6 +59,9 @@ const styles = stylex.create({
 });
 
 export function ProjectsTable({ projects }: ProjectsTableProps) {
+  const { timeZone } = useWorkspace();
+  const nowUtc = useAtomValue(nowUtcMinuteAtom);
+  const today = calendarDateInZone(nowUtc, timeZone);
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
 
@@ -193,10 +200,14 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
         hourlyRate: Option.match(billing, {
           onNone: () => null,
           onSome: ({ hourlyRates }) =>
-            effectiveHourlyRate(hourlyRates, {
-              projectId: project.id,
-              clientId: project.clientId,
-            }),
+            effectiveHourlyRateAt(
+              hourlyRates,
+              {
+                projectId: project.id,
+                clientId: project.clientId,
+              },
+              today
+            ),
         }),
         projectBurn: Option.match(projectBurns, {
           onNone: () => null,

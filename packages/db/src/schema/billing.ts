@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  date,
   foreignKey,
   numeric,
   pgTable,
@@ -37,7 +38,9 @@ export const hourlyRatesTable = pgTable(
       .notNull(),
     projectId: uuid("project_id"),
     clientId: uuid("client_id"),
-    amount: numeric("amount").notNull(),
+    // No date means the rate from the beginning. No amount clears the rate from that date on.
+    effectiveFrom: date("effective_from", { mode: "string" }),
+    amount: numeric("amount"),
     ...metadataColumns(),
   },
   (table) => [
@@ -51,12 +54,21 @@ export const hourlyRatesTable = pgTable(
       columns: [table.clientId, table.workspaceId],
       foreignColumns: [clientsTable.id, clientsTable.workspaceId],
     }).onDelete("cascade"),
-    unique("hourly_rates_workspace_id_project_id_client_id_key")
-      .on(table.workspaceId, table.projectId, table.clientId)
+    unique("hourly_rates_target_effective_from_key")
+      .on(
+        table.workspaceId,
+        table.projectId,
+        table.clientId,
+        table.effectiveFrom
+      )
       .nullsNotDistinct(),
     check(
       "hourly_rates_one_target_check",
       sql`num_nonnulls(${table.projectId}, ${table.clientId}) = 1`
+    ),
+    check(
+      "hourly_rates_effective_from_required_when_cleared_check",
+      sql`${table.amount} is not null or ${table.effectiveFrom} is not null`
     ),
   ]
 );

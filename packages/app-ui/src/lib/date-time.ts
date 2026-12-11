@@ -1,5 +1,10 @@
-import { calendarMonthInZone } from "@recount/kernel";
-import type { CalendarMonth, TimeRange, Weekday } from "@recount/kernel";
+import { calendarDateInZone, calendarMonthInZone } from "@recount/kernel";
+import type {
+  CalendarDate,
+  CalendarMonth,
+  TimeRange,
+  Weekday,
+} from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
 /** The index of each weekday, as `Date.getDay` counts them (Sunday is 0). Effect DateTime uses the same order. */
@@ -146,4 +151,8 @@ export function utcDateToDay(date: Date): string {
 
 export function currentMonth(timeZone: DateTime.TimeZone): CalendarMonth {
   return calendarMonthInZone(DateTime.nowUnsafe(), timeZone);
+}
+
+export function currentDate(timeZone: DateTime.TimeZone): CalendarDate {
+  return calendarDateInZone(DateTime.nowUnsafe(), timeZone);
 }

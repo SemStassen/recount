@@ -3,51 +3,77 @@ import {
   HourlyRateAmountFromString,
   HourlyRateTarget,
 } from "@recount/domain/billing";
-import { ClientId, ProjectId } from "@recount/kernel";
+import type { HourlyRateAmount } from "@recount/domain/billing";
+import { CalendarDate, ClientId, ProjectId } from "@recount/kernel";
 import { Schema, SchemaTransformation } from "effect";
 
-export const HourlyRateTargetColumns = Schema.Struct({
+export const HourlyRateKeyColumns = Schema.Struct({
   projectId: Schema.NullOr(ProjectId),
   clientId: Schema.NullOr(ClientId),
+  effectiveFrom: Schema.NullOr(CalendarDate),
 });
 
-export type HourlyRateTargetColumns = typeof HourlyRateTargetColumns.Type;
+export type HourlyRateKeyColumns = typeof HourlyRateKeyColumns.Type;
 
-export function hourlyRateTargetColumns(
-  target: HourlyRateTarget
-): HourlyRateTargetColumns {
+export function hourlyRateTargetColumns(target: HourlyRateTarget) {
   return HourlyRateTarget.match(target, {
     Client: ({ clientId }) => ({ projectId: null, clientId }),
     Project: ({ projectId }) => ({ projectId, clientId: null }),
   });
 }
 
-export const HourlyRateRow = Schema.Union([
+const RawHourlyRateRow = Schema.Union([
   Schema.Struct({
     projectId: ProjectId,
     clientId: Schema.Null,
-    amount: HourlyRateAmountFromString,
+    effectiveFrom: Schema.NullOr(CalendarDate),
+    amount: Schema.NullOr(HourlyRateAmountFromString),
   }),
   Schema.Struct({
     projectId: Schema.Null,
     clientId: ClientId,
-    amount: HourlyRateAmountFromString,
+    effectiveFrom: Schema.NullOr(CalendarDate),
+    amount: Schema.NullOr(HourlyRateAmountFromString),
   }),
-]).pipe(
+]);
+
+type ValidHourlyRateRow = typeof RawHourlyRateRow.Type &
+  (
+    | { readonly effectiveFrom: null; readonly amount: HourlyRateAmount }
+    | {
+        readonly effectiveFrom: CalendarDate;
+        readonly amount: HourlyRateAmount | null;
+      }
+  );
+
+export const HourlyRateRow = RawHourlyRateRow.pipe(
+  Schema.refine(
+    (row): row is ValidHourlyRateRow =>
+      row.effectiveFrom !== null || row.amount !== null
+  ),
   Schema.decodeTo(
     Schema.toType(HourlyRate),
     SchemaTransformation.transform({
-      decode: (row): HourlyRate => ({
-        target:
+      decode: (row): HourlyRate => {
+        const target =
           row.projectId === null
             ? HourlyRateTarget.cases.Client.make({ clientId: row.clientId })
-            : HourlyRateTarget.cases.Project.make({ projectId: row.projectId }),
-        amount: row.amount,
-      }),
-      encode: ({ target, amount }) =>
+            : HourlyRateTarget.cases.Project.make({ projectId: row.projectId });
+
+        return row.effectiveFrom === null
+          ? { target, effectiveFrom: null, amount: row.amount }
+          : { target, effectiveFrom: row.effectiveFrom, amount: row.amount };
+      },
+      encode: ({ target, effectiveFrom, amount }): ValidHourlyRateRow =>
         HourlyRateTarget.match(target, {
-          Client: ({ clientId }) => ({ projectId: null, clientId, amount }),
-          Project: ({ projectId }) => ({ projectId, clientId: null, amount }),
+          Client: ({ clientId }) =>
+            effectiveFrom === null
+              ? { projectId: null, clientId, effectiveFrom: null, amount }
+              : { projectId: null, clientId, effectiveFrom, amount },
+          Project: ({ projectId }) =>
+            effectiveFrom === null
+              ? { projectId, clientId: null, effectiveFrom: null, amount }
+              : { projectId, clientId: null, effectiveFrom, amount },
         }),
     })
   )

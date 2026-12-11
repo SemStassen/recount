@@ -70,3 +70,12 @@ export const CalendarDate = Schema.String.check(
 ).pipe(Schema.brand("CalendarDate"));
 
 export type CalendarDate = typeof CalendarDate.Type;
+
+export function calendarDateInZone(
+  instant: DateTime.DateTime,
+  timeZone: DateTime.TimeZone
+): CalendarDate {
+  return CalendarDate.make(
+    DateTime.formatIsoDate(DateTime.setZone(instant, timeZone))
+  );
+}

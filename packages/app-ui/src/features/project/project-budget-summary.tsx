@@ -1,6 +1,7 @@
+import { useAtomValue } from "@effect/atom-react";
 import {
   durationAtHourlyRate,
-  effectiveHourlyRate,
+  effectiveHourlyRateAt,
 } from "@recount/domain/billing";
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import {
@@ -9,7 +10,7 @@ import {
   burnTotalsSpent,
 } from "@recount/domain/budget";
 import type { BurnTotals, ProjectBudgetAmount } from "@recount/domain/budget";
-import { addCalendarMonths } from "@recount/kernel";
+import { addCalendarMonths, calendarDateInZone } from "@recount/kernel";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { Badge } from "@recount/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@recount/ui/card";
@@ -24,7 +25,9 @@ import { BigDecimal, Duration, Option } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
+import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { useWorkspaceQuerySuspense } from "#atoms/use-workspace-query.ts";
+import { useWorkspace } from "#hooks/use-workspace.ts";
 import {
   formatDuration,
   formatLongMonthYear,
@@ -257,6 +260,9 @@ interface ProjectBudgetSummaryProps {
 }
 
 export function ProjectBudgetSummary({ project }: ProjectBudgetSummaryProps) {
+  const { timeZone } = useWorkspace();
+  const nowUtc = useAtomValue(nowUtcMinuteAtom);
+  const today = calendarDateInZone(nowUtc, timeZone);
   const billing = useWorkspaceQuerySuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceQuerySuspense(listViewableProjectBurnsQuery);
 
@@ -271,10 +277,14 @@ export function ProjectBudgetSummary({ project }: ProjectBudgetSummaryProps) {
 
   const { currency } = billing.value.settings;
 
-  const hourlyRate = effectiveHourlyRate(billing.value.hourlyRates, {
-    projectId: project.id,
-    clientId: project.clientId,
-  });
+  const hourlyRate = effectiveHourlyRateAt(
+    billing.value.hourlyRates,
+    {
+      projectId: project.id,
+      clientId: project.clientId,
+    },
+    today
+  );
 
   const { total, budget } = maybeProjectBurn.value;
 

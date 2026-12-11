@@ -10,6 +10,7 @@ import {
   AppPage,
   AppPageContent,
   AppPageHeader,
+  AppPageHeaderRow,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 
@@ -22,16 +23,18 @@ export function ActivitiesPage() {
   return (
     <AppPage>
       <AppPageHeader>
-        <AppPageHeaderStart>
-          <AppBreadcrumbs page="Activities" />
-        </AppPageHeaderStart>
-        <AppPageHeaderEnd>
-          <ActionButton
-            size="sm"
-            action={createActivityAction}
-            subject={undefined}
-          />
-        </AppPageHeaderEnd>
+        <AppPageHeaderRow>
+          <AppPageHeaderStart>
+            <AppBreadcrumbs page="Activities" />
+          </AppPageHeaderStart>
+          <AppPageHeaderEnd>
+            <ActionButton
+              size="sm"
+              action={createActivityAction}
+              subject={undefined}
+            />
+          </AppPageHeaderEnd>
+        </AppPageHeaderRow>
       </AppPageHeader>
       <AppPageContent width="full">
         <div>

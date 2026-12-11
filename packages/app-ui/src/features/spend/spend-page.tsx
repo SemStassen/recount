@@ -10,6 +10,7 @@ import {
   AppPageContent,
   AppPageHeader,
   AppPageHeaderEnd,
+  AppPageHeaderRow,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 
@@ -22,12 +23,14 @@ export function SpendPage() {
   return (
     <AppPage>
       <AppPageHeader>
-        <AppPageHeaderStart>
-          <AppBreadcrumbs page="Spend" />
-        </AppPageHeaderStart>
-        <AppPageHeaderEnd>
-          <ActionButton size="sm" action={createSpendAction} subject={null} />
-        </AppPageHeaderEnd>
+        <AppPageHeaderRow>
+          <AppPageHeaderStart>
+            <AppBreadcrumbs page="Spend" />
+          </AppPageHeaderStart>
+          <AppPageHeaderEnd>
+            <ActionButton size="sm" action={createSpendAction} subject={null} />
+          </AppPageHeaderEnd>
+        </AppPageHeaderRow>
       </AppPageHeader>
       <AppPageContent width="full">
         <div>
