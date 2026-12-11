@@ -4,7 +4,6 @@ import type { BetterAuthPlugin } from "better-auth";
 import {
   APIError,
   createAuthEndpoint,
-  createAuthMiddleware,
   sessionMiddleware,
 } from "better-auth/api";
 import { Schema } from "effect";
@@ -43,24 +42,6 @@ export const oauthConsentPlugin = {
         },
       },
     });
-  },
-  hooks: {
-    before: [
-      {
-        // Only resource-bound access tokens run the approval check above. Without a resource,
-        // Better Auth issues an opaque token instead.
-        matcher: (context) => context.path === "/oauth2/authorize",
-        // oxlint-disable-next-line require-await -- Better Auth requires middleware handlers to return a Promise.
-        handler: createAuthMiddleware(async (ctx) => {
-          if (ctx.query?.resource === undefined) {
-            throw new APIError("BAD_REQUEST", {
-              error: "invalid_target",
-              error_description: "resource is required",
-            });
-          }
-        }),
-      },
-    ],
   },
   endpoints: {
     revokeOauthConsent: createAuthEndpoint(

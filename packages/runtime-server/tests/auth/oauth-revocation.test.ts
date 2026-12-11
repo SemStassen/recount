@@ -244,53 +244,29 @@ describe("MCP connection revocation", () => {
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
-  it.effect(
-    "refuses authorization without a resource and removes the built-in consent endpoints",
-    () =>
-      Effect.gen(function* () {
-        const owner = yield* makeMcpTestHarness();
-        const tokens = yield* owner.mintTokens("openid read");
+  it.effect("removes the built-in consent endpoints", () =>
+    Effect.gen(function* () {
+      const owner = yield* makeMcpTestHarness();
+      const tokens = yield* owner.mintTokens("openid read");
 
-        const authorizeUrl = new URL(
-          `${owner.baseUrl}/api/auth/oauth2/authorize`
-        );
-
-        authorizeUrl.search = new URLSearchParams({
-          response_type: "code",
-          client_id: "https://client.example/oauth-client.json",
-          redirect_uri: "https://client.example/callback",
-          scope: "openid read",
-          state: "no-resource",
-          code_challenge: yield* sha256Base64Url(generateUuid()),
-          code_challenge_method: "S256",
-        }).toString();
-
-        const authorized = yield* owner.handleAuth(
-          new Request(authorizeUrl, {
-            headers: { cookie: tokens.cookieHeader },
+      for (const path of ["delete-consent", "update-consent"]) {
+        const response = yield* owner.handleAuth(
+          new Request(`${owner.baseUrl}/api/auth/oauth2/${path}`, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              origin: "https://app.recount.test",
+              cookie: tokens.cookieHeader,
+            },
+            body: JSON.stringify({
+              id: generateUuid(),
+              update: { scopes: [] },
+            }),
           })
         );
 
-        expect(authorized.status).toBe(400);
-
-        for (const path of ["delete-consent", "update-consent"]) {
-          const response = yield* owner.handleAuth(
-            new Request(`${owner.baseUrl}/api/auth/oauth2/${path}`, {
-              method: "POST",
-              headers: {
-                "content-type": "application/json",
-                origin: "https://app.recount.test",
-                cookie: tokens.cookieHeader,
-              },
-              body: JSON.stringify({
-                id: generateUuid(),
-                update: { scopes: [] },
-              }),
-            })
-          );
-
-          expect(response.status).toBe(404);
-        }
-      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+        expect(response.status).toBe(404);
+      }
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });
