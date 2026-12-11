@@ -6,7 +6,6 @@ import {
 import { ClientId, ProjectId } from "@recount/kernel";
 import { Schema, SchemaTransformation } from "effect";
 
-/** A row stores its target as nullable columns, with exactly one set. */
 export const HourlyRateTargetColumns = Schema.Struct({
   projectId: Schema.NullOr(ProjectId),
   clientId: Schema.NullOr(ClientId),
@@ -23,37 +22,33 @@ export function hourlyRateTargetColumns(
   });
 }
 
-function decodeHourlyRateTarget(
-  projectId: ProjectId | null,
-  clientId: ClientId | null
-): HourlyRateTarget {
-  if (projectId !== null) {
-    return HourlyRateTarget.cases.Project.make({ projectId });
-  }
-
-  if (clientId !== null) {
-    return HourlyRateTarget.cases.Client.make({ clientId });
-  }
-
-  // Database check hourly_rates_one_target_check guarantees one target column is set.
-  throw new Error("Hourly rate row has neither projectId nor clientId");
-}
-
-export const HourlyRateRow = Schema.Struct({
-  ...HourlyRateTargetColumns.fields,
-  amount: HourlyRateAmountFromString,
-}).pipe(
+export const HourlyRateRow = Schema.Union([
+  Schema.Struct({
+    projectId: ProjectId,
+    clientId: Schema.Null,
+    amount: HourlyRateAmountFromString,
+  }),
+  Schema.Struct({
+    projectId: Schema.Null,
+    clientId: ClientId,
+    amount: HourlyRateAmountFromString,
+  }),
+]).pipe(
   Schema.decodeTo(
     Schema.toType(HourlyRate),
     SchemaTransformation.transform({
-      decode: ({ projectId, clientId, amount }): HourlyRate => ({
-        target: decodeHourlyRateTarget(projectId, clientId),
-        amount,
+      decode: (row): HourlyRate => ({
+        target:
+          row.projectId === null
+            ? HourlyRateTarget.cases.Client.make({ clientId: row.clientId })
+            : HourlyRateTarget.cases.Project.make({ projectId: row.projectId }),
+        amount: row.amount,
       }),
-      encode: ({ target, amount }) => ({
-        ...hourlyRateTargetColumns(target),
-        amount,
-      }),
+      encode: ({ target, amount }) =>
+        HourlyRateTarget.match(target, {
+          Client: ({ clientId }) => ({ projectId: null, clientId, amount }),
+          Project: ({ projectId }) => ({ projectId, clientId: null, amount }),
+        }),
     })
   )
 );
