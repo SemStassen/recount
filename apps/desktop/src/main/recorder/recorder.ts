@@ -137,6 +137,11 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
     Layer.effect(
       Recorder,
       Effect.gen(function* () {
+        const {
+          recoveryAttempts: maxRecoveryAttempts = 3,
+          recoveryDelay = 1000,
+        } = options;
+
         const recorderPreferenceStore = yield* RecorderPreferenceStore;
         const recordingEngine = yield* RecordingEngine;
         const recorderScope = yield* Effect.scope;
@@ -232,6 +237,17 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             )
           );
 
+        const waitForRetryOrBackoff = (
+          retryRequested: Latch.Latch,
+          attempt: number
+        ) =>
+          retryRequested.await.pipe(
+            Effect.timeoutOrElse({
+              duration: recoveryDelay * attempt,
+              orElse: () => Effect.void,
+            })
+          );
+
         const isCaptureEligible = () =>
           !captureIntent.isShuttingDown &&
           !captureIntent.isSuspended &&
@@ -316,7 +332,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
 
           if (
             !failure.retryable ||
-            captureLifetime.recoveryAttempts >= (options.recoveryAttempts ?? 3)
+            captureLifetime.recoveryAttempts >= maxRecoveryAttempts
           ) {
             return false;
           }
@@ -423,13 +439,9 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             );
 
             if (shouldRecoverCapture) {
-              yield* captureLifetime.changeRequested.await.pipe(
-                Effect.timeoutOrElse({
-                  duration:
-                    (options.recoveryDelay ?? 1000) *
-                    captureLifetime.recoveryAttempts,
-                  orElse: () => Effect.void,
-                })
+              yield* waitForRetryOrBackoff(
+                captureLifetime.changeRequested,
+                captureLifetime.recoveryAttempts
               );
               yield* withStateTransition(prepareCaptureRecovery);
             }
@@ -549,23 +561,19 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             }
 
             const error = failure.success;
-            yield* Effect.logError("[recorder] history service failed.", {
+            yield* Effect.logError("[recorder] recording engine failed.", {
               reason: error.reason,
               exitCode: error.exitCode,
             });
 
             if (
               error.retryable &&
-              recordingEngineRecoveryAttempts < (options.recoveryAttempts ?? 3)
+              recordingEngineRecoveryAttempts < maxRecoveryAttempts
             ) {
               recordingEngineRecoveryAttempts += 1;
-              yield* recordingEngineLifetime.retryRequested.await.pipe(
-                Effect.timeoutOrElse({
-                  duration:
-                    (options.recoveryDelay ?? 1000) *
-                    recordingEngineRecoveryAttempts,
-                  orElse: () => Effect.void,
-                })
+              yield* waitForRetryOrBackoff(
+                recordingEngineLifetime.retryRequested,
+                recordingEngineRecoveryAttempts
               );
             } else {
               yield* recordingEngineLifetime.retryRequested.await;
@@ -641,13 +649,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
         ) =>
           Effect.acquireUseRelease(
             withStateTransition(
-              Effect.suspend(() => {
-                if (captureIntent.isShuttingDown) {
-                  return Effect.fail(
-                    new RecorderError({ reason: "shuttingDown" })
-                  );
-                }
-
+              Effect.andThen(ensureRecorderIsOpen, () => {
                 if (recordingEngineLifetime.sessionState.phase !== "running") {
                   return Effect.fail(
                     new RecorderError({ reason: "recordingEngineUnavailable" })
@@ -698,26 +700,13 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
 
             yield* retiredCapture.waitForCleanup.pipe(
               Effect.ensuring(
-                Effect.gen(function* () {
-                  if (!recordingEngineLifetime.workerFiber) {
-                    return yield* Effect.void;
-                  }
-
-                  yield* Fiber.interrupt(recordingEngineLifetime.workerFiber);
-
-                  const exit = yield* Fiber.await(
-                    recordingEngineLifetime.workerFiber
-                  );
-
-                  if (
-                    Exit.isFailure(exit) &&
-                    !Cause.hasInterruptsOnly(exit.cause)
-                  ) {
-                    return yield* failWithFatalCause(exit.cause);
-                  }
-
-                  return yield* Effect.void;
-                })
+                Effect.suspend(() =>
+                  recordingEngineLifetime.workerFiber
+                    ? interruptAndJoinWorker(
+                        recordingEngineLifetime.workerFiber
+                      )
+                    : Effect.void
+                )
               )
             );
           })
@@ -752,36 +741,27 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           }),
           handlePowerEvent: Effect.fn("Recorder.handlePowerEvent")(
             function* (event) {
-              let waitForCaptureCleanup = Effect.void;
-              yield* withStateTransition(
+              const retiredCapture = yield* withStateTransition(
                 Effect.gen(function* () {
                   yield* ensureRecorderIsOpen;
 
-                  if (event === "suspend") {
-                    captureIntent.isSuspended = true;
-                  }
-
-                  if (event === "resume") {
-                    captureIntent.isSuspended = false;
-                  }
-
-                  if (event === "lock-screen") {
-                    captureIntent.isScreenLocked = true;
-                  }
-
-                  if (event === "unlock-screen") {
-                    captureIntent.isScreenLocked = false;
+                  if (event === "suspend" || event === "resume") {
+                    captureIntent.isSuspended = event === "suspend";
+                  } else {
+                    captureIntent.isScreenLocked = event === "lock-screen";
                   }
 
                   if (isCaptureEligible()) {
                     yield* requestEligibleCapture();
-                  } else {
-                    waitForCaptureCleanup = (yield* retireCapture)
-                      .waitForCleanup;
+
+                    return { waitForCleanup: Effect.void };
                   }
+
+                  return yield* retireCapture;
                 })
               );
-              yield* waitForCaptureCleanup;
+
+              yield* retiredCapture.waitForCleanup;
             },
             Effect.uninterruptible,
             Effect.catchCause(failWithFatalCause)
