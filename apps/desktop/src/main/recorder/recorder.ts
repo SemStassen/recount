@@ -3,7 +3,7 @@ import type {
   RecordedActivitySummary,
   RecordedActivityStatus,
 } from "@recount/app-ui/host";
-import type * as TimeRange from "@recount/kernel/time-range";
+import type { TimeRange } from "@recount/kernel";
 import type { Scope, Stream } from "effect";
 import {
   Cause,

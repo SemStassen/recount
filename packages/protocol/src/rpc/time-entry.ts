@@ -1,6 +1,5 @@
 import { TimeEntry } from "@recount/domain/time-entry";
-import { AuthorizationError } from "@recount/kernel";
-import * as TimeRange from "@recount/kernel/time-range";
+import { AuthorizationError, TimeRange } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 

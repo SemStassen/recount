@@ -1,8 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { effectiveHourlyRateAt } from "@recount/domain/billing";
 import { canAssignClient } from "@recount/domain/project";
-import * as CalendarDate from "@recount/kernel/calendar-date";
-import * as CalendarMonth from "@recount/kernel/calendar-month";
+import { CalendarDate, CalendarMonth } from "@recount/kernel";
 import { Card, CardContent, CardHeader, CardTitle } from "@recount/ui/card";
 import {
   Collapsible,

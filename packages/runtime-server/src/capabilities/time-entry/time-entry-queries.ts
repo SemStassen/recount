@@ -1,8 +1,7 @@
 import { Database, timeEntriesTable } from "@recount/db";
 import type { TimeEntry } from "@recount/domain/time-entry";
-import { requirePermission, WorkspaceActor } from "@recount/kernel";
+import { requirePermission, WorkspaceActor, TimeRange } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
-import * as TimeRange from "@recount/kernel/time-range";
 import { and, eq, gt, lt } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";

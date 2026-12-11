@@ -56,6 +56,16 @@ export {
   HttpUrlFromString,
 } from "./primitives.ts";
 
+export * as CalendarDate from "./calendar-date.ts";
+
+export * as CalendarDateRange from "./calendar-date-range.ts";
+
+export * as CalendarMonth from "./calendar-month.ts";
+
+export * as TimeRange from "./time-range.ts";
+
+export * as SemVersion from "./sem-version.ts";
+
 export { makeEffectiveSchedule } from "./effective-schedule.ts";
 
 export type { EffectiveEntryStatus } from "./effective-schedule.ts";

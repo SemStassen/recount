@@ -1,4 +1,4 @@
-import * as CalendarMonth from "@recount/kernel/calendar-month";
+import { CalendarMonth } from "@recount/kernel";
 import { BigDecimal, Schema } from "effect";
 
 import { MoneyAmount } from "#billing";

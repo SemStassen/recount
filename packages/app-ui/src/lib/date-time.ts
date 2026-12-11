@@ -1,7 +1,5 @@
-import type { Weekday } from "@recount/kernel";
-import * as CalendarDate from "@recount/kernel/calendar-date";
-import * as CalendarMonth from "@recount/kernel/calendar-month";
-import type * as TimeRange from "@recount/kernel/time-range";
+import { CalendarDate, CalendarMonth } from "@recount/kernel";
+import type { Weekday, TimeRange } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
 /** The index of each weekday, as `Date.getDay` counts them (Sunday is 0). Effect DateTime uses the same order. */

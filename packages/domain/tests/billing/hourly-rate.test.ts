@@ -1,6 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ClientId, generateUuid, ProjectId } from "@recount/kernel";
-import * as CalendarDate from "@recount/kernel/calendar-date";
+import {
+  ClientId,
+  generateUuid,
+  ProjectId,
+  CalendarDate,
+} from "@recount/kernel";
 import { BigDecimal, Duration, Option, Schema } from "effect";
 
 import { CurrencyCode } from "#billing/currency.ts";

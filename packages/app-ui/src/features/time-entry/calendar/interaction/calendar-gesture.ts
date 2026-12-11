@@ -1,6 +1,6 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
-import type * as TimeRange from "@recount/kernel/time-range";
+import type { TimeRange } from "@recount/kernel";
 import { Equal } from "effect";
 
 import type { TimeEntryPreview } from "../../time-entry-editor/use-time-entry-preview.ts";

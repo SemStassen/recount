@@ -1,5 +1,4 @@
-import type { TimeEntryId } from "@recount/kernel";
-import type * as TimeRange from "@recount/kernel/time-range";
+import type { TimeEntryId, TimeRange } from "@recount/kernel";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 

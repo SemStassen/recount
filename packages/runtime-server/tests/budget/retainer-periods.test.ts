@@ -2,8 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { HourlyRateTarget } from "@recount/domain/billing";
 import { ProjectBudgetBurn, burnTotalsSpent } from "@recount/domain/budget";
 import { SpendTarget } from "@recount/domain/spend";
-import * as CalendarDate from "@recount/kernel/calendar-date";
-import * as CalendarMonth from "@recount/kernel/calendar-month";
+import { CalendarDate, CalendarMonth } from "@recount/kernel";
 import { BigDecimal, DateTime, Duration, Effect } from "effect";
 import { TestClock } from "effect/testing";
 

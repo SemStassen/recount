@@ -1,5 +1,9 @@
-import { ProjectId, SpendId, WorkspaceMemberId } from "@recount/kernel";
-import * as CalendarDateRange from "@recount/kernel/calendar-date-range";
+import {
+  ProjectId,
+  SpendId,
+  WorkspaceMemberId,
+  CalendarDateRange,
+} from "@recount/kernel";
 import { BigDecimal, Schema } from "effect";
 
 import { MoneyAmount } from "#billing";

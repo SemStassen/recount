@@ -1,6 +1,6 @@
 import type { RecordedActivitySummary } from "@recount/app-ui/host";
 import { WorkSuggestionError } from "@recount/app-ui/host";
-import type * as TimeRange from "@recount/kernel/time-range";
+import type { TimeRange } from "@recount/kernel";
 import type { Scope, Effect } from "effect";
 import { Context, Schema } from "effect";
 

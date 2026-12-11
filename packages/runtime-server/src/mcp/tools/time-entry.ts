@@ -4,8 +4,7 @@ import {
   TimeEntry,
   UpdateTimeEntryCommand,
 } from "@recount/domain/time-entry";
-import { WorkspaceActor } from "@recount/kernel";
-import * as TimeRange from "@recount/kernel/time-range";
+import { WorkspaceActor, TimeRange } from "@recount/kernel";
 import { Effect, Schema, Struct } from "effect";
 
 import { TimeEntryQueries } from "#capabilities/time-entry";

@@ -9,8 +9,8 @@ import {
   resolveInheritedHourlyRateAt,
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
+import { CalendarDate } from "@recount/kernel";
 import type { ClientId, ProjectId } from "@recount/kernel";
-import * as CalendarDate from "@recount/kernel/calendar-date";
 import { Button } from "@recount/ui/button";
 import {
   createDialogHandle,

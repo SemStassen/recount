@@ -11,9 +11,9 @@ import {
   requirePermission,
   WorkspaceActor,
   WorkspaceMemberId,
+  TimeRange,
 } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
-import * as TimeRange from "@recount/kernel/time-range";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";

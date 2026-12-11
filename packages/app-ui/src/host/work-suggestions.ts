@@ -1,5 +1,4 @@
-import { ActivityId, ProjectId, WorkspaceId } from "@recount/kernel";
-import * as TimeRange from "@recount/kernel/time-range";
+import { ActivityId, ProjectId, WorkspaceId, TimeRange } from "@recount/kernel";
 import type { Effect, DateTime } from "effect";
 import { Schema } from "effect";
 

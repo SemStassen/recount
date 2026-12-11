@@ -1,6 +1,4 @@
-import type { ClockFormat } from "@recount/kernel";
-import type * as CalendarDate from "@recount/kernel/calendar-date";
-import type * as CalendarMonth from "@recount/kernel/calendar-month";
+import type { ClockFormat, CalendarDate, CalendarMonth } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
 import { dayToUtcDate } from "./date-time.ts";

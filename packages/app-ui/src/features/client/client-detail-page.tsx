@@ -1,7 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { effectiveHourlyRateAt } from "@recount/domain/billing";
 import { Client, UpdateClientCommand } from "@recount/domain/client";
-import * as CalendarDate from "@recount/kernel/calendar-date";
+import { CalendarDate } from "@recount/kernel";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,

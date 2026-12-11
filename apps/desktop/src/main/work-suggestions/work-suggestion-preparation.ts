@@ -1,4 +1,4 @@
-import type * as TimeRange from "@recount/kernel/time-range";
+import type { TimeRange } from "@recount/kernel";
 import { Array as EffectArray, DateTime, Order } from "effect";
 
 import type {

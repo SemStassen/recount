@@ -1,7 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
-import { generateUuid, ProjectId, WorkspaceMemberId } from "@recount/kernel";
-import * as CalendarDate from "@recount/kernel/calendar-date";
-import * as CalendarMonth from "@recount/kernel/calendar-month";
+import {
+  generateUuid,
+  ProjectId,
+  WorkspaceMemberId,
+  CalendarDate,
+  CalendarMonth,
+} from "@recount/kernel";
 import { BigDecimal, DateTime, Duration } from "effect";
 
 import { CurrencyCode, HourlyRateTarget } from "#billing";

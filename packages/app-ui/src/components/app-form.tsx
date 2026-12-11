@@ -1,6 +1,6 @@
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import { HexColor as HexColorSchema } from "@recount/kernel";
-import type * as CalendarDate from "@recount/kernel/calendar-date";
+import type { CalendarDate } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import type {
   FieldDescriptionProps,

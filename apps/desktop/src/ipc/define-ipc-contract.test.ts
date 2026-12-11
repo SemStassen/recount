@@ -1,5 +1,5 @@
 import { assert, describe, expect, it } from "@effect/vitest";
-import * as TimeRange from "@recount/kernel/time-range";
+import { TimeRange } from "@recount/kernel";
 import { Cause, DateTime, Effect, Exit, Schema } from "effect";
 
 import { defineIpcContract } from "./define-ipc-contract.ts";

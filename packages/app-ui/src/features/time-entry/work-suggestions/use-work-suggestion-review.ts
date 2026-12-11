@@ -3,7 +3,7 @@ import {
   canAssignActivity,
   canAssignProject,
 } from "@recount/domain/time-entry";
-import * as TimeRange from "@recount/kernel/time-range";
+import { TimeRange } from "@recount/kernel";
 import { useToastManager } from "@recount/ui/toast";
 import { DateTime, Duration, Effect, Exit, Struct } from "effect";
 import { use } from "react";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { generateUuid, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
-import type * as TimeRange from "@recount/kernel/time-range";
+import type { TimeRange } from "@recount/kernel";
 import { DateTime, Option } from "effect";
 
 import {

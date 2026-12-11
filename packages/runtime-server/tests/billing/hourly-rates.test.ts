@@ -11,8 +11,7 @@ import {
 import type { HourlyRate } from "@recount/domain/billing";
 import { DeleteClientCommand } from "@recount/domain/client";
 import { DeleteProjectCommand } from "@recount/domain/project";
-import { generateUuid, IdempotencyKey } from "@recount/kernel";
-import * as CalendarDate from "@recount/kernel/calendar-date";
+import { generateUuid, IdempotencyKey, CalendarDate } from "@recount/kernel";
 import { BigDecimal, Effect, Schema } from "effect";
 
 import { BillingQueries } from "#capabilities/billing";

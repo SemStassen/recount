@@ -4,9 +4,9 @@ import {
   ProjectId,
   TimeEntryId,
   WorkspaceMemberId,
+  TimeRange,
 } from "@recount/kernel";
 import type { WorkspaceActorShape } from "@recount/kernel";
-import * as TimeRange from "@recount/kernel/time-range";
 import { Schema } from "effect";
 
 import type { Activity } from "#activity";

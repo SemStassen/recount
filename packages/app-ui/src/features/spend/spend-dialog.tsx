@@ -4,7 +4,7 @@ import {
   SpendTarget,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
-import * as CalendarMonth from "@recount/kernel/calendar-month";
+import { CalendarMonth } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
   createDialogHandle,

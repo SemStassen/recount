@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import * as CalendarDate from "@recount/kernel/calendar-date";
+import { CalendarDate } from "@recount/kernel";
 import { Option } from "effect";
 
 import { Spend, SpendPatch } from "./spend.ts";

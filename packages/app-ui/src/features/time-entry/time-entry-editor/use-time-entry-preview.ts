@@ -1,5 +1,5 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
-import * as TimeRange from "@recount/kernel/time-range";
+import { TimeRange } from "@recount/kernel";
 import { useSelector } from "@tanstack/react-form";
 import { Schema } from "effect";
 

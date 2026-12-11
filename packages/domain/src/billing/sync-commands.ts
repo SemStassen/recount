@@ -1,5 +1,8 @@
-import { workspaceMembersWith, WorkspaceCommand } from "@recount/kernel";
-import * as CalendarDate from "@recount/kernel/calendar-date";
+import {
+  workspaceMembersWith,
+  WorkspaceCommand,
+  CalendarDate,
+} from "@recount/kernel";
 import { Schema } from "effect";
 
 import { ClientNotFoundError } from "#client";

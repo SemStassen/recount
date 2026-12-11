@@ -1,5 +1,5 @@
 import { WorkspaceId } from "@recount/kernel";
-import type * as TimeRange from "@recount/kernel/time-range";
+import type { TimeRange } from "@recount/kernel";
 import {
   Context,
   DateTime,

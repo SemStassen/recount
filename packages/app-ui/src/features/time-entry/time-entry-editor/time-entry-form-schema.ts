@@ -1,5 +1,5 @@
 import { TimeEntry } from "@recount/domain/time-entry";
-import * as TimeRange from "@recount/kernel/time-range";
+import { TimeRange } from "@recount/kernel";
 import { DateTime, Schema } from "effect";
 
 export const TimeEntryForm = Schema.Struct({

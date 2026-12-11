@@ -1,7 +1,9 @@
-import { ProjectId } from "@recount/kernel";
-import * as CalendarDate from "@recount/kernel/calendar-date";
-import * as CalendarDateRange from "@recount/kernel/calendar-date-range";
-import * as CalendarMonth from "@recount/kernel/calendar-month";
+import {
+  ProjectId,
+  CalendarDate,
+  CalendarDateRange,
+  CalendarMonth,
+} from "@recount/kernel";
 import { Array, BigDecimal, DateTime, Duration, Schema } from "effect";
 
 import {

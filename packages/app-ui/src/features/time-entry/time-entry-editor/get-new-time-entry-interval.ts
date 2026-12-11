@@ -1,4 +1,4 @@
-import type * as TimeRange from "@recount/kernel/time-range";
+import type { TimeRange } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
 import { zonedDayRange } from "#lib/date-time.ts";

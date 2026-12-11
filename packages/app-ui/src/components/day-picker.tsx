@@ -1,4 +1,4 @@
-import * as CalendarDate from "@recount/kernel/calendar-date";
+import { CalendarDate } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Calendar } from "@recount/ui/calendar";
 import { FieldControl } from "@recount/ui/field";

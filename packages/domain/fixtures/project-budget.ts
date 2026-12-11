@@ -1,4 +1,4 @@
-import type * as CalendarMonth from "@recount/kernel/calendar-month";
+import type { CalendarMonth } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { ProjectBudget, ProjectBudgetAmountFromString } from "#budget";

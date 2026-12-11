@@ -5,7 +5,7 @@ import type {
   WorkSuggestionDecision,
   WorkSuggestionRequest,
 } from "@recount/app-ui/host";
-import * as TimeRange from "@recount/kernel/time-range";
+import { TimeRange } from "@recount/kernel";
 import { DateTime, Duration, Equal, Order, Schema, Struct } from "effect";
 
 import type { WorkSuggestionResult } from "./ports.ts";

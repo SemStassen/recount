@@ -1,5 +1,5 @@
+import { CalendarMonth } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
-import * as CalendarMonth from "@recount/kernel/calendar-month";
 import { Effect, Option } from "effect";
 import type { DateTime } from "effect";
 import { Atom } from "effect/reactivity";

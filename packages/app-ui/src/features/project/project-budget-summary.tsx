@@ -10,8 +10,7 @@ import {
   burnTotalsSpent,
 } from "@recount/domain/budget";
 import type { BurnTotals, ProjectBudgetAmount } from "@recount/domain/budget";
-import * as CalendarDate from "@recount/kernel/calendar-date";
-import * as CalendarMonth from "@recount/kernel/calendar-month";
+import { CalendarDate, CalendarMonth } from "@recount/kernel";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { Badge } from "@recount/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@recount/ui/card";

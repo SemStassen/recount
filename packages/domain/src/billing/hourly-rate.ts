@@ -1,6 +1,10 @@
-import { ClientId, makeEffectiveSchedule, ProjectId } from "@recount/kernel";
+import {
+  ClientId,
+  makeEffectiveSchedule,
+  ProjectId,
+  CalendarDate,
+} from "@recount/kernel";
 import type { EffectiveEntryStatus } from "@recount/kernel";
-import * as CalendarDate from "@recount/kernel/calendar-date";
 import {
   Array,
   BigDecimal,

@@ -1,5 +1,4 @@
-import { HttpUrlString } from "@recount/kernel";
-import * as SemVersion from "@recount/kernel/sem-version";
+import { HttpUrlString, SemVersion } from "@recount/kernel";
 import { createEnv } from "@t3-oss/env-core";
 import { Schema } from "effect";
 

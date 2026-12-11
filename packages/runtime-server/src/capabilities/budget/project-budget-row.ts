@@ -2,9 +2,7 @@ import {
   ProjectBudget,
   ProjectBudgetAmountFromString,
 } from "@recount/domain/budget";
-import { ProjectId } from "@recount/kernel";
-import * as CalendarDate from "@recount/kernel/calendar-date";
-import * as CalendarMonth from "@recount/kernel/calendar-month";
+import { ProjectId, CalendarDate, CalendarMonth } from "@recount/kernel";
 import { Schema, SchemaTransformation } from "effect";
 
 const ProjectBudgetRowFields = Schema.Struct({

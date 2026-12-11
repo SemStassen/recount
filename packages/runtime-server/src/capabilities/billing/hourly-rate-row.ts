@@ -4,8 +4,7 @@ import {
   HourlyRateTarget,
 } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
-import { ClientId, ProjectId } from "@recount/kernel";
-import * as CalendarDate from "@recount/kernel/calendar-date";
+import { ClientId, ProjectId, CalendarDate } from "@recount/kernel";
 import { Schema, SchemaTransformation } from "effect";
 
 export const HourlyRateKeyColumns = Schema.Struct({

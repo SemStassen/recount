@@ -1,6 +1,6 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
-import type * as TimeRange from "@recount/kernel/time-range";
+import type { TimeRange } from "@recount/kernel";
 import { useSelector } from "@tanstack/react-form";
 import { DateTime, Effect, Exit } from "effect";
 import { useState } from "react";

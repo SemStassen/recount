@@ -5,7 +5,7 @@ import {
   transactionPgLayer,
   PgPool,
 } from "@recount/db";
-import * as SemVersion from "@recount/kernel/sem-version";
+import { SemVersion } from "@recount/kernel";
 import { Effect, Layer, Option, Schema } from "effect";
 import {
   FetchHttpClient,

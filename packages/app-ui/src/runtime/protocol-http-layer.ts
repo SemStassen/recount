@@ -1,4 +1,4 @@
-import * as SemVersion from "@recount/kernel/sem-version";
+import { SemVersion } from "@recount/kernel";
 import {
   desktopVersionHeader,
   outdatedDesktopStatus,

@@ -1,5 +1,5 @@
+import { TimeRange } from "@recount/kernel";
 import type { Weekday } from "@recount/kernel";
-import * as TimeRange from "@recount/kernel/time-range";
 import { Array, DateTime, Duration } from "effect";
 
 import type { CalendarDayCount } from "#atoms/device-settings.ts";

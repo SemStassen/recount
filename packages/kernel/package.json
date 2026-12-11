@@ -7,12 +7,7 @@
     "#*": "./src/*"
   },
   "exports": {
-    ".": "./src/index.ts",
-    "./calendar-date": "./src/calendar-date.ts",
-    "./calendar-month": "./src/calendar-month.ts",
-    "./calendar-date-range": "./src/calendar-date-range.ts",
-    "./time-range": "./src/time-range.ts",
-    "./sem-version": "./src/sem-version.ts"
+    ".": "./src/index.ts"
   },
   "scripts": {
     "test": "vp test run"

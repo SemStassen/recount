@@ -1,4 +1,4 @@
-import * as TimeRange from "@recount/kernel/time-range";
+import { TimeRange } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
 import { timeEntryStep } from "../../time-entry-step.ts";

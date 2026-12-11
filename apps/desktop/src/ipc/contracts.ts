@@ -10,7 +10,7 @@ import {
   WorkSuggestionDecision,
   WorkSuggestionError,
 } from "@recount/app-ui/host";
-import * as TimeRange from "@recount/kernel/time-range";
+import { TimeRange } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { defineIpcContract } from "./define-ipc-contract.ts";

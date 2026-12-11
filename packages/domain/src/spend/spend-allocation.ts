@@ -1,6 +1,5 @@
-import { ProjectId } from "@recount/kernel";
-import type * as CalendarDate from "@recount/kernel/calendar-date";
-import * as TimeRange from "@recount/kernel/time-range";
+import { ProjectId, TimeRange } from "@recount/kernel";
+import type { CalendarDate } from "@recount/kernel";
 import type { Option } from "effect";
 import {
   Array,

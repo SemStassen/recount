@@ -7,7 +7,7 @@ import {
   burnTotalsSpent,
 } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
-import * as CalendarDate from "@recount/kernel/calendar-date";
+import { CalendarDate } from "@recount/kernel";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";

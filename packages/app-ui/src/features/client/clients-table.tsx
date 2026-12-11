@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import { effectiveHourlyRateAt } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
-import * as CalendarDate from "@recount/kernel/calendar-date";
+import { CalendarDate } from "@recount/kernel";
 import { Link } from "@tanstack/react-router";
 import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";

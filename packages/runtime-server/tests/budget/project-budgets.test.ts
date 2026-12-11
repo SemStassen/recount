@@ -6,7 +6,7 @@ import {
   SetProjectBudgetCommand,
 } from "@recount/domain/budget";
 import { ProjectNotFoundError } from "@recount/domain/project";
-import * as CalendarMonth from "@recount/kernel/calendar-month";
+import { CalendarMonth } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import { BudgetQueries } from "#capabilities/budget";

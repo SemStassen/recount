@@ -1,6 +1,5 @@
-import type { TimeEntryId } from "@recount/kernel";
 import { HexColor } from "@recount/kernel";
-import type * as TimeRange from "@recount/kernel/time-range";
+import type { TimeEntryId, TimeRange } from "@recount/kernel";
 import { focusStyles, textStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,

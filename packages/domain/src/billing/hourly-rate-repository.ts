@@ -1,4 +1,4 @@
-import type * as CalendarDate from "@recount/kernel/calendar-date";
+import type { CalendarDate } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect } from "effect";
 

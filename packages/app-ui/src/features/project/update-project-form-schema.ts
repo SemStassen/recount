@@ -1,6 +1,6 @@
 import { ProjectBudget } from "@recount/domain/budget";
 import { Project } from "@recount/domain/project";
-import * as CalendarMonth from "@recount/kernel/calendar-month";
+import { CalendarMonth } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 
 import { ProjectBudgetInput } from "#lib/amount-input.ts";

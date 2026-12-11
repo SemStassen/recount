@@ -6,8 +6,8 @@ import {
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
 import type { TimeEntry } from "@recount/domain/time-entry";
+import { CalendarDate } from "@recount/kernel";
 import type { ProjectId } from "@recount/kernel";
-import * as CalendarDate from "@recount/kernel/calendar-date";
 import type { BillingView } from "@recount/protocol/rpc/billing";
 import type { ProjectView } from "@recount/protocol/rpc/project";
 import { BigDecimal, DateTime, Option } from "effect";

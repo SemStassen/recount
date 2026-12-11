@@ -8,8 +8,8 @@ import {
   nextHourlyRateChange,
   resolveEffectiveHourlyRateAt,
 } from "@recount/domain/billing";
+import { CalendarDate } from "@recount/kernel";
 import type { ClientId, EffectiveEntryStatus } from "@recount/kernel";
-import * as CalendarDate from "@recount/kernel/calendar-date";
 import {
   Collapsible,
   CollapsibleIndicator,

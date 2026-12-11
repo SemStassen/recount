@@ -12,7 +12,7 @@ import {
   SpendTarget,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
-import * as CalendarDate from "@recount/kernel/calendar-date";
+import { CalendarDate } from "@recount/kernel";
 import { Array, BigDecimal, DateTime, Effect, Schema } from "effect";
 
 import { SpendQueries } from "#capabilities/spend";

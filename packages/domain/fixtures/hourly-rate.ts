@@ -1,4 +1,4 @@
-import type * as CalendarDate from "@recount/kernel/calendar-date";
+import type { CalendarDate } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { HourlyRateAmountFromString } from "#billing";
