@@ -58,7 +58,16 @@ describe("retainer periods", () => {
 
         yield* seedHourlyRate({
           workspace,
-          target: HourlyRateTarget.cases.Workspace.make({}),
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: retainerProject.id,
+          }),
+          amount: "100",
+        });
+        yield* seedHourlyRate({
+          workspace,
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: oneTotalProject.id,
+          }),
           amount: "100",
         });
         yield* seedProjectBudget({

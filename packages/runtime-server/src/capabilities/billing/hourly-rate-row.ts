@@ -6,7 +6,6 @@ import {
 import { ClientId, ProjectId } from "@recount/kernel";
 import { Schema, SchemaTransformation } from "effect";
 
-/** A row stores its target as nullable columns: neither means the Workspace. */
 export const HourlyRateTargetColumns = Schema.Struct({
   projectId: Schema.NullOr(ProjectId),
   clientId: Schema.NullOr(ClientId),
@@ -18,40 +17,38 @@ export function hourlyRateTargetColumns(
   target: HourlyRateTarget
 ): HourlyRateTargetColumns {
   return HourlyRateTarget.match(target, {
-    Workspace: () => ({ projectId: null, clientId: null }),
     Client: ({ clientId }) => ({ projectId: null, clientId }),
     Project: ({ projectId }) => ({ projectId, clientId: null }),
   });
 }
 
-export const HourlyRateRow = Schema.Struct({
-  ...HourlyRateTargetColumns.fields,
-  amount: HourlyRateAmountFromString,
-}).pipe(
+export const HourlyRateRow = Schema.Union([
+  Schema.Struct({
+    projectId: ProjectId,
+    clientId: Schema.Null,
+    amount: HourlyRateAmountFromString,
+  }),
+  Schema.Struct({
+    projectId: Schema.Null,
+    clientId: ClientId,
+    amount: HourlyRateAmountFromString,
+  }),
+]).pipe(
   Schema.decodeTo(
     Schema.toType(HourlyRate),
     SchemaTransformation.transform({
-      decode: ({ projectId, clientId, amount }): HourlyRate => {
-        if (projectId !== null) {
-          return {
-            target: HourlyRateTarget.cases.Project.make({ projectId }),
-            amount,
-          };
-        }
-
-        if (clientId !== null) {
-          return {
-            target: HourlyRateTarget.cases.Client.make({ clientId }),
-            amount,
-          };
-        }
-
-        return { target: HourlyRateTarget.cases.Workspace.make({}), amount };
-      },
-      encode: ({ target, amount }) => ({
-        ...hourlyRateTargetColumns(target),
-        amount,
+      decode: (row): HourlyRate => ({
+        target:
+          row.projectId === null
+            ? HourlyRateTarget.cases.Client.make({ clientId: row.clientId })
+            : HourlyRateTarget.cases.Project.make({ projectId: row.projectId }),
+        amount: row.amount,
       }),
+      encode: ({ target, amount }) =>
+        HourlyRateTarget.match(target, {
+          Client: ({ clientId }) => ({ projectId: null, clientId, amount }),
+          Project: ({ projectId }) => ({ projectId, clientId: null, amount }),
+        }),
     })
   )
 );

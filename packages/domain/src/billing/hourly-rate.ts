@@ -16,7 +16,6 @@ export const HourlyRateAmountFromString = Schema.BigDecimalFromString.pipe(
 );
 
 export const HourlyRateTarget = Schema.TaggedUnion({
-  Workspace: {},
   Client: { clientId: ClientId },
   Project: { projectId: ProjectId },
 });
@@ -41,7 +40,7 @@ export function ownHourlyRate(
   );
 }
 
-/** The most specific rate applies: Project, then Client, then Workspace. */
+/** The most specific rate applies: Project, then Client. */
 export function effectiveHourlyRate(
   hourlyRates: ReadonlyArray<HourlyRate>,
   {
@@ -64,17 +63,13 @@ export function effectiveHourlyRate(
   }
 
   if (clientId !== null) {
-    const clientHourlyRate = ownHourlyRate(
+    return ownHourlyRate(
       hourlyRates,
       HourlyRateTarget.cases.Client.make({ clientId })
     );
-
-    if (clientHourlyRate !== null) {
-      return clientHourlyRate;
-    }
   }
 
-  return ownHourlyRate(hourlyRates, HourlyRateTarget.cases.Workspace.make({}));
+  return null;
 }
 
 /** What time is worth at an Hourly Rate, rounded per Time Entry so the lines of a bill add up to its total. */

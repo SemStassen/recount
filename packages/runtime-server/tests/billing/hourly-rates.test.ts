@@ -26,8 +26,6 @@ import {
 const amount = (value: string) =>
   Schema.decodeSync(HourlyRateAmount)(BigDecimal.fromStringUnsafe(value));
 
-const workspaceTarget = HourlyRateTarget.cases.Workspace.make({});
-
 describe("hourly rates", () => {
   it.effect("are set, replaced and removed per target", () =>
     Effect.gen(function* () {
@@ -62,21 +60,19 @@ describe("hourly rates", () => {
         return (yield* billingQueries.get).hourlyRates;
       }).pipe(asWorkspaceMember(owner));
 
-      yield* setHourlyRate(workspaceTarget, "95.10");
-      yield* setHourlyRate(workspaceTarget, "90");
+      yield* setHourlyRate(clientTarget, "95.10");
       yield* setHourlyRate(clientTarget, "80");
       yield* setHourlyRate(projectTarget, "100");
       yield* setHourlyRate(projectTarget, "0.01");
-      yield* setHourlyRate(clientTarget, null);
 
       const replaced = yield* getHourlyRates;
 
-      yield* setHourlyRate(workspaceTarget, null);
+      yield* setHourlyRate(clientTarget, null);
 
       expect(replaced).toHaveLength(2);
       expect(replaced).toContainEqual({
-        target: workspaceTarget,
-        amount: amount("90"),
+        target: clientTarget,
+        amount: amount("80"),
       });
       expect(replaced).toContainEqual({
         target: projectTarget,
@@ -220,9 +216,13 @@ describe("billing reads", () => {
         role: "owner",
       });
 
+      const otherClient = yield* seedClient({ workspace: otherWorkspace });
+
       yield* dispatchAsWorkspaceMember(otherOwner)(
         SetHourlyRateCommand.make({
-          target: workspaceTarget,
+          target: HourlyRateTarget.cases.Client.make({
+            clientId: otherClient.id,
+          }),
           amount: amount("90"),
         })
       );

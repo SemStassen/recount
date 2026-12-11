@@ -20,11 +20,6 @@ const rate = (target: HourlyRateTarget, amount: string) =>
     amount: Schema.decodeSync(HourlyRateAmountFromString)(amount),
   });
 
-const workspaceHourlyRate = rate(
-  HourlyRateTarget.cases.Workspace.make({}),
-  "100"
-);
-
 const clientHourlyRate = rate(
   HourlyRateTarget.cases.Client.make({ clientId }),
   "80"
@@ -37,13 +32,8 @@ const projectHourlyRate = rate(
 
 describe("effective hourly rate", () => {
   it.each([
-    [
-      "the Project's own rate",
-      [workspaceHourlyRate, clientHourlyRate, projectHourlyRate],
-      "120",
-    ],
-    ["its Client's rate", [workspaceHourlyRate, clientHourlyRate], "80"],
-    ["the Workspace rate", [workspaceHourlyRate], "100"],
+    ["the Project's own rate", [clientHourlyRate, projectHourlyRate], "120"],
+    ["its Client's rate", [clientHourlyRate], "80"],
   ])("is %s when that is the most specific", (_, hourlyRates, expected) => {
     const effective = effectiveHourlyRate(hourlyRates, {
       projectId,
