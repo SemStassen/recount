@@ -91,6 +91,10 @@ const settingsPageGroups: ReadonlyArray<SettingsPageGroup> = [
         to: "/$workspaceSlug/settings/preferences",
       },
       {
+        label: "Security & access",
+        to: "/$workspaceSlug/settings/security",
+      },
+      {
         label: "Recorded activity",
         to: "/$workspaceSlug/settings/recorded-activity",
       },

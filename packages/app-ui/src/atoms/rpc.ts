@@ -1,7 +1,7 @@
 import { WorkspaceBusyError } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import { workspaceHeaders } from "@recount/protocol/workspace";
-import { Duration, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import type { Headers } from "effect/http";
 import { Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 
@@ -42,7 +42,6 @@ const makeQueryFamily = <Tag extends AtomRpcTag>(tag: Tag) =>
         )
         .pipe(
           appAtomRuntime.factory.withReactivity(key.reactivityKeys),
-          Atom.setIdleTTL(Duration.seconds(30)),
           withRevalidation
         )
   );

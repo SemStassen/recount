@@ -27,6 +27,9 @@ const styles = stylex.create({
     borderTopStyle: "solid",
     borderTopWidth: { default: 1, ":first-child": 0 },
   },
+  rowWithIcon: {
+    flexWrap: "nowrap",
+  },
   collapsible: {
     overflow: "hidden",
   },
@@ -36,7 +39,7 @@ const styles = stylex.create({
     borderTopWidth: 1,
   },
   content: {
-    gap: $spacing[1],
+    gap: $spacing[0.5],
     display: "flex",
     flexBasis: 240,
     flexDirection: "column",
@@ -52,6 +55,7 @@ const styles = stylex.create({
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
     lineHeight: 1.5,
+    overflowWrap: "anywhere",
   },
 });
 
@@ -76,7 +80,10 @@ export function SettingsGroupRow({
   ...props
 }: SettingsGroupRowProps) {
   return (
-    <div {...props} {...stylex.props(styles.row, xstyle)}>
+    <div
+      {...props}
+      {...stylex.props(styles.row, icon != null && styles.rowWithIcon, xstyle)}
+    >
       {icon}
       {(label != null || description != null) && (
         <div {...stylex.props(styles.content)}>
