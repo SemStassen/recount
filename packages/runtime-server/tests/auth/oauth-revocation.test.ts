@@ -12,6 +12,7 @@ import { Jwt } from "effect/jose";
 import { oauthConsentIdClaim } from "#auth";
 
 import { makeMcpTestHarness } from "../harness/mcp.ts";
+import { sha256Base64Url } from "../harness/oauth.ts";
 import { pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const ConsentClaims = Schema.Struct({ [oauthConsentIdClaim]: Schema.String });
@@ -163,6 +164,83 @@ describe("MCP connection revocation", () => {
         expect(
           (yield* owner.postMcp(listTools, tokens.access_token)).status
         ).toBe(401);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "rejects a code issued before revocation when the new approval has fewer scopes",
+    () =>
+      Effect.gen(function* () {
+        const owner = yield* makeMcpTestHarness();
+
+        const tokens = yield* owner.mintTokens(
+          "openid offline_access read write"
+        );
+
+        const consentId = yield* consentIdFromToken(tokens.access_token);
+        const codeVerifier = generateUuid();
+        const clientId = "https://client.example/oauth-client.json";
+        const redirectUri = "https://client.example/callback";
+
+        const authorizeUrl = new URL(
+          `${owner.baseUrl}/api/auth/oauth2/authorize`
+        );
+
+        authorizeUrl.search = new URLSearchParams({
+          response_type: "code",
+          client_id: clientId,
+          redirect_uri: redirectUri,
+          scope: "openid offline_access read write",
+          state: "pending-code",
+          code_challenge: yield* sha256Base64Url(codeVerifier),
+          code_challenge_method: "S256",
+          resource: `${owner.baseUrl}/mcp`,
+        }).toString();
+
+        const authorized = yield* owner.handleAuth(
+          new Request(authorizeUrl, {
+            headers: { cookie: tokens.cookieHeader },
+          })
+        );
+
+        const code = new URL(
+          authorized.headers.get("location") ?? ""
+        ).searchParams.get("code");
+
+        expect(code).not.toBeNull();
+
+        const revoked = yield* owner.handleAuth(
+          new Request(`${owner.baseUrl}/api/auth/oauth2/revoke-consent`, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              origin: "https://app.recount.test",
+              cookie: tokens.cookieHeader,
+            },
+            body: JSON.stringify({ id: consentId }),
+          })
+        );
+
+        expect(revoked.status).toBe(200);
+
+        yield* owner.mintTokens("openid offline_access read");
+
+        const exchanged = yield* owner.handleAuth(
+          new Request(`${owner.baseUrl}/api/auth/oauth2/token`, {
+            method: "POST",
+            headers: { "content-type": "application/x-www-form-urlencoded" },
+            body: new URLSearchParams({
+              grant_type: "authorization_code",
+              code: code ?? "",
+              redirect_uri: redirectUri,
+              client_id: clientId,
+              code_verifier: codeVerifier,
+              resource: `${owner.baseUrl}/mcp`,
+            }).toString(),
+          })
+        );
+
+        expect(exchanged.status).toBe(403);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

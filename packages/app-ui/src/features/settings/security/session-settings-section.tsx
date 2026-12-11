@@ -1,66 +1,27 @@
+import { Avatar, AvatarFallback } from "@recount/ui/avatar";
 import { Icons } from "@recount/ui/icons";
 import { StatusDot } from "@recount/ui/status-dot";
-import {
-  $color,
-  $fontSize,
-  $radius,
-  $spacing,
-} from "@recount/ui/tokens.stylex";
+import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { getRouteApi } from "@tanstack/react-router";
 import { parse } from "bowser";
 
 import { ActionButton } from "#action/action-button.tsx";
-import { listSessionsQuery, sessionAtom } from "#atoms/session.ts";
+import { listSessionsQuery } from "#atoms/session.ts";
 import type { SessionView } from "#atoms/session.ts";
-import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { QueryResult } from "#components/query-result.tsx";
 import {
-  revokeSessionAction,
   revokeOthersSessionAction,
+  revokeSessionAction,
 } from "#features/auth/session-actions.ts";
 import { formatLocalDateTime } from "#lib/date-time-format.ts";
 
 import { SettingsGroup, SettingsGroupRow } from "../settings-group.tsx";
 import { SettingsSection } from "../settings-section.tsx";
 
-interface SessionRowProps {
-  session: SessionView;
-  currentSessionId: string | undefined;
-}
+const authenticatedRoute = getRouteApi("/_authenticated");
 
 const styles = stylex.create({
-  header: {
-    gap: $spacing[4],
-    paddingBlock: $spacing[4],
-    alignItems: "center",
-    display: "flex",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-  },
-  action: {
-    marginInlineStart: "auto",
-  },
-  row: {
-    paddingBlock: $spacing[6],
-  },
-  icon: {
-    borderRadius: $radius.lg,
-    alignItems: "center",
-    backgroundColor: $color.muted,
-    color: $color.mutedForeground,
-    display: "flex",
-    flexShrink: 0,
-    justifyContent: "center",
-    height: 40,
-    width: 40,
-  },
-  label: {
-    fontSize: $fontSize.md,
-  },
-  details: {
-    marginBlockStart: -2,
-    overflowWrap: "anywhere",
-  },
   current: {
     gap: $spacing[2],
     alignItems: "center",
@@ -69,51 +30,55 @@ const styles = stylex.create({
   },
 });
 
-function SessionRow({ session, currentSessionId }: SessionRowProps) {
-  const isCurrentSession = session.id === currentSessionId;
+function deviceLabel(userAgent: string | null | undefined) {
+  if (userAgent == null || userAgent === "") {
+    return "Unknown browser";
+  }
 
-  const device =
-    session.userAgent == null || session.userAgent === ""
-      ? undefined
-      : parse(session.userAgent);
+  const { browser, os } = parse(userAgent);
+  const browserName = browser.name ?? "Unknown browser";
 
-  const browserName = device?.browser.name ?? "Unknown browser";
+  return os.name == null ? browserName : `${browserName} on ${os.name}`;
+}
 
-  const deviceLabel =
-    device?.os.name == null
-      ? browserName
-      : `${browserName} on ${device.os.name}`;
+interface SessionRowProps {
+  session: SessionView;
+  isCurrent: boolean;
+}
+
+function SessionRow({ session, isCurrent }: SessionRowProps) {
+  const status = isCurrent ? (
+    <span {...stylex.props(styles.current)}>
+      <StatusDot state="success" />
+      Current session
+    </span>
+  ) : (
+    `Signed in ${formatLocalDateTime(session.createdAt)}`
+  );
 
   return (
     <SettingsGroupRow
-      xstyle={styles.row}
       icon={
-        <span aria-hidden="true" {...stylex.props(styles.icon)}>
-          <Icons.Computer size={20} />
-        </span>
+        <Avatar shape="square" size="lg">
+          <AvatarFallback>
+            <Icons.Computer size={20} />
+          </AvatarFallback>
+        </Avatar>
       }
-      label={<span {...stylex.props(styles.label)}>{deviceLabel}</span>}
+      label={deviceLabel(session.userAgent)}
       description={
-        <div {...stylex.props(styles.details)}>
-          {isCurrentSession ? (
-            <span {...stylex.props(styles.current)}>
-              <StatusDot state="success" />
-              Current session
-            </span>
-          ) : (
-            <span>Signed in {formatLocalDateTime(session.createdAt)}</span>
-          )}
-          {session.ipAddress != null && session.ipAddress !== "" && (
-            <span> · {session.ipAddress}</span>
-          )}
-        </div>
+        <>
+          {status}
+          {session.ipAddress != null &&
+            session.ipAddress !== "" &&
+            ` · ${session.ipAddress}`}
+        </>
       }
     >
-      {!isCurrentSession && (
+      {!isCurrent && (
         <ActionButton
           action={revokeSessionAction}
           subject={session}
-          xstyle={styles.action}
           variant="ghost"
         />
       )}
@@ -123,51 +88,33 @@ function SessionRow({ session, currentSessionId }: SessionRowProps) {
 
 interface SessionListProps {
   sessions: ReadonlyArray<SessionView>;
-  currentSessionId: string | undefined;
 }
 
-function SessionList({ sessions, currentSessionId }: SessionListProps) {
-  if (sessions.length === 0) {
-    return (
-      <SettingsGroup>
-        <SettingsGroupRow label="No active sessions" />
-      </SettingsGroup>
-    );
-  }
-
-  const currentSession = sessions.find(({ id }) => id === currentSessionId);
-
-  const otherSessions = sessions.filter(({ id }) => id !== currentSessionId);
+function SessionList({ sessions }: SessionListProps) {
+  const { auth } = authenticatedRoute.useRouteContext();
+  const currentSession = sessions.find(({ id }) => id === auth.session.id);
+  const otherSessions = sessions.filter(({ id }) => id !== auth.session.id);
 
   return (
     <>
       {currentSession != null && (
         <SettingsGroup>
-          <SessionRow
-            session={currentSession}
-            currentSessionId={currentSessionId}
-          />
+          <SessionRow session={currentSession} isCurrent={true} />
         </SettingsGroup>
       )}
       {otherSessions.length > 0 && (
         <SettingsGroup>
-          <div {...stylex.props(styles.header)}>
-            <span>
-              {otherSessions.length} other{" "}
-              {otherSessions.length === 1 ? "session" : "sessions"}
-            </span>
+          <SettingsGroupRow
+            label={`${otherSessions.length} other ${otherSessions.length === 1 ? "session" : "sessions"}`}
+          >
             <ActionButton
               action={revokeOthersSessionAction}
               subject={undefined}
               variant="ghost"
             />
-          </div>
+          </SettingsGroupRow>
           {otherSessions.map((session) => (
-            <SessionRow
-              key={session.id}
-              session={session}
-              currentSessionId={currentSessionId}
-            />
+            <SessionRow key={session.id} session={session} isCurrent={false} />
           ))}
         </SettingsGroup>
       )}
@@ -176,8 +123,6 @@ function SessionList({ sessions, currentSessionId }: SessionListProps) {
 }
 
 export function SessionSettingsSection() {
-  const auth = useQuerySuspense(sessionAtom);
-
   return (
     <SettingsSection
       title="Sessions"
@@ -187,12 +132,7 @@ export function SessionSettingsSection() {
         query={listSessionsQuery}
         failureTitle="Couldn't load sessions"
       >
-        {(sessions) => (
-          <SessionList
-            sessions={sessions}
-            currentSessionId={auth?.session.id}
-          />
-        )}
+        {(sessions) => <SessionList sessions={sessions} />}
       </QueryResult>
     </SettingsSection>
   );

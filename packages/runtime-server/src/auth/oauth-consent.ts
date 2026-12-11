@@ -15,12 +15,14 @@ export const oauthConsentPlugin = {
   init: (context) => {
     extendOAuthProvider(context, {
       claims: {
-        accessToken: async ({ ctx, user, client, referenceId }) => {
+        accessToken: async ({ ctx, user, client, scopes, referenceId }) => {
           if (user == null || referenceId === undefined) {
             throw new APIError("FORBIDDEN");
           }
 
-          const consent = await ctx.context.adapter.findOne<OAuthConsent>({
+          const consent = await ctx.context.adapter.findOne<
+            OAuthConsent<ReadonlyArray<string>>
+          >({
             model: "oauthConsent",
             where: [
               { field: "userId", value: user.id },
@@ -29,7 +31,10 @@ export const oauthConsentPlugin = {
             ],
           });
 
-          if (consent === null) {
+          if (
+            consent === null ||
+            !scopes.every((scope) => consent.scopes.includes(scope))
+          ) {
             throw new APIError("FORBIDDEN");
           }
 
@@ -48,7 +53,9 @@ export const oauthConsentPlugin = {
       },
       async (ctx) => {
         await ctx.context.adapter.transaction(async (adapter) => {
-          const consent = await adapter.findOne<OAuthConsent>({
+          const consent = await adapter.findOne<
+            OAuthConsent<ReadonlyArray<string>>
+          >({
             model: "oauthConsent",
             where: [
               { field: "id", value: ctx.body.id },

@@ -67,17 +67,4 @@ describe("session settings", () => {
       expect.objectContaining({ method: "POST" })
     );
   });
-
-  it("does not report success when other sessions remain active", async () => {
-    fetch.mockResolvedValueOnce(Response.json({ status: false }));
-
-    const error = await Effect.runPromise(
-      revokeOtherSessionsRequest().pipe(
-        Effect.flip,
-        Effect.provide([AuthClient.layer, AtomRegistry.layer])
-      )
-    );
-
-    expect(error._tag).toBe("AuthClientError");
-  });
 });

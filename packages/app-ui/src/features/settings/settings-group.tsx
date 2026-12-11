@@ -36,7 +36,7 @@ const styles = stylex.create({
     borderTopWidth: 1,
   },
   content: {
-    gap: $spacing[1],
+    gap: $spacing[0.5],
     display: "flex",
     flexBasis: 240,
     flexDirection: "column",
@@ -52,6 +52,7 @@ const styles = stylex.create({
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
     lineHeight: 1.5,
+    overflowWrap: "anywhere",
   },
 });
 

@@ -1,6 +1,5 @@
 import type { OAuthConsent } from "@better-auth/oauth-provider";
 import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
-import * as stylex from "@stylexjs/stylex";
 import { Option } from "effect";
 
 import { ActionButton } from "#action/action-button.tsx";
@@ -15,12 +14,6 @@ import { QueryResult } from "#components/query-result.tsx";
 import { SettingsGroup, SettingsGroupRow } from "../settings-group.tsx";
 import { SettingsSection } from "../settings-section.tsx";
 import { revokeOauthConsentAction } from "./revoke-oauth-consent-action.ts";
-
-const styles = stylex.create({
-  details: {
-    overflowWrap: "anywhere",
-  },
-});
 
 interface OauthConsentRowProps {
   consent: OAuthConsent<ReadonlyArray<string>>;
@@ -54,7 +47,7 @@ function OauthConsentRow({ consent, workspaces }: OauthConsentRowProps) {
         />
       }
       label={name}
-      description={<span {...stylex.props(styles.details)}>{description}</span>}
+      description={description}
     >
       <ActionButton
         action={revokeOauthConsentAction}

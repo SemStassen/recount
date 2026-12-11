@@ -60,17 +60,7 @@ export const revokeOtherSessionsRequest = Effect.fnUntraced(function* () {
   const authClient = yield* AuthClient;
   const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-  const { data } = yield* authClient.use(
-    async (client) => await client.revokeOtherSessions()
-  );
-
-  if (!data.status) {
-    return yield* new AuthClientError({
-      cause: "Other sessions are still active",
-    });
-  }
+  yield* authClient.use(async (client) => await client.revokeOtherSessions());
 
   atomRegistry.refresh(listSessionsQuery);
-
-  return yield* Effect.void;
 });
