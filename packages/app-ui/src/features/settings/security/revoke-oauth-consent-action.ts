@@ -1,13 +1,11 @@
-import type { OAuthConsent } from "@better-auth/oauth-provider";
 import { Icons } from "@recount/ui/icons";
 
 import { defineAction } from "#action/action.ts";
 import { revokeOauthConsentRequest } from "#atoms/oauth-consent.ts";
+import type { OauthConsentView } from "#atoms/oauth-consent.ts";
 import { withExitToast } from "#runtime/with-exit-toast.ts";
 
-export const revokeOauthConsentAction = defineAction<
-  OAuthConsent<ReadonlyArray<string>>
->({
+export const revokeOauthConsentAction = defineAction<OauthConsentView>({
   id: "oauth-consent.revoke",
   label: { short: "Revoke", full: "Revoke application access" },
   icon: Icons.Logout,

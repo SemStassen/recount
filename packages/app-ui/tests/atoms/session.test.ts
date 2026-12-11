@@ -17,7 +17,7 @@ const fetch = vi.hoisted(() => {
 
 const sessionToken = "test-session-token";
 
-describe("session settings", () => {
+describe("session requests", () => {
   beforeEach(() => fetch.mockReset());
 
   afterAll(() => vi.unstubAllGlobals());

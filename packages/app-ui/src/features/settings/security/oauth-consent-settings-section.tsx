@@ -1,10 +1,9 @@
-import type { OAuthConsent } from "@better-auth/oauth-provider";
-import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { Option } from "effect";
 
 import { ActionButton } from "#action/action-button.tsx";
 import { getOauthClientQuery } from "#atoms/oauth-client.ts";
 import { listOauthConsentsQuery } from "#atoms/oauth-consent.ts";
+import type { OauthConsentView } from "#atoms/oauth-consent.ts";
 import { useQuerySuspense } from "#atoms/use-query-suspense.ts";
 import { useQueryValue } from "#atoms/use-query-value.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
@@ -16,16 +15,17 @@ import { SettingsSection } from "../settings-section.tsx";
 import { revokeOauthConsentAction } from "./revoke-oauth-consent-action.ts";
 
 interface OauthConsentRowProps {
-  consent: OAuthConsent<ReadonlyArray<string>>;
-  workspaces: ReadonlyArray<WorkspaceView>;
+  consent: OauthConsentView;
 }
 
-function OauthConsentRow({ consent, workspaces }: OauthConsentRowProps) {
+function OauthConsentRow({ consent }: OauthConsentRowProps) {
   const client = Option.getOrNull(
     useQueryValue(getOauthClientQuery(consent.clientId))
   );
 
-  const workspace = workspaces.find(({ id }) => id === consent.referenceId);
+  const workspace = useQuerySuspense(listWorkspacesQuery).find(
+    ({ id }) => id === consent.referenceId
+  );
 
   const name =
     client?.client_name ??
@@ -60,8 +60,6 @@ function OauthConsentRow({ consent, workspaces }: OauthConsentRowProps) {
 }
 
 export function OauthConsentSettingsSection() {
-  const workspaces = useQuerySuspense(listWorkspacesQuery);
-
   return (
     <SettingsSection
       title="Authorized applications"
@@ -80,11 +78,7 @@ export function OauthConsentSettingsSection() {
               />
             ) : (
               consents.map((consent) => (
-                <OauthConsentRow
-                  key={consent.id}
-                  consent={consent}
-                  workspaces={workspaces}
-                />
+                <OauthConsentRow key={consent.id} consent={consent} />
               ))
             )}
           </SettingsGroup>

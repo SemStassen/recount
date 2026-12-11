@@ -31,7 +31,6 @@ import { getVisibleMcpTool } from "./mcp-tool-definitions.ts";
 
 const OauthAccessTokenClaims = Schema.Struct({
   sub: UserId,
-  azp: Schema.String,
   [oauthConsentIdClaim]: Schema.String,
   scope: Schema.optionalKey(Schema.String),
   [oauthWorkspaceIdClaim]: WorkspaceId,
@@ -168,15 +167,7 @@ export const mcpAuthMiddlewareLayer = (allowedOrigins: ReadonlyArray<string>) =>
 
           const consent = await context.adapter.findOne<OAuthConsent>({
             model: "oauthConsent",
-            where: [
-              { field: "id", value: tokenClaims[oauthConsentIdClaim] },
-              { field: "userId", value: tokenClaims.sub },
-              { field: "clientId", value: tokenClaims.azp },
-              {
-                field: "referenceId",
-                value: tokenClaims[oauthWorkspaceIdClaim],
-              },
-            ],
+            where: [{ field: "id", value: tokenClaims[oauthConsentIdClaim] }],
           });
 
           return consent !== null;

@@ -69,7 +69,13 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         database: pgPool,
         trustedOrigins: [...config.trustedOrigins],
         // Session JWTs share the signing key with OAuth access tokens, so disable /token.
-        disabledPaths: ["/token"],
+        // Built-in consent deletion keeps the refresh tokens, and consent update can widen scopes.
+        // Revocation goes through /oauth2/revoke-consent instead.
+        disabledPaths: [
+          "/token",
+          "/oauth2/delete-consent",
+          "/oauth2/update-consent",
+        ],
         // The HTTP host limits requests. This per-request instance can't keep counts.
         rateLimit: { enabled: false },
         advanced: {

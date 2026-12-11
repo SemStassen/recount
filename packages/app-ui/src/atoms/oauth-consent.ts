@@ -1,5 +1,6 @@
 import { Effect } from "effect";
 import { AtomRegistry } from "effect/reactivity";
+import type { Atom } from "effect/reactivity";
 
 import { AuthClient } from "#runtime/auth-client.ts";
 import { appAtomRuntime } from "#runtime/runtime.ts";
@@ -19,6 +20,10 @@ export const listOauthConsentsQuery = appAtomRuntime
     })
   )
   .pipe(withRevalidation);
+
+export type OauthConsentView = Atom.Success<
+  typeof listOauthConsentsQuery
+>[number];
 
 export const revokeOauthConsentRequest = Effect.fnUntraced(function* (
   id: string
