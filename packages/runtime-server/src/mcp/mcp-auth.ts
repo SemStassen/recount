@@ -161,16 +161,23 @@ export const mcpAuthMiddlewareLayer = (allowedOrigins: ReadonlyArray<string>) =>
         );
 
         // Better Auth issues resource-bound access tokens as JWTs and does not store them, so
-        // revoking an approval cannot delete them. Check the approval so revocation takes effect at once.
+        // revoking or narrowing an approval cannot change them. Check the approval so it takes effect at once.
         const isAuthorized = yield* betterAuth.use(async (auth) => {
           const context = await auth.$context;
 
-          const consent = await context.adapter.findOne<OAuthConsent>({
+          const consent = await context.adapter.findOne<
+            OAuthConsent<ReadonlyArray<string>>
+          >({
             model: "oauthConsent",
             where: [{ field: "id", value: tokenClaims[oauthConsentIdClaim] }],
           });
 
-          return consent !== null;
+          return (
+            consent !== null &&
+            (tokenClaims.scope?.split(" ") ?? []).every((scope) =>
+              consent.scopes.includes(scope)
+            )
+          );
         });
 
         if (!isAuthorized) {

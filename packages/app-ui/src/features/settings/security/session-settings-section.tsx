@@ -1,3 +1,4 @@
+import { plural } from "@recount/kernel";
 import { Avatar, AvatarFallback } from "@recount/ui/avatar";
 import { Icons } from "@recount/ui/icons";
 import { StatusDot } from "@recount/ui/status-dot";
@@ -19,7 +20,16 @@ import { formatLocalDateTime } from "#lib/date-time-format.ts";
 import { SettingsGroup, SettingsGroupRow } from "../settings-group.tsx";
 import { SettingsSection } from "../settings-section.tsx";
 
-const authenticatedRoute = getRouteApi("/_authenticated");
+function deviceLabel(userAgent: string | null | undefined) {
+  if (userAgent == null || userAgent === "") {
+    return "Unknown browser";
+  }
+
+  const { browser, os } = parse(userAgent);
+  const browserName = browser.name ?? "Unknown browser";
+
+  return os.name == null ? browserName : `${browserName} on ${os.name}`;
+}
 
 const styles = stylex.create({
   groupHeader: {
@@ -32,17 +42,6 @@ const styles = stylex.create({
     display: "inline-flex",
   },
 });
-
-function deviceLabel(userAgent: string | null | undefined) {
-  if (userAgent == null || userAgent === "") {
-    return "Unknown browser";
-  }
-
-  const { browser, os } = parse(userAgent);
-  const browserName = browser.name ?? "Unknown browser";
-
-  return os.name == null ? browserName : `${browserName} on ${os.name}`;
-}
 
 interface SessionRowProps {
   session: SessionView;
@@ -87,6 +86,8 @@ function SessionRow({ session, isCurrent }: SessionRowProps) {
   );
 }
 
+const authenticatedRoute = getRouteApi("/_authenticated");
+
 interface SessionListProps {
   sessions: ReadonlyArray<SessionView>;
 }
@@ -94,7 +95,10 @@ interface SessionListProps {
 function SessionList({ sessions }: SessionListProps) {
   const { auth } = authenticatedRoute.useRouteContext();
   const currentSession = sessions.find(({ id }) => id === auth.session.id);
-  const otherSessions = sessions.filter(({ id }) => id !== auth.session.id);
+
+  const otherSessions = sessions
+    .filter(({ id }) => id !== auth.session.id)
+    .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
 
   return (
     <>
@@ -107,7 +111,10 @@ function SessionList({ sessions }: SessionListProps) {
         <SettingsGroup>
           <SettingsGroupRow
             xstyle={styles.groupHeader}
-            label={`${otherSessions.length} other ${otherSessions.length === 1 ? "session" : "sessions"}`}
+            label={plural(otherSessions.length, {
+              one: "1 other session",
+              other: `${otherSessions.length} other sessions`,
+            })}
           >
             <ActionButton
               action={revokeOthersSessionAction}

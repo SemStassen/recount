@@ -269,4 +269,28 @@ describe("MCP connection revocation", () => {
       }
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
+
+  it.effect("rejects an older token after its approval narrows", () =>
+    Effect.gen(function* () {
+      const database = yield* Database;
+      const owner = yield* makeMcpTestHarness();
+      const tokens = yield* owner.mintTokens("openid read write");
+      const listTools = { method: "tools/list" as const, params: {} };
+
+      yield* database.drizzle
+        .update(oauthConsentsTable)
+        .set({ scopes: ["openid", "read"] })
+        .where(
+          eq(
+            oauthConsentsTable.id,
+            yield* consentIdFromToken(tokens.access_token)
+          )
+        )
+        .execute();
+
+      expect(
+        (yield* owner.postMcp(listTools, tokens.access_token)).status
+      ).toBe(401);
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
 });

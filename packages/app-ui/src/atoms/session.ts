@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { Atom, AtomRegistry } from "effect/reactivity";
 
-import { AuthClient, AuthClientError } from "#runtime/auth-client.ts";
+import { AuthClient } from "#runtime/auth-client.ts";
 import { appAtomRuntime } from "#runtime/runtime.ts";
 
 import { withRevalidation } from "./with-revalidation.ts";
@@ -43,17 +43,11 @@ export const revokeSessionRequest = Effect.fnUntraced(function* (
   const authClient = yield* AuthClient;
   const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-  const { data } = yield* authClient.use(
+  yield* authClient.use(
     async (client) => await client.revokeSession({ token })
   );
 
-  if (!data.status) {
-    return yield* new AuthClientError({ cause: "Session is still active" });
-  }
-
   atomRegistry.refresh(listSessionsQuery);
-
-  return yield* Effect.void;
 });
 
 export const revokeOtherSessionsRequest = Effect.fnUntraced(function* () {

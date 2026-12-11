@@ -1,12 +1,13 @@
+import { useAtomValue } from "@effect/atom-react";
 import { Effect } from "effect";
-import { Atom } from "effect/reactivity";
+import { Atom, AsyncResult } from "effect/reactivity";
 
 import { AuthClient } from "#runtime/auth-client.ts";
 import { appAtomRuntime } from "#runtime/runtime.ts";
 
 import { withRevalidation } from "./with-revalidation.ts";
 
-export const getOauthClientQuery = Atom.family((clientId: string) =>
+const getOauthClientQuery = Atom.family((clientId: string) =>
   appAtomRuntime
     .atom(
       Effect.gen(function* () {
@@ -24,3 +25,7 @@ export const getOauthClientQuery = Atom.family((clientId: string) =>
     )
     .pipe(withRevalidation)
 );
+
+export function useOauthClient(clientId: string) {
+  return useAtomValue(getOauthClientQuery(clientId), AsyncResult.value);
+}

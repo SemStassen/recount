@@ -24,7 +24,7 @@ export const oauthConsentPlugin = (
       extendOAuthProvider(context, {
         claims: {
           accessToken: async ({ ctx, user, client, scopes, referenceId }) => {
-            if (user == null || referenceId === undefined) {
+            if (user == null || referenceId == null) {
               throw new APIError("FORBIDDEN");
             }
 
@@ -64,7 +64,9 @@ export const oauthConsentPlugin = (
         "/oauth2/revoke-consent",
         {
           method: "POST",
-          body: Schema.toStandardSchemaV1(Schema.Struct({ id: Schema.String })),
+          body: Schema.toStandardSchemaV1(
+            Schema.Struct({ id: Schema.String.check(Schema.isUUID()) })
+          ),
           use: [sessionMiddleware],
         },
         async (ctx) => {
