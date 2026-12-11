@@ -38,6 +38,7 @@
     "@zag-js/color-picker": "^1.47.0",
     "@zag-js/react": "^1.47.0",
     "better-auth": "catalog:",
+    "bowser": "^2.15.1",
     "effect": "catalog:effect",
     "motion": "catalog:react",
     "posthog-js": "^1.444.4",

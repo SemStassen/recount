@@ -17,6 +17,7 @@ const ConsentResponse = Schema.Struct({
 
 const TokenResponse = Schema.Struct({
   access_token: Schema.NonEmptyString,
+  refresh_token: Schema.optionalKey(Schema.NonEmptyString),
 });
 
 export interface DpopClient {
@@ -111,7 +112,7 @@ export const makeCimdHttpClientLayer = (options: {
     })
   );
 
-export const mintOauthAccessToken = Effect.fnUntraced(function* (options: {
+export const mintOauthTokens = Effect.fnUntraced(function* (options: {
   readonly baseUrl: string;
   readonly webAppOrigin: string;
   readonly clientId: string;
@@ -265,5 +266,5 @@ export const mintOauthAccessToken = Effect.fnUntraced(function* (options: {
 
   const tokens = yield* decodeJsonResponse(tokenRes, TokenResponse);
 
-  return tokens.access_token;
+  return { ...tokens, cookieHeader };
 });
