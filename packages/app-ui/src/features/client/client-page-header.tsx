@@ -1,5 +1,5 @@
-import { TabNav, TabNavLink } from "@recount/ui/tabs";
-import { getRouteApi, Link } from "@tanstack/react-router";
+import { Tabs, TabsIndicator, TabsList, TabsTab } from "@recount/ui/tabs";
+import { getRouteApi, Link, useMatchRoute } from "@tanstack/react-router";
 import { Option } from "effect";
 
 import { RecordActions } from "#action/record-actions.tsx";
@@ -27,12 +27,21 @@ interface ClientPageHeaderProps {
 
 export function ClientPageHeader({ toolbarEnd }: ClientPageHeaderProps) {
   const { clientId } = clientRoute.useParams();
+  const matchRoute = useMatchRoute();
 
   const client = useWorkspaceQuerySuspense((workspaceId) =>
     getClientQuery(workspaceId, { id: clientId })
   );
 
   const viewableBilling = useWorkspaceQuerySuspense(getViewableBillingQuery);
+
+  const activeTab =
+    matchRoute({
+      from: "/$workspaceSlug/clients/$clientId",
+      to: "/$workspaceSlug/clients/$clientId/rates",
+    }) === false
+      ? "overview"
+      : "rates";
 
   return (
     <AppPageHeader>
@@ -62,31 +71,38 @@ export function ClientPageHeader({ toolbarEnd }: ClientPageHeaderProps) {
         </AppPageHeaderEnd>
       </AppPageHeaderRow>
       <AppPageHeaderToolbar>
-        <TabNav aria-label="Client sections">
-          <TabNavLink
-            render={
-              <Link
-                from="/$workspaceSlug/clients/$clientId"
-                to="/$workspaceSlug/clients/$clientId"
-                activeOptions={{ exact: true }}
-              >
-                Overview
-              </Link>
-            }
-          />
-          {Option.isSome(viewableBilling) && (
-            <TabNavLink
+        <Tabs variant="ghost" value={activeTab}>
+          <TabsList aria-label="Client sections">
+            <TabsTab
+              value="overview"
+              nativeButton={false}
               render={
                 <Link
                   from="/$workspaceSlug/clients/$clientId"
-                  to="/$workspaceSlug/clients/$clientId/rates"
+                  to="/$workspaceSlug/clients/$clientId"
+                  activeOptions={{ exact: true }}
                 >
-                  Rates
+                  Overview
                 </Link>
               }
             />
-          )}
-        </TabNav>
+            {Option.isSome(viewableBilling) && (
+              <TabsTab
+                value="rates"
+                nativeButton={false}
+                render={
+                  <Link
+                    from="/$workspaceSlug/clients/$clientId"
+                    to="/$workspaceSlug/clients/$clientId/rates"
+                  >
+                    Rates
+                  </Link>
+                }
+              />
+            )}
+            <TabsIndicator />
+          </TabsList>
+        </Tabs>
         {toolbarEnd != null && (
           <AppPageHeaderEnd>{toolbarEnd}</AppPageHeaderEnd>
         )}
