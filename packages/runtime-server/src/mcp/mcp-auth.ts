@@ -161,6 +161,8 @@ export const mcpAuthMiddlewareLayer = (allowedOrigins: ReadonlyArray<string>) =>
           Effect.mapError(() => HttpServerResponse.empty({ status: 403 }))
         );
 
+        // Better Auth issues resource-bound access tokens as JWTs and does not store them, so
+        // revoking an approval cannot delete them. Check the approval so revocation takes effect at once.
         const isAuthorized = yield* betterAuth.use(async (auth) => {
           const context = await auth.$context;
 
