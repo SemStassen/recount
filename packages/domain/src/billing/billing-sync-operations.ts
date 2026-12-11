@@ -28,7 +28,6 @@ export class BillingSyncOperations extends Context.Service<
           syncCommands.SetHourlyRateCommand,
           function* ({ target, amount }) {
             yield* HourlyRateTarget.match(target, {
-              Workspace: () => Effect.void,
               Client: ({ clientId }) =>
                 Effect.asVoid(clientLookupRepository.getById(clientId)),
               Project: ({ projectId }) =>

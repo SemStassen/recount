@@ -1,5 +1,4 @@
 import {
-  effectiveHourlyRate,
   HourlyRateTarget,
   ownHourlyRate,
   SetHourlyRateCommand,
@@ -165,17 +164,14 @@ export function ClientDetailPage() {
             <div {...stylex.props(styles.properties)}>
               {Option.match(manageableBilling, {
                 onNone: () => null,
-                onSome: ({ settings, hourlyRates }) => (
+                onSome: ({ settings }) => (
                   <form.AppField
                     name="hourlyRate"
                     children={(field) => (
                       <field.HourlyRate
                         label={{ children: "Rate" }}
                         currency={settings.currency}
-                        inheritedHourlyRate={effectiveHourlyRate(hourlyRates, {
-                          projectId: null,
-                          clientId: null,
-                        })}
+                        inheritedHourlyRate={null}
                       />
                     )}
                   />

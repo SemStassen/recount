@@ -41,7 +41,7 @@ export const billingTools = {
     name: "set_hourly_rate",
     title: "Set Hourly Rate",
     description:
-      "Set or clear (null) the Hourly Rate for the Workspace, a Client, or a Project (Admin or Owner).",
+      "Set or clear (null) the Hourly Rate for a Client or a Project (Admin or Owner).",
     annotations: destructiveAnnotations,
     mapSuccess: {
       schema: Schema.Struct({ hourlyRate: SetHourlyRateCommand.success }),

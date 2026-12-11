@@ -107,7 +107,9 @@ describe(makeProjectBurns, () => {
       currency: CurrencyCode.make("EUR"),
       hourlyRates: [
         makeHourlyRateFixture({
-          target: HourlyRateTarget.cases.Workspace.make({}),
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: ratedProject,
+          }),
           amount: "100",
         }),
       ],

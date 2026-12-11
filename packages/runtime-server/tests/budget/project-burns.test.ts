@@ -73,7 +73,9 @@ describe("project burns", () => {
 
         yield* seedHourlyRate({
           workspace: otherWorkspace,
-          target: HourlyRateTarget.cases.Workspace.make({}),
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: otherWorkspaceProject.id,
+          }),
           amount: "80",
         });
         yield* seedProjectBudget({
